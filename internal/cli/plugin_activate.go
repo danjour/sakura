@@ -2,18 +2,18 @@ package cli
 
 import (
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"io"
 	"os"
 	"path/filepath"
+	"sakura/internal/i18n"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/execution"
+	"sakura/internal/hooks"
+	"sakura/internal/plugins"
+	"sakura/internal/skills"
+	"sakura/internal/tools"
 )
 
 type pluginActivation struct {
@@ -30,7 +30,7 @@ func projectPluginsDirExists(workspaceRoot string) bool {
 	if workspaceRoot == "" {
 		return false
 	}
-	info, err := os.Stat(filepath.Join(workspaceRoot, ".qg", "plugins"))
+	info, err := os.Stat(filepath.Join(workspaceRoot, ".sakura", "plugins"))
 	return err == nil && info.IsDir()
 }
 
@@ -71,7 +71,7 @@ func writePluginActivationWarning(stderr io.Writer, format execOutputFormat, mes
 		return
 	}
 	if format == execOutputJSON || format == execOutputStreamJSON {
-		_, _ = fmt.Fprintf(stderr, "[qg] WARNING: plugin activation: %s\n", message)
+		_, _ = fmt.Fprintf(stderr, "[sakura] WARNING: plugin activation: %s\n", message)
 		return
 	}
 	_, _ = fmt.Fprint(stderr, helpText(i18n.CLIErrorPluginActivation, message))

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func TestRenderPlanUpdateCardUsesTranscriptChecklist(t *testing.T) {

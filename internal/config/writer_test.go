@@ -15,7 +15,7 @@ import (
 )
 
 func TestSetActiveProviderSwitchesConfiguredProvider(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "OpenAI",
 		Providers: []ProviderProfile{
@@ -48,7 +48,7 @@ func TestSetActiveProviderSwitchesConfiguredProvider(t *testing.T) {
 }
 
 func TestSetActiveProviderRejectsUnknownProviderWithoutRewriting(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	before := writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "openai",
 		Providers: []ProviderProfile{
@@ -77,7 +77,7 @@ func TestSetActiveProviderRejectsUnknownProviderWithoutRewriting(t *testing.T) {
 }
 
 func TestSetActiveProviderRejectsEmptyProviderName(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	before := writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "openai",
 		Providers: []ProviderProfile{
@@ -113,7 +113,7 @@ func TestSetActiveProviderRejectsEmptyConfigPath(t *testing.T) {
 }
 
 func TestSetActiveProviderRejectsMissingConfig(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 
 	_, err := SetActiveProvider(path, "openai")
 	if err == nil {
@@ -129,7 +129,7 @@ func TestSetActiveProviderTightensExistingConfigFilePermissions(t *testing.T) {
 		t.Skip("Windows does not expose POSIX mode bits reliably")
 	}
 
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "openai",
 		Providers: []ProviderProfile{
@@ -153,7 +153,7 @@ func TestSetActiveProviderTightensExistingConfigFilePermissions(t *testing.T) {
 }
 
 func TestSetProviderModelUpdatesConfiguredProvider(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "openai",
 		Providers: []ProviderProfile{
@@ -196,7 +196,7 @@ func TestSetProviderModelUpdatesConfiguredProvider(t *testing.T) {
 }
 
 func TestSetProviderModelRejectsUnknownProviderWithoutRewriting(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	before := writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "openai",
 		Providers: []ProviderProfile{
@@ -223,7 +223,7 @@ func TestUpsertProviderTightensExistingConfigFilePermissions(t *testing.T) {
 		t.Skip("Windows does not expose POSIX mode bits reliably")
 	}
 
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	if err := os.WriteFile(path, []byte(`{"providers":[]}`), 0o644); err != nil {
 		t.Fatalf("write existing config: %v", err)
 	}
@@ -248,7 +248,7 @@ func TestUpsertProviderTightensExistingConfigFilePermissions(t *testing.T) {
 }
 
 func TestSetFavoriteModelsPersistsUserPreferences(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "openai",
 		Providers: []ProviderProfile{
@@ -275,7 +275,7 @@ func TestSetFavoriteModelsPersistsUserPreferences(t *testing.T) {
 }
 
 func TestSetRecentModelsPersistsOrderDedupesAndCaps(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "openai",
 		Providers: []ProviderProfile{
@@ -317,7 +317,7 @@ func TestSetRecentModelsPersistsOrderDedupesAndCaps(t *testing.T) {
 }
 
 func TestSetRecentModelsDedupesByProviderAndModelPair(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 
 	cfg, err := SetRecentModels(path, []RecentModelEntry{
 		{Provider: "provider-a", Model: "shared-model"},
@@ -336,7 +336,7 @@ func TestSetRecentModelsDedupesByProviderAndModelPair(t *testing.T) {
 }
 
 func TestSetThemePersistsUserPreference(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "openai",
 		Providers: []ProviderProfile{
@@ -368,7 +368,7 @@ func TestSetThemePersistsUserPreference(t *testing.T) {
 }
 
 func TestSetThemePreservesUnknownTopLevelFields(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	if err := os.WriteFile(path, []byte(`{
   "preferences": {"theme": "default"},
   "futureSetting": {"a": 1}
@@ -403,7 +403,7 @@ func TestRecapsPreferenceRoundTrips(t *testing.T) {
 		t.Error("unset recaps should default to ON")
 	}
 
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{ActiveProvider: "openai"}, 0o600)
 
 	cfg, err := SetRecapsEnabled(path, false)
@@ -441,7 +441,7 @@ func TestOpenLastModelPreferenceRoundTrips(t *testing.T) {
 		t.Error("unset lastModel should report no selection")
 	}
 
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{ActiveProvider: "openai"}, 0o600)
 
 	if _, err := SetOpenLastModel(path, true); err != nil {
@@ -471,7 +471,7 @@ func TestOpenLastModelPreferenceRoundTrips(t *testing.T) {
 }
 
 func TestSetDesktopControlEnabled(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{ActiveProvider: "openai"}, 0o600)
 
 	cfg, err := SetDesktopControlEnabled(path, false)
@@ -502,7 +502,7 @@ func TestSetDesktopControlEnabled(t *testing.T) {
 }
 
 func TestSetBrowserControlEnabled(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{ActiveProvider: "openai"}, 0o600)
 
 	cfg, err := SetBrowserControlEnabled(path, false)
@@ -533,7 +533,7 @@ func TestSetBrowserControlEnabled(t *testing.T) {
 }
 
 func TestSetFavoriteModelsCreatesMissingConfig(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg", "config.json")
+	path := filepath.Join(t.TempDir(), "sakura", "config.json")
 
 	cfg, err := SetFavoriteModels(path, []string{"glm-5.1"})
 	if err != nil {
@@ -610,7 +610,7 @@ func MarkProviderAPIKeyStored(path string, provider string) (err error) {
 }
 
 func TestMarkProviderAPIKeyStoredClearsInlineAndEnvKey(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "openrouter",
 		Providers: []ProviderProfile{{
@@ -640,7 +640,7 @@ func TestMarkProviderAPIKeyStoredClearsInlineAndEnvKey(t *testing.T) {
 }
 
 func TestRemoveProviderDeletesAndHandsOffActive(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "beta",
 		Providers: []ProviderProfile{
@@ -675,7 +675,7 @@ func TestRemoveProviderDeletesAndHandsOffActive(t *testing.T) {
 }
 
 func TestRemoveProviderKeepsActiveWhenOtherRemoved(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "alpha",
 		Providers: []ProviderProfile{
@@ -694,7 +694,7 @@ func TestRemoveProviderKeepsActiveWhenOtherRemoved(t *testing.T) {
 }
 
 func TestRemoveProviderRejectsUnknownWithoutRewriting(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	before := writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "alpha",
 		Providers:      []ProviderProfile{{Name: "alpha", ProviderKind: ProviderKindOpenAICompatible, BaseURL: "https://a.example.com/v1", Model: "m1"}},
@@ -714,7 +714,7 @@ func TestRemoveProviderRejectsUnknownWithoutRewriting(t *testing.T) {
 
 func TestRenameProviderFollowsActiveAndMigratesStoredKey(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
 	path := filepath.Join(dir, "config.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "oldname",
@@ -755,7 +755,7 @@ func TestRenameProviderFollowsActiveAndMigratesStoredKey(t *testing.T) {
 }
 
 func TestRenameProviderRejectsCollisionAndUnknown(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	before := writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "alpha",
 		Providers: []ProviderProfile{
@@ -780,7 +780,7 @@ func TestRenameProviderRejectsCollisionAndUnknown(t *testing.T) {
 }
 
 func TestUpsertProviderPreservesStoredKeyMarkerOnExistingProfile(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "groq",
 		Providers: []ProviderProfile{
@@ -805,7 +805,7 @@ func TestUpsertProviderPreservesStoredKeyMarkerOnExistingProfile(t *testing.T) {
 }
 
 func TestSetProviderDescriptionSetsAndClears(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "alpha",
 		Providers: []ProviderProfile{
@@ -843,7 +843,7 @@ func TestRenameProviderRollsBackKeyMigrationWhenConfigWriteFails(t *testing.T) {
 		t.Skip("uses chflags uchg to force the config write to fail; macOS only")
 	}
 	dir := t.TempDir()
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
 	path := filepath.Join(dir, "config.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "oldname",
@@ -879,7 +879,7 @@ func TestRenameProviderRollsBackKeyMigrationWhenConfigWriteFails(t *testing.T) {
 
 func TestRenameProviderCaseOnlyKeepsStoredKey(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
 	path := filepath.Join(dir, "config.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "groq",
@@ -908,17 +908,17 @@ func TestRenameProviderCaseOnlyKeepsStoredKey(t *testing.T) {
 }
 
 func TestUpsertProviderClearsStaleInlineKeyWhenKeyStored(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
-		ActiveProvider: "qg",
+		ActiveProvider: "sakura",
 		Providers: []ProviderProfile{{
-			Name:   "qg",
+			Name:   "sakura",
 			Model:  "deepseek-v4.1-flash",
 			APIKey: "sk-inline-obsoleta",
 		}},
 	}, 0o600)
 
-	if _, err := UpsertProvider(path, ProviderProfile{Name: "qg", APIKeyStored: true}, true); err != nil {
+	if _, err := UpsertProvider(path, ProviderProfile{Name: "sakura", APIKeyStored: true}, true); err != nil {
 		t.Fatalf("UpsertProvider() error = %v", err)
 	}
 
@@ -936,7 +936,7 @@ func TestUpsertProviderClearsStaleInlineKeyWhenKeyStored(t *testing.T) {
 	if profile.Model != "deepseek-v4.1-flash" {
 		t.Fatalf("unrelated field changed: %+v", profile)
 	}
-	resolved := ApplyStoredAPIKey(profile, fakeKeyGetter{keys: map[string]string{"qg": "sk-nova-do-store"}})
+	resolved := ApplyStoredAPIKey(profile, fakeKeyGetter{keys: map[string]string{"sakura": "sk-nova-do-store"}})
 	if resolved.APIKey != "sk-nova-do-store" {
 		t.Fatalf("resolved APIKey = %q, want the stored new key", resolved.APIKey)
 	}

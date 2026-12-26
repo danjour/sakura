@@ -76,10 +76,10 @@ func redactURLForError(raw string) string {
 	// references behind URL-safe placeholders and restore them after.
 	sheltered := raw
 	var refs []string
-	if !strings.Contains(raw, "__QGREF__") {
+	if !strings.Contains(raw, "__SakuraREF__") {
 		sheltered = mcpVarRefPattern.ReplaceAllStringFunc(raw, func(match string) string {
 			refs = append(refs, match)
-			return "__QGREF__" + strconv.Itoa(len(refs)-1) + "__"
+			return "__SakuraREF__" + strconv.Itoa(len(refs)-1) + "__"
 		})
 	}
 	parsed, err := url.Parse(strings.TrimRight(sheltered, ".,;!)"))
@@ -97,7 +97,7 @@ func redactURLForError(raw string) string {
 		return "[URL redactada]" + trail
 	}
 	for index, ref := range refs {
-		out = strings.ReplaceAll(out, "__QGREF__"+strconv.Itoa(index)+"__", ref)
+		out = strings.ReplaceAll(out, "__SakuraREF__"+strconv.Itoa(index)+"__", ref)
 	}
 	return out + trail
 }

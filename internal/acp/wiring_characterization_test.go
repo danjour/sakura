@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestACPWiringCharacterizationOmitsInteractiveOnlyAgentServices(t *testing.T) {
@@ -16,7 +16,7 @@ func TestACPWiringCharacterizationOmitsInteractiveOnlyAgentServices(t *testing.T
 		return config.ResolvedConfig{Provider: config.ProviderProfile{Model: "deepseek-v4.1-flash"}}, nil
 	}
 	var captured agent.Options
-	deps.RunAgent = func(_ context.Context, _ string, _ qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(_ context.Context, _ string, _ sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		captured = opts
 		return agent.Result{FinalAnswer: "ok"}, nil
 	}

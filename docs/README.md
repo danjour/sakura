@@ -1,12 +1,9 @@
-# QG Documentation
+# Sakura Documentation
 
-This directory contains public documentation for using, extending, and releasing
-QG.
+This directory contains documentation for using and extending Sakura.
 
 ## User Docs
 
-- [Install](INSTALL.en.md) ([Português](INSTALL.md))
-- [Update flow](UPDATE.md)
 - [Environment variables](ENVIRONMENT.md)
 - [TUI themes](THEMES.md)
 - [TUI telemetry and statusline](TUI_TELEMETRY.md)
@@ -15,14 +12,10 @@ QG.
 
 - [Stream-JSON protocol](STREAM_JSON_PROTOCOL.md)
 - [Cross-session messaging](CROSS_SESSION.md)
-- [GitHub Action](GITHUB_ACTION.md)
 - [Specialists](SPECIALISTS.md)
-- [Extending QG](EXTENDING.md)
+- [Extending Sakura](EXTENDING.md)
 
 ## Maintainer Docs
 
-- [How QG Works](HOW_QG_WORKS.md)
-- [npm wrapper smoke checklist](NPM_WRAPPER_SMOKE.md)
-- [npm packaging](NPM_PACKAGING.md)
-- [Releasing](RELEASING.md)
+- [How Sakura Works](HOW_SAKURA_WORKS.md)
 - [Offline agent evals](AGENT_EVALS.md)

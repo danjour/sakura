@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/background"
+	"sakura/internal/sessions"
 )
 
 const specialistAccountingSource = "specialist"

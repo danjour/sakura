@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func (m model) toggleDetailedTranscript() model {
@@ -20,7 +20,7 @@ func (m model) detailedTranscriptView() string {
 	width := chatWidth(m.width)
 	items := m.transcriptBodyItems(width, "", true)
 
-	header := detailedTranscriptHeader(width) + "\n" + qgTheme.line.Render(strings.Repeat("-", width))
+	header := detailedTranscriptHeader(width) + "\n" + sakuraTheme.line.Render(strings.Repeat("-", width))
 	footer := m.detailedTranscriptFooter(width)
 
 	if m.altScreen && m.height > 0 {
@@ -32,11 +32,11 @@ func (m model) detailedTranscriptView() string {
 
 func (m model) detailedTranscriptFooter(width int) string {
 	if copyStatus := strings.TrimSpace(m.copyStatus); copyStatus != "" {
-		return rightAlignedLine(qgTheme.ink.Render(copyStatus), width)
+		return rightAlignedLine(sakuraTheme.ink.Render(copyStatus), width)
 	}
 
 	detailKey := labelOr(m.keyBindings.toggleDetailed, "Ctrl+O")
-	hint := qgTheme.faint.Render(i18n.T("tui.notice.transcript.detailedFooter", detailKey))
+	hint := sakuraTheme.faint.Render(i18n.T("tui.notice.transcript.detailedFooter", detailKey))
 	if jt := m.jumpToBottomHint(); jt != "" {
 		return fitStyledLine(joinHeaderLine(hint, jt, width), width)
 	}
@@ -44,7 +44,7 @@ func (m model) detailedTranscriptFooter(width int) string {
 }
 
 func detailedTranscriptHeader(width int) string {
-	title := qgTheme.ink.Bold(true).Render(i18n.T("tui.notice.transcript.detailedTitle"))
-	hint := qgTheme.faint.Render(i18n.T("tui.notice.transcript.detailedHint"))
+	title := sakuraTheme.ink.Bold(true).Render(i18n.T("tui.notice.transcript.detailedTitle"))
+	hint := sakuraTheme.faint.Render(i18n.T("tui.notice.transcript.detailedHint"))
 	return fitStyledLine(joinHeaderLine(title, hint, width), width)
 }

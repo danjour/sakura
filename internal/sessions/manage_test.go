@@ -11,7 +11,7 @@ import (
 func TestStoreDeleteRemovesSessionDirectory(t *testing.T) {
 	dir := t.TempDir()
 	store := NewStore(StoreOptions{RootDir: dir, Now: fixedClock("2026-06-04T10:00:00Z")})
-	session, err := store.Create(CreateInput{SessionID: "qg_del_1", Title: "Delete me", Cwd: "/repo"})
+	session, err := store.Create(CreateInput{SessionID: "sakura_del_1", Title: "Delete me", Cwd: "/repo"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -47,7 +47,7 @@ func TestStoreDeleteRejectsInvalidAndMissingIDs(t *testing.T) {
 		}
 	}
 
-	err := store.Delete("qg_missing_1")
+	err := store.Delete("sakura_missing_1")
 	if !errors.Is(err, ErrSessionNotFound) {
 		t.Fatalf("Delete(missing) error = %v, want ErrSessionNotFound", err)
 	}
@@ -56,7 +56,7 @@ func TestStoreDeleteRejectsInvalidAndMissingIDs(t *testing.T) {
 func TestStoreDeleteRefusesLiveLockedSession(t *testing.T) {
 	dir := t.TempDir()
 	store := NewStore(StoreOptions{RootDir: dir, Now: fixedClock("2026-06-04T10:00:00Z")})
-	session, err := store.Create(CreateInput{SessionID: "qg_locked_1", Title: "Locked"})
+	session, err := store.Create(CreateInput{SessionID: "sakura_locked_1", Title: "Locked"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -100,7 +100,7 @@ func createPruneSession(t *testing.T, store *Store, id string, kind SessionKind)
 
 func TestStorePruneRequiresCriteria(t *testing.T) {
 	store, _ := pruneTestStore(t)
-	createPruneSession(t, store, "qg_p_1", "")
+	createPruneSession(t, store, "sakura_p_1", "")
 
 	if _, err := store.Prune(PruneOptions{}); err == nil {
 		t.Fatal("Prune without OlderThan or Keep succeeded, want validation error")
@@ -115,9 +115,9 @@ func TestStorePruneRequiresCriteria(t *testing.T) {
 
 func TestStorePruneOlderThanDeletesOnlyStaleSessions(t *testing.T) {
 	store, now := pruneTestStore(t)
-	old := createPruneSession(t, store, "qg_old", "")
+	old := createPruneSession(t, store, "sakura_old", "")
 	*now = now.Add(100 * time.Hour)
-	recent := createPruneSession(t, store, "qg_recent", "")
+	recent := createPruneSession(t, store, "sakura_recent", "")
 
 	result, err := store.Prune(PruneOptions{OlderThan: 72 * time.Hour, Now: func() time.Time { return *now }})
 	if err != nil {
@@ -139,18 +139,18 @@ func TestStorePruneOlderThanDeletesOnlyStaleSessions(t *testing.T) {
 
 func TestStorePruneKeepNewestAndKindFilter(t *testing.T) {
 	store, now := pruneTestStore(t)
-	createPruneSession(t, store, "qg_k1", "")
+	createPruneSession(t, store, "sakura_k1", "")
 	*now = now.Add(time.Hour)
-	createPruneSession(t, store, "qg_k2", SessionKindFork)
+	createPruneSession(t, store, "sakura_k2", SessionKindFork)
 	*now = now.Add(time.Hour)
-	createPruneSession(t, store, "qg_k3", "")
+	createPruneSession(t, store, "sakura_k3", "")
 
 	result, err := store.Prune(PruneOptions{Keep: 2, Kind: "", Now: func() time.Time { return *now }})
 	if err != nil {
 		t.Fatalf("Prune keep: %v", err)
 	}
-	if len(result.Deleted) != 1 || result.Deleted[0].SessionID != "qg_k1" {
-		t.Fatalf("Prune keep deleted = %#v, want oldest qg_k1", result.Deleted)
+	if len(result.Deleted) != 1 || result.Deleted[0].SessionID != "sakura_k1" {
+		t.Fatalf("Prune keep deleted = %#v, want oldest sakura_k1", result.Deleted)
 	}
 	if result.Kept != 2 {
 		t.Fatalf("Prune keep kept = %d, want 2", result.Kept)
@@ -174,9 +174,9 @@ func TestStorePruneDryRunExcludeAndLocked(t *testing.T) {
 	store := NewStore(StoreOptions{RootDir: dir, Now: func() time.Time { return now }})
 	t.Cleanup(func() { ReleaseSessionLocksUnderForTest(dir) })
 
-	victim := createPruneSession(t, store, "qg_victim", "")
-	locked := createPruneSession(t, store, "qg_locked", "")
-	excluded := createPruneSession(t, store, "qg_excluded", "")
+	victim := createPruneSession(t, store, "sakura_victim", "")
+	locked := createPruneSession(t, store, "sakura_locked", "")
+	excluded := createPruneSession(t, store, "sakura_excluded", "")
 	now = now.Add(200 * time.Hour)
 
 	dry, err := store.Prune(PruneOptions{

@@ -17,7 +17,7 @@ type Mode struct {
 var defaultModes = []Mode{
 	{
 		Name:        "smart",
-		Description: "QG default coding model.",
+		Description: "Sakura default coding model.",
 		Model:       "muse-ember-1.1",
 	},
 	{

@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestResumeKeepsFlagModelUntilTheNextResume(t *testing.T) {
@@ -20,7 +20,7 @@ func TestResumeKeepsFlagModelUntilTheNextResume(t *testing.T) {
 	oldProvider := &scriptedProvider{scripts: textScripts("answer on old")}
 	var liveProvider *scriptedProvider
 	var built []config.ProviderProfile
-	newProviderStub := func(p config.ProviderProfile) (qgruntime.Provider, error) {
+	newProviderStub := func(p config.ProviderProfile) (sakuraruntime.Provider, error) {
 		built = append(built, p)
 		if liveProvider != nil {
 			return liveProvider, nil
@@ -96,7 +96,7 @@ func TestResumeKeepsFlagModelOnlyForTheStartupAttempt(t *testing.T) {
 			Registry:        tools.NewRegistry(),
 			SessionStore:    store,
 			ProviderProfile: config.ProviderProfile{Name: "test", APIKey: "test-key"},
-			NewProvider: func(p config.ProviderProfile) (qgruntime.Provider, error) {
+			NewProvider: func(p config.ProviderProfile) (sakuraruntime.Provider, error) {
 				built = append(built, p)
 				return oldProvider, nil
 			},
@@ -170,7 +170,7 @@ func TestResumeDropsTheWireRecordedOnAnotherProvider(t *testing.T) {
 	sessionID := m.activeSession.SessionID
 	snap := readContinuationSnapshotForTest(t, store, sessionID)
 	for index := range snap.Messages {
-		snap.Messages[index].Reasoning = []qgruntime.ReasoningBlock{{Provider: "provider-a", Type: "thinking", Text: "because", Signature: "sig-from-provider-a"}}
+		snap.Messages[index].Reasoning = []sakuraruntime.ReasoningBlock{{Provider: "provider-a", Type: "thinking", Text: "because", Signature: "sig-from-provider-a"}}
 	}
 	if err := store.WriteContinuation(snap); err != nil {
 		t.Fatal(err)

@@ -153,10 +153,10 @@ func Scaffold(options ScaffoldOptions) (ScaffoldResult, error) {
 
 func shellStub(name string, description string) string {
 	return `#!/bin/sh
-# ` + name + ` — QG plugin tool entry point.
+# ` + name + ` — Sakura plugin tool entry point.
 # ` + description + `
 #
-# QG invokes this script with the tool-call arguments as a single JSON object
+# Sakura invokes this script with the tool-call arguments as a single JSON object
 # on stdin and expects the tool result on stdout.
 #
 # TODO: read the JSON arguments from stdin, do the work, and print a result.
@@ -168,10 +168,10 @@ echo "TODO: implement ${0##*/}. Received arguments: ${input}"
 }
 
 func nodeStub(name string, description string) string {
-	return `// ` + name + ` — QG plugin tool entry point.
+	return `// ` + name + ` — Sakura plugin tool entry point.
 // ` + description + `
 //
-// QG invokes this script with the tool-call arguments as a single JSON object
+// Sakura invokes this script with the tool-call arguments as a single JSON object
 // on stdin and expects the tool result on stdout.
 
 import process from "node:process";
@@ -190,11 +190,11 @@ process.stdin.on("end", () => {
 
 func pythonStub(name string, description string) string {
 	return `#!/usr/bin/env python3
-"""` + name + ` — QG plugin tool entry point.
+"""` + name + ` — Sakura plugin tool entry point.
 
 ` + description + `
 
-QG invokes this script with the tool-call arguments as a single JSON object on
+Sakura invokes this script with the tool-call arguments as a single JSON object on
 stdin and expects the tool result on stdout.
 """
 import json

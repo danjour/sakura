@@ -16,11 +16,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 type characterizationLog struct {
@@ -147,27 +147,27 @@ func (tool *characterizationTool) Run(ctx context.Context, args map[string]any) 
 
 type tuiCharacterizationProvider struct {
 	mu       sync.Mutex
-	scripts  [][]qgruntime.StreamEvent
-	requests []qgruntime.CompletionRequest
+	scripts  [][]sakuraruntime.StreamEvent
+	requests []sakuraruntime.CompletionRequest
 	calls    int
 }
 
-func (provider *tuiCharacterizationProvider) StreamCompletion(_ context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *tuiCharacterizationProvider) StreamCompletion(_ context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.mu.Lock()
 	provider.requests = append(provider.requests, request)
 	index := provider.calls
 	provider.calls++
 	provider.mu.Unlock()
 	if len(provider.scripts) == 0 {
-		ch := make(chan qgruntime.StreamEvent)
+		ch := make(chan sakuraruntime.StreamEvent)
 		close(ch)
 		return ch, nil
 	}
 	if index >= len(provider.scripts) {
 		index = len(provider.scripts) - 1
 	}
-	script := append([]qgruntime.StreamEvent(nil), provider.scripts[index]...)
-	ch := make(chan qgruntime.StreamEvent, len(script))
+	script := append([]sakuraruntime.StreamEvent(nil), provider.scripts[index]...)
+	ch := make(chan sakuraruntime.StreamEvent, len(script))
 	for _, event := range script {
 		ch <- event
 	}
@@ -181,11 +181,11 @@ func (provider *tuiCharacterizationProvider) requestCount() int {
 	return len(provider.requests)
 }
 
-func (provider *tuiCharacterizationProvider) requestAt(index int) (qgruntime.CompletionRequest, bool) {
+func (provider *tuiCharacterizationProvider) requestAt(index int) (sakuraruntime.CompletionRequest, bool) {
 	provider.mu.Lock()
 	defer provider.mu.Unlock()
 	if index < 0 || index >= len(provider.requests) {
-		return qgruntime.CompletionRequest{}, false
+		return sakuraruntime.CompletionRequest{}, false
 	}
 	return provider.requests[index], true
 }
@@ -443,18 +443,18 @@ func (h *tuiRunCharacterization) command() tea.Cmd {
 	return h.model.runAgentWithOptions(h.model.activeRunID, runCtx, "characterize", nil, tuiAgentRunOptions{})
 }
 
-func characterizationToolTurn(callID, name, args string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: name},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: args},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: callID},
-		{Type: qgruntime.StreamEventDone},
+func characterizationToolTurn(callID, name, args string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: name},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: args},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: callID},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
-func characterizationTextTurn(text string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: text},
-		{Type: qgruntime.StreamEventDone},
+func characterizationTextTurn(text string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: text},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }

@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func TestParkedSendNowBlocksNewRunsAndLaunchesFirst(t *testing.T) {
@@ -74,7 +74,7 @@ func TestParkedSendNowBlocksNewRunsAndLaunchesFirst(t *testing.T) {
 	}
 	var userMessages []string
 	for _, message := range provider.requests[0].Messages {
-		if message.Role == qgruntime.MessageRoleUser {
+		if message.Role == sakuraruntime.MessageRoleUser {
 			userMessages = append(userMessages, message.Content)
 		}
 	}

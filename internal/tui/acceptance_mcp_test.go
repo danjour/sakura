@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func acceptancePanelServerLine(t *testing.T, panel string, name string) string {
@@ -36,7 +36,7 @@ func TestAcceptanceMCPPanelShowsServerOrigin(t *testing.T) {
 			t.Fatalf("server %s line %q does not show origin %q", name, line, origin)
 		}
 	}
-	if !strings.Contains(panel, "qg mcp disable exa") {
+	if !strings.Contains(panel, "sakura mcp disable exa") {
 		t.Fatalf("default exa cannot be turned off from /mcp:\n%s", panel)
 	}
 }

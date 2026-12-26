@@ -6,7 +6,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sessions"
 )
 
 func specialistClickTestModel(t *testing.T, childSessionID string) model {

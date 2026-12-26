@@ -2,19 +2,19 @@ package providercatalog
 
 import "strings"
 
-var qgCredentialEnvVars = []string{"QG_API_KEY", "QUEBRAGALHO_API_KEY"}
+var sakuraCredentialEnvVars = []string{"SAKURA_API_KEY"}
 
-var notifySecretEnvVars = []string{"QG_NOTIFY_WEBHOOK_URL"}
+var notifySecretEnvVars = []string{"SAKURA_NOTIFY_WEBHOOK_URL"}
 
-func QGCredentialEnvVars() []string {
-	return append([]string(nil), qgCredentialEnvVars...)
+func SakuraCredentialEnvVars() []string {
+	return append([]string(nil), sakuraCredentialEnvVars...)
 }
 
-func WithoutQGCredentials(env []string) []string {
+func WithoutSakuraCredentials(env []string) []string {
 	out := make([]string, 0, len(env))
 	for _, kv := range env {
 		key, _, _ := strings.Cut(kv, "=")
-		if isQGCredentialEnvVar(key) || isNotifySecretEnvVar(key) {
+		if isSakuraCredentialEnvVar(key) || isNotifySecretEnvVar(key) {
 			continue
 		}
 		out = append(out, kv)
@@ -22,8 +22,8 @@ func WithoutQGCredentials(env []string) []string {
 	return out
 }
 
-func isQGCredentialEnvVar(key string) bool {
-	for _, name := range qgCredentialEnvVars {
+func isSakuraCredentialEnvVar(key string) bool {
+	for _, name := range sakuraCredentialEnvVars {
 		if strings.EqualFold(strings.TrimSpace(key), name) {
 			return true
 		}

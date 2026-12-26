@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 type acpMediaGateway struct {
@@ -32,7 +32,7 @@ func (fake *acpMediaGateway) handler() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"data":[{
 			"id": "gpt-image-2.6",
-			"owned_by": "qg",
+			"owned_by": "sakura",
 			"display_name": "GPT Image 2.6",
 			"type": "image",
 			"image_pricing": [{"operation": "generate", "resolution": "1K", "price": "0.20"}],
@@ -66,18 +66,18 @@ type acpToolCallProvider struct {
 	calls    *int32
 }
 
-func (p acpToolCallProvider) StreamCompletion(_ context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent, 4)
+func (p acpToolCallProvider) StreamCompletion(_ context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent, 4)
 	go func() {
 		defer close(ch)
 		if atomic.AddInt32(p.calls, 1) == 1 {
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: p.toolName}
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: p.args}
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: p.toolName}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: p.args}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"}
 		} else {
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "ok"}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "ok"}
 		}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	}()
 	return ch, nil
 }
@@ -90,7 +90,7 @@ func acpMediaHarness(t *testing.T, root string, gateway *acpMediaGateway) (tools
 	gateway.generations = &generations
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tool := tools.NewGenerateImageTool(account, root)
 	catalog := agent.NewMediaCatalog()
@@ -110,7 +110,7 @@ func TestACPMediaGateUsesTypedText(t *testing.T) {
 	tool, catalog, generations := acpMediaHarness(t, root, &acpMediaGateway{balance: acpMediaBalance})
 	var providerCalls int32
 	deps := testDeps(t)
-	deps.NewProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.NewProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 		return acpToolCallProvider{toolName: tools.GenerateImageToolName, args: `{"model":"gpt-image-2.6","prompt":"um cavalo"}`, calls: &providerCalls}, nil
 	}
 	engine := sandbox.NewEngine(sandbox.EngineOptions{WorkspaceRoot: root})
@@ -144,7 +144,7 @@ func TestACPMediaGateUsesTypedText(t *testing.T) {
 	if n := atomic.LoadInt32(generations); n != 1 {
 		t.Fatalf("geração chamada %d vezes, want 1", n)
 	}
-	matches, err := filepath.Glob(filepath.Join(root, "qg-media", "*.png"))
+	matches, err := filepath.Glob(filepath.Join(root, "sakura-media", "*.png"))
 	if err != nil || len(matches) != 1 {
 		t.Fatalf("arquivos gerados = %v, err = %v, want 1", matches, err)
 	}
@@ -158,7 +158,7 @@ func TestACPMediaGateIgnoresResourceContent(t *testing.T) {
 	tool, catalog, generations := acpMediaHarness(t, root, &acpMediaGateway{balance: acpMediaBalance})
 	var providerCalls int32
 	deps := testDeps(t)
-	deps.NewProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.NewProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 		return acpToolCallProvider{toolName: tools.GenerateImageToolName, args: `{"model":"gpt-image-2.6","prompt":"um cavalo"}`, calls: &providerCalls}, nil
 	}
 	engine := sandbox.NewEngine(sandbox.EngineOptions{WorkspaceRoot: root})
@@ -169,7 +169,7 @@ func TestACPMediaGateIgnoresResourceContent(t *testing.T) {
 	}
 	var captured agent.Options
 	innerRunAgent := deps.RunAgent
-	deps.RunAgent = func(ctx context.Context, prompt string, provider qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(ctx context.Context, prompt string, provider sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		captured = opts
 		return innerRunAgent(ctx, prompt, provider, opts)
 	}

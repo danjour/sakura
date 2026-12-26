@@ -7,9 +7,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sessions"
 )
 
 func forkTestModel(t *testing.T) (model, *sessions.Store, sessions.Metadata) {

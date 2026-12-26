@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sessions"
 )
 
 func TestHydrationKeepsFailedTaskWithoutSpecialist(t *testing.T) {

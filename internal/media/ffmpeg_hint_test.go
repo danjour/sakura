@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func TestFFmpegMissingHintPerPlatform(t *testing.T) {
@@ -20,18 +20,18 @@ func TestFFmpegMissingHintPerPlatform(t *testing.T) {
 			name: "macOS instala pelo Homebrew",
 			goos: "darwin", goarch: "arm64",
 			want:        "Instale com: brew install ffmpeg",
-			notExpected: []string{"qg ffmpeg baixar", "apt install", "winget"},
+			notExpected: []string{"sakura ffmpeg baixar", "apt install", "winget"},
 		},
 		{
 			name: "Linux baixa ou usa o apt",
 			goos: "linux", goarch: "amd64",
-			want:        "Baixe com: qg ffmpeg baixar (download único, ~115–135 MB) ou instale com: sudo apt install ffmpeg",
+			want:        "Baixe com: sakura ffmpeg baixar (download único, ~115–135 MB) ou instale com: sudo apt install ffmpeg",
 			notExpected: []string{"brew", "winget"},
 		},
 		{
 			name: "Windows baixa ou usa o winget",
 			goos: "windows", goarch: "amd64",
-			want:        "Baixe com: qg ffmpeg baixar (download único, ~115–170 MB) ou instale com: winget install Gyan.FFmpeg",
+			want:        "Baixe com: sakura ffmpeg baixar (download único, ~115–170 MB) ou instale com: winget install Gyan.FFmpeg",
 			notExpected: []string{"brew", "apt install"},
 		},
 	}
@@ -56,7 +56,7 @@ func TestFFmpegMissingHintOffersDownloadOnlyWithPinnedAsset(t *testing.T) {
 		for _, goarch := range []string{"amd64", "arm64"} {
 			_, pinned := FFmpegAssetFor(goos, goarch)
 			hint := FFmpegMissingHint(goos, goarch)
-			offers := strings.Contains(hint, "qg ffmpeg baixar")
+			offers := strings.Contains(hint, "sakura ffmpeg baixar")
 			if offers != pinned {
 				t.Fatalf("%s/%s: aviso oferece download = %v, want %v (%q)", goos, goarch, offers, pinned, hint)
 			}
@@ -77,11 +77,11 @@ func TestFFmpegMissingHintEnglishOffersDownloadAlias(t *testing.T) {
 		{"windows", "amd64"},
 	} {
 		hint := FFmpegMissingHint(tc.goos, tc.goarch)
-		if !strings.Contains(hint, "qg ffmpeg download") {
-			t.Fatalf("%s/%s: aviso em inglês deveria citar `qg ffmpeg download`, foi: %q", tc.goos, tc.goarch, hint)
+		if !strings.Contains(hint, "sakura ffmpeg download") {
+			t.Fatalf("%s/%s: aviso em inglês deveria citar `sakura ffmpeg download`, foi: %q", tc.goos, tc.goarch, hint)
 		}
-		if strings.Contains(hint, "qg ffmpeg baixar") {
-			t.Fatalf("%s/%s: aviso em inglês não deveria citar `qg ffmpeg baixar`, foi: %q", tc.goos, tc.goarch, hint)
+		if strings.Contains(hint, "sakura ffmpeg baixar") {
+			t.Fatalf("%s/%s: aviso em inglês não deveria citar `sakura ffmpeg baixar`, foi: %q", tc.goos, tc.goarch, hint)
 		}
 	}
 }

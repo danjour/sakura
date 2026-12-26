@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/acpclient/acptest"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/acpclient/acptest"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/sakuraruntime"
 )
 
 // TestFakeAgentProcess is the agent side: the other tests re-execute this test
@@ -50,11 +50,11 @@ func newProvider(t *testing.T, options acpagent.Options) *acpagent.Provider {
 
 type streamed struct {
 	text, reasoning string
-	done            *qgruntime.StreamEvent
+	done            *sakuraruntime.StreamEvent
 	errors          []string
 }
 
-func collect(t *testing.T, events <-chan qgruntime.StreamEvent) streamed {
+func collect(t *testing.T, events <-chan sakuraruntime.StreamEvent) streamed {
 	t.Helper()
 	var out streamed
 	timeout := time.After(30 * time.Second)
@@ -65,14 +65,14 @@ func collect(t *testing.T, events <-chan qgruntime.StreamEvent) streamed {
 				return out
 			}
 			switch event.Type {
-			case qgruntime.StreamEventText:
+			case sakuraruntime.StreamEventText:
 				out.text += event.Content
-			case qgruntime.StreamEventReasoning:
+			case sakuraruntime.StreamEventReasoning:
 				out.reasoning += event.Content
-			case qgruntime.StreamEventDone:
+			case sakuraruntime.StreamEventDone:
 				copied := event
 				out.done = &copied
-			case qgruntime.StreamEventError:
+			case sakuraruntime.StreamEventError:
 				out.errors = append(out.errors, event.Error)
 			}
 		case <-timeout:
@@ -81,16 +81,16 @@ func collect(t *testing.T, events <-chan qgruntime.StreamEvent) streamed {
 	}
 }
 
-func conversation() qgruntime.CompletionRequest {
-	return qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "Be brief."},
-			{Role: qgruntime.MessageRoleUser, Content: "first question"},
-			{Role: qgruntime.MessageRoleAssistant, Content: "first answer", ToolCalls: []qgruntime.ToolCall{{Name: "read_file", Arguments: `{"path":"a.go"}`}}},
-			{Role: qgruntime.MessageRoleTool, Content: "file body"},
-			{Role: qgruntime.MessageRoleUser, Content: "second question"},
+func conversation() sakuraruntime.CompletionRequest {
+	return sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "Be brief."},
+			{Role: sakuraruntime.MessageRoleUser, Content: "first question"},
+			{Role: sakuraruntime.MessageRoleAssistant, Content: "first answer", ToolCalls: []sakuraruntime.ToolCall{{Name: "read_file", Arguments: `{"path":"a.go"}`}}},
+			{Role: sakuraruntime.MessageRoleTool, Content: "file body"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "second question"},
 		},
-		Tools: []qgruntime.ToolDefinition{{Name: "read_file"}},
+		Tools: []sakuraruntime.ToolDefinition{{Name: "read_file"}},
 	}
 }
 
@@ -122,9 +122,9 @@ func TestTheAgentsAnswerStreamsAsEventsAndItsToolUseStaysVisible(t *testing.T) {
 
 func TestImagesReachAnAgentThatAcceptsThem(t *testing.T) {
 	provider := newProvider(t, options(acptest.Echo))
-	request := qgruntime.CompletionRequest{Messages: []qgruntime.Message{{
-		Role: qgruntime.MessageRoleUser, Content: "look",
-		Images: []qgruntime.ImageBlock{{MediaType: "image/png", Data: []byte{1, 2, 3}}},
+	request := sakuraruntime.CompletionRequest{Messages: []sakuraruntime.Message{{
+		Role: sakuraruntime.MessageRoleUser, Content: "look",
+		Images: []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: []byte{1, 2, 3}}},
 	}}}
 	events, err := provider.StreamCompletion(context.Background(), request)
 	if err != nil {
@@ -307,13 +307,13 @@ func TestAFloodedTurnIsBoundedAndReportsTheDrop(t *testing.T) {
 				return
 			}
 			switch event.Type {
-			case qgruntime.StreamEventText:
+			case sakuraruntime.StreamEventText:
 				if len(event.Content) > 1<<20 {
 					t.Fatal("oversized update reached the consumer")
 				}
-			case qgruntime.StreamEventError:
+			case sakuraruntime.StreamEventError:
 				reported = reported || strings.Contains(event.Error, "dropped")
-			case qgruntime.StreamEventDone:
+			case sakuraruntime.StreamEventDone:
 				done = true
 			}
 		}
@@ -342,8 +342,8 @@ func TestCloseEndsAnAgentThatIgnoresEOF(t *testing.T) {
 	}
 }
 
-func TestScrubEnvRemovesOnlyQGVariables(t *testing.T) {
-	got := acpagent.ScrubEnv([]string{"PATH=/bin", "QG_API_KEY=secret", "qg_other=1", "QUEBRAGALHO_API_KEY=secret", "GEMINI_API_KEY=theirs", "HOME=/home/u"})
+func TestScrubEnvRemovesOnlySakuraVariables(t *testing.T) {
+	got := acpagent.ScrubEnv([]string{"PATH=/bin", "SAKURA_API_KEY=secret", "sakura_other=1", "SAKURA_API_KEY=secret", "GEMINI_API_KEY=theirs", "HOME=/home/u"})
 	want := []string{"PATH=/bin", "GEMINI_API_KEY=theirs", "HOME=/home/u"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("ScrubEnv = %v, want %v", got, want)

@@ -12,11 +12,11 @@ import (
 	"charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specialist"
+	"sakura/internal/background"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/specialist"
 )
 
 func (m model) composerCursorOnLastVisualLine() bool {
@@ -276,7 +276,7 @@ func subagentTickCmd() tea.Cmd {
 }
 
 func (m model) subagentsCompactHit(msg tea.MouseMsg) bool {
-	if m.height <= 0 || m.setup.visible || m.mcpAddWizard != nil || m.mcpManager != nil || m.providerPanel != nil ||
+	if m.height <= 0 || m.mcpAddWizard != nil || m.mcpManager != nil || m.providerPanel != nil ||
 		m.picker != nil || m.renamePrompt != nil || m.terminalAttach != nil || m.suggestionsActive() {
 		return false
 	}
@@ -335,7 +335,7 @@ func (m model) renderSubchatPanelNavBar(width int) (string, bool) {
 		return "", false
 	}
 	icon := subagentStateIcon(row.state)
-	left := "qg › " + icon + " " + row.name
+	left := "sakura › " + icon + " " + row.name
 	if strings.TrimSpace(row.description) != "" {
 		left += " · " + strings.TrimSpace(row.description)
 	}
@@ -346,7 +346,7 @@ func (m model) renderSubchatPanelNavBar(width int) (string, bool) {
 	if row.hasCost {
 		right += " · " + formatPanelCostBRL(row.costBRL)
 	}
-	return joinHeaderLine(qgTheme.ink.Render(left), qgTheme.muted.Render(right), width), true
+	return joinHeaderLine(sakuraTheme.ink.Render(left), sakuraTheme.muted.Render(right), width), true
 }
 
 func (m model) renderSubchatPanelFooter(width int) (string, bool) {
@@ -358,7 +358,7 @@ func (m model) renderSubchatPanelFooter(width int) (string, bool) {
 		if row, ok := m.subchatPanelRow(); ok {
 			name = row.name
 		}
-		return qgTheme.amber.Render(i18n.T("tui.subagents.confirmStop", name)), true
+		return sakuraTheme.amber.Render(i18n.T("tui.subagents.confirmStop", name)), true
 	}
 	left := i18n.T("tui.subagents.subchat.footerLeft")
 	order := m.subchatPanelOrder()
@@ -379,7 +379,7 @@ func (m model) renderSubchatPanelFooter(width int) (string, bool) {
 		}
 	}
 	right := i18n.T("tui.subagents.subchat.footerRight", index+1, len(order))
-	return joinHeaderLine(qgTheme.faint.Render(left), qgTheme.faint.Render(right), width), true
+	return joinHeaderLine(sakuraTheme.faint.Render(left), sakuraTheme.faint.Render(right), width), true
 }
 
 func subchatReadonlyBox(width int) string {
@@ -396,7 +396,7 @@ func subchatReadonlyBox(width int) string {
 	bar := strings.Repeat("┄", inner)
 	pad := maxInt(0, (inner-textWidth)/2)
 	line := "┆" + strings.Repeat(" ", pad) + text + strings.Repeat(" ", maxInt(0, inner-pad-textWidth)) + "┆"
-	return qgTheme.faint.Render(bar + "\n" + line + "\n" + bar)
+	return sakuraTheme.faint.Render(bar + "\n" + line + "\n" + bar)
 }
 
 func (m model) subagentsPanelVisible() bool {
@@ -715,7 +715,7 @@ func (m model) renderSubagentsExpandedBox(width int) string {
 	if body == "" {
 		return ""
 	}
-	return styledBlockFill(width, strings.Split(body, "\n"), qgTheme.line, qgTheme.panel)
+	return styledBlockFill(width, strings.Split(body, "\n"), sakuraTheme.line, sakuraTheme.panel)
 }
 
 func (m model) renderSubagentsExpanded(width int, now time.Time) string {
@@ -739,17 +739,17 @@ func (m model) renderSubagentsExpanded(width int, now time.Time) string {
 		total += " · " + formatPanelCostBRL(cost)
 	}
 	header := i18n.T("tui.subagents.header", stateCountsLabel(counts))
-	lines := []string{qgTheme.faint.Render(header + "  " + total)}
+	lines := []string{sakuraTheme.faint.Render(header + "  " + total)}
 	for index, row := range rows {
 		icon := subagentStateIcon(row.state)
 		var styled string
 		switch row.state {
 		case subagentRunning, subagentDone:
-			styled = qgTheme.green.Render(icon)
+			styled = sakuraTheme.green.Render(icon)
 		case subagentFailed:
-			styled = qgTheme.red.Render(icon)
+			styled = sakuraTheme.red.Render(icon)
 		default:
-			styled = qgTheme.faint.Render(icon)
+			styled = sakuraTheme.faint.Render(icon)
 		}
 		text := styled + " " + row.name
 		if strings.TrimSpace(row.detail) != "" {
@@ -764,7 +764,7 @@ func (m model) renderSubagentsExpanded(width int, now time.Time) string {
 			text += " · " + formatPanelCostBRL(row.costBRL)
 		}
 		if index == m.subagents.selected {
-			text = qgTheme.accent.Render("❯ ") + text
+			text = sakuraTheme.accent.Render("❯ ") + text
 		}
 		lines = append(lines, fitStyledLine(text, maxInt(1, width)))
 	}
@@ -776,9 +776,9 @@ func (m model) renderSubagentsExpanded(width int, now time.Time) string {
 				break
 			}
 		}
-		lines = append(lines, qgTheme.amber.Render(i18n.T("tui.subagents.confirmStop", name)))
+		lines = append(lines, sakuraTheme.amber.Render(i18n.T("tui.subagents.confirmStop", name)))
 	} else {
-		lines = append(lines, qgTheme.faint.Render(i18n.T("tui.subagents.expandedHint")))
+		lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.subagents.expandedHint")))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -799,11 +799,11 @@ func (m model) subagentsCompactLine(width int) string {
 	if index := strings.Index(summary, " "); index >= 0 {
 		head, tail = summary[:index], summary[index:]
 	}
-	icon := qgTheme.green.Render(head)
+	icon := sakuraTheme.green.Render(head)
 	if strings.HasPrefix(summary, "✗") {
-		icon = qgTheme.red.Render(head)
+		icon = sakuraTheme.red.Render(head)
 	}
-	line := icon + tail + "  " + qgTheme.faint.Render(hint)
+	line := icon + tail + "  " + sakuraTheme.faint.Render(hint)
 	if width > 0 && lipgloss.Width(line) > width {
 		line = fitStyledLine(line, width)
 	}
@@ -1031,7 +1031,7 @@ func (m model) refreshSubagentUsage(row *subagentRow) {
 	if info == nil {
 		return
 	}
-	amount, err := info.PricingBRL.Cost(qgruntime.Usage{InputTokens: int(prompt), OutputTokens: int(completion)})
+	amount, err := info.PricingBRL.Cost(sakuraruntime.Usage{InputTokens: int(prompt), OutputTokens: int(completion)})
 	if err != nil {
 		return
 	}

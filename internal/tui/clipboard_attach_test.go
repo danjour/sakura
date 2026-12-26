@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
+	"sakura/internal/imageinput"
 )
 
 func TestCtrlVPastesClipboardImageAsAttachment(t *testing.T) {
@@ -195,7 +195,7 @@ func stubClipboardContent(t *testing.T, stub clipboardStub) *clipboardStub {
 		}, stub.err
 	}
 	saveClipboardTempFile = func(data []byte, ext string) (string, error) {
-		f, err := os.CreateTemp(t.TempDir(), "qg-clipboard-*"+ext)
+		f, err := os.CreateTemp(t.TempDir(), "sakura-clipboard-*"+ext)
 		if err != nil {
 			return "", err
 		}

@@ -14,19 +14,19 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/agent"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/config"
+	"sakura/internal/execution"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providers"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
+	"sakura/internal/usage"
 )
 
 const tuiSessionTitleLimit = 80
@@ -117,7 +117,7 @@ func (m model) startNewSession() model {
 	m.postCompactTokens = 0
 	m.hasPostCompactTokens = false
 	m.summarizerRecordedLast = false
-	m.streamUsage = qgruntime.Usage{}
+	m.streamUsage = sakuraruntime.Usage{}
 	m.streamEstimateChars = 0
 	m.streamEstimateStart = time.Time{}
 	m.lastCompletedRate = ""
@@ -252,7 +252,7 @@ func (m model) persistSessionModelSelection() model {
 	m.activeSession.ModelID = meta.ModelID
 	m.activeSession.ReasoningEffort = meta.ReasoningEffort
 	effort := string(m.reasoningEffort)
-	filterForSelection := func(messages []qgruntime.Message, fromModel string, fromProvider string) []qgruntime.Message {
+	filterForSelection := func(messages []sakuraruntime.Message, fromModel string, fromProvider string) []sakuraruntime.Message {
 		out := sessions.FilterContinuationForModel(sessions.RepairOrphanToolCalls(messages), fromModel, m.modelName)
 		if fromProvider != "" && !strings.EqualFold(fromProvider, m.providerName) {
 			out = sessions.FilterContinuationForProviderSwitch(out)
@@ -525,7 +525,7 @@ func flushableSessionEvents(events []pendingSessionEvent) []pendingSessionEvent 
 func tuiSessionTitle(prompt string) string {
 	title := cutRunes(strings.Join(strings.Fields(prompt), " "), tuiSessionTitleLimit)
 	if title == "" {
-		return "Sessão TUI do QG"
+		return "Sessão TUI do Sakura"
 	}
 	return title
 }
@@ -587,7 +587,7 @@ func (m model) handleResumeCommand(args string) (model, string) {
 	} else {
 		m.meterLive = m.lastUsageSeen
 	}
-	m.streamUsage = qgruntime.Usage{}
+	m.streamUsage = sakuraruntime.Usage{}
 	m.lastCompletedRate = strings.TrimSpace(m.lastUsageReceipt.meta["rate"])
 	if m.providerName == "" {
 		m.providerName = session.Provider

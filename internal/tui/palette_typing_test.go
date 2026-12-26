@@ -6,10 +6,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
 )
 
 func paletteBaseModel(t *testing.T) model {
@@ -19,21 +19,21 @@ func paletteBaseModel(t *testing.T) model {
 	}
 	t.Setenv(config.ActiveProviderEnv, "")
 	m := newModel(context.Background(), Options{
-		Cwd: "/workspace/qg", ProviderName: "qg", ModelName: "muse-spark-1.3-contributor",
+		Cwd: "/workspace/sakura", ProviderName: "sakura", ModelName: "muse-spark-1.3-contributor",
 		Provider: &fakeProvider{},
 		ProviderProfile: config.ProviderProfile{
-			Name: "qg", CatalogID: "qg", Model: "muse-spark-1.3-contributor",
-			APIKeyEnv: "QUEBRAGALHO_API_KEY",
+			Name: "sakura", CatalogID: "sakura", Model: "muse-spark-1.3-contributor",
+			APIKeyEnv: "SAKURA_API_KEY",
 			Provider:  string(config.ProviderKindOpenAICompatible),
 		},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return &fakeProvider{}, nil
 		},
 	})
 	live := func(id string) providermodeldiscovery.Model {
-		return providermodeldiscovery.Model{ID: id, Source: "live", APIModel: &qgaccount.ModelInfo{ID: id}}
+		return providermodeldiscovery.Model{ID: id, Source: "live", APIModel: &sakuraaccount.ModelInfo{ID: id}}
 	}
-	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"qg": {
+	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"sakura": {
 		live("muse-spark-1.3-contributor"), live("glm-5.3"),
 	}}
 	return m

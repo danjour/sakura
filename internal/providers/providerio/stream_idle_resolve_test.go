@@ -6,7 +6,7 @@ import (
 )
 
 func TestResolveStreamIdleTimeout(t *testing.T) {
-	const env = "QG_STREAM_IDLE_TIMEOUT"
+	const env = "SAKURA_STREAM_IDLE_TIMEOUT"
 
 	t.Run("explicit option wins over env", func(t *testing.T) {
 		t.Setenv(env, "30s")

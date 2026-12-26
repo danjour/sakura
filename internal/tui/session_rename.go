@@ -5,7 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type sessionRenamePrompt struct{}
@@ -102,8 +102,8 @@ func (m model) sessionRenamePromptView(width int) string {
 		composerDimRange{},
 	)
 	lines := append(strings.Split(line, "\n"),
-		qgTheme.line.Render(strings.Repeat("─", innerWidth)),
-		qgTheme.faint.Render(i18n.T(i18n.KeyTUISessionRenameFooter)),
+		sakuraTheme.line.Render(strings.Repeat("─", innerWidth)),
+		sakuraTheme.faint.Render(i18n.T(i18n.KeyTUISessionRenameFooter)),
 	)
-	return styledBlockFillTitle(width, i18n.T(i18n.KeyTUISessionRenameTitle), lines, qgTheme.lineStrong, lipgloss.NewStyle())
+	return styledBlockFillTitle(width, i18n.T(i18n.KeyTUISessionRenameTitle), lines, sakuraTheme.lineStrong, lipgloss.NewStyle())
 }

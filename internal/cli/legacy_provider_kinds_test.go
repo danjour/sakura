@@ -3,20 +3,20 @@ package cli
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
 )
 
 func TestLegacyCatalogDescriptorBuildsOpenAICompatibleProfile(t *testing.T) {
-	descriptor, err := providercatalog.Require(providercatalog.QGID)
+	descriptor, err := providercatalog.Require(providercatalog.SakuraID)
 	if err != nil {
-		t.Fatalf("Require(qg) = %v", err)
+		t.Fatalf("Require(sakura) = %v", err)
 	}
 	if got := providerKindForDescriptor(descriptor); got != config.ProviderKindOpenAICompatible {
-		t.Fatalf("providerKindForDescriptor(qg) = %q, want openai-compatible", got)
+		t.Fatalf("providerKindForDescriptor(sakura) = %q, want openai-compatible", got)
 	}
 	if got := firstAPIFormat(descriptor); got != string(providercatalog.APIFormatOpenAIChatCompletions) {
-		t.Fatalf("firstAPIFormat(qg) = %q, want chat-completions", got)
+		t.Fatalf("firstAPIFormat(sakura) = %q, want chat-completions", got)
 	}
 }
 

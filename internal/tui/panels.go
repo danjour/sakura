@@ -1,30 +1,19 @@
 package tui
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"strings"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providermodeldiscovery"
 )
-
-type usageAccountResult struct {
-	picker     *commandPicker
-	usage      qgaccount.UsageReport
-	balance    qgaccount.Balance
-	err        error
-	balanceErr error
-}
 
 func (m model) panelReasoningEfforts() []modelregistry.ReasoningEffort {
 	return m.panelReasoningEffortsFor(m.modelName)
@@ -146,8 +135,8 @@ func (m model) loadPanelEffort() model {
 	return m
 }
 
-func (m model) liveQGModelPicker() *commandPicker {
-	if m.providerProfile.CatalogID != "qg" {
+func (m model) liveSakuraModelPicker() *commandPicker {
+	if m.providerProfile.CatalogID != "sakura" {
 		return nil
 	}
 	items := []pickerItem{}
@@ -213,7 +202,7 @@ func orderLivePaletteItems(m model, items []pickerItem) ([]pickerItem, int) {
 	descriptor, hasDescriptor := m.descriptorForProfile(m.providerProfile)
 	group := modelPickerProviderGroup(m.providerProfile, descriptor, hasDescriptor)
 	if group == "Provedor" {
-		group = "Quebra Galho"
+		group = "Sakura"
 	}
 	var favorites, catalog []pickerItem
 	for _, item := range items {
@@ -252,7 +241,7 @@ func (m model) panelBlock(width int, title string, lines []string) string {
 			fitted = append(append(fitted[:limit-3], "…"), fitted[len(fitted)-2:]...)
 		}
 	}
-	border := qgTheme.accent.Render
+	border := sakuraTheme.accent.Render
 	heading := truncateDisplayWidth(" "+title+" ", maxInt(1, w-4))
 	rows := []string{border("╭─" + heading + strings.Repeat("─", maxInt(0, w-3-lipgloss.Width(heading))) + "╮")}
 	for _, line := range fitted {
@@ -297,17 +286,8 @@ func (m model) handlePanelKey(key tea.KeyPressMsg) (model, tea.Cmd, bool) {
 	}
 	if p.kind == pickerUsage {
 		if keyIs(key, tea.KeyTab) || keyIs(key, tea.KeyLeft) || keyIs(key, tea.KeyRight) {
-			delta := 1
-			if keyIs(key, tea.KeyLeft) {
-				delta = -1
-			}
-			p.usageTab = (p.usageTab + delta + 3) % 3
-			if p.usageTab == 1 && !p.accountLoading {
-				p.accountLoading = true
-				p.account = nil
-				return m, m.fetchPanelAccount(), true
-			}
-			if p.usageTab == 2 && !p.providersLoading && !p.providersReady {
+			p.usageTab = 1 - p.usageTab
+			if p.usageTab == 1 && !p.providersLoading && !p.providersReady {
 				p.providersLoading = true
 				p.providersReady = false
 				refs := m.connectedOfficialRefs()
@@ -560,34 +540,9 @@ func (m model) applyModelEffortSwitch(owner, target, effort string, persist bool
 	return m, detail, true, err
 }
 
-func (m model) fetchPanelAccount() tea.Cmd {
-	p := m.picker
-	if m.providerProfile.CatalogID != "qg" {
-		return func() tea.Msg {
-			return usageAccountResult{picker: p, err: errors.New(i18n.T("tui.final.panel.accountQGOnly"))}
-		}
-	}
-	profile := m.profileWithCredential(m.providerProfile)
-	client := qgaccount.NewClient(profile.APIKey)
-	if profile.BaseURL != "" {
-		client.BaseURL = profile.BaseURL
-	}
-	ctx := m.ctx
-	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-		defer cancel()
-		report, err := client.Usage(ctx, qgaccount.UsageParams{Scope: "user"})
-		balance, balanceErr := client.Balance(ctx)
-		return usageAccountResult{picker: p, usage: report, balance: balance, err: err, balanceErr: balanceErr}
-	}
-}
-
 func (m model) usagePanelOverlay(width int) string {
 	tabs := i18n.T("tui.final.usage.tabsSession")
-	switch m.picker.usageTab {
-	case 1:
-		tabs = i18n.T("tui.final.usage.tabsAccount")
-	case 2:
+	if m.picker.usageTab == 1 {
 		tabs = i18n.T("tui.final.usage.tabsProviders")
 	}
 	lines := []string{tabs, ""}
@@ -621,29 +576,6 @@ func (m model) usagePanelOverlay(width int) string {
 			}
 		} else {
 			lines = append(lines, i18n.T("tui.final.usage.windowNone"))
-		}
-	case 1:
-		if result := m.picker.account; result == nil {
-			lines = append(lines, i18n.T("tui.final.usage.checkingAccount"))
-		} else {
-			if result.err != nil {
-				lines = append(lines, i18n.T("tui.final.usage.unavailable", result.err.Error()))
-			} else {
-				u := result.usage
-				count := func(n int64) string { return i18n.FormatInt(n) }
-				lines = append(lines, i18n.T("tui.final.usage.period", u.From, u.To), i18n.T("tui.final.usage.scope", u.Scope), "")
-				for _, row := range [][2]string{{i18n.T("tui.final.usage.rowCalls"), count(u.Requests)}, {i18n.T("tui.final.usage.rowInput"), count(u.InputTokens)}, {i18n.T("tui.final.usage.rowOutput"), count(u.OutputTokens)}, {i18n.T("tui.final.usage.rowCache"), count(u.CachedInputTokens)}, {i18n.T("tui.final.usage.rowTotal"), count(u.Total())}} {
-					lines = append(lines, fmt.Sprintf("%-24s%s", row[0], row[1]))
-				}
-				lines = append(lines, "", i18n.T("tui.final.usage.costUnavailable"), i18n.T("tui.final.usage.costDetail"))
-			}
-			if result.balanceErr != nil {
-				lines = append(lines, i18n.T("tui.final.usage.balanceUnavailable"))
-			} else if result.balance.Currency == "BRL" {
-				if balance, err := qgaccount.FormatBRL(result.balance.Available); err == nil {
-					lines = append(lines, fmt.Sprintf("%-24s%s", i18n.T("tui.final.usage.balanceAvailable"), balance))
-				}
-			}
 		}
 	default:
 		lines = append(lines, m.providerQuotasLines()...)

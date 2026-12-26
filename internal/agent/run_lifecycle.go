@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 type permissionRunState struct {
@@ -37,7 +37,7 @@ func (state *permissionRunState) cleanup() {
 
 type runLifecycle struct {
 	options     *Options
-	session     qgruntime.TurnSession
+	session     sakuraruntime.TurnSession
 	provider    Provider
 	permissions *permissionRunState
 }
@@ -49,7 +49,7 @@ func newRunLifecycle(options *Options) *runLifecycle {
 func (l *runLifecycle) openSession(ctx context.Context, provider Provider) error {
 	turnSessions := l.options.TurnSessionProvider
 	if turnSessions == nil {
-		turnSessions = qgruntime.NewProviderTurnSessionProvider(provider, qgruntime.ProviderCapabilities{})
+		turnSessions = sakuraruntime.NewProviderTurnSessionProvider(provider, sakuraruntime.ProviderCapabilities{})
 	}
 	session, sessionErr := turnSessions.OpenTurnSession(ctx)
 	if sessionErr != nil {

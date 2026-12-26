@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func usageEvent(t *testing.T, sessionID string, sequence int, createdAt string, prompt int, completion int) sessions.Event {
@@ -91,7 +91,7 @@ func TestBuildReportReconstructsCostFromMetadataModel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Require: %v", err)
 	}
-	want, err := modelregistry.CalculateCost(model, qgruntime.Usage{InputTokens: 1000, OutputTokens: 200})
+	want, err := modelregistry.CalculateCost(model, sakuraruntime.Usage{InputTokens: 1000, OutputTokens: 200})
 	if err != nil {
 		t.Fatalf("CalculateCost: %v", err)
 	}
@@ -131,7 +131,7 @@ func TestBuildReportPricesFromEventModelWhenPresent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Require: %v", err)
 	}
-	want, err := modelregistry.CalculateCost(model, qgruntime.Usage{InputTokens: 1000, OutputTokens: 200})
+	want, err := modelregistry.CalculateCost(model, sakuraruntime.Usage{InputTokens: 1000, OutputTokens: 200})
 	if err != nil {
 		t.Fatalf("CalculateCost: %v", err)
 	}

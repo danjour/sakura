@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/tools"
+	"sakura/internal/tui"
 )
 
 const (
@@ -117,7 +117,7 @@ func firstProviderRequest(t *testing.T, register func(context.Context, *tools.Re
 	case at := <-first:
 		return at.Sub(start)
 	default:
-		t.Fatalf("qg exec exited %d without ever reaching the provider", code)
+		t.Fatalf("sakura exec exited %d without ever reaching the provider", code)
 		return 0
 	}
 }
@@ -144,7 +144,7 @@ func TestAcceptanceExecNeverWaitsOnAnMCPServerThatIsDown(t *testing.T) {
 			base := firstProviderRequest(t, nil)
 			writeUserMCPServers(t, `{"exa":{"disabled":true},"remote":{"type":"http","url":"`+downServerURL(t, way)+`"}}`)
 			if waited := firstProviderRequest(t, nil); waited > base+startupSlack {
-				t.Errorf("qg exec with a configured MCP server that is down (%s) sent its first provider request after %v, want at most %v (no MCP server: %v): startup must not wait out connect backoff", way, waited.Round(10*time.Millisecond), (base + startupSlack).Round(10*time.Millisecond), base.Round(10*time.Millisecond))
+				t.Errorf("sakura exec with a configured MCP server that is down (%s) sent its first provider request after %v, want at most %v (no MCP server: %v): startup must not wait out connect backoff", way, waited.Round(10*time.Millisecond), (base + startupSlack).Round(10*time.Millisecond), base.Round(10*time.Millisecond))
 			}
 		})
 		t.Run("default Exa "+way, func(t *testing.T) {
@@ -157,7 +157,7 @@ func TestAcceptanceExecNeverWaitsOnAnMCPServerThatIsDown(t *testing.T) {
 				t.Fatal("the built-in Exa default was never registered, so this run proves nothing")
 			}
 			if waited > base+startupSlack {
-				t.Errorf("qg exec with the default Exa server down (%s) sent its first provider request after %v, want at most %v (no MCP server: %v): startup must not wait out connect backoff", way, waited.Round(10*time.Millisecond), (base + startupSlack).Round(10*time.Millisecond), base.Round(10*time.Millisecond))
+				t.Errorf("sakura exec with the default Exa server down (%s) sent its first provider request after %v, want at most %v (no MCP server: %v): startup must not wait out connect backoff", way, waited.Round(10*time.Millisecond), (base + startupSlack).Round(10*time.Millisecond), base.Round(10*time.Millisecond))
 			}
 		})
 	}
@@ -290,7 +290,7 @@ func TestAcceptanceExecPicksUpAServerThatComesBackInAFollowingTurn(t *testing.T)
 	mu.Lock()
 	defer mu.Unlock()
 	if requests < 2 {
-		t.Fatalf("qg exec exited %d after %d provider requests, want a run over several turns", code, requests)
+		t.Fatalf("sakura exec exited %d after %d provider requests, want a run over several turns", code, requests)
 	}
 	if joinedAt == 0 {
 		t.Errorf("the server came back during the first turn, but %s was offered in none of the %d requests that followed (%v of turns): a server down at startup must keep retrying in the background and join a following turn", remoteTool, requests-1, comeBackBound)

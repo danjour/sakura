@@ -16,9 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/trace"
 )
 
 const maxSSELineBytes = 16 * 1024 * 1024
@@ -47,7 +46,7 @@ func ContentStallTimeout(idleTimeout time.Duration) time.Duration {
 	return idleTimeout + extra
 }
 
-const streamIdleTimeoutEnv = "QG_STREAM_IDLE_TIMEOUT"
+const streamIdleTimeoutEnv = "SAKURA_STREAM_IDLE_TIMEOUT"
 
 func ResolveStreamIdleTimeout(option time.Duration) time.Duration {
 	if option > 0 {
@@ -131,10 +130,10 @@ func HTTPClient(client *http.Client) *http.Client {
 	return sharedHTTPClient
 }
 
-func SendEvent(ctx context.Context, events chan<- qgruntime.StreamEvent, event qgruntime.StreamEvent) {
+func SendEvent(ctx context.Context, events chan<- sakuraruntime.StreamEvent, event sakuraruntime.StreamEvent) {
 	select {
 	case <-ctx.Done():
-		if event.Type == qgruntime.StreamEventError {
+		if event.Type == sakuraruntime.StreamEventError {
 			select {
 			case events <- event:
 			default:
@@ -305,7 +304,7 @@ func ClassifiedError(statusCode int, message string, secrets ...string) string {
 	}
 	switch statusCode {
 	case http.StatusUnauthorized, http.StatusForbidden:
-		curated := "auth error: your API key is missing or invalid — set " + providercatalog.KeyEnvHint + " in your environment or run `qg login` (see `qg setup qg`), then retry."
+		curated := "auth error: your API key is missing or invalid — connect the provider again with /connect or `sakura providers connect <provider>`, then retry."
 		if detail := strings.TrimSpace(Redact(message, secrets...)); detail != "" {
 			return curated + " (provider said: " + detail + ")"
 		}

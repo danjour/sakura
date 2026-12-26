@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/tools"
 )
 
 func TestBuildCountsProjectGuidelinesAndFreeBudget(t *testing.T) {
@@ -77,7 +77,7 @@ func TestBuildCountsProjectGuidelinesAndFreeBudget(t *testing.T) {
 
 func TestBuildHasStableJSONContractAndCategoryMath(t *testing.T) {
 	root := t.TempDir()
-	writeTestFile(t, root, "QG.md", strings.Repeat("qg rules\n", 16))
+	writeTestFile(t, root, "SAKURA.md", strings.Repeat("sakura rules\n", 16))
 
 	registry := tools.NewRegistry()
 	for _, tool := range tools.CoreToolsScoped(root, nil) {
@@ -88,7 +88,7 @@ func TestBuildHasStableJSONContractAndCategoryMath(t *testing.T) {
 		WorkspaceRoot:       root,
 		Registry:            registry,
 		ContextWindow:       50_000,
-		ProjectContextFiles: []string{"AGENTS.md", "QG.md"},
+		ProjectContextFiles: []string{"AGENTS.md", "SAKURA.md"},
 	})
 	if err != nil {
 		t.Fatalf("Build returned error: %v", err)
@@ -100,8 +100,8 @@ func TestBuildHasStableJSONContractAndCategoryMath(t *testing.T) {
 			t.Fatalf("missing category %q in %v", want, keys)
 		}
 	}
-	if report.ProjectGuidelineFile != "QG.md" {
-		t.Fatalf("ProjectGuidelineFile = %q, want QG.md", report.ProjectGuidelineFile)
+	if report.ProjectGuidelineFile != "SAKURA.md" {
+		t.Fatalf("ProjectGuidelineFile = %q, want SAKURA.md", report.ProjectGuidelineFile)
 	}
 	if report.FreeTokens+report.UsedTokens != report.ContextWindow {
 		t.Fatalf("free + used = %d, want %d", report.FreeTokens+report.UsedTokens, report.ContextWindow)
@@ -202,7 +202,7 @@ func TestBuildAccountsForWorkspaceMapContext(t *testing.T) {
 	}
 
 	writeTestFile(t, root, "go.mod", "module example.test/repo\n")
-	writeTestFile(t, root, "cmd/qg/main.go", "package main\n")
+	writeTestFile(t, root, "cmd/sakura/main.go", "package main\n")
 	writeTestFile(t, root, "README.md", "# Example\n")
 
 	report, err := Build(Options{
@@ -310,12 +310,12 @@ func TestFormatIncludesRootModelAndCategories(t *testing.T) {
 
 	formatted := Format(report)
 
-	for _, want := range []string{"Relatório de contexto do QG", "pasta: D:/repo", "provedor: openai", "modelo: gpt-4.1", "modelo da API: gpt-4.1", "Prompt do sistema", "Livres"} {
+	for _, want := range []string{"Relatório de contexto do Sakura", "pasta: D:/repo", "provedor: openai", "modelo: gpt-4.1", "modelo da API: gpt-4.1", "Prompt do sistema", "Livres"} {
 		if !strings.Contains(formatted, want) {
 			t.Fatalf("Format missing %q:\n%s", want, formatted)
 		}
 	}
-	for _, banned := range []string{"QG context report", "root: D:/repo", "provider: openai", "\nmodel: gpt-4.1", "api_model:", "System prompt", "\nFree:"} {
+	for _, banned := range []string{"Sakura context report", "root: D:/repo", "provider: openai", "\nmodel: gpt-4.1", "api_model:", "System prompt", "\nFree:"} {
 		if strings.Contains(formatted, banned) {
 			t.Fatalf("Format kept English %q:\n%s", banned, formatted)
 		}
@@ -338,7 +338,7 @@ func TestFormatHandlesUnknownContextWindow(t *testing.T) {
 	formatted := Format(report)
 
 	for _, want := range []string{
-		"Relatório de contexto do QG",
+		"Relatório de contexto do Sakura",
 		"pasta: D:/repo",
 		"provedor: openai",
 		"modelo: gpt-4.1",
@@ -351,7 +351,7 @@ func TestFormatHandlesUnknownContextWindow(t *testing.T) {
 			t.Fatalf("Format missing %q:\n%s", want, formatted)
 		}
 	}
-	for _, banned := range []string{"QG context report", "root: D:/repo", "usage: 250 tokens", "(context window unknown)", "System prompt: 100 tokens"} {
+	for _, banned := range []string{"Sakura context report", "root: D:/repo", "usage: 250 tokens", "(context window unknown)", "System prompt: 100 tokens"} {
 		if strings.Contains(formatted, banned) {
 			t.Fatalf("Format kept English %q:\n%s", banned, formatted)
 		}

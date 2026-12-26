@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
 
 func TestTaskToolForwardsPermissionMode(t *testing.T) {
@@ -19,10 +19,10 @@ func TestTaskToolForwardsPermissionMode(t *testing.T) {
 		{"empty is fail-safe low (no silent escalation)", "", "low"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			qg := 0
+			sakura := 0
 			var gotArgs []string
 			executor := Executor{
-				BinaryPath:   "/usr/local/bin/qg",
+				BinaryPath:   "/usr/local/bin/sakura",
 				NewSessionID: func() (string, error) { return "child_task", nil },
 				Load: func(LoadOptions) (LoadResult, error) {
 					return LoadResult{Specialists: []Manifest{{
@@ -36,7 +36,7 @@ func TestTaskToolForwardsPermissionMode(t *testing.T) {
 					return ChildRunResult{Events: []streamjson.Event{
 						{Type: streamjson.EventRunStart, SessionID: "child_task"},
 						{Type: streamjson.EventFinal, Text: "ok"},
-						{Type: streamjson.EventRunEnd, Status: "success", ExitCode: &qg},
+						{Type: streamjson.EventRunEnd, Status: "success", ExitCode: &sakura},
 					}}, nil
 				},
 			}
@@ -55,11 +55,11 @@ func TestTaskToolForwardsPermissionMode(t *testing.T) {
 }
 
 func TestRunFreshUsesInlineManifestWithoutRegistryLookup(t *testing.T) {
-	qg := 0
+	sakura := 0
 	var ran bool
 	var gotArgs []string
 	executor := Executor{
-		BinaryPath:   "/usr/local/bin/qg",
+		BinaryPath:   "/usr/local/bin/sakura",
 		NewSessionID: func() (string, error) { return "child_task", nil },
 		Load: func(LoadOptions) (LoadResult, error) {
 			return LoadResult{Specialists: []Manifest{}}, nil
@@ -70,7 +70,7 @@ func TestRunFreshUsesInlineManifestWithoutRegistryLookup(t *testing.T) {
 			return ChildRunResult{Events: []streamjson.Event{
 				{Type: streamjson.EventRunStart, SessionID: "child_task"},
 				{Type: streamjson.EventFinal, Text: "done"},
-				{Type: streamjson.EventRunEnd, Status: "success", ExitCode: &qg},
+				{Type: streamjson.EventRunEnd, Status: "success", ExitCode: &sakura},
 			}}, nil
 		},
 	}

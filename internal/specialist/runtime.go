@@ -4,7 +4,7 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
+	"sakura/internal/background"
 )
 
 type RuntimeOptions struct {

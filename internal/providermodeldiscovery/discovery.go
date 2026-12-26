@@ -13,19 +13,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelcatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/config"
+	"sakura/internal/envstr"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providermodelcatalog"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuraaccount"
 )
 
 type Model struct {
-	APIModel                    *qgaccount.ModelInfo
+	APIModel                    *sakuraaccount.ModelInfo
 	ID                          string
 	Name                        string
 	Description                 string
@@ -103,7 +103,7 @@ func LiveModelUsable(provider providercatalog.Descriptor, model Model) bool {
 	if model.ID == "" || providermodelcatalog.IsKnownNonCodingModelID(model.ID) {
 		return false
 	}
-	if provider.ID == providercatalog.QGID {
+	if provider.ID == providercatalog.SakuraID {
 		return model.APIModel == nil || model.APIModel.ConversationUsable()
 	}
 	if model.APIModel != nil && (model.APIModel.IsImageModel() || model.APIModel.IsVideoModel()) {
@@ -443,7 +443,7 @@ func parseModelsResponse(body []byte) ([]Model, error) {
 		Models []json.RawMessage `json:"models"`
 	}
 	if err := json.Unmarshal(body, &apiPayload); err != nil {
-		return nil, fmt.Errorf("decode QG model metadata: %w", err)
+		return nil, fmt.Errorf("decode Sakura model metadata: %w", err)
 	}
 	apiModels := apiPayload.Data
 	if len(apiModels) == 0 {
@@ -477,11 +477,11 @@ func parseModelsResponse(body []byte) ([]Model, error) {
 		)
 		toolCall := item.ToolCall || item.ToolCallCamel || item.Tools ||
 			discoveryContainsFold(item.SupportedParameters, "tools")
-		reasoning := qgaccount.ModelInfo{Reasoning: item.Reasoning, SupportedParameters: item.SupportedParameters}.SupportsReasoning()
+		reasoning := sakuraaccount.ModelInfo{Reasoning: item.Reasoning, SupportedParameters: item.SupportedParameters}.SupportsReasoning()
 		efforts := reasoningEfforts(item)
 		var inputModalities []string
-		var info *qgaccount.ModelInfo
-		decoded := new(qgaccount.ModelInfo)
+		var info *sakuraaccount.ModelInfo
+		decoded := new(sakuraaccount.ModelInfo)
 		if json.Unmarshal(apiModels[index], decoded) == nil {
 			decoded.ID = id
 			info = decoded
@@ -523,8 +523,8 @@ func SupportsVision(registry modelregistry.Registry, modelID string, models []Mo
 
 func EffortModel(registry modelregistry.Registry, profile config.ProviderProfile, modelID string, models []Model) (modelregistry.EffortModel, bool) {
 	provider := modelregistry.ProviderOpenAICompatible
-	if strings.TrimSpace(profile.CatalogID) == providercatalog.QGID || config.IsQGEndpoint(profile.BaseURL) {
-		provider = modelregistry.ProviderQG
+	if strings.TrimSpace(profile.CatalogID) == providercatalog.SakuraID || config.IsSakuraEndpoint(profile.BaseURL) {
+		provider = modelregistry.ProviderSakura
 	}
 	effort, known := registry.EffortModel(modelID, provider)
 	target := strings.TrimSpace(modelID)

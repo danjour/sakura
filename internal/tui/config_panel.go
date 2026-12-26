@@ -6,10 +6,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/localcontrol"
+	"sakura/internal/tools"
 )
 
 const (
@@ -271,11 +271,11 @@ func (m model) openConfigRowTarget(item pickerItem) (tea.Model, tea.Cmd) {
 }
 
 func renderConfigPickerFooter(innerWidth int) string {
-	sep := qgTheme.faint.Render(" · ")
-	full := qgTheme.ink.Render("↑/↓") + qgTheme.faint.Render(i18n.T("tui.config.footer.move")) + sep +
-		qgTheme.ink.Render("Enter") + qgTheme.faint.Render(i18n.T("tui.config.footer.change")) + sep +
-		qgTheme.faint.Render(i18n.T("tui.config.footer.search")) + sep +
-		qgTheme.ink.Render("Esc") + qgTheme.faint.Render(i18n.T("tui.config.footer.close"))
+	sep := sakuraTheme.faint.Render(" · ")
+	full := sakuraTheme.ink.Render("↑/↓") + sakuraTheme.faint.Render(i18n.T("tui.config.footer.move")) + sep +
+		sakuraTheme.ink.Render("Enter") + sakuraTheme.faint.Render(i18n.T("tui.config.footer.change")) + sep +
+		sakuraTheme.faint.Render(i18n.T("tui.config.footer.search")) + sep +
+		sakuraTheme.ink.Render("Esc") + sakuraTheme.faint.Render(i18n.T("tui.config.footer.close"))
 	return fitStyledLine(full, innerWidth)
 }
 

@@ -8,10 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 func pendingPermissionModel(t *testing.T, decide func(agent.PermissionDecision)) model {
@@ -76,7 +76,7 @@ func TestPermissionOptionsExposeApprovalCancelWhenSupplied(t *testing.T) {
 
 	card, _ := renderFocusedPermissionPrompt(request, 3, false, "", 80)
 	got := plainRender(t, card)
-	for _, want := range []string{"Não, continuar sem executar", "[d]", "Não, e dizer ao QG como fazer", "[n]"} {
+	for _, want := range []string{"Não, continuar sem executar", "[d]", "Não, e dizer ao Sakura como fazer", "[n]"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("permission card = %q, missing %q", got, want)
 		}
@@ -191,7 +191,7 @@ func TestPermissionOptionsCanExposePatchCancelWithoutRecoverableDeny(t *testing.
 	}
 	card, _ := renderFocusedPermissionPrompt(request, 2, false, "", 80)
 	got := plainRender(t, card)
-	if !strings.Contains(got, "Não, e dizer ao QG como fazer") || !strings.Contains(got, "[n]") {
+	if !strings.Contains(got, "Não, e dizer ao Sakura como fazer") || !strings.Contains(got, "[n]") {
 		t.Fatalf("permission card = %q, missing cancel option", got)
 	}
 	if strings.Contains(got, "Não, continuar sem executar") || strings.Contains(got, "[d]") {
@@ -472,7 +472,7 @@ func TestFocusedPermissionSelectedRowUsesSelectionTintNotBrandChip(t *testing.T)
 	accentBg := backgroundCode(darkPalette.accent)
 	selBg := backgroundCode(darkPalette.selBg)
 	if strings.Contains(selected, accentBg) {
-		t.Errorf("selected row is filled with the brand accent %s (qgTheme.badge); want the selection tint:\n%q", darkPalette.accent, selected)
+		t.Errorf("selected row is filled with the brand accent %s (sakuraTheme.badge); want the selection tint:\n%q", darkPalette.accent, selected)
 	}
 	if !strings.Contains(selected, selBg) {
 		t.Errorf("selected row should carry the selection tint %s:\n%q", darkPalette.selBg, selected)
@@ -498,14 +498,14 @@ func TestComposerSuppressedDuringPermissionPrompt(t *testing.T) {
 	m.width, m.height = 96, 30
 
 	view := plainRender(t, m.View())
-	if strings.Contains(view, "descreva uma tarefa para o qg") {
+	if strings.Contains(view, "descreva uma tarefa para o sakura") {
 		t.Errorf("composer must be hidden while a permission prompt is focused:\n%s", view)
 	}
 
 	next, _ := m.Update(testKeyText("n"))
 	typed := typeRunes(t, next.(model), "use apply_patch")
 	tv := plainRender(t, typed.View())
-	if strings.Contains(tv, "descreva uma tarefa para o qg") {
+	if strings.Contains(tv, "descreva uma tarefa para o sakura") {
 		t.Errorf("composer must stay hidden in feedback mode:\n%s", tv)
 	}
 	if strings.Count(tv, "use apply_patch") != 1 {
@@ -559,7 +559,7 @@ func TestPermissionFeedbackPreservesComposerDraftOnCancel(t *testing.T) {
 
 func TestPermissionFeedbackBackspaceKeepsStagedAttachment(t *testing.T) {
 	m := pendingPermissionModelWithRequest(t, feedbackRequest(), func(agent.PermissionDecision) {})
-	m.pendingImages = []qgruntime.ImageBlock{{MediaType: "image/png"}}
+	m.pendingImages = []sakuraruntime.ImageBlock{{MediaType: "image/png"}}
 	m.pendingImageLabels = []string{"diagram.png"}
 
 	next, _ := m.Update(testKeyText("n"))

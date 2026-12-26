@@ -3,12 +3,12 @@ package verify
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testrunner"
+	"sakura/internal/redaction"
+	"sakura/internal/testrunner"
 )
 
 const RuntimeGo = "go"
-const ReportContractVersion = "qg.verify.report.v1"
+const ReportContractVersion = "sakura.verify.report.v1"
 
 type EventType string
 

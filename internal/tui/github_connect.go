@@ -11,9 +11,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
 )
 
 type githubReport struct {
@@ -46,7 +46,7 @@ func githubCleanEnv(removed map[string]bool) []string {
 		if removed != nil && removed[upper] {
 			continue
 		}
-		if strings.HasPrefix(upper, "QG_") || strings.HasPrefix(upper, "QUEBRAGALHO_") {
+		if strings.HasPrefix(upper, "SAKURA_") {
 			continue
 		}
 		if strings.Contains(upper, "TOKEN") || strings.Contains(upper, "SECRET") || strings.Contains(upper, "PASSWORD") || strings.Contains(upper, "API_KEY") || strings.Contains(upper, "APIKEY") {

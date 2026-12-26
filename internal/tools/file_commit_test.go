@@ -58,7 +58,7 @@ func TestWriteFileCreateDoesNotFollowSwappedParentOutsideWorkspace(t *testing.T)
 		linkErr = makeDirectoryLink(outside, realDirectory)
 	})
 	result := NewScopedWriteFileTool(root, nil).Run(context.Background(), map[string]any{
-		"path": "real/created.txt", "content": "qg\n",
+		"path": "real/created.txt", "content": "sakura\n",
 	})
 	if linkErr != nil {
 		t.Skipf("directory links unavailable: %v", linkErr)
@@ -81,7 +81,7 @@ func TestWriteFileRefusesCreateAndOverwriteRaces(t *testing.T) {
 			}
 		})
 		result := NewScopedWriteFileTool(root, nil).Run(context.Background(), map[string]any{
-			"path": "created.txt", "content": "qg\n",
+			"path": "created.txt", "content": "sakura\n",
 		})
 		if result.Status != StatusError {
 			t.Fatalf("raced create status = %s, want error", result.Status)
@@ -103,7 +103,7 @@ func TestWriteFileRefusesCreateAndOverwriteRaces(t *testing.T) {
 			}
 		})
 		result := NewScopedWriteFileTool(root, nil).Run(context.Background(), map[string]any{
-			"path": "existing.txt", "content": "qg\n", "overwrite": true,
+			"path": "existing.txt", "content": "sakura\n", "overwrite": true,
 		})
 		if result.Status != StatusError || !strings.Contains(result.Output, errFileChangedDuringWrite.Error()) {
 			t.Fatalf("raced overwrite = %s: %s", result.Status, result.Output)
@@ -126,7 +126,7 @@ func TestEditFileRefusesPreimageRace(t *testing.T) {
 		}
 	})
 	result := NewScopedEditFileTool(root, nil).Run(context.Background(), map[string]any{
-		"path": "existing.txt", "old_string": "observed", "new_string": "qg",
+		"path": "existing.txt", "old_string": "observed", "new_string": "sakura",
 	})
 	if result.Status != StatusError || !strings.Contains(result.Output, errFileChangedDuringWrite.Error()) {
 		t.Fatalf("raced edit = %s: %s", result.Status, result.Output)
@@ -140,12 +140,12 @@ func TestOverwriteDoesNotStatOpenedFileAfterFinalPreimageComparison(t *testing.T
 	for name, run := range map[string]func(string) Result{
 		"write overwrite": func(root string) Result {
 			return NewScopedWriteFileTool(root, nil).Run(context.Background(), map[string]any{
-				"path": "existing.txt", "content": "qg\n", "overwrite": true,
+				"path": "existing.txt", "content": "sakura\n", "overwrite": true,
 			})
 		},
 		"edit": func(root string) Result {
 			return NewScopedEditFileTool(root, nil).Run(context.Background(), map[string]any{
-				"path": "existing.txt", "old_string": "observed", "new_string": "qg",
+				"path": "existing.txt", "old_string": "observed", "new_string": "sakura",
 			})
 		},
 	} {

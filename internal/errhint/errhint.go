@@ -3,8 +3,7 @@ package errhint
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/i18n"
 )
 
 type Category int
@@ -73,17 +72,10 @@ func TUIHint(err error) string {
 	}
 }
 
-func keyEnvHintHuman() string {
-	if i18n.Language() != i18n.PTBR {
-		return providercatalog.KeyEnvHint
-	}
-	return strings.Replace(providercatalog.KeyEnvHint, "(or ", "(ou ", 1)
-}
-
 func CLIHint(err error) string {
 	switch Classify(err) {
 	case Auth:
-		return i18n.T(i18n.ErrhintCLIAuth, keyEnvHintHuman())
+		return i18n.T(i18n.ErrhintCLIAuth)
 	case RateLimit:
 		return i18n.T(i18n.ErrhintCLIRateLimit)
 	case Connectivity:

@@ -11,13 +11,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func TestRunExecHelpDocumentsProtocolFlags(t *testing.T) {
@@ -61,7 +61,7 @@ func TestRunExecListsFilteredToolsWithoutPromptOrProvider(t *testing.T) {
 		resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerBuilt = true
 			return nil, errors.New("provider should not be constructed for --list-tools")
 		},
@@ -100,7 +100,7 @@ func TestRunExecListsToolsAsStreamJSONWhenRequested(t *testing.T) {
 		resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerBuilt = true
 			return nil, errors.New("provider should not be constructed for --list-tools")
 		},
@@ -148,7 +148,7 @@ func TestRunExecListsMCPToolsWithoutProviderConstruction(t *testing.T) {
 		resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerBuilt = true
 			return nil, errors.New("provider should not be constructed for --list-tools")
 		},
@@ -320,7 +320,7 @@ func TestRunExecStreamJSONOutputsRunEndAndRecordsSession(t *testing.T) {
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return echoExecProvider{}, nil
 		},
 		selectSandboxBackend: availableSandboxBackendStub,
@@ -353,7 +353,7 @@ func TestRunExecStreamJSONOutputsRunEndAndRecordsSession(t *testing.T) {
 	}
 
 	store := sessions.NewStore(sessions.StoreOptions{
-		RootDir: filepath.Join(dataHome, "qg", "sessions"),
+		RootDir: filepath.Join(dataHome, "sakura", "sessions"),
 	})
 	recorded, err := store.ReadEvents(sessionID)
 	if err != nil {
@@ -378,7 +378,7 @@ func TestRunExecStreamJSONEmitsAndRecordsPermissionEvents(t *testing.T) {
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return toolCallingExecProvider{
 				toolCallID: "call_write",
 				toolName:   "write_file",
@@ -427,7 +427,7 @@ func TestRunExecStreamJSONEmitsAndRecordsPermissionEvents(t *testing.T) {
 		t.Fatalf("expected run_start sessionId, got %#v", events[0])
 	}
 	store := sessions.NewStore(sessions.StoreOptions{
-		RootDir: filepath.Join(dataHome, "qg", "sessions"),
+		RootDir: filepath.Join(dataHome, "sakura", "sessions"),
 	})
 	recorded, err := store.ReadEvents(sessionID)
 	if err != nil {
@@ -451,7 +451,7 @@ func TestRunExecStreamJSONEmitsAndRecordsPermissionEvents(t *testing.T) {
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return toolCallingExecProvider{
 				toolCallID: "call_write_approved",
 				toolName:   "write_file",
@@ -517,7 +517,7 @@ func TestRunExecStreamJSONRunStartUsesResolvedAPIModel(t *testing.T) {
 				MaxTurns: 2,
 			}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return echoExecProvider{}, nil
 		},
 	})
@@ -551,7 +551,7 @@ func TestRunExecStreamJSONEmitsReasoningEvents(t *testing.T) {
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return reasoningExecProvider{}, nil
 		},
 	})
@@ -704,7 +704,7 @@ func TestRunExecJSONInterruptedEmitsTerminalEvents(t *testing.T) {
 	exitCode := runWithDeps([]string{"exec", "--output-format", "json", "hello"}, &stdout, &stderr, appDeps{
 		getwd:         func() (string, error) { return cwd, nil },
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) { return execResolvedConfig(), nil },
-		newProvider:   func(config.ProviderProfile) (qgruntime.Provider, error) { return canceledExecProvider{}, nil },
+		newProvider:   func(config.ProviderProfile) (sakuraruntime.Provider, error) { return canceledExecProvider{}, nil },
 	})
 
 	if exitCode != exitInterrupted {
@@ -742,7 +742,7 @@ func TestRunExecWarnsAboutScratchFileWhenProviderErrors(t *testing.T) {
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return toolThenErrorExecProvider{
 				toolCallID: "call_scratch",
 				toolName:   "write_file",
@@ -780,7 +780,7 @@ func TestRunExecReadsStreamJSONPromptFromStdin(t *testing.T) {
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return echoExecProvider{}, nil
 		},
 	})
@@ -853,55 +853,55 @@ type toolThenErrorExecProvider struct {
 
 type reasoningExecProvider struct{}
 
-func (reasoningExecProvider) StreamCompletion(context.Context, qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent, 3)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventReasoning, Content: "Thinking. "}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+func (reasoningExecProvider) StreamCompletion(context.Context, sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent, 3)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventReasoning, Content: "Thinking. "}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
 
-func (provider toolCallingExecProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider toolCallingExecProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	for _, message := range request.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
-			ch := make(chan qgruntime.StreamEvent, 2)
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: provider.answer}
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+		if message.Role == sakuraruntime.MessageRoleTool {
+			ch := make(chan sakuraruntime.StreamEvent, 2)
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: provider.answer}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 			close(ch)
 			return ch, nil
 		}
 	}
-	ch := make(chan qgruntime.StreamEvent, 4)
+	ch := make(chan sakuraruntime.StreamEvent, 4)
 	select {
 	case <-ctx.Done():
 		close(ch)
 		return ch, ctx.Err()
-	case ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: provider.toolCallID, ToolName: provider.toolName}:
+	case ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: provider.toolCallID, ToolName: provider.toolName}:
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: provider.toolCallID, ArgumentsFragment: provider.arguments}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: provider.toolCallID}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: provider.toolCallID, ArgumentsFragment: provider.arguments}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: provider.toolCallID}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
 
-func (provider toolThenErrorExecProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider toolThenErrorExecProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	for _, message := range request.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			return nil, provider.err
 		}
 	}
-	ch := make(chan qgruntime.StreamEvent, 4)
+	ch := make(chan sakuraruntime.StreamEvent, 4)
 	select {
 	case <-ctx.Done():
 		close(ch)
 		return ch, ctx.Err()
-	case ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: provider.toolCallID, ToolName: provider.toolName}:
+	case ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: provider.toolCallID, ToolName: provider.toolName}:
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: provider.toolCallID, ArgumentsFragment: provider.arguments}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: provider.toolCallID}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: provider.toolCallID, ArgumentsFragment: provider.arguments}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: provider.toolCallID}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }

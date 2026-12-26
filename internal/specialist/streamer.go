@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
 
 type StreamResult struct {

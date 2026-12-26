@@ -8,11 +8,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 const (
@@ -156,17 +156,17 @@ func titleReasoningEffort(efforts []modelregistry.ReasoningEffort) string {
 	return string(best)
 }
 
-func generateSessionTitle(ctx context.Context, provider qgruntime.Provider, efforts []modelregistry.ReasoningEffort, digest string) (string, error) {
+func generateSessionTitle(ctx context.Context, provider sakuraruntime.Provider, efforts []modelregistry.ReasoningEffort, digest string) (string, error) {
 	if provider == nil {
 		return "", errors.New("no provider configured")
 	}
 	if strings.TrimSpace(digest) == "" {
 		return "", errSessionTitleNoContent
 	}
-	request := qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: sessionTitleSystemPrompt},
-			{Role: qgruntime.MessageRoleUser, Content: "Conversation:\n\n" + digest + "\n\nTitle:"},
+	request := sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: sessionTitleSystemPrompt},
+			{Role: sakuraruntime.MessageRoleUser, Content: "Conversation:\n\n" + digest + "\n\nTitle:"},
 		},
 		ReasoningEffort: titleReasoningEffort(efforts),
 	}
@@ -174,7 +174,7 @@ func generateSessionTitle(ctx context.Context, provider qgruntime.Provider, effo
 	if err != nil {
 		return "", err
 	}
-	collected := qgruntime.CollectStreamWithOptions(ctx, stream, qgruntime.CollectOptions{})
+	collected := sakuraruntime.CollectStreamWithOptions(ctx, stream, sakuraruntime.CollectOptions{})
 	if collected.Error != "" {
 		return "", errors.New(collected.Error)
 	}
@@ -237,7 +237,7 @@ func firstUserMessageTitle(events []sessions.Event) string {
 
 func sessionTitleIsAuto(currentTitle string, events []sessions.Event) bool {
 	trimmed := strings.TrimSpace(currentTitle)
-	if trimmed == "" || trimmed == tuiSessionTitle("") || trimmed == "QG TUI session" {
+	if trimmed == "" || trimmed == tuiSessionTitle("") || trimmed == "Sakura TUI session" {
 		return true
 	}
 	if first := firstUserMessageTitle(events); first != "" && trimmed == first {

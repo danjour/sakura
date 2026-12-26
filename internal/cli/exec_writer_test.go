@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/tools"
 )
 
 func TestStreamJSONSideEffectReportsNoneForControlTool(t *testing.T) {
@@ -87,18 +87,18 @@ func TestExecWriterPropagatesCacheUsage(t *testing.T) {
 	}
 }
 
-func readyPricing(models map[string]qgaccount.ModelInfo) *execPricing {
+func readyPricing(models map[string]sakuraaccount.ModelInfo) *execPricing {
 	done := make(chan struct{})
 	close(done)
 	return &execPricing{done: done, models: models}
 }
 
 func TestExecWriterStreamJSONUsageCarriesCost(t *testing.T) {
-	pricing := readyPricing(map[string]qgaccount.ModelInfo{
+	pricing := readyPricing(map[string]sakuraaccount.ModelInfo{
 		"kimi-k3": {
 			ID:         "kimi-k3",
-			PricingBRL: qgaccount.ModelPricing{Currency: "BRL", Input: "2", Output: "10"},
-			Pricing:    qgaccount.ModelPricing{Currency: "USD", Input: "0.4", Output: "2"},
+			PricingBRL: sakuraaccount.ModelPricing{Currency: "BRL", Input: "2", Output: "10"},
+			Pricing:    sakuraaccount.ModelPricing{Currency: "USD", Input: "0.4", Output: "2"},
 		},
 	})
 	var stdout bytes.Buffer
@@ -129,7 +129,7 @@ func TestExecWriterStreamJSONUsageCarriesCost(t *testing.T) {
 func TestExecWriterStreamJSONUsageOmitsCostWithoutPricing(t *testing.T) {
 	for name, pricing := range map[string]*execPricing{
 		"no provider pricing": nil,
-		"unknown model":       readyPricing(map[string]qgaccount.ModelInfo{}),
+		"unknown model":       readyPricing(map[string]sakuraaccount.ModelInfo{}),
 	} {
 		t.Run(name, func(t *testing.T) {
 			var stdout bytes.Buffer

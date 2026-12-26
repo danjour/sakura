@@ -86,10 +86,10 @@ func builtinDefinitions() []Definition {
 		},
 		{
 			AgentType: "subagent",
-			WhenToUse: "General-purpose subagent for an isolated, delegated task; starts with qg prior context.",
+			WhenToUse: "General-purpose subagent for an isolated, delegated task; starts with sakura prior context.",
 			Model:     modelInherit,
 			SystemPrompt: func(ctx PromptContext) string {
-				return "You are a subagent spawned to complete a specific task. You start with qg context — " +
+				return "You are a subagent spawned to complete a specific task. You start with sakura context — " +
 					"the briefing below is all you know.\n\nTask: " + ctx.Task
 			},
 		},

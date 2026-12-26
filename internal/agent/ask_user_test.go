@@ -6,22 +6,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func providerCallingAskUserThenAnswer(arguments string, answer string) *mockProvider {
 	return &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "ask_user"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: arguments},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "ask_user"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: arguments},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: answer},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: answer},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -68,7 +68,7 @@ func TestRunAskUserReturnsHandlerAnswers(t *testing.T) {
 	}
 
 	toolMessage := provider.requests[1].Messages[len(provider.requests[1].Messages)-1]
-	if toolMessage.Role != qgruntime.MessageRoleTool || toolMessage.ToolCallID != "call-1" {
+	if toolMessage.Role != sakuraruntime.MessageRoleTool || toolMessage.ToolCallID != "call-1" {
 		t.Fatalf("expected tool result message for call-1, got %#v", toolMessage)
 	}
 	for _, want := range []string{"Which framework?", "React", "TypeScript?", "yes"} {
@@ -157,7 +157,7 @@ func TestRunAskUserCancellationAbortsRun(t *testing.T) {
 	}
 	var toolMsg string
 	for _, m := range result.Messages {
-		if m.Role == qgruntime.MessageRoleTool {
+		if m.Role == sakuraruntime.MessageRoleTool {
 			toolMsg = m.Content
 		}
 	}

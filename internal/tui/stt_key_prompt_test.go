@@ -8,8 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/config"
+	"sakura/internal/sessions"
 )
 
 func TestCloudKeyPromptOpensWhenNoKey(t *testing.T) {

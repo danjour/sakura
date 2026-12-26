@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
 )
 
 func TestDiscoverOpenAICompatibleModelsFetchesModelsEndpoint(t *testing.T) {
@@ -158,7 +158,7 @@ func TestDiscoverSendsAuthAndCustomHeadersWithoutAttribution(t *testing.T) {
 	defer server.Close()
 
 	_, err := Discover(context.Background(), config.ProviderProfile{
-		CatalogID:     "qg",
+		CatalogID:     "sakura",
 		ProviderKind:  config.ProviderKindOpenAICompatible,
 		BaseURL:       server.URL + "/v1",
 		APIKey:        "test-key",
@@ -272,7 +272,7 @@ func TestDiscoverOpenAICompatibleModelsRedactsSecretsInErrors(t *testing.T) {
 	}
 }
 
-func TestDiscoverCatalogQGUsesLiveListAndDropsNonCoding(t *testing.T) {
+func TestDiscoverCatalogSakuraUsesLiveListAndDropsNonCoding(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/models" {
 			t.Fatalf("unexpected request path %q", r.URL.Path)
@@ -288,13 +288,13 @@ func TestDiscoverCatalogQGUsesLiveListAndDropsNonCoding(t *testing.T) {
 	}))
 	defer server.Close()
 
-	provider, ok := providercatalog.Get("qg")
+	provider, ok := providercatalog.Get("sakura")
 	if !ok {
-		t.Fatal("qg missing from catalog")
+		t.Fatal("sakura missing from catalog")
 	}
 	models, err := DiscoverCatalog(context.Background(), provider, config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
 		BaseURL:      server.URL + "/v1",
 		APIKey:       "sk-live",
@@ -318,7 +318,7 @@ func modelIDs(models []Model) []string {
 	return ids
 }
 
-func TestQGDiscoveryPreservesNullableContextAndDecimalPricing(t *testing.T) {
+func TestSakuraDiscoveryPreservesNullableContextAndDecimalPricing(t *testing.T) {
 	models, err := parseModelsResponse([]byte(`{"data":[{"id":"muse-spark-1.3-contributor","context_length":null,"pricing":{"currency":"USD","input":"0.04","output":"0.08","input_cached":"0.001"},"pricing_brl":{"currency":"BRL","input":"0.206","output":"0.412","input_cached":"0.00515"}},{"id":"known","context_length":131072}]}`))
 	if err != nil {
 		t.Fatal(err)
@@ -337,8 +337,8 @@ func TestQGDiscoveryPreservesNullableContextAndDecimalPricing(t *testing.T) {
 	}
 }
 
-func TestOptionalQGMetadataDoesNotRejectGenericCatalog(t *testing.T) {
-	models, err := parseModelsResponse([]byte(`{"data":[{"id":"custom","capabilities":["tools"],"pricing":{"input":0.1}},{"id":"qg-model","context_length":null,"pricing":{"currency":"USD","input":"0.04","output":"0.08","input_cached":"0"}}]}`))
+func TestOptionalSakuraMetadataDoesNotRejectGenericCatalog(t *testing.T) {
+	models, err := parseModelsResponse([]byte(`{"data":[{"id":"custom","capabilities":["tools"],"pricing":{"input":0.1}},{"id":"sakura-model","context_length":null,"pricing":{"currency":"USD","input":"0.04","output":"0.08","input_cached":"0"}}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -351,7 +351,7 @@ func TestOptionalQGMetadataDoesNotRejectGenericCatalog(t *testing.T) {
 			if model.APIModel != nil {
 				t.Fatalf("incompatible metadata must be unknown: %+v", model.APIModel)
 			}
-		case "qg-model":
+		case "sakura-model":
 			if model.APIModel == nil || model.APIModel.ContextLength != nil || model.APIModel.Pricing.CachedInput != "0" {
 				t.Fatalf("lost valid metadata: %+v", model.APIModel)
 			}
@@ -385,13 +385,13 @@ func TestDiscoverCatalogDropsTypedMediaAndDecisionModels(t *testing.T) {
 	}))
 	defer server.Close()
 
-	provider, ok := providercatalog.Get("qg")
+	provider, ok := providercatalog.Get("sakura")
 	if !ok {
-		t.Fatal("qg missing from catalog")
+		t.Fatal("sakura missing from catalog")
 	}
 	models, err := DiscoverCatalog(context.Background(), provider, config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
 		BaseURL:      server.URL + "/v1",
 		APIKey:       "sk-live",
@@ -413,13 +413,13 @@ func TestDiscoverCatalogNameHeuristicStillFiltersWithoutType(t *testing.T) {
 	}))
 	defer server.Close()
 
-	provider, ok := providercatalog.Get("qg")
+	provider, ok := providercatalog.Get("sakura")
 	if !ok {
-		t.Fatal("qg missing from catalog")
+		t.Fatal("sakura missing from catalog")
 	}
 	models, err := DiscoverCatalog(context.Background(), provider, config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
 		BaseURL:      server.URL + "/v1",
 		APIKey:       "sk-live",

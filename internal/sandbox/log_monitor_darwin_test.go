@@ -60,7 +60,7 @@ func TestDenialMonitorEmptyTagIsNoop(t *testing.T) {
 }
 
 func TestNarrowObserve(t *testing.T) {
-	netTag := "qg-sandbox-denied-v1-1-2-net"
+	netTag := "sakura-sandbox-denied-v1-1-2-net"
 	cases := []struct {
 		name   string
 		line   string
@@ -69,8 +69,8 @@ func TestNarrowObserve(t *testing.T) {
 		{"tag hit", `2026-11-02 E kernel[0:1] [com.apple.sandbox.reporting:violation] ` + netTag, true},
 		{"bare tag hit", netTag, true},
 		{"header skipped", `Filtering the log data using "composedMessage CONTAINS \"` + netTag + `\""`, false},
-		{"plain tag without suffix is not a hit", `2026-11-02 E kernel[0:1] qg-sandbox-denied-v1-1-2`, false},
-		{"longer sequence tag line is not a hit", `2026-11-02 E kernel[0:1] [com.apple.sandbox.reporting:violation] qg-sandbox-denied-v1-1-20-net`, false},
+		{"plain tag without suffix is not a hit", `2026-11-02 E kernel[0:1] sakura-sandbox-denied-v1-1-2`, false},
+		{"longer sequence tag line is not a hit", `2026-11-02 E kernel[0:1] [com.apple.sandbox.reporting:violation] sakura-sandbox-denied-v1-1-20-net`, false},
 		{"unrelated line", `2026-11-02 E cfprefsd[1:2] Could not open <private>`, false},
 	}
 	for _, tc := range cases {
@@ -87,7 +87,7 @@ func TestNarrowObserve(t *testing.T) {
 }
 
 func TestContainsTagToken(t *testing.T) {
-	tag := "qg-sandbox-denied-v1-99-1"
+	tag := "sakura-sandbox-denied-v1-99-1"
 	cases := []struct {
 		name   string
 		line   string
@@ -98,10 +98,10 @@ func TestContainsTagToken(t *testing.T) {
 		{"tag with trailing quote", tag + `"`, true},
 		{"own network tag", tag + "-net", true},
 		{"own network tag trailing space", tag + "-net ", true},
-		{"seq 10 tag is not seq 1", "qg-sandbox-denied-v1-99-10", false},
-		{"seq 10 network tag is not seq 1", "qg-sandbox-denied-v1-99-10-net", false},
-		{"seq 11 network tag is not seq 1", "qg-sandbox-denied-v1-99-11-net", false},
-		{"seq 100 tag is not seq 10", "qg-sandbox-denied-v1-99-100", false},
+		{"seq 10 tag is not seq 1", "sakura-sandbox-denied-v1-99-10", false},
+		{"seq 10 network tag is not seq 1", "sakura-sandbox-denied-v1-99-10-net", false},
+		{"seq 11 network tag is not seq 1", "sakura-sandbox-denied-v1-99-11-net", false},
+		{"seq 100 tag is not seq 10", "sakura-sandbox-denied-v1-99-100", false},
 		{"unrelated line", `2026-11-02 E kernel[0:1] Sandbox: bash(1) deny(1) file-write`, false},
 		{"tag as suffix of longer token", "X" + tag, false},
 	}
@@ -112,10 +112,10 @@ func TestContainsTagToken(t *testing.T) {
 			}
 		})
 	}
-	if containsTagToken("qg-sandbox-denied-v1-99-110-net", "qg-sandbox-denied-v1-99-11") {
+	if containsTagToken("sakura-sandbox-denied-v1-99-110-net", "sakura-sandbox-denied-v1-99-11") {
 		t.Fatal("seq-11 tag must not match a seq-110 network tag")
 	}
-	if !containsTagToken("qg-sandbox-denied-v1-99-11-net", "qg-sandbox-denied-v1-99-11") {
+	if !containsTagToken("sakura-sandbox-denied-v1-99-11-net", "sakura-sandbox-denied-v1-99-11") {
 		t.Fatal("seq-11 tag must match its own network tag")
 	}
 	if containsTagToken("anything", "") {
@@ -123,7 +123,7 @@ func TestContainsTagToken(t *testing.T) {
 	}
 }
 func TestDenialAttributorPairsTagWithViolation(t *testing.T) {
-	tag := "qg-sandbox-denied-v1-9-9"
+	tag := "sakura-sandbox-denied-v1-9-9"
 
 	lines := []string{
 		`2026-11-02 01:34:01.217 E  kernel[0:18c8cb9] [com.apple.sandbox.reporting:violation] Sandbox: python3(87035) deny(1) mach-lookup com.apple.system.notification_center`,
@@ -150,9 +150,9 @@ func TestDenialAttributorPairsTagWithViolation(t *testing.T) {
 }
 
 func TestDenialAttributorIgnoresUntaggedNoise(t *testing.T) {
-	attributor := newDenialAttributor("qg-sandbox-denied-v1-1-1")
+	attributor := newDenialAttributor("sakura-sandbox-denied-v1-1-1")
 
-	if msg, ok := attributor.observe("qg-sandbox-denied-v1-1-1"); ok {
+	if msg, ok := attributor.observe("sakura-sandbox-denied-v1-1-1"); ok {
 		t.Fatalf("bare tag with no violation must not attribute, got %q", msg)
 	}
 
@@ -170,10 +170,10 @@ func TestDenialAttributorIgnoresUntaggedNoise(t *testing.T) {
 }
 
 func TestDenialAttributorKeepsLatestPending(t *testing.T) {
-	attributor := newDenialAttributor("qg-sandbox-denied-v1-2-2")
+	attributor := newDenialAttributor("sakura-sandbox-denied-v1-2-2")
 	attributor.observe(`2026-11-02 01:34:01 E kernel[0:1] [com.apple.sandbox.reporting:violation] Sandbox: bash(123) deny(1) file-write-create /etc/x`)
 	attributor.observe(`2026-11-02 01:34:02 E kernel[0:1] [com.apple.sandbox.reporting:violation] Sandbox: Python(87035) deny(1) network-outbound /private/var/run/mDNSResponder`)
-	got, ok := attributor.observe("qg-sandbox-denied-v1-2-2")
+	got, ok := attributor.observe("sakura-sandbox-denied-v1-2-2")
 	if !ok || !strings.Contains(got, "network-outbound") {
 		t.Fatalf("tag must attribute the latest violation, got %q, %v", got, ok)
 	}
@@ -183,8 +183,8 @@ func TestDenialAttributorIgnoresLongerSequenceTags(t *testing.T) {
 	pairs := [][2]int{{1, 10}, {11, 110}}
 	for _, pair := range pairs {
 		short, long := pair[0], pair[1]
-		shortTag := "qg-sandbox-denied-v1-77-" + strconv.Itoa(short)
-		longTag := "qg-sandbox-denied-v1-77-" + strconv.Itoa(long)
+		shortTag := "sakura-sandbox-denied-v1-77-" + strconv.Itoa(short)
+		longTag := "sakura-sandbox-denied-v1-77-" + strconv.Itoa(long)
 
 		lines := []string{
 			`2026-11-02 01:34:01 E kernel[0:1] [com.apple.sandbox.reporting:violation] Sandbox: Python(87035) deny(1) network-outbound remote:*:1`,

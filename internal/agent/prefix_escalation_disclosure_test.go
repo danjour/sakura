@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 func escalatingEngine(t *testing.T) *sandbox.Engine {

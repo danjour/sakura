@@ -11,21 +11,21 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediagen"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/pathjail"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/imageinput"
+	"sakura/internal/mediagen"
+	"sakura/internal/pathjail"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
 )
 
 type GenerateImageTool struct {
-	account       *qgaccount.Client
+	account       *sakuraaccount.Client
 	media         *mediagen.Client
 	workspaceRoot string
 	quotes        mediaQuotes
 }
 
-func NewGenerateImageTool(account *qgaccount.Client, workspaceRoot string) *GenerateImageTool {
+func NewGenerateImageTool(account *sakuraaccount.Client, workspaceRoot string) *GenerateImageTool {
 	var media *mediagen.Client
 	if account != nil {
 		media = mediagen.NewClient(account)
@@ -36,7 +36,7 @@ func NewGenerateImageTool(account *qgaccount.Client, workspaceRoot string) *Gene
 func (t *GenerateImageTool) Name() string { return GenerateImageToolName }
 
 func (t *GenerateImageTool) Description() string {
-	return "Generate an image with a QG image model, saved inside the workspace. " +
+	return "Generate an image with a Sakura image model, saved inside the workspace. " +
 		"Call ONLY when the human explicitly named an image model in this turn's message; " +
 		"pass that exact model id or display name as `model`. " +
 		"If the human did not name a model, do NOT call this tool: draw what you can yourself " +
@@ -89,14 +89,14 @@ func (t *GenerateImageTool) SpendingApprovalReason(ctx context.Context, args map
 	return estimate.ApprovalText()
 }
 
-func (t *GenerateImageTool) quotedEstimateInput(ctx context.Context, args map[string]any) (qgaccount.ModelInfo, string, error) {
+func (t *GenerateImageTool) quotedEstimateInput(ctx context.Context, args map[string]any) (sakuraaccount.ModelInfo, string, error) {
 	if t.account == nil {
-		return qgaccount.ModelInfo{}, "", fmt.Errorf("geração de imagem indisponível: sem conta do QG")
+		return sakuraaccount.ModelInfo{}, "", fmt.Errorf("geração de imagem indisponível: sem conta do Sakura")
 	}
 	modelID, _ := args["model"].(string)
 	modelID = strings.TrimSpace(modelID)
 	if modelID == "" {
-		return qgaccount.ModelInfo{}, "", fmt.Errorf("geração de imagem: informe o modelo (ex.: nano-banana-2)")
+		return sakuraaccount.ModelInfo{}, "", fmt.Errorf("geração de imagem: informe o modelo (ex.: nano-banana-2)")
 	}
 	resolution, _ := args["resolution"].(string)
 	if strings.TrimSpace(resolution) == "" {
@@ -104,28 +104,28 @@ func (t *GenerateImageTool) quotedEstimateInput(ctx context.Context, args map[st
 	}
 	models, err := t.account.Models(ctx)
 	if err != nil {
-		return qgaccount.ModelInfo{}, "", fmt.Errorf("não foi possível consultar os modelos de imagem: %v", err)
+		return sakuraaccount.ModelInfo{}, "", fmt.Errorf("não foi possível consultar os modelos de imagem: %v", err)
 	}
-	for _, entry := range qgaccount.ImageModels(models) {
+	for _, entry := range sakuraaccount.ImageModels(models) {
 		if entry.ID == modelID {
 			return entry, strings.TrimSpace(resolution), nil
 		}
 	}
-	for _, entry := range qgaccount.ImageModels(models) {
+	for _, entry := range sakuraaccount.ImageModels(models) {
 		if entry.DisplayName != nil && strings.EqualFold(strings.TrimSpace(*entry.DisplayName), modelID) {
 			return entry, strings.TrimSpace(resolution), nil
 		}
 	}
-	return qgaccount.ModelInfo{}, "", fmt.Errorf("o modelo %q não é um modelo de imagem publicado (%s). Sem modelo publicado, o qg não gera", modelID, imageModelOptions(models))
+	return sakuraaccount.ModelInfo{}, "", fmt.Errorf("o modelo %q não é um modelo de imagem publicado (%s). Sem modelo publicado, o sakura não gera", modelID, imageModelOptions(models))
 }
 
 func imageQuoteKey(modelID, resolution string) string {
 	return mediaQuoteKey(modelID, resolution)
 }
 
-func imageModelOptions(models []qgaccount.ModelInfo) string {
+func imageModelOptions(models []sakuraaccount.ModelInfo) string {
 	names := make([]string, 0, len(models))
-	for _, entry := range qgaccount.ImageModels(models) {
+	for _, entry := range sakuraaccount.ImageModels(models) {
 		if entry.DisplayName != nil && strings.TrimSpace(*entry.DisplayName) != "" {
 			names = append(names, strings.TrimSpace(*entry.DisplayName))
 		} else if strings.TrimSpace(entry.ID) != "" {
@@ -143,7 +143,7 @@ func (t *GenerateImageTool) Run(ctx context.Context, args map[string]any) Result
 		return Result{Status: StatusError, Output: "Error: " + joinNoRetry(err.Error())}
 	}
 	if t.account == nil || t.media == nil {
-		return fail(fmt.Errorf("geração de imagem indisponível: sem conta do QG"))
+		return fail(fmt.Errorf("geração de imagem indisponível: sem conta do Sakura"))
 	}
 	if strings.TrimSpace(t.workspaceRoot) == "" {
 		return fail(fmt.Errorf("geração de imagem: pasta de trabalho indisponível"))
@@ -201,7 +201,7 @@ func (t *GenerateImageTool) Run(ctx context.Context, args map[string]any) Result
 	return Result{
 		Status:       StatusOK,
 		Output:       saved,
-		Images:       []qgruntime.ImageBlock{image},
+		Images:       []sakuraruntime.ImageBlock{image},
 		ChangedFiles: []string{absPath},
 		Meta: map[string]string{
 			MediaPathMetaKey:    relPath,
@@ -226,7 +226,7 @@ func (t *GenerateImageTool) saveGeneration(data []byte, extension, prompt string
 		if attempt > 0 {
 			name = fmt.Sprintf("%s-%d%s", stem, attempt+1, extension)
 		}
-		rel := filepath.Join("qg-media", name)
+		rel := filepath.Join("sakura-media", name)
 		file, cleaned, err := pathjail.CreateFileExclusive(root, rel)
 		if err != nil {
 			if errors.Is(err, fs.ErrExist) {
@@ -245,7 +245,7 @@ func (t *GenerateImageTool) saveGeneration(data []byte, extension, prompt string
 		}
 		return cleaned, filepath.Join(t.workspaceRoot, cleaned), nil
 	}
-	return "", "", fmt.Errorf("geração de imagem: não há nome livre em qg-media para salvar")
+	return "", "", fmt.Errorf("geração de imagem: não há nome livre em sakura-media para salvar")
 }
 
 func MediaFileSlug(prompt string) string {

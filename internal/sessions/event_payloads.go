@@ -1,8 +1,8 @@
 package sessions
 
 import (
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
 )
 
 func ToolCallPayload(id, name, arguments string) map[string]any {
@@ -144,7 +144,7 @@ func PermissionEventType(action string) EventType {
 	}
 }
 
-func UsagePayload(u qgruntime.Usage) map[string]any {
+func UsagePayload(u sakuraruntime.Usage) map[string]any {
 	payload := map[string]any{
 		"promptTokens":     u.EffectiveInputTokens(),
 		"completionTokens": u.EffectiveOutputTokens(),

@@ -8,8 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func compactionUsageEvents(t *testing.T, store *sessions.Store, sessionID string) []map[string]any {
@@ -85,13 +85,13 @@ func runCompactCommand(t *testing.T, m model) model {
 }
 
 func TestCompactRecordsSummarizerUsage(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	store := testSessionStore(t)
 	const inputTokens, outputTokens = 1200, 80
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "Resumo com uso."},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: inputTokens, OutputTokens: outputTokens}},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "Resumo com uso."},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: inputTokens, OutputTokens: outputTokens}},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ModelName:    "muse-ember-1.1",
@@ -174,11 +174,11 @@ func TestCompactRecordsSummarizerUsage(t *testing.T) {
 }
 
 func TestCompactWithoutProviderUsageRecordsNothing(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	store := testSessionStore(t)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "Resumo sem uso."},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "Resumo sem uso."},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ModelName:    "muse-ember-1.1",

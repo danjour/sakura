@@ -20,8 +20,8 @@ func TestCalibrationConvergesTowardActual(t *testing.T) {
 
 func TestCalibrateIgnoresDegenerateSamples(t *testing.T) {
 	state := &compactionState{enabled: true}
-	state.calibrate(0, 500) // qg estimate
-	state.calibrate(500, 0) // qg actual
+	state.calibrate(0, 500) // sakura estimate
+	state.calibrate(500, 0) // sakura actual
 	if state.calibrationRatio != 0 {
 		t.Fatalf("degenerate samples must not move the ratio, got %v", state.calibrationRatio)
 	}

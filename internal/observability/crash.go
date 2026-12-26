@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/privatedir"
+	"sakura/internal/privatedir"
 )
 
 const crashExitCode = 1
@@ -42,7 +42,7 @@ type crashReportHooks struct {
 }
 
 func FormatCrashReport(label string, recovered any, stack []byte, ts time.Time) string {
-	return fmt.Sprintf("qg crash report\ntime:  %s\nlabel: %s\npanic: %v\n\nstack:\n%s\n",
+	return fmt.Sprintf("sakura crash report\ntime:  %s\nlabel: %s\npanic: %v\n\nstack:\n%s\n",
 		ts.UTC().Format(time.RFC3339), label, recovered, stack)
 }
 
@@ -212,7 +212,7 @@ func openCrashDirectory(dir string) (*os.Root, error) {
 	clean := filepath.Clean(dir)
 	defaultDir := filepath.Clean(DefaultCrashDir())
 	parent := filepath.Dir(clean)
-	if clean == defaultDir && filepath.Base(clean) == "crashes" && filepath.Base(parent) == ".qg" {
+	if clean == defaultDir && filepath.Base(clean) == "crashes" && filepath.Base(parent) == ".sakura" {
 		if err := privatedir.Ensure(parent); err != nil {
 			return nil, fmt.Errorf("secure crash report parent: %w", err)
 		}
@@ -226,9 +226,9 @@ func openCrashDirectory(dir string) (*os.Root, error) {
 
 func DefaultCrashDir() string {
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Join(home, ".qg", "crashes")
+		return filepath.Join(home, ".sakura", "crashes")
 	}
-	return filepath.Join(os.TempDir(), "qg-crashes")
+	return filepath.Join(os.TempDir(), "sakura-crashes")
 }
 
 func Recover(dir, label string, stderr io.Writer, code *int) {
@@ -246,15 +246,15 @@ func reportRecoveredCrash(stderr io.Writer, code *int, recovered any, stack []by
 	path, err := write()
 	if err == nil || errors.Is(err, ErrCrashReportCommitted) {
 		if path != "" {
-			fmt.Fprintf(stderr, "qg crashed: %v\nA crash report was saved to %s\n", recovered, path)
+			fmt.Fprintf(stderr, "sakura crashed: %v\nA crash report was saved to %s\n", recovered, path)
 		} else {
-			fmt.Fprintf(stderr, "qg crashed: %v\nA crash report was saved, but its current path could not be determined\n", recovered)
+			fmt.Fprintf(stderr, "sakura crashed: %v\nA crash report was saved, but its current path could not be determined\n", recovered)
 		}
 		if err != nil {
 			fmt.Fprintf(stderr, "Warning: %v\n", err)
 		}
 	} else {
-		fmt.Fprintf(stderr, "qg crashed: %v\n%s\n", recovered, stack)
+		fmt.Fprintf(stderr, "sakura crashed: %v\n%s\n", recovered, stack)
 	}
 	*code = crashExitCode
 }

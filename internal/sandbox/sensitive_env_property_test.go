@@ -12,7 +12,7 @@ func TestScrubSensitiveEnvDropsConfiguredAndDynamicCredentialKeysProperty(t *tes
 		configured := "ACME_" + randomEnvToken(rng, 4+rng.Intn(8)) + "_RUNTIME"
 		configuredEnvKey := mixedEnvCase(rng, configured)
 		dynamicMiddle := randomEnvToken(rng, 1+rng.Intn(10))
-		dynamic := "QG_OAUTH_" + dynamicMiddle + "_CLIENT_SECRET"
+		dynamic := "SAKURA_OAUTH_" + dynamicMiddle + "_CLIENT_SECRET"
 		dynamicEnvKey := mixedEnvCase(rng, dynamic)
 		safe := "SAFE_" + randomEnvToken(rng, 4) + "_VALUE"
 		env := []string{

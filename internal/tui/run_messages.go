@@ -5,14 +5,14 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/errhint"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/notify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/agent"
+	"sakura/internal/errhint"
+	"sakura/internal/notify"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/usage"
 )
 
 func (m model) handleInteractiveExecStart(msg interactiveExecStartMsg) (tea.Model, tea.Cmd) {
@@ -435,7 +435,7 @@ func (m model) handleAgentUsageProgress(msg agentUsageProgressMsg) (tea.Model, t
 		return m, nil
 	}
 	if _, _, err := usage.Normalize(msg.usage); err != nil {
-		m.streamUsage = qgruntime.Usage{}
+		m.streamUsage = sakuraruntime.Usage{}
 	} else {
 		m.streamUsage = msg.usage
 		if msg.usage.EffectiveOutputTokens() > 0 {
@@ -540,7 +540,7 @@ func (m model) handleSpecialistUsage(msg specialistUsageMsg) (tea.Model, tea.Cmd
 	var cost float64
 	hasCost := false
 	if info := m.apiModel(msg.modelID); info != nil {
-		if amount, err := info.PricingBRL.Cost(qgruntime.Usage{InputTokens: int(msg.promptTokens), OutputTokens: int(msg.completionTokens)}); err == nil {
+		if amount, err := info.PricingBRL.Cost(sakuraruntime.Usage{InputTokens: int(msg.promptTokens), OutputTokens: int(msg.completionTokens)}); err == nil {
 			cost, _ = new(big.Rat).Set(amount).Float64()
 			hasCost = true
 		}

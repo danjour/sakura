@@ -62,7 +62,7 @@ func TestSearchOrdersTiedScoresByPath(t *testing.T) {
 
 func TestSearchRanksCompleteMultiTermMatchesAheadOfPartialMatches(t *testing.T) {
 	snapshot := Snapshot{Files: []File{
-		{Path: "internal/qgruntime/runtime.go"},
+		{Path: "internal/sakuraruntime/runtime.go"},
 		{Path: "internal/agent/runtime.go"},
 		{Path: "internal/agent/loop.go"},
 	}}
@@ -82,7 +82,7 @@ func TestSearchRanksCompleteMultiTermMatchesAheadOfPartialMatches(t *testing.T) 
 
 func TestSearchAppliesLimitAndIgnoresBlankQueries(t *testing.T) {
 	snapshot := Snapshot{Files: []File{
-		{Path: "cmd/qg/main.go"},
+		{Path: "cmd/sakura/main.go"},
 		{Path: "internal/agent/loop.go"},
 		{Path: "internal/cli/serve.go"},
 	}}
@@ -96,6 +96,6 @@ func TestSearchAppliesLimitAndIgnoresBlankQueries(t *testing.T) {
 		t.Fatalf("blank query returned results: %#v", results)
 	}
 	if results := Search(snapshot, "go", 0); len(results) != 0 {
-		t.Fatalf("qg limit returned results: %#v", results)
+		t.Fatalf("sakura limit returned results: %#v", results)
 	}
 }

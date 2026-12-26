@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/dictation"
+	"sakura/internal/tools"
 )
 
 func renderMarkdownInline(text string) string {
@@ -162,28 +162,28 @@ func renderSelectableList(options selectableListOptions) string {
 	lines := make([]string, 0, maxVisible+1)
 	for index, item := range visible {
 		absoluteIndex := start + index
-		surface := qgTheme.onPanel
-		marker := surface(qgTheme.faintest).Render("  ")
+		surface := sakuraTheme.onPanel
+		marker := surface(sakuraTheme.faintest).Render("  ")
 		if absoluteIndex == selected {
-			surface = qgTheme.onSel
-			marker = surface(qgTheme.accent).Render("❯ ")
+			surface = sakuraTheme.onSel
+			marker = surface(sakuraTheme.accent).Render("❯ ")
 		}
 
-		label := surface(qgTheme.ink).Render(item.Label)
-		pad := surface(qgTheme.ink).Render(strings.Repeat(" ", maxInt(0, labelWidth-lipgloss.Width(item.Label))))
+		label := surface(sakuraTheme.ink).Render(item.Label)
+		pad := surface(sakuraTheme.ink).Render(strings.Repeat(" ", maxInt(0, labelWidth-lipgloss.Width(item.Label))))
 		line := marker + label + pad
 		if strings.TrimSpace(item.Description) != "" {
 			descWidth := width - lipgloss.Width(marker) - labelWidth - 2
 			desc := truncateRunes(item.Description, maxInt(0, descWidth))
 			if desc != "" {
-				line += surface(qgTheme.faint).Render("  " + desc)
+				line += surface(sakuraTheme.faint).Render("  " + desc)
 			}
 		}
 		lines = append(lines, fitStyledLine(line, width))
 	}
 
 	if hidden := len(options.Items) - len(visible); hidden > 0 {
-		lines = append(lines, fitStyledLine(qgTheme.faint.Render(fmt.Sprintf("  %d more", hidden)), width))
+		lines = append(lines, fitStyledLine(sakuraTheme.faint.Render(fmt.Sprintf("  %d more", hidden)), width))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -207,7 +207,7 @@ func (t *specialistTracker) hasRunning() bool {
 }
 
 func borderedBlock(width int, lines []string) string {
-	return styledBlock(width, lines, qgTheme.line)
+	return styledBlock(width, lines, sakuraTheme.line)
 }
 
 func (d *streamingDecoder) tailLines() []string {

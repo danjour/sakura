@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
-func padToExactSize(msgs []qgruntime.Message, idx, target int) []qgruntime.Message {
+func padToExactSize(msgs []sakuraruntime.Message, idx, target int) []sakuraruntime.Message {
 	for estimateTokens(msgs) < target {
 		msgs[idx].Content += "xxxx"
 	}
@@ -18,13 +18,13 @@ func padToExactSize(msgs []qgruntime.Message, idx, target int) []qgruntime.Messa
 	return msgs
 }
 
-func dupReadHistory(body string) []qgruntime.Message {
-	return []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
+func dupReadHistory(body string) []sakuraruntime.Message {
+	return []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
 		toolCallWithArgs("old", "read_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "old", Content: body},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "old", Content: body},
 		toolCallWithArgs("new", "read_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "new", Content: body},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "new", Content: body},
 	}
 }
 
@@ -41,10 +41,10 @@ func TestCompactionProactiveDecisions(t *testing.T) {
 		var notified int
 		state := newCharState(1000, &notified)
 		provider := &summarizeRecordingProvider{}
-		history := []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-			{Role: qgruntime.MessageRoleUser, Content: "hi"},
-			{Role: qgruntime.MessageRoleAssistant, Content: "ok"},
+		history := []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
+			{Role: sakuraruntime.MessageRoleAssistant, Content: "ok"},
 		}
 		got := state.maybeCompact(context.Background(), provider, history, nil)
 		if len(got) != len(history) || provider.summarizeCalls != 0 {
@@ -59,9 +59,9 @@ func TestCompactionProactiveDecisions(t *testing.T) {
 		var notified int
 		state := newCharState(1000, &notified) // threshold 700
 		provider := &summarizeRecordingProvider{}
-		history := padToExactSize([]qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-			{Role: qgruntime.MessageRoleUser, Content: "seed"},
+		history := padToExactSize([]sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "seed"},
 		}, 1, compactionThreshold(1000))
 		got := state.maybeCompact(context.Background(), provider, history, nil)
 		if len(got) != len(history) || provider.summarizeCalls != 0 {
@@ -135,9 +135,9 @@ func TestCompactionProactiveDecisions(t *testing.T) {
 	t.Run("paid without shrink is noop but fixes watermark", func(t *testing.T) {
 		var notified int
 		state := newCharState(1000, &notified)
-		big := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: strings.Repeat("S", 30000)},
-			{Type: qgruntime.StreamEventDone},
+		big := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: strings.Repeat("S", 30000)},
+			{Type: sakuraruntime.StreamEventDone},
 		}}}
 		history := compactableHistory()
 		before := estimateTokens(history)
@@ -250,14 +250,14 @@ func TestCompactionSwitchModelKeepsWindowOnUnknown(t *testing.T) {
 }
 
 func TestCompactionMeasureParity(t *testing.T) {
-	pairs := [][2][]qgruntime.Message{
+	pairs := [][2][]sakuraruntime.Message{
 		{compactableHistory(), mustCompactForParity(t, compactableHistory())},
 	}
 	dup := dupReadHistory(strings.Repeat("same source line\n", 1000))
 	pruned, _ := pruneSupersededReadResults(dup)
-	pairs = append(pairs, [2][]qgruntime.Message{dup, pruned})
+	pairs = append(pairs, [2][]sakuraruntime.Message{dup, pruned})
 
-	toolSets := [][]qgruntime.ToolDefinition{
+	toolSets := [][]sakuraruntime.ToolDefinition{
 		nil,
 		{{Name: "read_file", Description: strings.Repeat("d", 4000)}},
 	}
@@ -287,13 +287,13 @@ func TestCompactionMeasureParity(t *testing.T) {
 func TestRecoverOneTokenEdgeUsesRawVerdict(t *testing.T) {
 	ctx := context.Background()
 	const ctxErr = "This model's maximum context length is 1000 tokens. Please reduce the length of the messages."
-	base := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "seed"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "a"},
-		{Role: qgruntime.MessageRoleUser, Content: "u2"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "a2"},
-		{Role: qgruntime.MessageRoleUser, Content: "u3"},
+	base := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "seed"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "a"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "u2"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "a2"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "u3"},
 	}
 	if estimateTokens(base)%2 == 0 {
 		base[1].Content += "xxxx" // +1 token: the edge needs an odd input size
@@ -302,7 +302,7 @@ func TestRecoverOneTokenEdgeUsesRawVerdict(t *testing.T) {
 	for l := 4; l < 4000; l += 4 {
 		out, err := Compact(base, CompactionOptions{
 			PreserveLast: 2,
-			Summarize: func([]qgruntime.Message) (string, error) {
+			Summarize: func([]sakuraruntime.Message) (string, error) {
 				return strings.Repeat("S", l), nil
 			},
 		})
@@ -319,7 +319,7 @@ func TestRecoverOneTokenEdgeUsesRawVerdict(t *testing.T) {
 	}
 	edgeOut, err := Compact(base, CompactionOptions{
 		PreserveLast: 2,
-		Summarize: func([]qgruntime.Message) (string, error) {
+		Summarize: func([]sakuraruntime.Message) (string, error) {
 			return strings.Repeat("S", summaryLen), nil
 		},
 	})
@@ -335,9 +335,9 @@ func TestRecoverOneTokenEdgeUsesRawVerdict(t *testing.T) {
 	if unifiedNoop := edgeProbe.calibratedTokens(estWant) >= edgeProbe.calibratedTokens(estIn); !unifiedNoop {
 		t.Fatalf("setup must read unified no-op at the edge: in=%d out=%d", estIn, estWant)
 	}
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: strings.Repeat("S", summaryLen)},
-		{Type: qgruntime.StreamEventDone},
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: strings.Repeat("S", summaryLen)},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	state := newCharState(1000, nil)
 	state.calibrationRatio = 0.5
@@ -353,7 +353,7 @@ func TestRecoverOneTokenEdgeUsesRawVerdict(t *testing.T) {
 	}
 }
 
-func mustCompactForParity(t *testing.T, history []qgruntime.Message) []qgruntime.Message {
+func mustCompactForParity(t *testing.T, history []sakuraruntime.Message) []sakuraruntime.Message {
 	t.Helper()
 	provider := &summarizeRecordingProvider{}
 	got := newCharState(1000, nil).maybeCompact(context.Background(), provider, history, nil)

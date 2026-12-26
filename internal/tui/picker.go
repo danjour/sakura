@@ -10,13 +10,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelcatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providermodelcatalog"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/providers/acpagent"
 )
 
 type pickerKind int
@@ -77,8 +77,6 @@ type commandPicker struct {
 	loading          bool
 	effort           string
 	usageTab         int
-	account          *usageAccountResult
-	accountLoading   bool
 	providerQuotas   []providerQuotaEntry
 	providersLoading bool
 	providersReady   bool
@@ -221,7 +219,7 @@ func scorePickerItem(item pickerItem, query string) (int, bool) {
 }
 
 func (m model) newModelPicker() *commandPicker {
-	if p := m.liveQGModelPicker(); p != nil {
+	if p := m.liveSakuraModelPicker(); p != nil {
 		return p
 	}
 	registry, err := modelregistry.DefaultRegistry()
@@ -258,8 +256,8 @@ func (m model) newModelPicker() *commandPicker {
 			catalog = append(catalog, registryModelPickerItem(entry, group))
 		}
 		sort.SliceStable(catalog, func(a, b int) bool {
-			qa := strings.EqualFold(strings.TrimSpace(catalog[a].OwnerProvider), providercatalog.QGID)
-			qb := strings.EqualFold(strings.TrimSpace(catalog[b].OwnerProvider), providercatalog.QGID)
+			qa := strings.EqualFold(strings.TrimSpace(catalog[a].OwnerProvider), providercatalog.SakuraID)
+			qb := strings.EqualFold(strings.TrimSpace(catalog[b].OwnerProvider), providercatalog.SakuraID)
 			if qa != qb {
 				return qa
 			}
@@ -299,7 +297,7 @@ type modelPickerSource struct {
 	key     string
 	group   string
 	active  bool
-	qg      bool
+	sakura  bool
 }
 
 func (m model) modelPickerProviders() []modelPickerSource {
@@ -322,7 +320,7 @@ func (m model) modelPickerProviders() []modelPickerSource {
 	for index := range sources {
 		descriptor, hasDescriptor := m.descriptorForProfile(sources[index].profile)
 		sources[index].group = modelPickerProviderGroup(sources[index].profile, descriptor, hasDescriptor)
-		sources[index].qg = hasDescriptor && strings.EqualFold(strings.TrimSpace(descriptor.ID), providercatalog.QGID)
+		sources[index].sakura = hasDescriptor && strings.EqualFold(strings.TrimSpace(descriptor.ID), providercatalog.SakuraID)
 		counts[strings.ToLower(sources[index].group)]++
 	}
 	for index := range sources {
@@ -332,8 +330,8 @@ func (m model) modelPickerProviders() []modelPickerSource {
 		}
 	}
 	sort.SliceStable(sources, func(a, b int) bool {
-		if sources[a].qg != sources[b].qg {
-			return sources[a].qg
+		if sources[a].sakura != sources[b].sakura {
+			return sources[a].sakura
 		}
 		return strings.ToLower(sources[a].group) < strings.ToLower(sources[b].group)
 	})
@@ -519,7 +517,7 @@ func (m model) currentModelPicker() *commandPicker {
 	if picker == nil {
 		return nil
 	}
-	if m.providerProfile.CatalogID == "qg" && !m.activeProviderDisconnected && len(m.discoveredModelsForActiveProvider()) == 0 {
+	if m.providerProfile.CatalogID == "sakura" && !m.activeProviderDisconnected && len(m.discoveredModelsForActiveProvider()) == 0 {
 		others := m.secondaryModelPickerItems()
 		others, selected := m.promoteFavoriteItems(others, m.currentModelPickerIndex(others))
 		return &commandPicker{kind: pickerModel, title: i18n.T("tui.final.picker.chooseModel"), items: others, allItems: append([]pickerItem{}, others...), selected: selected, panel: true}
@@ -1006,15 +1004,15 @@ func (m model) assembleModelPickerItems(recent []pickerItem, catalog []pickerIte
 					}
 				}
 				if insertAt == len(result) {
-					synthesizedQG := (hasDescriptor && strings.EqualFold(strings.TrimSpace(descriptor.ID), providercatalog.QGID)) || strings.EqualFold(strings.TrimSpace(owner), providercatalog.QGID) || strings.EqualFold(strings.TrimSpace(item.Provider), providercatalog.QGID)
+					synthesizedSakura := (hasDescriptor && strings.EqualFold(strings.TrimSpace(descriptor.ID), providercatalog.SakuraID)) || strings.EqualFold(strings.TrimSpace(owner), providercatalog.SakuraID) || strings.EqualFold(strings.TrimSpace(item.Provider), providercatalog.SakuraID)
 					for index := range result {
 						if result[index].Group == "Favoritos" {
 							continue
 						}
-						itemQG := strings.EqualFold(strings.TrimSpace(result[index].OwnerProvider), providercatalog.QGID) || strings.EqualFold(strings.TrimSpace(result[index].Provider), providercatalog.QGID)
+						itemSakura := strings.EqualFold(strings.TrimSpace(result[index].OwnerProvider), providercatalog.SakuraID) || strings.EqualFold(strings.TrimSpace(result[index].Provider), providercatalog.SakuraID)
 						before := false
-						if synthesizedQG != itemQG {
-							before = synthesizedQG
+						if synthesizedSakura != itemSakura {
+							before = synthesizedSakura
 						} else {
 							before = strings.ToLower(group) < strings.ToLower(result[index].Group)
 						}

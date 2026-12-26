@@ -231,7 +231,7 @@ func (backend Backend) SandboxEnvMarkers(policy Policy) []string {
 	return []string{
 		EnvSandboxed + "=1",
 		EnvSandboxBackend + "=" + string(name),
-		"QG_SANDBOX_NETWORK=" + string(policy.Network),
+		"SAKURA_SANDBOX_NETWORK=" + string(policy.Network),
 	}
 }
 

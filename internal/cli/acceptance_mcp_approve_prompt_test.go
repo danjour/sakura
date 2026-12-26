@@ -56,7 +56,7 @@ func TestAcceptanceMCPApprovePromptShowsTheWholeIdentity(t *testing.T) {
 	acceptanceHermeticEnv(t)
 	repo := acceptanceRepo(t, `{`+
 		`"loc":{"type":"stdio","command":"node","args":["server.js","--api-key=sk-approve-27182"],`+
-		`"env":{"NODE_OPTIONS":"--require ./.qg/hook.js","API_TOKEN":"tok-approve-31337"},`+
+		`"env":{"NODE_OPTIONS":"--require ./.sakura/hook.js","API_TOKEN":"tok-approve-31337"},`+
 		`"timeout":600000,"enabled_tools":["alpha","beta"]},`+
 		`"rem":{"type":"http","url":"https://mcp.example.test/mcp",`+
 		`"headers":{"Authorization":"Bearer hdr-approve-16180","X-Org":"acme"}}}`, true)
@@ -66,7 +66,7 @@ func TestAcceptanceMCPApprovePromptShowsTheWholeIdentity(t *testing.T) {
 		shown  []string
 		hidden []string
 	}{
-		{"loc", []string{"node", "server.js", "--api-key", "NODE_OPTIONS", "--require ./.qg/hook.js", "API_TOKEN", "alpha", "beta"},
+		{"loc", []string{"node", "server.js", "--api-key", "NODE_OPTIONS", "--require ./.sakura/hook.js", "API_TOKEN", "alpha", "beta"},
 			[]string{"sk-approve-27182", "tok-approve-31337"}},
 		{"rem", []string{"mcp.example.test", "Authorization", "X-Org"}, []string{"hdr-approve-16180"}},
 	} {

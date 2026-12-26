@@ -7,9 +7,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/skills"
 )
 
 func acceptSkillModel(t *testing.T, installed ...skills.Skill) model {
@@ -326,7 +326,7 @@ func TestAcceptSkill_SkillThenSpecialistMention(t *testing.T) {
 
 func TestAcceptSkill_SkillMessageKeepsAttachments(t *testing.T) {
 	m := acceptSkillModel(t, skills.Skill{Name: "reviewer", Content: "REVIEW-BODY."})
-	m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t)}
+	m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t)}
 
 	next, wire := acceptTypeEnterWithWire(t, m, "/reviewer MARKATTACH look at this")
 

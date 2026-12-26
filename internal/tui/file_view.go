@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 const fileViewMaxLines = 4000
@@ -50,9 +50,9 @@ func (m model) fileViewNavBar(width int) string {
 		mode = i18n.T("tui.fileView.mode.full")
 		other = "d diff"
 	}
-	left := qgTheme.accent.Render("← "+truncatePathLeft(m.fileView.path, maxInt(8, width/2))) +
-		qgTheme.faint.Render("  ·  "+mode)
-	right := qgTheme.faint.Render(i18n.T("tui.fileView.nav", other))
+	left := sakuraTheme.accent.Render("← "+truncatePathLeft(m.fileView.path, maxInt(8, width/2))) +
+		sakuraTheme.faint.Render("  ·  "+mode)
+	right := sakuraTheme.faint.Render(i18n.T("tui.fileView.nav", other))
 	return fitStyledLine(joinHeaderLine(left, right, width), width)
 }
 
@@ -85,7 +85,7 @@ func (m model) fileViewResultRows() []transcriptRow {
 func (m model) renderFileViewDiff(width int) string {
 	rows := m.fileViewResultRows()
 	if len(rows) == 0 {
-		return qgTheme.faint.Render(i18n.T("tui.notice.fileView.noEdits"))
+		return sakuraTheme.faint.Render(i18n.T("tui.notice.fileView.noEdits"))
 	}
 	rc := buildRowContext(m.transcript)
 	opts := cardRenderOptions{bodyCap: 0, cwd: m.cwd}
@@ -95,7 +95,7 @@ func (m model) renderFileViewDiff(width int) string {
 			b.WriteString("\n\n")
 		}
 		if len(rows) > 1 {
-			b.WriteString(qgTheme.faint.Render(i18n.T("tui.notice.fileView.editOf", i+1, len(rows))))
+			b.WriteString(sakuraTheme.faint.Render(i18n.T("tui.notice.fileView.editOf", i+1, len(rows))))
 			b.WriteString("\n")
 		}
 		b.WriteString(m.renderRowModeUncached(row, width, rc, opts))
@@ -110,7 +110,7 @@ func (m model) renderFileViewFull(width int) string {
 	}
 	file, err := os.Open(target)
 	if err != nil {
-		return qgTheme.faint.Render(i18n.T("tui.fileView.readError", err.Error()))
+		return sakuraTheme.faint.Render(i18n.T("tui.fileView.readError", err.Error()))
 	}
 	defer file.Close()
 	var lines []string
@@ -126,7 +126,7 @@ func (m model) renderFileViewFull(width int) string {
 	}
 	if err := scanner.Err(); err != nil {
 		if len(lines) == 0 {
-			return qgTheme.faint.Render(i18n.T("tui.fileView.readError", err.Error()))
+			return sakuraTheme.faint.Render(i18n.T("tui.fileView.readError", err.Error()))
 		}
 		truncated = true // e.g. a single over-long line mid-file: show what we have
 	}
@@ -147,15 +147,15 @@ func (m model) renderFileViewFull(width int) string {
 		}
 		marker := " "
 		if changed[strings.TrimSpace(lines[i])] {
-			marker = qgTheme.accent.Render("▎")
+			marker = sakuraTheme.accent.Render("▎")
 		}
-		b.WriteString(qgTheme.faintest.Render(fmt.Sprintf("%*d ", gutterW, i+1)))
+		b.WriteString(sakuraTheme.faintest.Render(fmt.Sprintf("%*d ", gutterW, i+1)))
 		b.WriteString(marker)
 		b.WriteString(line)
 	}
 	if truncated {
 		b.WriteString("\n")
-		b.WriteString(qgTheme.faint.Render(i18n.T("tui.notice.fileView.truncated", len(lines))))
+		b.WriteString(sakuraTheme.faint.Render(i18n.T("tui.notice.fileView.truncated", len(lines))))
 	}
 	return b.String()
 }

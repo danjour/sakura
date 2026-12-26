@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specmode"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/specmode"
 )
 
 func TestRunExecUseSpecCreatesDraftSession(t *testing.T) {
@@ -54,7 +54,7 @@ func TestRunExecUseSpecCreatesDraftSession(t *testing.T) {
 		resolveMCPConfig: func(string, bool) (config.MCPConfig, error) {
 			return config.MCPConfig{}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return provider, nil
 		},
 		newSessionStore: func() *sessions.Store {
@@ -84,7 +84,7 @@ func TestRunExecUseSpecCreatesDraftSession(t *testing.T) {
 	if draft.SessionKind != sessions.SessionKindSpecDraft || draft.SpecStatus != sessions.SpecStatusDraft {
 		t.Fatalf("unexpected draft session: %#v", draft)
 	}
-	if draft.SpecID == "" || !strings.Contains(filepath.ToSlash(draft.SpecFilePath), ".qg/specs/") {
+	if draft.SpecID == "" || !strings.Contains(filepath.ToSlash(draft.SpecFilePath), ".sakura/specs/") {
 		t.Fatalf("draft spec metadata missing: %#v", draft)
 	}
 	if draft.SpecDraftModelID != "draft-model" || draft.ModelID != "draft-model" || draft.SpecDraftReasoning != "high" {
@@ -134,7 +134,7 @@ func TestRunExecUseSpecJSONInterruptEmitsErrorAndDone(t *testing.T) {
 		resolveMCPConfig: func(string, bool) (config.MCPConfig, error) {
 			return config.MCPConfig{}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return canceledExecProvider{}, nil
 		},
 		newSessionStore: func() *sessions.Store {
@@ -164,7 +164,7 @@ func TestRunExecUseSpecJSONInterruptEmitsErrorAndDone(t *testing.T) {
 }
 
 func TestParseExecUseSpecRejectsResume(t *testing.T) {
-	_, _, err := parseExecArgs([]string{"--use-spec", "--resume", "qg_1", "plan"})
+	_, _, err := parseExecArgs([]string{"--use-spec", "--resume", "sakura_1", "plan"})
 	if err == nil || !strings.Contains(err.Error(), "cannot be combined") {
 		t.Fatalf("expected --use-spec/--resume validation, got %v", err)
 	}
@@ -224,25 +224,25 @@ func TestRunExecUseSpecRejectsFiltersThatHideSubmitSpec(t *testing.T) {
 }
 
 type submitSpecExecProvider struct {
-	requests []qgruntime.CompletionRequest
+	requests []sakuraruntime.CompletionRequest
 }
 
-func (provider *submitSpecExecProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *submitSpecExecProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.requests = append(provider.requests, request)
 	arguments, _ := json.Marshal(map[string]string{
 		"title": "Review Flow",
 		"plan":  "# Goal\n\nAdd the review flow.",
 	})
-	ch := make(chan qgruntime.StreamEvent, 4)
+	ch := make(chan sakuraruntime.StreamEvent, 4)
 	select {
 	case <-ctx.Done():
 		close(ch)
 		return ch, ctx.Err()
-	case ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: specmode.SubmitToolName}:
+	case ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: specmode.SubmitToolName}:
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: string(arguments)}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: string(arguments)}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }

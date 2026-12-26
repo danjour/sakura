@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/cron"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/background"
+	"sakura/internal/cron"
+	"sakura/internal/sessions"
+	"sakura/internal/skills"
+	"sakura/internal/userdirs"
 )
 
 func hostAbsolutePath(parts ...string) string {
@@ -70,7 +70,7 @@ func TestDataStoresPreferInjectedHomeOverProcessHome(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			want := filepath.Join(injectedHome, ".local", "share", "qg", tt.name)
+			want := filepath.Join(injectedHome, ".local", "share", "sakura", tt.name)
 			if tt.got != want {
 				t.Fatalf("path = %q, want %q", tt.got, want)
 			}
@@ -128,12 +128,12 @@ func TestConfigHomeModes(t *testing.T) {
 		{name: "manual relative xdg", values: map[string]string{"XDG_CONFIG_HOME": "relative-config", "HOME": "/home"}, system: map[string]string{}, goos: "linux", mode: userdirs.ConfigModeManual, want: manualRelative},
 		{name: "manual cwd relative xdg", values: map[string]string{"XDG_CONFIG_HOME": "relative-config", "HOME": "/home"}, system: map[string]string{}, goos: "linux", mode: userdirs.ConfigModeManualCwd, want: filepath.Join(cwd, "relative-config")},
 		{name: "manual absolute xdg verbatim", values: map[string]string{"XDG_CONFIG_HOME": hostAbsolutePath("config", "..", "config"), "HOME": "/home"}, system: map[string]string{}, goos: "linux", mode: userdirs.ConfigModeManual, want: hostAbsolutePath("config", "..", "config")},
-		{name: "qg linux relative xdg error", values: map[string]string{"XDG_CONFIG_HOME": "relative-config", "HOME": "/home"}, system: map[string]string{}, goos: "linux", mode: userdirs.ConfigModeQG, wantErr: "path in $XDG_CONFIG_HOME is relative"},
-		{name: "qg linux xdg", values: map[string]string{"XDG_CONFIG_HOME": hostAbsolutePath("config"), "HOME": "/home"}, system: map[string]string{}, goos: "linux", mode: userdirs.ConfigModeQG, want: hostAbsolutePath("config")},
-		{name: "qg linux home", values: map[string]string{"HOME": "/home"}, system: map[string]string{}, goos: "linux", mode: userdirs.ConfigModeQG, want: "/home/.config"},
-		{name: "qg windows appdata", values: map[string]string{"AppData": "/appdata"}, system: map[string]string{}, goos: "windows", mode: userdirs.ConfigModeQG, want: "/appdata"},
-		{name: "qg darwin relative xdg verbatim", values: map[string]string{"XDG_CONFIG_HOME": "relative-config", "HOME": "/home"}, system: map[string]string{"HOME": "/system-home"}, goos: "darwin", mode: userdirs.ConfigModeQG, want: "relative-config"},
-		{name: "qg darwin home", values: map[string]string{}, system: map[string]string{"HOME": "/system-home"}, goos: "darwin", mode: userdirs.ConfigModeQG, want: filepath.Join("/system-home", ".config")},
+		{name: "sakura linux relative xdg error", values: map[string]string{"XDG_CONFIG_HOME": "relative-config", "HOME": "/home"}, system: map[string]string{}, goos: "linux", mode: userdirs.ConfigModeSakura, wantErr: "path in $XDG_CONFIG_HOME is relative"},
+		{name: "sakura linux xdg", values: map[string]string{"XDG_CONFIG_HOME": hostAbsolutePath("config"), "HOME": "/home"}, system: map[string]string{}, goos: "linux", mode: userdirs.ConfigModeSakura, want: hostAbsolutePath("config")},
+		{name: "sakura linux home", values: map[string]string{"HOME": "/home"}, system: map[string]string{}, goos: "linux", mode: userdirs.ConfigModeSakura, want: "/home/.config"},
+		{name: "sakura windows appdata", values: map[string]string{"AppData": "/appdata"}, system: map[string]string{}, goos: "windows", mode: userdirs.ConfigModeSakura, want: "/appdata"},
+		{name: "sakura darwin relative xdg verbatim", values: map[string]string{"XDG_CONFIG_HOME": "relative-config", "HOME": "/home"}, system: map[string]string{"HOME": "/system-home"}, goos: "darwin", mode: userdirs.ConfigModeSakura, want: "relative-config"},
+		{name: "sakura darwin home", values: map[string]string{}, system: map[string]string{"HOME": "/system-home"}, goos: "darwin", mode: userdirs.ConfigModeSakura, want: filepath.Join("/system-home", ".config")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

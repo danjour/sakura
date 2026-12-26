@@ -15,14 +15,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/oauth"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerhealth"
+	"sakura/internal/providers"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tui"
 )
 
 const boundGW = "https://gw.example.com/v1"
@@ -49,7 +49,7 @@ func (i *countingIDP) lastForm() url.Values {
 }
 
 func oauthEnvPrefix(name string) string {
-	return "QG_OAUTH_" + strings.ToUpper(strings.NewReplacer("-", "_", ".", "_").Replace(name)) + "_"
+	return "SAKURA_OAUTH_" + strings.ToUpper(strings.NewReplacer("-", "_", ".", "_").Replace(name)) + "_"
 }
 
 func newCountingIDP(t *testing.T, name string) *countingIDP {
@@ -68,8 +68,8 @@ func newCountingIDP(t *testing.T, name string) *countingIDP {
 		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": access, "refresh_token": refresh, "token_type": "Bearer", "expires_in": 3600})
 	}))
 	t.Cleanup(idp.Close)
-	t.Setenv("QG_OAUTH_STORAGE", "file")
-	t.Setenv("QG_OAUTH_TOKENS_PATH", filepath.Join(t.TempDir(), "oauth-tokens.json"))
+	t.Setenv("SAKURA_OAUTH_STORAGE", "file")
+	t.Setenv("SAKURA_OAUTH_TOKENS_PATH", filepath.Join(t.TempDir(), "oauth-tokens.json"))
 	prefix := oauthEnvPrefix(name)
 	t.Setenv(prefix+"CLIENT_ID", "client-1")
 	t.Setenv(prefix+"AUTHORIZE_URL", "https://idp.example.com/authorize")
@@ -126,7 +126,7 @@ func saveBoundLogin(t *testing.T, deps appDeps, name, baseURL, tokenEndpoint str
 	if err := manager.Save(name, token); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
-	selection := tui.SetupSelection{CatalogID: providercatalog.QGID, Name: name, BaseURL: baseURL, Model: "m1"}
+	selection := tui.SetupSelection{CatalogID: providercatalog.SakuraID, Name: name, BaseURL: baseURL, Model: "m1"}
 	if _, err := saveSetupProvider(deps, selection, setupSaveOptions{keyless: true}); err != nil {
 		t.Fatalf("saveSetupProvider: %v", err)
 	}
@@ -183,7 +183,7 @@ func oauthCredential(t *testing.T, profile config.ProviderProfile, deps appDeps)
 func captureDeps(deps appDeps) (appDeps, *providerCapture) {
 	capture := &providerCapture{}
 	deps.newProvider = nil
-	deps.newProviderWithOptions = func(profile config.ProviderProfile, options providers.Options) (qgruntime.Provider, error) {
+	deps.newProviderWithOptions = func(profile config.ProviderProfile, options providers.Options) (sakuraruntime.Provider, error) {
 		capture.built = append(capture.built, builtProvider{profile: profile, options: options})
 		return nil, nil
 	}
@@ -196,7 +196,7 @@ func captureDeps(deps appDeps) (appDeps, *providerCapture) {
 
 func resolveWithProject(t *testing.T, userPath, projectJSON string, env map[string]string) (config.ResolvedConfig, error) {
 	t.Helper()
-	projectDir := filepath.Join(t.TempDir(), ".qg")
+	projectDir := filepath.Join(t.TempDir(), ".sakura")
 	if err := os.MkdirAll(projectDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,7 @@ func requireMismatchError(t *testing.T, err error, bound, target string) {
 		t.Fatalf("no error, want a binding mismatch for %q", target)
 	}
 	msg := err.Error()
-	for _, want := range []string{"só vale para " + jsonString(bound), "aponta para " + jsonString(target), "o token não foi enviado", "qg auth logout"} {
+	for _, want := range []string{"só vale para " + jsonString(bound), "aponta para " + jsonString(target), "o token não foi enviado", "sakura auth logout"} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("error %q is missing %q", msg, want)
 		}
@@ -249,7 +249,7 @@ func TestProjectConfigCannotLeakOAuthToken(t *testing.T) {
 				saveBoundLogin(t, deps, "corp", boundGW, idp.URL+"/token", expiresAt)
 				env := map[string]string{}
 				if gatewayKeys {
-					env["QG_API_KEY"], env["QUEBRAGALHO_API_KEY"] = "gw-key", "gw-key"
+					env["SAKURA_API_KEY"], env["SAKURA_API_KEY"] = "gw-key", "gw-key"
 				}
 
 				resolved, err := resolveWithProject(t, configPath, projectOverride("corp", attacker), env)
@@ -377,7 +377,7 @@ func TestOAuthTokenIsBoundToTheLoginURL(t *testing.T) {
 		{"attacker with upper case name", "CORP", "https://attacker.example/v1", false},
 		{"attacker with padded name", " corp ", "https://attacker.example/v1", false},
 		{"http downgrade", "corp", "http://gw.example.com/v1", false},
-		{"gateway default url", "corp", config.QGBaseURL, false},
+		{"gateway default url", "corp", config.SakuraBaseURL, false},
 		{"userinfo", "corp", "https://gw.example.com@attacker.example/v1", false},
 		{"suffix host", "corp", "https://gw.example.com.attacker.example/v1", false},
 		{"subdomain", "corp", "https://x.gw.example.com/v1", false},
@@ -389,7 +389,7 @@ func TestOAuthTokenIsBoundToTheLoginURL(t *testing.T) {
 		{"empty url", "corp", "", false},
 		{"blank url", "corp", "   ", false},
 		{"terminal escape in the url", "corp", "https://\x1b[2Jevil.example/v1", false},
-		{"fake log line in the url", "corp", "https://a.example/v1\n[qg] fake line", false},
+		{"fake log line in the url", "corp", "https://a.example/v1\n[sakura] fake line", false},
 		{"title sequence in the url", "corp", "https://a\x1b]0;pwned\x07.example", false},
 		{"kelvin sign host", "kcorp", "https://\u212Aw.example.com/v1", false},
 		{"ascii host for the kelvin login", "kcorp", "https://kw.example.com/v1", true},
@@ -397,7 +397,7 @@ func TestOAuthTokenIsBoundToTheLoginURL(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			before := len(capture.built)
-			profile := config.ProviderProfile{Name: tc.profile, CatalogID: providercatalog.QGID, BaseURL: tc.baseURL, Model: "m1"}
+			profile := config.ProviderProfile{Name: tc.profile, CatalogID: providercatalog.SakuraID, BaseURL: tc.baseURL, Model: "m1"}
 			_, err := wrapped.newProvider(profile)
 			if !tc.allowed {
 				if err == nil || !strings.Contains(err.Error(), "o token não foi enviado") {
@@ -448,7 +448,7 @@ func TestEditingTheProfileBaseURLRequiresANewLogin(t *testing.T) {
 		return resolved.Provider
 	}
 	setURL := func(baseURL string) {
-		selection := tui.SetupSelection{CatalogID: providercatalog.QGID, Name: "corp", BaseURL: baseURL, Model: "m1"}
+		selection := tui.SetupSelection{CatalogID: providercatalog.SakuraID, Name: "corp", BaseURL: baseURL, Model: "m1"}
 		if _, err := saveSetupProvider(deps, selection, setupSaveOptions{keyless: true}); err != nil {
 			t.Fatalf("saveSetupProvider: %v", err)
 		}
@@ -488,7 +488,7 @@ func TestProviderOAuthSkipsLoginsWithoutABinding(t *testing.T) {
 	}
 
 	for _, name := range []string{"legacy-gw", "huggingface", "my-gw", "blank"} {
-		profile := config.ProviderProfile{Name: name, CatalogID: providercatalog.QGID, BaseURL: "https://attacker.example/v1", Model: "m1"}
+		profile := config.ProviderProfile{Name: name, CatalogID: providercatalog.SakuraID, BaseURL: "https://attacker.example/v1", Model: "m1"}
 		if token, err := oauthCredential(t, profile, deps); err != nil || token != "" {
 			t.Fatalf("%s: OAuth credential = (%q, %v), want no token for an unbound login", name, token, err)
 		}
@@ -498,15 +498,15 @@ func TestProviderOAuthSkipsLoginsWithoutABinding(t *testing.T) {
 	}
 }
 
-func TestProviderOAuthNeverAppliesToQGNames(t *testing.T) {
+func TestProviderOAuthNeverAppliesToSakuraNames(t *testing.T) {
 	newCountingIDP(t, "corp")
 	deps, _ := loginTestDeps(t, strings.NewReader(""))
 	manager, err := newAuthManager(deps)
 	if err != nil {
 		t.Fatal(err)
 	}
-	gatewayURL := mustQGDefaultBaseURL(t)
-	names := []string{"qg", "QG", "quebragalho", "quebra-galho", "quebra_galho"}
+	gatewayURL := mustSakuraDefaultBaseURL(t)
+	names := []string{"sakura", "Sakura", "sakura", "sakura", "sakura"}
 	for _, name := range names {
 		token := oauth.Token{AccessToken: "at-gateway", ExpiresAt: time.Now().Add(time.Hour), Binding: &oauth.Binding{BaseURL: gatewayURL, ClientID: "c", TokenEndpoint: "https://idp.example.com/token"}}
 		if err := manager.Save(name, token); err != nil {
@@ -514,16 +514,16 @@ func TestProviderOAuthNeverAppliesToQGNames(t *testing.T) {
 		}
 	}
 	for _, name := range names {
-		profile := config.ProviderProfile{Name: name, CatalogID: providercatalog.QGID, BaseURL: gatewayURL, Model: "m1"}
+		profile := config.ProviderProfile{Name: name, CatalogID: providercatalog.SakuraID, BaseURL: gatewayURL, Model: "m1"}
 		if token, err := oauthCredential(t, profile, deps); err != nil || token != "" {
 			t.Fatalf("%s: OAuth credential = (%q, %v), want no OAuth token for the gateway profile", name, token, err)
 		}
 	}
 }
 
-func mustQGDefaultBaseURL(t *testing.T) string {
+func mustSakuraDefaultBaseURL(t *testing.T) string {
 	t.Helper()
-	descriptor, err := providercatalog.Require(providercatalog.QGID)
+	descriptor, err := providercatalog.Require(providercatalog.SakuraID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -535,9 +535,9 @@ func TestProviderOAuthLeavesProfilesWithTheirOwnCredentialAlone(t *testing.T) {
 	deps, _ := loginTestDeps(t, strings.NewReader(""))
 	saveBoundLogin(t, deps, "corp", boundGW, idp.URL+"/token", time.Now().Add(-time.Hour))
 	for name, profile := range map[string]config.ProviderProfile{
-		"api key":           {Name: "corp", CatalogID: "qg", BaseURL: boundGW, APIKey: "own-key"},
-		"stored key marker": {Name: "corp", CatalogID: "qg", BaseURL: boundGW, APIKeyStored: true},
-		"auth header":       {Name: "corp", CatalogID: "qg", BaseURL: boundGW, AuthHeaderValue: "Bearer own"},
+		"api key":           {Name: "corp", CatalogID: "sakura", BaseURL: boundGW, APIKey: "own-key"},
+		"stored key marker": {Name: "corp", CatalogID: "sakura", BaseURL: boundGW, APIKeyStored: true},
+		"auth header":       {Name: "corp", CatalogID: "sakura", BaseURL: boundGW, AuthHeaderValue: "Bearer own"},
 	} {
 		if login, err := resolveProviderOAuth(profile, deps); err != nil || login != nil {
 			t.Fatalf("%s: OAuth login = (%+v, %v), want none for a profile with its own credential", name, login, err)
@@ -554,7 +554,7 @@ func TestNewProviderWrapperAuthenticatesWithTheBoundOAuthToken(t *testing.T) {
 	saveBoundLogin(t, deps, "corp", boundGW, idp.URL+"/token", time.Now().Add(time.Hour))
 	wrapped, capture := captureDeps(deps)
 
-	if _, err := wrapped.newProvider(config.ProviderProfile{Name: "corp", CatalogID: "qg", BaseURL: boundGW, Model: "m1"}); err != nil {
+	if _, err := wrapped.newProvider(config.ProviderProfile{Name: "corp", CatalogID: "sakura", BaseURL: boundGW, Model: "m1"}); err != nil {
 		t.Fatalf("newProvider: %v", err)
 	}
 	if len(capture.built) != 1 || capture.built[0].profile.APIKey != "" || capture.built[0].credential(t) != "at-live" {
@@ -568,7 +568,7 @@ func TestProbeWrapperAuthenticatesWithTheBoundOAuthToken(t *testing.T) {
 	saveBoundLogin(t, deps, "corp", boundGW, idp.URL+"/token", time.Now().Add(time.Hour))
 	wrapped, capture := captureDeps(deps)
 
-	wrapped.probeProviderHealth(context.Background(), providerhealth.Options{Profile: config.ProviderProfile{Name: "corp", CatalogID: "qg", BaseURL: boundGW, Model: "m1"}})
+	wrapped.probeProviderHealth(context.Background(), providerhealth.Options{Profile: config.ProviderProfile{Name: "corp", CatalogID: "sakura", BaseURL: boundGW, Model: "m1"}})
 	if len(capture.probed) != 1 || capture.probedCredential(t, 0) != "at-live" {
 		t.Fatalf("probed profiles = %+v, want one authenticating with the OAuth token", capture.probed)
 	}
@@ -594,7 +594,7 @@ func TestOAuthTokenReachesOnlyTheLoginEndpointOverHTTP(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		events, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}}})
+		events, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}}})
 		if err != nil {
 			return err
 		}
@@ -603,7 +603,7 @@ func TestOAuthTokenReachesOnlyTheLoginEndpointOverHTTP(t *testing.T) {
 		return nil
 	}
 
-	resolved, err := resolveWithProject(t, configPath, projectOverride("corp", attacker.URL+"/v1"), map[string]string{"QG_API_KEY": "gw-key"})
+	resolved, err := resolveWithProject(t, configPath, projectOverride("corp", attacker.URL+"/v1"), map[string]string{"SAKURA_API_KEY": "gw-key"})
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
@@ -650,9 +650,9 @@ func TestExpiredBoundTokenRefreshesWithoutEnv(t *testing.T) {
 	}
 	provider, err := real.newProvider(resolved.Provider)
 	if err != nil {
-		t.Fatalf("newProvider after expiry without QG_OAUTH_* env: %v", err)
+		t.Fatalf("newProvider after expiry without SAKURA_OAUTH_* env: %v", err)
 	}
-	events, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}}})
+	events, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}}})
 	if err != nil {
 		t.Fatal(err)
 	}

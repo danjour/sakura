@@ -4,8 +4,8 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 func TestProposedCommandPrefixUsesSafeSimpleCommands(t *testing.T) {

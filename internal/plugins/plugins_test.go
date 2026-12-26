@@ -11,13 +11,13 @@ import (
 
 func TestParseManifestNormalizesExtensionsAndPaths(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "plugins")
-	pluginDir := filepath.Join(root, "qg-demo")
+	pluginDir := filepath.Join(root, "sakura-demo")
 	manifestPath := filepath.Join(pluginDir, "plugin.json")
 
 	plugin, err := ParseManifest(map[string]any{
 		"schemaVersion": float64(1),
-		"id":            "qg.demo",
-		"name":          "QG Demo",
+		"id":            "sakura.demo",
+		"name":          "Sakura Demo",
 		"version":       "0.1.0",
 		"description":   "Demo plugin",
 		"tools": []any{map[string]any{
@@ -46,7 +46,7 @@ func TestParseManifestNormalizesExtensionsAndPaths(t *testing.T) {
 		t.Fatalf("ParseManifest returned error: %v", err)
 	}
 
-	if plugin.ID != "qg.demo" || plugin.Name != "QG Demo" || !plugin.Enabled {
+	if plugin.ID != "sakura.demo" || plugin.Name != "Sakura Demo" || !plugin.Enabled {
 		t.Fatalf("unexpected plugin metadata: %#v", plugin)
 	}
 	if plugin.Tools[0].Permission != PermissionPrompt || plugin.Tools[0].Args[0] != "tools/lookup.mjs" {
@@ -65,13 +65,13 @@ func TestParseManifestNormalizesExtensionsAndPaths(t *testing.T) {
 
 func TestParseManifestReadsOptionalMetadata(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "plugins")
-	pluginDir := filepath.Join(root, "qg-demo")
+	pluginDir := filepath.Join(root, "sakura-demo")
 	manifestPath := filepath.Join(pluginDir, "plugin.json")
 
 	plugin, err := ParseManifest(map[string]any{
 		"schemaVersion": float64(1),
-		"id":            "qg.demo",
-		"name":          "QG Demo",
+		"id":            "sakura.demo",
+		"name":          "Sakura Demo",
 		"version":       "0.1.0",
 		"author": map[string]any{
 			"name":  "OpenAI",
@@ -118,12 +118,12 @@ func TestParseManifestReadsOptionalMetadata(t *testing.T) {
 
 func TestParseManifestWithoutOptionalMetadataLeavesZeroValues(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "plugins")
-	pluginDir := filepath.Join(root, "qg-bare")
+	pluginDir := filepath.Join(root, "sakura-bare")
 	manifestPath := filepath.Join(pluginDir, "plugin.json")
 
 	plugin, err := ParseManifest(map[string]any{
 		"schemaVersion": float64(1),
-		"id":            "qg.bare",
+		"id":            "sakura.bare",
 		"name":          "Bare",
 		"version":       "0.1.0",
 	}, ParseManifestOptions{
@@ -152,8 +152,8 @@ func TestParseManifestWithoutOptionalMetadataLeavesZeroValues(t *testing.T) {
 func TestFormatListSurfacesOptionalMetadata(t *testing.T) {
 	output := FormatList([]LoadedPlugin{{
 		SchemaVersion: 1,
-		ID:            "qg.demo",
-		Name:          "QG Demo",
+		ID:            "sakura.demo",
+		Name:          "Sakura Demo",
 		Version:       "0.1.0",
 		Enabled:       true,
 		Source:        SourceUser,
@@ -161,12 +161,12 @@ func TestFormatListSurfacesOptionalMetadata(t *testing.T) {
 		License:       "MIT",
 		Keywords:      []string{"automation", "macos"},
 	}}, nil)
-	for _, want := range []string{"autor: OpenAI", "licença: MIT", "palavras-chave: automation, macos", "Plugins do QG:", "ativado"} {
+	for _, want := range []string{"autor: OpenAI", "licença: MIT", "palavras-chave: automation, macos", "Plugins do Sakura:", "ativado"} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("FormatList output missing %q:\n%s", want, output)
 		}
 	}
-	for _, banned := range []string{"author: OpenAI", "license: MIT", "keywords: ", "QG Plugins:", "Plugins QG:", "enabled"} {
+	for _, banned := range []string{"author: OpenAI", "license: MIT", "keywords: ", "Sakura Plugins:", "Plugins Sakura:", "enabled"} {
 		if strings.Contains(output, banned) {
 			t.Fatalf("FormatList kept English %q:\n%s", banned, output)
 		}
@@ -175,11 +175,11 @@ func TestFormatListSurfacesOptionalMetadata(t *testing.T) {
 
 func TestParseManifestClampsAutoApprovalByDefault(t *testing.T) {
 	root := t.TempDir()
-	pluginDir := filepath.Join(root, "qg-demo")
+	pluginDir := filepath.Join(root, "sakura-demo")
 	manifest := map[string]any{
 		"schemaVersion": float64(1),
-		"id":            "qg.demo",
-		"name":          "QG Demo",
+		"id":            "sakura.demo",
+		"name":          "Sakura Demo",
 		"version":       "0.1.0",
 		"tools": []any{map[string]any{
 			"name":       "lookup",
@@ -226,7 +226,7 @@ func TestParseManifestRejectsUnsafePluginLocalPaths(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			_, err := ParseManifest(map[string]any{
 				"schemaVersion": float64(1),
-				"id":            "qg.bad",
+				"id":            "sakura.bad",
 				"name":          "Bad",
 				"version":       "0.1.0",
 				"prompts":       []any{map[string]any{"name": "escape", "path": path}},
@@ -258,7 +258,7 @@ func TestParseManifestRejectsSymlinkEscapes(t *testing.T) {
 
 	_, err := ParseManifest(map[string]any{
 		"schemaVersion": float64(1),
-		"id":            "qg.bad",
+		"id":            "sakura.bad",
 		"name":          "Bad",
 		"version":       "0.1.0",
 		"prompts":       []any{map[string]any{"name": "escape", "path": filepath.Join("link", "escape.md")}},
@@ -290,7 +290,7 @@ func TestParseManifestRejectsSymlinkEscapesWithMissingLeaf(t *testing.T) {
 
 	_, err := ParseManifest(map[string]any{
 		"schemaVersion": float64(1),
-		"id":            "qg.bad",
+		"id":            "sakura.bad",
 		"name":          "Bad",
 		"version":       "0.1.0",
 		"prompts":       []any{map[string]any{"name": "escape", "path": filepath.Join("link", "missing.md")}},
@@ -338,20 +338,20 @@ func TestLoadPluginsDiscoversDiagnosticsAndProjectPrecedence(t *testing.T) {
 	projectRoot := filepath.Join(dir, "project-plugins")
 	writePluginManifest(t, filepath.Join(userRoot, "demo"), map[string]any{
 		"schemaVersion": 1,
-		"id":            "qg.demo",
+		"id":            "sakura.demo",
 		"name":          "User Demo",
 		"version":       "0.1.0",
 	})
 	writePluginManifest(t, filepath.Join(projectRoot, "demo"), map[string]any{
 		"schemaVersion": 1,
-		"id":            "qg.demo",
+		"id":            "sakura.demo",
 		"name":          "Project Demo",
 		"version":       "0.2.0",
 		"enabled":       false,
 	})
 	writePluginManifest(t, filepath.Join(projectRoot, "docs"), map[string]any{
 		"schemaVersion": 1,
-		"id":            "qg.docs",
+		"id":            "sakura.docs",
 		"name":          "Docs",
 		"version":       "1.0.0",
 	})
@@ -371,13 +371,13 @@ func TestLoadPluginsDiscoversDiagnosticsAndProjectPrecedence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load returned error: %v", err)
 	}
-	if got := []string{result.Plugins[0].ID + ":" + result.Plugins[0].Name, result.Plugins[1].ID + ":" + result.Plugins[1].Name}; got[0] != "qg.demo:Project Demo" || got[1] != "qg.docs:Docs" {
+	if got := []string{result.Plugins[0].ID + ":" + result.Plugins[0].Name, result.Plugins[1].ID + ":" + result.Plugins[1].Name}; got[0] != "sakura.demo:Project Demo" || got[1] != "sakura.docs:Docs" {
 		t.Fatalf("unexpected plugins: %#v", result.Plugins)
 	}
 	if result.Plugins[0].Enabled {
 		t.Fatalf("project plugin should remain disabled")
 	}
-	if !hasPluginDiagnostic(result.Diagnostics, DiagnosticDuplicate, "qg.demo") {
+	if !hasPluginDiagnostic(result.Diagnostics, DiagnosticDuplicate, "sakura.demo") {
 		t.Fatalf("missing duplicate diagnostic: %#v", result.Diagnostics)
 	}
 	if !hasPluginDiagnostic(result.Diagnostics, DiagnosticJSON, "") {
@@ -387,9 +387,9 @@ func TestLoadPluginsDiscoversDiagnosticsAndProjectPrecedence(t *testing.T) {
 
 func TestLoadDiscoversProjectPluginWhenNotExcluded(t *testing.T) {
 	dir := t.TempDir()
-	writePluginManifest(t, filepath.Join(dir, ".qg", "plugins", "demo"), map[string]any{
+	writePluginManifest(t, filepath.Join(dir, ".sakura", "plugins", "demo"), map[string]any{
 		"schemaVersion": 1,
-		"id":            "qg.project",
+		"id":            "sakura.project",
 		"name":          "Project Plugin",
 		"version":       "0.1.0",
 	})
@@ -401,16 +401,16 @@ func TestLoadDiscoversProjectPluginWhenNotExcluded(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load returned error: %v", err)
 	}
-	if !hasPlugin(result.Plugins, "qg.project") {
+	if !hasPlugin(result.Plugins, "sakura.project") {
 		t.Fatalf("expected project plugin to be discovered, got %#v", result.Plugins)
 	}
 }
 
 func TestLoadExcludesProjectPlugin(t *testing.T) {
 	dir := t.TempDir()
-	writePluginManifest(t, filepath.Join(dir, ".qg", "plugins", "demo"), map[string]any{
+	writePluginManifest(t, filepath.Join(dir, ".sakura", "plugins", "demo"), map[string]any{
 		"schemaVersion": 1,
-		"id":            "qg.project",
+		"id":            "sakura.project",
 		"name":          "Project Plugin",
 		"version":       "0.1.0",
 	})
@@ -423,22 +423,22 @@ func TestLoadExcludesProjectPlugin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load returned error: %v", err)
 	}
-	if hasPlugin(result.Plugins, "qg.project") {
+	if hasPlugin(result.Plugins, "sakura.project") {
 		t.Fatalf("project plugin should be excluded, got %#v", result.Plugins)
 	}
 }
 
 func TestLoadKeepsUserPluginWhenProjectExcluded(t *testing.T) {
 	dir := t.TempDir()
-	writePluginManifest(t, filepath.Join(dir, "xdg", "qg", "plugins", "user"), map[string]any{
+	writePluginManifest(t, filepath.Join(dir, "xdg", "sakura", "plugins", "user"), map[string]any{
 		"schemaVersion": 1,
-		"id":            "qg.user",
+		"id":            "sakura.user",
 		"name":          "User Plugin",
 		"version":       "0.1.0",
 	})
-	writePluginManifest(t, filepath.Join(dir, ".qg", "plugins", "demo"), map[string]any{
+	writePluginManifest(t, filepath.Join(dir, ".sakura", "plugins", "demo"), map[string]any{
 		"schemaVersion": 1,
-		"id":            "qg.project",
+		"id":            "sakura.project",
 		"name":          "Project Plugin",
 		"version":       "0.1.0",
 	})
@@ -451,10 +451,10 @@ func TestLoadKeepsUserPluginWhenProjectExcluded(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load returned error: %v", err)
 	}
-	if !hasPlugin(result.Plugins, "qg.user") {
+	if !hasPlugin(result.Plugins, "sakura.user") {
 		t.Fatalf("user plugin should still be discovered, got %#v", result.Plugins)
 	}
-	if hasPlugin(result.Plugins, "qg.project") {
+	if hasPlugin(result.Plugins, "sakura.project") {
 		t.Fatalf("project plugin should be excluded, got %#v", result.Plugins)
 	}
 }
@@ -464,7 +464,7 @@ func TestLoadExcludeProjectFiltersExplicitProjectRoots(t *testing.T) {
 	projectRoot := filepath.Join(dir, "project-plugins")
 	writePluginManifest(t, filepath.Join(projectRoot, "demo"), map[string]any{
 		"schemaVersion": 1,
-		"id":            "qg.project",
+		"id":            "sakura.project",
 		"name":          "Project Plugin",
 		"version":       "0.1.0",
 	})
@@ -490,10 +490,10 @@ func TestResolveRootsUsesConfigHomeAndProjectRoot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveRoots returned error: %v", err)
 	}
-	if roots[0].Path != filepath.Join(dir, "xdg", "qg", "plugins") {
+	if roots[0].Path != filepath.Join(dir, "xdg", "sakura", "plugins") {
 		t.Fatalf("user root = %q", roots[0].Path)
 	}
-	if roots[1].Path != filepath.Join(dir, ".qg", "plugins") {
+	if roots[1].Path != filepath.Join(dir, ".sakura", "plugins") {
 		t.Fatalf("project root = %q", roots[1].Path)
 	}
 }
@@ -534,7 +534,7 @@ func hasPluginDiagnostic(diagnostics []Diagnostic, kind DiagnosticKind, pluginID
 }
 
 func TestFormatListPortuguese(t *testing.T) {
-	single := LoadedPlugin{SchemaVersion: 1, ID: "qg.um", Name: "Um", Version: "1.0.0", Enabled: true, Source: SourceUser,
+	single := LoadedPlugin{SchemaVersion: 1, ID: "sakura.um", Name: "Um", Version: "1.0.0", Enabled: true, Source: SourceUser,
 		Tools: []ToolExtension{{Name: "a"}}, Prompts: []PathExtension{{Name: "p"}}, Skills: []PathExtension{{Name: "s"}}, Hooks: []HookExtension{{Name: "h"}}}
 	for _, tc := range []struct {
 		name    string
@@ -544,12 +544,12 @@ func TestFormatListPortuguese(t *testing.T) {
 		banned  []string
 	}{
 		{"vazio", nil, nil,
-			[]string{"Nenhum plugin local do QG carregado."},
-			[]string{"No local QG plugins", "QG Plugins:", "Plugin diagnostics:"}},
+			[]string{"Nenhum plugin local do Sakura carregado."},
+			[]string{"No local Sakura plugins", "Sakura Plugins:", "Plugin diagnostics:"}},
 		{"singular", []LoadedPlugin{single}, nil,
-			[]string{"Plugins do QG:", "1 ferramenta, 1 prompt, 1 skill, 1 hook", "ativado"},
-			[]string{"QG Plugins:", "1 ferramentas", "enabled", "author:", "license:", "keywords:"}},
-		{"plural", []LoadedPlugin{{SchemaVersion: 1, ID: "qg.dois", Name: "Dois", Version: "1.0.0", Enabled: false, Source: SourceUser,
+			[]string{"Plugins do Sakura:", "1 ferramenta, 1 prompt, 1 skill, 1 hook", "ativado"},
+			[]string{"Sakura Plugins:", "1 ferramentas", "enabled", "author:", "license:", "keywords:"}},
+		{"plural", []LoadedPlugin{{SchemaVersion: 1, ID: "sakura.dois", Name: "Dois", Version: "1.0.0", Enabled: false, Source: SourceUser,
 			Tools: []ToolExtension{{Name: "a"}, {Name: "b"}}, Hooks: []HookExtension{{Name: "h"}, {Name: "i"}}}}, nil,
 			[]string{"2 ferramentas", "0 prompts", "0 skills", "2 hooks", "desativado"},
 			[]string{"2 ferramenta,", "enabled", "disabled"}},

@@ -15,8 +15,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/imageinput"
+	"sakura/internal/sakuraaccount"
 )
 
 type fakeVideoGateway struct {
@@ -72,14 +72,14 @@ func (fake *fakeVideoGateway) handler() http.Handler {
 
 const fakeVideoCatalog = `{"data":[{
 	"id": "minimax-h3",
-	"owned_by": "qg",
+	"owned_by": "sakura",
 	"display_name": "Minimax H3",
 	"type": "video",
 	"video_pricing": [{"resolution": "768p", "price_per_second": "0.10"}, {"resolution": "1080p", "price_per_second": "0.20"}],
 	"video_pricing_brl": [{"resolution": "768p", "price_per_second": "0.55"}, {"resolution": "1080p", "price_per_second": "1.20"}]
 },{
 	"id": "seedance-2.5",
-	"owned_by": "qg",
+	"owned_by": "sakura",
 	"display_name": "Seedance 2.5",
 	"type": "video",
 	"video_pricing": [{"resolution": "720p", "price_per_second": "0.08"}],
@@ -112,7 +112,7 @@ func newFakeVideoTool(t *testing.T, catalog, balance string, tracker *fakeVideoT
 	gateway := &fakeVideoGateway{modelsHits: &modelsHits, generationsHits: &generationsHits, balance: balance, catalog: catalog}
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	if tracker == nil {
 		tracker = &fakeVideoTracker{}
@@ -126,7 +126,7 @@ func newFakeVideoToolWithFail(t *testing.T, catalog, balance string, tracker *fa
 	gateway := &fakeVideoGateway{modelsHits: &modelsHits, generationsHits: &generationsHits, balance: balance, catalog: catalog, failCreate: failCreate}
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	if tracker == nil {
 		tracker = &fakeVideoTracker{}
@@ -332,7 +332,7 @@ func TestVideoTrackFailureCancelsJob(t *testing.T) {
 		balance: fakeVideoBalance, catalog: fakeVideoCatalog,
 	}).handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tool := NewGenerateVideoTool(account, t.TempDir(), &fakeVideoTracker{err: errors.New("tracker encerrado")})
 	if _, err := tool.SpendingApprovalReason(context.Background(), map[string]any{
@@ -366,7 +366,7 @@ func TestVideoTrackFailureCancelFailsToo(t *testing.T) {
 		balance: fakeVideoBalance, catalog: fakeVideoCatalog, failCancel: http.StatusBadGateway,
 	}).handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tool := NewGenerateVideoTool(account, t.TempDir(), &fakeVideoTracker{err: errors.New("tracker encerrado")})
 	if _, err := tool.SpendingApprovalReason(context.Background(), map[string]any{
@@ -399,7 +399,7 @@ func TestVideoRefusesWhenPriceRisesAfterApproval(t *testing.T) {
 	gateway := &fakeVideoGateway{modelsHits: &modelsHits, generationsHits: &generationsHits, balance: fakeVideoBalance, catalog: catalogLow}
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tool := NewGenerateVideoTool(account, t.TempDir(), &fakeVideoTracker{})
 	args := map[string]any{"model": "minimax-h3", "prompt": "um farol", "seconds": float64(6)}
@@ -427,7 +427,7 @@ func TestVideoRunsWhenPriceDropsAfterApproval(t *testing.T) {
 	gateway := &fakeVideoGateway{modelsHits: &modelsHits, generationsHits: &generationsHits, balance: fakeVideoBalance, catalog: fakeVideoCatalog}
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tracker := &fakeVideoTracker{}
 	tool := NewGenerateVideoTool(account, t.TempDir(), tracker)
@@ -508,7 +508,7 @@ func newFrameHarness(t *testing.T, workspace string, extra func(*fakeVideoGatewa
 	}
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tool := NewGenerateVideoTool(account, workspace, &fakeVideoTracker{})
 	return tool, &modelsHits, &generationsHits, &body
@@ -545,9 +545,9 @@ func TestVideoFirstFrameSendsDataURI(t *testing.T) {
 		data   []byte
 		prefix string
 	}{
-		{name: "png", file: "qg-media/quadro.png", data: frameTestPNG, prefix: "data:image/png;base64,"},
-		{name: "jpeg", file: "qg-media/quadro.jpg", data: frameTestJPEG, prefix: "data:image/jpeg;base64,"},
-		{name: "webp", file: "qg-media/quadro.webp", data: frameTestWEBP, prefix: "data:image/webp;base64,"},
+		{name: "png", file: "sakura-media/quadro.png", data: frameTestPNG, prefix: "data:image/png;base64,"},
+		{name: "jpeg", file: "sakura-media/quadro.jpg", data: frameTestJPEG, prefix: "data:image/jpeg;base64,"},
+		{name: "webp", file: "sakura-media/quadro.webp", data: frameTestWEBP, prefix: "data:image/webp;base64,"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -767,7 +767,7 @@ func TestVideoFirstFrameGatewayRefusalDoesNotRetry(t *testing.T) {
 
 func TestVideoFirstFrameAbsoluteInsideWorkspace(t *testing.T) {
 	root := t.TempDir()
-	rel := writeFrameFile(t, root, "qg-media/quadro.png", frameTestPNG)
+	rel := writeFrameFile(t, root, "sakura-media/quadro.png", frameTestPNG)
 	abs, err := filepath.Abs(filepath.Join(root, rel))
 	if err != nil {
 		t.Fatal(err)

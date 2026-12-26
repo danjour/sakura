@@ -21,9 +21,9 @@ func TestFormatOnWriteEnabledUnifiesBooleanParsing(t *testing.T) {
 		{" Off ", false}, // new: whitespace ignored
 	}
 	for _, tc := range cases {
-		t.Setenv("QG_FORMAT_ON_WRITE", tc.value)
+		t.Setenv("SAKURA_FORMAT_ON_WRITE", tc.value)
 		if got := formatOnWriteEnabled(); got != tc.want {
-			t.Errorf("QG_FORMAT_ON_WRITE=%q: formatOnWriteEnabled() = %v, want %v", tc.value, got, tc.want)
+			t.Errorf("SAKURA_FORMAT_ON_WRITE=%q: formatOnWriteEnabled() = %v, want %v", tc.value, got, tc.want)
 		}
 	}
 }

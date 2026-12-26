@@ -4,18 +4,20 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"sakura/internal/gateway"
+	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/tools"
 )
 
-func TestNewPermissionJudgeUsesOfficialQGProfile(t *testing.T) {
-	t.Setenv("QG_API_KEY", "test-key")
+func TestNewPermissionJudgeUsesOfficialSakuraProfile(t *testing.T) {
+	t.Setenv("SAKURA_API_KEY", "test-key")
 	resolved := config.ResolvedConfig{
-		Provider:  config.ProviderProfile{Name: "qg", CatalogID: "qg"},
-		Providers: []config.ProviderProfile{{Name: "qg", CatalogID: "qg"}},
+		Provider:  config.ProviderProfile{Name: "sakura", CatalogID: "sakura"},
+		Providers: []config.ProviderProfile{{Name: "sakura", CatalogID: "sakura"}},
 	}
 	resolved.Sandbox.DecisionModel = "jev-1.14"
 	judge := newPermissionJudge(resolved)
@@ -27,23 +29,23 @@ func TestNewPermissionJudgeUsesOfficialQGProfile(t *testing.T) {
 	}
 }
 
-func TestNewPermissionJudgeFindsQGProfileWhenActiveProviderIsCustom(t *testing.T) {
-	t.Setenv("QG_API_KEY", "test-key")
-	qg := config.ProviderProfile{Name: "qg", CatalogID: "qg"}
+func TestNewPermissionJudgeFindsSakuraProfileWhenActiveProviderIsCustom(t *testing.T) {
+	t.Setenv("SAKURA_API_KEY", "test-key")
+	sakura := config.ProviderProfile{Name: "sakura", CatalogID: "sakura"}
 	custom := config.ProviderProfile{Name: "custom", CatalogID: "openai-compatible", BaseURL: "https://openrouter.ai/api/v1"}
 	resolved := config.ResolvedConfig{
 		Provider:  custom,
-		Providers: []config.ProviderProfile{custom, qg},
+		Providers: []config.ProviderProfile{custom, sakura},
 	}
 	resolved.Sandbox.DecisionModel = "jev-1.13"
 	if newPermissionJudge(resolved) == nil {
-		t.Fatal("newPermissionJudge did not use the saved official QG profile")
+		t.Fatal("newPermissionJudge did not use the saved official Sakura profile")
 	}
 }
 
 func TestNewPermissionJudgeRefusesCustomEndpointAndDisabledConfig(t *testing.T) {
-	t.Setenv("QG_API_KEY", "test-key")
-	lookalike := config.ProviderProfile{Name: "qg", CatalogID: "qg", BaseURL: "https://api.quebragalho.dev.evil.example/v1"}
+	t.Setenv("SAKURA_API_KEY", "test-key")
+	lookalike := config.ProviderProfile{Name: "sakura", CatalogID: "sakura", BaseURL: strings.TrimSuffix(gateway.BaseURL, "/v1") + ".evil.example/v1"}
 	resolved := config.ResolvedConfig{
 		Provider:  lookalike,
 		Providers: []config.ProviderProfile{lookalike},
@@ -52,7 +54,7 @@ func TestNewPermissionJudgeRefusesCustomEndpointAndDisabledConfig(t *testing.T) 
 	if judge := newPermissionJudge(resolved); judge != nil {
 		t.Fatalf("newPermissionJudge trusted a custom endpoint: %#v", judge)
 	}
-	resolved.Provider = config.ProviderProfile{Name: "qg", CatalogID: "qg"}
+	resolved.Provider = config.ProviderProfile{Name: "sakura", CatalogID: "sakura"}
 	resolved.Providers = []config.ProviderProfile{resolved.Provider}
 	resolved.Sandbox.DecisionModel = ""
 	if judge := newPermissionJudge(resolved); judge != nil {
@@ -61,10 +63,10 @@ func TestNewPermissionJudgeRefusesCustomEndpointAndDisabledConfig(t *testing.T) 
 }
 
 func TestExecPermissionJudgeRequiresExplicitFlag(t *testing.T) {
-	t.Setenv("QG_API_KEY", "test-key")
+	t.Setenv("SAKURA_API_KEY", "test-key")
 	resolved := config.ResolvedConfig{
-		Provider:  config.ProviderProfile{Name: "qg", CatalogID: "qg"},
-		Providers: []config.ProviderProfile{{Name: "qg", CatalogID: "qg"}},
+		Provider:  config.ProviderProfile{Name: "sakura", CatalogID: "sakura"},
+		Providers: []config.ProviderProfile{{Name: "sakura", CatalogID: "sakura"}},
 	}
 	resolved.Sandbox.DecisionModel = "jev-1.14"
 	if judge := execPermissionJudge(execOptions{}, resolved); judge != nil {
@@ -93,10 +95,10 @@ func TestParseExecArgsPermissionJudgeFlag(t *testing.T) {
 }
 
 func TestNewPermissionJudgeEmptyConfigReturnsNilProperty(t *testing.T) {
-	t.Setenv("QG_API_KEY", "test-key")
+	t.Setenv("SAKURA_API_KEY", "test-key")
 	resolved := config.ResolvedConfig{
-		Provider:  config.ProviderProfile{Name: "qg", CatalogID: "qg"},
-		Providers: []config.ProviderProfile{{Name: "qg", CatalogID: "qg"}},
+		Provider:  config.ProviderProfile{Name: "sakura", CatalogID: "sakura"},
+		Providers: []config.ProviderProfile{{Name: "sakura", CatalogID: "sakura"}},
 	}
 	for _, model := range []string{"", "  "} {
 		resolved.Sandbox.DecisionModel = model
@@ -106,16 +108,16 @@ func TestNewPermissionJudgeEmptyConfigReturnsNilProperty(t *testing.T) {
 	}
 }
 
-func TestNewPermissionJudgeRequiresQGProfile(t *testing.T) {
+func TestNewPermissionJudgeRequiresSakuraProfile(t *testing.T) {
 	resolved := config.ResolvedConfig{}
 	resolved.Sandbox.DecisionModel = "jev-1.14"
 	if judge := newPermissionJudge(resolved); judge != nil {
-		t.Fatalf("expected nil judge without qg profile, got %T", judge)
+		t.Fatalf("expected nil judge without sakura profile, got %T", judge)
 	}
 }
 
 func TestJudgeDisabledRealPathNeverCallsServer(t *testing.T) {
-	t.Setenv("QG_API_KEY", "test-key")
+	t.Setenv("SAKURA_API_KEY", "test-key")
 	requests := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests++
@@ -125,8 +127,8 @@ func TestJudgeDisabledRealPathNeverCallsServer(t *testing.T) {
 
 	resolved := execResolvedConfig()
 	resolved.Sandbox.DecisionModel = ""
-	qg := config.ProviderProfile{Name: "qg", CatalogID: "qg", APIKey: "test-key"}
-	resolved.Providers = append(resolved.Providers, qg)
+	sakura := config.ProviderProfile{Name: "sakura", CatalogID: "sakura", APIKey: "test-key"}
+	resolved.Providers = append(resolved.Providers, sakura)
 
 	judge := execPermissionJudge(execOptions{permissionJudge: true}, resolved)
 	if judge != nil {

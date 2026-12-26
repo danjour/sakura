@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/sakuraaccount"
 )
 
 const (
@@ -74,7 +74,7 @@ func (e *GatewayStatusError) Unwrap() error {
 
 func (c *Client) CreateVideo(ctx context.Context, req VideoRequest) (VideoJob, error) {
 	if c.account == nil {
-		return VideoJob{}, fmt.Errorf("geração de vídeo indisponível: sem conta do QG")
+		return VideoJob{}, fmt.Errorf("geração de vídeo indisponível: sem conta do Sakura")
 	}
 	if strings.TrimSpace(req.Model) == "" {
 		return VideoJob{}, fmt.Errorf("geração de vídeo: informe o modelo (ex.: minimax-h3)")
@@ -147,7 +147,7 @@ func (c *Client) VideoStatus(ctx context.Context, id string) (VideoJob, error) {
 		return VideoJob{}, err
 	}
 	if c.account == nil {
-		return VideoJob{}, fmt.Errorf("consulta de vídeo indisponível: sem conta do QG")
+		return VideoJob{}, fmt.Errorf("consulta de vídeo indisponível: sem conta do Sakura")
 	}
 	var err error
 	var job VideoJob
@@ -236,7 +236,7 @@ func (c *Client) DownloadVideo(ctx context.Context, id string, w io.Writer) (int
 		return 0, err
 	}
 	if c.account == nil {
-		return 0, fmt.Errorf("download de vídeo indisponível: sem conta do QG")
+		return 0, fmt.Errorf("download de vídeo indisponível: sem conta do Sakura")
 	}
 	if w == nil {
 		return 0, fmt.Errorf("download de vídeo: destino inválido")
@@ -320,7 +320,7 @@ func (c *Client) CancelVideo(ctx context.Context, id string) error {
 		return err
 	}
 	if c.account == nil {
-		return fmt.Errorf("cancelamento de vídeo indisponível: sem conta do QG")
+		return fmt.Errorf("cancelamento de vídeo indisponível: sem conta do Sakura")
 	}
 	endpoint := strings.TrimRight(c.account.BaseURL, "/") + "/videos/" + id
 	request, err := http.NewRequestWithContext(ctx, http.MethodDelete, endpoint, nil)
@@ -367,7 +367,7 @@ func chargedVideoError(err error) error {
 	return fmt.Errorf("o vídeo foi gerado e cobrado, mas não chegou: %s", err)
 }
 
-func EstimateVideo(model qgaccount.ModelInfo, resolution string, seconds int, balance qgaccount.Balance) (Estimate, error) {
+func EstimateVideo(model sakuraaccount.ModelInfo, resolution string, seconds int, balance sakuraaccount.Balance) (Estimate, error) {
 	if seconds <= 0 {
 		return Estimate{}, fmt.Errorf("duração inválida: informe os segundos do vídeo (ex.: 6)")
 	}
@@ -377,11 +377,11 @@ func EstimateVideo(model qgaccount.ModelInfo, resolution string, seconds int, ba
 	}
 	usdPerSecond, ok := videoPrice(model.VideoPricing, resolution)
 	if !ok {
-		return Estimate{}, fmt.Errorf("o modelo %s não tem preço publicado para vídeo em %s. Sem preço, o qg não gera", modelLabel(model), resolution)
+		return Estimate{}, fmt.Errorf("o modelo %s não tem preço publicado para vídeo em %s. Sem preço, o sakura não gera", modelLabel(model), resolution)
 	}
 	brlPerSecond, ok := videoPrice(model.VideoPricingBRL, resolution)
 	if !ok {
-		return Estimate{}, fmt.Errorf("o modelo %s não tem preço em reais para vídeo em %s. Sem preço, o qg não gera", modelLabel(model), resolution)
+		return Estimate{}, fmt.Errorf("o modelo %s não tem preço em reais para vídeo em %s. Sem preço, o sakura não gera", modelLabel(model), resolution)
 	}
 	priceUSD, ok := multiplyPrice(usdPerSecond, seconds)
 	if !ok {
@@ -409,7 +409,7 @@ func EstimateVideo(model qgaccount.ModelInfo, resolution string, seconds int, ba
 	}, nil
 }
 
-func videoPrice(rows []qgaccount.VideoPriceEntry, resolution string) (string, bool) {
+func videoPrice(rows []sakuraaccount.VideoPriceEntry, resolution string) (string, bool) {
 	for _, row := range rows {
 		if !strings.EqualFold(strings.TrimSpace(row.Resolution), resolution) {
 			continue

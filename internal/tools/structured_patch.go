@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/pathjail"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/pathjail"
+	"sakura/internal/sandbox"
 )
 
 const (
@@ -875,7 +875,7 @@ func writeStructuredPatchFile(root *os.Root, target structuredPatchTarget, conte
 	if err := root.MkdirAll(parent, 0o755); err != nil {
 		return false, fmt.Errorf("creating parent directory for %s: %w", target.relative, err)
 	}
-	temp, tempName, err := pathjail.CreateTemp(root, parent, "qg-patch", ".tmp")
+	temp, tempName, err := pathjail.CreateTemp(root, parent, "sakura-patch", ".tmp")
 	if err != nil {
 		return false, fmt.Errorf("writing %s: %w", target.relative, err)
 	}

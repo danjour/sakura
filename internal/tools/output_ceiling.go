@@ -8,7 +8,7 @@ import (
 
 const defaultOutputCeilingTokens = 16_000
 
-const outputCeilingEnv = "QG_TOOL_OUTPUT_CEILING_TOKENS"
+const outputCeilingEnv = "SAKURA_TOOL_OUTPUT_CEILING_TOKENS"
 
 type selfBudgeting interface{ managesOutputBudget() }
 
@@ -53,7 +53,7 @@ func enforceMCPOutputCeiling(toolName string, result Result) Result {
 	tokens := estimatedTokensFromBytes(len(result.Output))
 	if tokens <= ceiling {
 		if tokens > mcpOutputWarnTokens && !result.Truncated {
-			result.Output += "\n\n[qg] aviso: saída da ferramenta MCP com ~" +
+			result.Output += "\n\n[sakura] aviso: saída da ferramenta MCP com ~" +
 				strconv.Itoa(tokens) + " tokens (o teto é " + strconv.Itoa(ceiling) + ")."
 			if result.Meta == nil {
 				result.Meta = make(map[string]string)

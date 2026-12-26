@@ -4,16 +4,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestDelayedConsumerPreservesConsecutiveTokensAndReasoning(t *testing.T) {
 	q := newEventQueue()
 	const count = 6000
-	for _, part := range []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "a"},
-		{Type: qgruntime.StreamEventReasoning, Content: "b"},
-		{Type: qgruntime.StreamEventText, Content: "c"},
+	for _, part := range []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "a"},
+		{Type: sakuraruntime.StreamEventReasoning, Content: "b"},
+		{Type: sakuraruntime.StreamEventText, Content: "c"},
 	} {
 		for range count {
 			q.push(part)
@@ -21,11 +21,11 @@ func TestDelayedConsumerPreservesConsecutiveTokensAndReasoning(t *testing.T) {
 	}
 	q.close()
 	var text strings.Builder
-	q.drain(func(e qgruntime.StreamEvent) {
+	q.drain(func(e sakuraruntime.StreamEvent) {
 		switch e.Type {
-		case qgruntime.StreamEventText:
+		case sakuraruntime.StreamEventText:
 			text.WriteString(e.Content)
-		case qgruntime.StreamEventReasoning:
+		case sakuraruntime.StreamEventReasoning:
 			if e.Content != strings.Repeat("b", count) || text.String() != strings.Repeat("a", count) {
 				t.Fatal("reasoning lost or reordered")
 			}

@@ -7,11 +7,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
+	"sakura/internal/imageinput"
 )
 
 // Alt+V faz o mesmo que Ctrl+V: sonda o clipboard por imagem. O Windows
-// Terminal tem Ctrl+V ligado à ação "paste" do próprio terminal, então o qg
+// Terminal tem Ctrl+V ligado à ação "paste" do próprio terminal, então o sakura
 // nunca recebe essa tecla; com um print (só Bitmap) no clipboard o terminal não
 // tem texto para colar e não manda nada, e o anexo nunca acontecia.
 func TestAltVProbesClipboardForImage(t *testing.T) {

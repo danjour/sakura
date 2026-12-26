@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
+	"sakura/internal/streamjson"
 )
 
 func TestAgentCommandRunnerExpandsPlaceholdersAndUsesWorkspaceDir(t *testing.T) {
@@ -67,7 +67,7 @@ func TestCommandAgentRunnerCapturesStdoutStderrAndExitCode(t *testing.T) {
 	}
 }
 
-func buildIncompleteQGExecutable(t *testing.T) string {
+func buildIncompleteSakuraExecutable(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 	sourcePath := filepath.Join(root, "main.go")
@@ -75,21 +75,21 @@ func buildIncompleteQGExecutable(t *testing.T) string {
 	if err := os.WriteFile(sourcePath, []byte(source), 0o600); err != nil {
 		t.Fatalf("write helper source: %v", err)
 	}
-	name := "qg"
+	name := "sakura"
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
 	outputPath := filepath.Join(root, name)
 	cmd := exec.Command("go", "build", "-o", outputPath, sourcePath)
 	if output, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build helper qg: %v\n%s", err, output)
+		t.Fatalf("build helper sakura: %v\n%s", err, output)
 	}
 	return outputPath
 }
 
-func TestCommandAgentRunnerTreatsQGExecIncompleteExitAsIncomplete(t *testing.T) {
-	qgPath := buildIncompleteQGExecutable(t)
-	runner := CommandAgentRunner{Command: []string{qgPath, "exec"}}
+func TestCommandAgentRunnerTreatsSakuraExecIncompleteExitAsIncomplete(t *testing.T) {
+	sakuraPath := buildIncompleteSakuraExecutable(t)
+	runner := CommandAgentRunner{Command: []string{sakuraPath, "exec"}}
 
 	result := runner.Run(context.Background(), AgentRunInput{WorkspacePath: t.TempDir()})
 
@@ -100,7 +100,7 @@ func TestCommandAgentRunnerTreatsQGExecIncompleteExitAsIncomplete(t *testing.T) 
 		t.Fatalf("Stdout = %q, want no stream-json completion evidence", result.Stdout)
 	}
 	if !result.Incomplete {
-		t.Fatalf("qg exec exiting %d must be marked incomplete even without stream-json output; result=%#v", streamjson.IncompleteExitCode, result)
+		t.Fatalf("sakura exec exiting %d must be marked incomplete even without stream-json output; result=%#v", streamjson.IncompleteExitCode, result)
 	}
 }
 

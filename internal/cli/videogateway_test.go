@@ -8,9 +8,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediajobs"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/mediajobs"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/tools"
 	"strings"
 )
 
@@ -34,7 +34,7 @@ func TestMediagenVideoGatewayShape(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	gateway := newMediagenVideoGateway(account)
 	ctx := context.Background()
@@ -68,7 +68,7 @@ func TestVideoTrackerWiring(t *testing.T) {
 		switch r.URL.Path {
 		case "/models":
 			_, _ = w.Write([]byte(`{"data":[{
-				"id": "minimax-h3", "owned_by": "qg", "display_name": "Minimax H3", "type": "video",
+				"id": "minimax-h3", "owned_by": "sakura", "display_name": "Minimax H3", "type": "video",
 				"video_pricing": [{"resolution": "768p", "price_per_second": "0.10"}],
 				"video_pricing_brl": [{"resolution": "768p", "price_per_second": "0.55"}]
 			}]}`))
@@ -80,7 +80,7 @@ func TestVideoTrackerWiring(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tracker := mediajobs.New(newMediagenVideoGateway(account), t.TempDir())
 	defer tracker.Close()
@@ -125,7 +125,7 @@ func TestMediagenVideoGatewayStatusMapping(t *testing.T) {
 				_, _ = w.Write([]byte(`{"error":{"code":"gone","message":"nope"}}`))
 			}))
 			defer server.Close()
-			account := qgaccount.NewClient("test-key")
+			account := sakuraaccount.NewClient("test-key")
 			account.BaseURL = server.URL
 			gateway := newMediagenVideoGateway(account)
 			status, progress, err := gateway.VideoStatus(context.Background(), "op-1")

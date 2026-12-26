@@ -9,9 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestRolesCommandSetsPersistsAndClearsTaskRole(t *testing.T) {
@@ -283,7 +283,7 @@ func TestBTWUsesRoleBTWProviderWhenConfigured(t *testing.T) {
 	m.modelRoles = map[string]string{config.RoleBTW: "fast/btw-model"}
 	m.provider = &fakeProvider{}
 	var built []config.ProviderProfile
-	m.newProvider = func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	m.newProvider = func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		built = append(built, profile)
 		return &fakeProvider{}, nil
 	}
@@ -324,7 +324,7 @@ func TestBTWFallsBackToParentProviderWhenRoleUnusable(t *testing.T) {
 	m.providerName = "main"
 	m.modelRoles = map[string]string{config.RoleBTW: "fast/btw-model"}
 	m.provider = &fakeProvider{}
-	m.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+	m.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 		return nil, context.DeadlineExceeded
 	}
 
@@ -361,7 +361,7 @@ func TestAutoTitleUsesRoleFastProvider(t *testing.T) {
 	m.savedProviders = []config.ProviderProfile{{Name: "fast", Model: "fast-default"}}
 	m.modelRoles = map[string]string{config.RoleFast: "fast/ft-model"}
 	var built []config.ProviderProfile
-	m.newProvider = func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	m.newProvider = func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		built = append(built, profile)
 		return fastProvider, nil
 	}

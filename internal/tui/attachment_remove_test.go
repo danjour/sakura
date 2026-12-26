@@ -3,12 +3,12 @@ package tui
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestRemoveLastAttachment(t *testing.T) {
 	m := model{
-		pendingImages:      []qgruntime.ImageBlock{{MediaType: "image/png"}, {MediaType: "image/png"}},
+		pendingImages:      []sakuraruntime.ImageBlock{{MediaType: "image/png"}, {MediaType: "image/png"}},
 		pendingImageLabels: []string{"a.png", "b.png"},
 		pendingDocuments:   []pendingDocument{{label: "spec.pdf"}},
 	}

@@ -7,13 +7,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/config"
+	"sakura/internal/providerhealth"
+	"sakura/internal/sessions"
 )
 
 func TestRunDoctorFormatsRedactedProviderDiagnostics(t *testing.T) {
@@ -31,10 +32,10 @@ func TestRunDoctorFormatsRedactedProviderDiagnostics(t *testing.T) {
 			}
 			return config.ResolvedConfig{
 				Provider: config.ProviderProfile{
-					Name:         "qg",
-					CatalogID:    "qg",
+					Name:         "sakura",
+					CatalogID:    "sakura",
 					ProviderKind: config.ProviderKindOpenAICompatible,
-					BaseURL:      "https://api.quebragalho.dev/v1",
+					BaseURL:      gateway.BaseURL,
 					APIKey:       "sk-proj-secret1234567890",
 					Model:        "muse-spark-1.3-contributor",
 				},
@@ -50,7 +51,7 @@ func TestRunDoctorFormatsRedactedProviderDiagnostics(t *testing.T) {
 		t.Fatalf("expected empty stderr, got %q", stderr.String())
 	}
 	output := stdout.String()
-	for _, want := range []string{"Relatório do qg doctor", "Resultado: ok", "[pass] provider.config", "[warn] provider.connectivity"} {
+	for _, want := range []string{"Relatório do sakura doctor", "Resultado: ok", "[pass] provider.config", "[warn] provider.connectivity"} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("expected doctor output to contain %q, got %q", want, output)
 		}
@@ -369,9 +370,9 @@ func TestRunSearchJSONRedactsQueryAndSessionMetadata(t *testing.T) {
 
 func TestRunDoctorReportsConfigValidationForMalformedFile(t *testing.T) {
 	cwd := t.TempDir()
-	zeroDir := filepath.Join(cwd, ".qg")
+	zeroDir := filepath.Join(cwd, ".sakura")
 	if err := os.MkdirAll(zeroDir, 0o755); err != nil {
-		t.Fatalf("mkdir .qg: %v", err)
+		t.Fatalf("mkdir .sakura: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(zeroDir, "config.json"), []byte("{\n  \"activeProvider\": \"openai\",\n"), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)

@@ -13,12 +13,12 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/hooks"
+	"sakura/internal/mcp"
+	"sakura/internal/plugins"
+	"sakura/internal/sakuracommands"
+	"sakura/internal/tools"
 )
 
 func TestRunBackendsJSONUsesLifecycleSnapshotWithoutConnectingMCP(t *testing.T) {
@@ -58,7 +58,7 @@ func TestRunBackendsJSONUsesLifecycleSnapshotWithoutConnectingMCP(t *testing.T) 
 				t.Fatalf("hook Cwd = %q, want %q", options.Cwd, cwd)
 			}
 			return hooks.LoadResult{Config: hooks.Config{Hooks: []hooks.Definition{{
-				ID:      "qg.preflight",
+				ID:      "sakura.preflight",
 				Event:   hooks.EventBeforeTool,
 				Matcher: "bash",
 				Command: "sh",
@@ -71,7 +71,7 @@ func TestRunBackendsJSONUsesLifecycleSnapshotWithoutConnectingMCP(t *testing.T) 
 				t.Fatalf("plugin Cwd = %q, want %q", options.Cwd, cwd)
 			}
 			return plugins.LoadResult{Plugins: []plugins.LoadedPlugin{{
-				ID:           "qg.docs",
+				ID:           "sakura.docs",
 				Name:         "Docs",
 				Description:  "uses " + secret,
 				Enabled:      true,
@@ -85,7 +85,7 @@ func TestRunBackendsJSONUsesLifecycleSnapshotWithoutConnectingMCP(t *testing.T) 
 			}}}, nil
 		},
 		registerMCPTools: func(context.Context, *tools.Registry, config.MCPConfig, mcp.RegisterOptions) (mcpToolRuntime, error) {
-			return nil, errors.New("qg backends must not connect to MCP servers")
+			return nil, errors.New("sakura backends must not connect to MCP servers")
 		},
 	}
 
@@ -99,7 +99,7 @@ func TestRunBackendsJSONUsesLifecycleSnapshotWithoutConnectingMCP(t *testing.T) 
 		t.Fatalf("backend JSON leaked secret material:\n%s", stdout.String())
 	}
 
-	var snapshot qgcommands.BackendLifecycleSnapshot
+	var snapshot sakuracommands.BackendLifecycleSnapshot
 	if err := json.Unmarshal(stdout.Bytes(), &snapshot); err != nil {
 		t.Fatalf("backend JSON failed to decode: %v\n%s", err, stdout.String())
 	}
@@ -112,10 +112,10 @@ func TestRunBackendsJSONUsesLifecycleSnapshotWithoutConnectingMCP(t *testing.T) 
 	if snapshot.MCPServers[1].HeaderCount != 1 || !strings.Contains(snapshot.MCPServers[1].URL, "mode=readonly") {
 		t.Fatalf("http MCP snapshot missing safe status data: %#v", snapshot.MCPServers[1])
 	}
-	if len(snapshot.Hooks) != 1 || snapshot.Hooks[0].ID != "qg.preflight" || strings.Contains(strings.Join(snapshot.Hooks[0].Args, " "), secret) {
+	if len(snapshot.Hooks) != 1 || snapshot.Hooks[0].ID != "sakura.preflight" || strings.Contains(strings.Join(snapshot.Hooks[0].Args, " "), secret) {
 		t.Fatalf("unexpected hook snapshots: %#v", snapshot.Hooks)
 	}
-	if len(snapshot.Plugins) != 1 || snapshot.Plugins[0].ID != "qg.docs" || snapshot.Plugins[0].ToolCount != 1 || snapshot.Plugins[0].PromptCount != 1 || snapshot.Plugins[0].HookCount != 1 {
+	if len(snapshot.Plugins) != 1 || snapshot.Plugins[0].ID != "sakura.docs" || snapshot.Plugins[0].ToolCount != 1 || snapshot.Plugins[0].PromptCount != 1 || snapshot.Plugins[0].HookCount != 1 {
 		t.Fatalf("unexpected plugin snapshots: %#v", snapshot.Plugins)
 	}
 }
@@ -140,7 +140,7 @@ func TestRunBackendsTextAndHelp(t *testing.T) {
 	if exitCode != exitSuccess {
 		t.Fatalf("exitCode = %d stderr=%s", exitCode, stderr.String())
 	}
-	for _, want := range []string{"Backends QG:", "Servidores MCP: 0", "Hooks: 0", "Plugins: 0"} {
+	for _, want := range []string{"Backends Sakura:", "Servidores MCP: 0", "Hooks: 0", "Plugins: 0"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Fatalf("backend text missing %q:\n%s", want, stdout.String())
 		}
@@ -152,7 +152,7 @@ func TestRunBackendsTextAndHelp(t *testing.T) {
 	if exitCode != exitSuccess {
 		t.Fatalf("help exitCode = %d stderr=%s", exitCode, stderr.String())
 	}
-	for _, want := range []string{"Uso:", "qg backends", "--json"} {
+	for _, want := range []string{"Uso:", "sakura backends", "--json"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Fatalf("backend help missing %q:\n%s", want, stdout.String())
 		}
@@ -185,7 +185,7 @@ func TestRunBackendsDoctorJSONAndTextWithoutConnectingMCP(t *testing.T) {
 			return hooks.LoadResult{Diagnostics: []hooks.Diagnostic{{
 				Kind:    hooks.DiagnosticSchema,
 				Message: "schema failed " + secret,
-				HookID:  "qg.bad",
+				HookID:  "sakura.bad",
 			}}}, nil
 		},
 		loadPlugins: func(options plugins.LoadOptions) (plugins.LoadResult, error) {
@@ -193,14 +193,14 @@ func TestRunBackendsDoctorJSONAndTextWithoutConnectingMCP(t *testing.T) {
 				t.Fatalf("plugin Cwd = %q, want %q", options.Cwd, cwd)
 			}
 			return plugins.LoadResult{Plugins: []plugins.LoadedPlugin{{
-				ID:      "qg.docs",
+				ID:      "sakura.docs",
 				Name:    "Docs",
 				Enabled: true,
 				Source:  plugins.SourceProject,
 			}}}, nil
 		},
 		registerMCPTools: func(context.Context, *tools.Registry, config.MCPConfig, mcp.RegisterOptions) (mcpToolRuntime, error) {
-			return nil, errors.New("qg backends doctor must not connect to MCP servers")
+			return nil, errors.New("sakura backends doctor must not connect to MCP servers")
 		},
 	}
 
@@ -213,18 +213,18 @@ func TestRunBackendsDoctorJSONAndTextWithoutConnectingMCP(t *testing.T) {
 	if strings.Contains(stdout.String(), secret) || strings.Contains(stdout.String(), "sk-proj-") {
 		t.Fatalf("backend doctor JSON leaked secret material:\n%s", stdout.String())
 	}
-	var payload qgcommands.BackendDoctorReport
+	var payload sakuracommands.BackendDoctorReport
 	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
 		t.Fatalf("backend doctor JSON failed to decode: %v\n%s", err, stdout.String())
 	}
 	if payload.OK {
 		t.Fatalf("payload.OK = true, want false for invalid MCP/hook diagnostic: %#v", payload.Checks)
 	}
-	if payload.Status != qgcommands.BackendDoctorStatusFail {
-		t.Fatalf("payload.Status = %q, want %q", payload.Status, qgcommands.BackendDoctorStatusFail)
+	if payload.Status != sakuracommands.BackendDoctorStatusFail {
+		t.Fatalf("payload.Status = %q, want %q", payload.Status, sakuracommands.BackendDoctorStatusFail)
 	}
 	assertBackendDoctorPayloadCheck(t, payload, "backend.mcp.invalid", "broken")
-	assertBackendDoctorPayloadCheck(t, payload, "backend.hooks.diagnostic", "qg.bad")
+	assertBackendDoctorPayloadCheck(t, payload, "backend.hooks.diagnostic", "sakura.bad")
 
 	stdout.Reset()
 	stderr.Reset()
@@ -232,7 +232,7 @@ func TestRunBackendsDoctorJSONAndTextWithoutConnectingMCP(t *testing.T) {
 	if exitCode != exitProvider {
 		t.Fatalf("text exitCode = %d, want %d stderr=%s", exitCode, exitProvider, stderr.String())
 	}
-	for _, want := range []string{"Diagnóstico de backends QG", "Geral: reprovado", "[reprovado] backend.mcp.invalid", "qg mcp add broken", "[reprovado] backend.hooks.diagnostic", "[aprovado] backend.mcp.server"} {
+	for _, want := range []string{"Diagnóstico de backends Sakura", "Geral: reprovado", "[reprovado] backend.mcp.invalid", "sakura mcp add broken", "[reprovado] backend.hooks.diagnostic", "[aprovado] backend.mcp.server"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Fatalf("backend doctor text missing %q:\n%s", want, stdout.String())
 		}
@@ -249,7 +249,7 @@ func TestRunBackendsDoctorHelp(t *testing.T) {
 	if exitCode != exitSuccess {
 		t.Fatalf("exitCode = %d stderr=%s", exitCode, stderr.String())
 	}
-	for _, want := range []string{"Uso:", "qg backends doctor", "--json"} {
+	for _, want := range []string{"Uso:", "sakura backends doctor", "--json"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Fatalf("backend doctor help missing %q:\n%s", want, stdout.String())
 		}
@@ -263,7 +263,7 @@ func TestRunBackendsDoctorDoesNotConnectOrExecuteConfiguredBackends(t *testing.T
 	pluginHookSentinel := filepath.Join(cwd, "plugin-hook-ran")
 	helperCommand := os.Args[0]
 	helperArgs := func(path string) []string {
-		return []string{"-test.run=TestBackendDoctorHelperProcess", "--", "--qg-backend-doctor-sentinel", path}
+		return []string{"-test.run=TestBackendDoctorHelperProcess", "--", "--sakura-backend-doctor-sentinel", path}
 	}
 
 	var hits int32
@@ -273,20 +273,20 @@ func TestRunBackendsDoctorDoesNotConnectOrExecuteConfiguredBackends(t *testing.T
 	}))
 	defer server.Close()
 
-	hookConfigPath := filepath.Join(cwd, ".qg", "hooks.json")
+	hookConfigPath := filepath.Join(cwd, ".sakura", "hooks.json")
 	writeBackendDoctorJSON(t, hookConfigPath, map[string]any{
 		"enabled": true,
 		"hooks": []any{map[string]any{
-			"id":      "qg.sentinel",
+			"id":      "sakura.sentinel",
 			"event":   "sessionStart",
 			"command": helperCommand,
 			"args":    helperArgs(hookSentinel),
 		}},
 	})
-	pluginDir := filepath.Join(cwd, ".qg", "plugins", "sentinel")
+	pluginDir := filepath.Join(cwd, ".sakura", "plugins", "sentinel")
 	writeBackendDoctorJSON(t, filepath.Join(pluginDir, "plugin.json"), map[string]any{
 		"schemaVersion": 1,
-		"id":            "qg.sentinel",
+		"id":            "sakura.sentinel",
 		"name":          "Sentinel",
 		"version":       "1.0.0",
 		"tools": []any{map[string]any{
@@ -318,12 +318,12 @@ func TestRunBackendsDoctorDoesNotConnectOrExecuteConfiguredBackends(t *testing.T
 		},
 		loadPlugins: func(options plugins.LoadOptions) (plugins.LoadResult, error) {
 			return plugins.Load(plugins.LoadOptions{
-				Roots: []plugins.Root{{Source: plugins.SourceProject, Path: filepath.Join(cwd, ".qg", "plugins")}},
+				Roots: []plugins.Root{{Source: plugins.SourceProject, Path: filepath.Join(cwd, ".sakura", "plugins")}},
 				Cwd:   options.Cwd,
 			})
 		},
 		registerMCPTools: func(context.Context, *tools.Registry, config.MCPConfig, mcp.RegisterOptions) (mcpToolRuntime, error) {
-			return nil, errors.New("qg backends doctor must not register MCP tools")
+			return nil, errors.New("sakura backends doctor must not register MCP tools")
 		},
 	}
 
@@ -343,7 +343,7 @@ func TestRunBackendsDoctorDoesNotConnectOrExecuteConfiguredBackends(t *testing.T
 	}
 }
 
-func assertBackendDoctorPayloadCheck(t *testing.T, report qgcommands.BackendDoctorReport, id string, target string) {
+func assertBackendDoctorPayloadCheck(t *testing.T, report sakuracommands.BackendDoctorReport, id string, target string) {
 	t.Helper()
 	for _, check := range report.Checks {
 		if check.ID == id && check.Target == target {
@@ -369,7 +369,7 @@ func writeBackendDoctorJSON(t *testing.T, path string, value any) {
 
 func TestBackendDoctorHelperProcess(t *testing.T) {
 	for index, arg := range os.Args {
-		if arg != "--qg-backend-doctor-sentinel" || index+1 >= len(os.Args) {
+		if arg != "--sakura-backend-doctor-sentinel" || index+1 >= len(os.Args) {
 			continue
 		}
 		if err := os.WriteFile(os.Args[index+1], []byte("executed"), 0o600); err != nil {

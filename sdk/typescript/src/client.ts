@@ -1,13 +1,13 @@
 import { spawn } from "node:child_process";
 import { buildArgs, mcpEnv } from "./args.ts";
 import { Run } from "./run.ts";
-import type { PromptInput, QGOptions, RunOptions, RunResult } from "./types.ts";
+import type { PromptInput, SakuraOptions, RunOptions, RunResult } from "./types.ts";
 import { SCHEMA_VERSION } from "./types.ts";
 
-export class QG {
-  readonly #options: QGOptions;
+export class Sakura {
+  readonly #options: SakuraOptions;
 
-  constructor(options: QGOptions = {}) {
+  constructor(options: SakuraOptions = {}) {
     this.#options = options;
   }
 
@@ -15,9 +15,9 @@ export class QG {
   stream(prompt: string | PromptInput, options: RunOptions = {}): Run {
     const merged: RunOptions = { ...this.#options.defaults, ...options };
     merged.cwd ??= this.#options.cwd;
-    const binary = this.#options.binary ?? process.env.QG_BIN ?? "qg";
+    const binary = this.#options.binary ?? process.env.SAKURA_BIN ?? "sakura";
     const env: NodeJS.ProcessEnv = { ...process.env, ...this.#options.env };
-    if (this.#options.apiKey) env.QG_API_KEY = this.#options.apiKey;
+    if (this.#options.apiKey) env.SAKURA_API_KEY = this.#options.apiKey;
     const mcpArgs = mcpEnv(merged.mcpConfig, env);
 
     // Right after "exec": a "--" in extraArgs would turn a trailing flag into prompt text.
@@ -33,7 +33,7 @@ export class QG {
     return run;
   }
 
-  /** Run a prompt to completion. Rejects with QGRunError on a non-success status. */
+  /** Run a prompt to completion. Rejects with SakuraRunError on a non-success status. */
   run(prompt: string | PromptInput, options: RunOptions = {}): Promise<RunResult> {
     return this.stream(prompt, options).result();
   }

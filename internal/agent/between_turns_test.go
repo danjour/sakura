@@ -5,8 +5,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 type betweenTurnsEchoTool struct{}
@@ -27,7 +27,7 @@ func TestBetweenTurnsHookFiresEveryTurn(t *testing.T) {
 	var calls atomic.Int32
 	registry := tools.NewRegistry()
 	registry.Register(betweenTurnsEchoTool{})
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		toolTurn("c1", "echo_ok", `{}`),
 		toolTurn("c2", "echo_ok", `{}`),
 		textTurn("done"),

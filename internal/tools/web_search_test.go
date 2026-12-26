@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	qgSandbox "github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	sakuraSandbox "sakura/internal/sandbox"
 )
 
 type fakeSearchBackend struct {
@@ -101,7 +101,7 @@ func TestWebSearchRedactsBackendError(t *testing.T) {
 }
 
 func TestWebSearchRegisteredInCoreNetworkTools(t *testing.T) {
-	t.Setenv("QG_WEBSEARCH_BASE_URL", "https://search.example/api")
+	t.Setenv("SAKURA_WEBSEARCH_BASE_URL", "https://search.example/api")
 	found := false
 	for _, tool := range CoreNetworkTools() {
 		if tool.Name() == "web_search" {
@@ -180,7 +180,7 @@ func TestHTTPSearchBackendSendsProviderAndParsesResults(t *testing.T) {
 		t.Fatalf("results = %#v", results)
 	}
 	if gotBody["provider"] != "exa" {
-		t.Fatalf("QG_WEBSEARCH_PROVIDER not forwarded: %#v", gotBody)
+		t.Fatalf("SAKURA_WEBSEARCH_PROVIDER not forwarded: %#v", gotBody)
 	}
 	if gotBody["query"] != "q" {
 		t.Fatalf("query not forwarded: %#v", gotBody)
@@ -200,8 +200,8 @@ func (b *fakeHostedBackend) Search(context.Context, string, int) ([]searchResult
 func TestWebSearchRunWithSandboxAllowsUnderShellNetworkDeny(t *testing.T) {
 	backend := &fakeHostedBackend{results: []searchResult{{Title: "T", URL: "https://x.test"}}}
 	tool := newWebSearchToolWithBackend(backend).(webSearchTool)
-	engine := qgSandbox.NewEngine(qgSandbox.EngineOptions{
-		Policy: qgSandbox.Policy{Mode: qgSandbox.ModeEnforce, Network: qgSandbox.NetworkDeny},
+	engine := sakuraSandbox.NewEngine(sakuraSandbox.EngineOptions{
+		Policy: sakuraSandbox.Policy{Mode: sakuraSandbox.ModeEnforce, Network: sakuraSandbox.NetworkDeny},
 	})
 	res := tool.RunWithSandbox(context.Background(), map[string]any{"query": "hi"}, engine)
 	if res.Status != StatusOK {
@@ -215,8 +215,8 @@ func TestWebSearchRunWithSandboxAllowsUnderShellNetworkDeny(t *testing.T) {
 func TestWebSearchRunWithSandboxAllowsUnderShellNetworkAllow(t *testing.T) {
 	backend := &fakeHostedBackend{results: []searchResult{{Title: "T", URL: "https://x.test"}}}
 	tool := newWebSearchToolWithBackend(backend).(webSearchTool)
-	engine := qgSandbox.NewEngine(qgSandbox.EngineOptions{
-		Policy: qgSandbox.Policy{Mode: qgSandbox.ModeEnforce, Network: qgSandbox.NetworkAllow},
+	engine := sakuraSandbox.NewEngine(sakuraSandbox.EngineOptions{
+		Policy: sakuraSandbox.Policy{Mode: sakuraSandbox.ModeEnforce, Network: sakuraSandbox.NetworkAllow},
 	})
 	res := tool.RunWithSandbox(context.Background(), map[string]any{"query": "hi"}, engine)
 	if res.Status != StatusOK {

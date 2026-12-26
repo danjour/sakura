@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/tools"
 )
 
 func TestPTBRContextCommand(t *testing.T) {
@@ -15,7 +15,7 @@ func TestPTBRContextCommand(t *testing.T) {
 	registry.Register(tools.NewScopedReadFileTool(".", nil))
 	m := newModel(context.Background(), Options{
 		Cwd:            "/repo",
-		ProviderName:   "qg",
+		ProviderName:   "sakura",
 		ModelName:      "muse-spark-1.3-contributor",
 		Registry:       registry,
 		PermissionMode: agent.PermissionModeAsk,

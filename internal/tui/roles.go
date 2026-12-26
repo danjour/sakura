@@ -7,10 +7,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelref"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/providermodelref"
+	"sakura/internal/sakuraruntime"
 )
 
 const roleModelUnsetValue = "__unset__"
@@ -73,7 +73,7 @@ func (m model) profileForModelRef(ref string) (config.ProviderProfile, string, b
 	return profile, modelID, true
 }
 
-func (m model) providerForModelRef(ref string) (config.ProviderProfile, string, qgruntime.Provider, bool) {
+func (m model) providerForModelRef(ref string) (config.ProviderProfile, string, sakuraruntime.Provider, bool) {
 	profile, modelID, ok := m.profileForModelRef(ref)
 	if !ok || m.newProvider == nil {
 		return config.ProviderProfile{}, "", nil, false

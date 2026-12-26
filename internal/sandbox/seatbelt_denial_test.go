@@ -3,7 +3,7 @@ package sandbox
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 func TestNetworkDenialFromBlocks(t *testing.T) {

@@ -3,11 +3,11 @@ package permissionjudge
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/sakuraaccount"
 )
 
 func TestEvaluateAnswerThresholdAndMargin(t *testing.T) {
-	answer := qgaccount.SystemOneAnswer{
+	answer := sakuraaccount.SystemOneAnswer{
 		Type:       "choice",
 		Choice:     choiceAllow,
 		Confidence: 0.99,
@@ -49,8 +49,8 @@ func TestEvaluateAnswerThresholdAndMargin(t *testing.T) {
 }
 
 func TestEvaluateAnswerRejectsMalformedResponses(t *testing.T) {
-	valid := func() qgaccount.SystemOneAnswer {
-		return qgaccount.SystemOneAnswer{
+	valid := func() sakuraaccount.SystemOneAnswer {
+		return sakuraaccount.SystemOneAnswer{
 			Type:       "choice",
 			Choice:     choiceAllow,
 			Confidence: 0.99,
@@ -61,18 +61,24 @@ func TestEvaluateAnswerRejectsMalformedResponses(t *testing.T) {
 			},
 		}
 	}
-	tests := []func(qgaccount.SystemOneAnswer) qgaccount.SystemOneAnswer{
-		func(answer qgaccount.SystemOneAnswer) qgaccount.SystemOneAnswer { answer.Type = "score"; return answer },
-		func(answer qgaccount.SystemOneAnswer) qgaccount.SystemOneAnswer { answer.Choice = "sim"; return answer },
-		func(answer qgaccount.SystemOneAnswer) qgaccount.SystemOneAnswer {
+	tests := []func(sakuraaccount.SystemOneAnswer) sakuraaccount.SystemOneAnswer{
+		func(answer sakuraaccount.SystemOneAnswer) sakuraaccount.SystemOneAnswer {
+			answer.Type = "score"
+			return answer
+		},
+		func(answer sakuraaccount.SystemOneAnswer) sakuraaccount.SystemOneAnswer {
+			answer.Choice = "sim"
+			return answer
+		},
+		func(answer sakuraaccount.SystemOneAnswer) sakuraaccount.SystemOneAnswer {
 			delete(answer.Probabilities, choiceAllow)
 			return answer
 		},
-		func(answer qgaccount.SystemOneAnswer) qgaccount.SystemOneAnswer {
+		func(answer sakuraaccount.SystemOneAnswer) sakuraaccount.SystemOneAnswer {
 			answer.Probabilities[choiceAllow] = 1.1
 			return answer
 		},
-		func(answer qgaccount.SystemOneAnswer) qgaccount.SystemOneAnswer {
+		func(answer sakuraaccount.SystemOneAnswer) sakuraaccount.SystemOneAnswer {
 			answer.Probabilities[choicePrompt] = -0.1
 			return answer
 		},
@@ -85,7 +91,7 @@ func TestEvaluateAnswerRejectsMalformedResponses(t *testing.T) {
 }
 
 func TestEvaluateAnswerMalformedKinds(t *testing.T) {
-	answer := qgaccount.SystemOneAnswer{
+	answer := sakuraaccount.SystemOneAnswer{
 		Type:   "score",
 		Choice: choiceAllow,
 		Probabilities: map[string]float64{

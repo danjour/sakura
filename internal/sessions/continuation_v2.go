@@ -10,7 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 const (
@@ -45,14 +45,14 @@ type continuationV2Metadata struct {
 
 type continuationV2Base struct {
 	continuationV2Metadata
-	Messages []qgruntime.Message `json:"messages"`
+	Messages []sakuraruntime.Message `json:"messages"`
 }
 
 type continuationV2Delta struct {
 	continuationV2Metadata
-	From     int                 `json:"from"`
-	To       int                 `json:"to"`
-	Messages []qgruntime.Message `json:"messages"`
+	From     int                     `json:"from"`
+	To       int                     `json:"to"`
+	Messages []sakuraruntime.Message `json:"messages"`
 }
 
 func (store *Store) continuationV2RootPath(sessionID string) string {
@@ -80,7 +80,7 @@ func (store *Store) readContinuationV2(sessionID string, manifest continuationV2
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("read qg continuation v2 base: %w", err)
+		return nil, fmt.Errorf("read sakura continuation v2 base: %w", err)
 	}
 	var base continuationV2Base
 	if err := json.Unmarshal(baseData, &base); err != nil {
@@ -96,7 +96,7 @@ func (store *Store) readContinuationV2(sessionID string, manifest continuationV2
 	if err != nil || !valid {
 		return nil, err
 	}
-	messages := append([]qgruntime.Message(nil), base.Messages...)
+	messages := append([]sakuraruntime.Message(nil), base.Messages...)
 	metadata := base.continuationV2Metadata
 	count := len(base.Messages)
 	eventSeq := base.EventSeq
@@ -175,7 +175,7 @@ func readContinuationV2Deltas(path string) ([]continuationV2Delta, bool, error) 
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, true, nil
 		}
-		return nil, false, fmt.Errorf("read qg continuation v2 deltas: %w", err)
+		return nil, false, fmt.Errorf("read sakura continuation v2 deltas: %w", err)
 	}
 	defer file.Close()
 	reader := bufio.NewReader(file)
@@ -183,7 +183,7 @@ func readContinuationV2Deltas(path string) ([]continuationV2Delta, bool, error) 
 	for {
 		line, readErr := reader.ReadBytes('\n')
 		if readErr != nil && !errors.Is(readErr, io.EOF) {
-			return nil, false, fmt.Errorf("read qg continuation v2 deltas: %w", readErr)
+			return nil, false, fmt.Errorf("read sakura continuation v2 deltas: %w", readErr)
 		}
 		if len(line) > 0 {
 			line = bytes.TrimSpace(line)
@@ -192,7 +192,7 @@ func readContinuationV2Deltas(path string) ([]continuationV2Delta, bool, error) 
 				if err := json.Unmarshal(line, &delta); err != nil {
 					torn, tailErr := invalidEventLineIsTornTail(reader, readErr)
 					if tailErr != nil {
-						return nil, false, fmt.Errorf("read qg continuation v2 deltas: %w", tailErr)
+						return nil, false, fmt.Errorf("read sakura continuation v2 deltas: %w", tailErr)
 					}
 					if torn {
 						return deltas, true, nil

@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/permissionjudge"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/execution"
+	"sakura/internal/permissionjudge"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 type permissionJudgeCapturedRequest struct {
@@ -64,7 +64,7 @@ func newPermissionJudgeTestServer(t *testing.T, status int, body string, delay t
 		_, _ = w.Write([]byte(body))
 	}))
 	t.Cleanup(server.Close)
-	client := qgaccount.NewClient("test-key")
+	client := sakuraaccount.NewClient("test-key")
 	client.BaseURL = server.URL + "/v1"
 	return permissionJudgeServer{judge: permissionjudge.New(client, "jev-1.14"), requests: &requests, captured: &captured}
 }
@@ -424,16 +424,16 @@ func TestPermissionJudgeAllowsAtThresholdAndMargin(t *testing.T) {
 
 func providerCallingShellThenAnswer(command string, answer string) *mockProvider {
 	return &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "exec_command"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":` + quoteJSONString(command) + `}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "exec_command"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":` + quoteJSONString(command) + `}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: answer},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: answer},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -869,7 +869,7 @@ func TestPermissionJudgeRound3AdversarialCases(t *testing.T) {
 		{name: "redirect input credentials", args: map[string]any{"command": "cat < .env"}},
 		{name: "redirect output credentials", args: map[string]any{"command": "echo hi > .env"}},
 		{name: "redirect output git hook", args: map[string]any{"command": "echo hi > .git/hooks/post-commit"}},
-		{name: "redirect output qg config", args: map[string]any{"command": "echo hi > .qg/config.json"}},
+		{name: "redirect output sakura config", args: map[string]any{"command": "echo hi > .sakura/config.json"}},
 		{name: "dollar single quoting", args: map[string]any{"command": `$'py\x74hon3' -c "x"`}},
 		{name: "builtin eval", args: map[string]any{"command": "builtin eval ls"}},
 	}

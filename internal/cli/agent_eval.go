@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agenteval"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/agenteval"
+	"sakura/internal/i18n"
 )
 
 type agentEvalOptions struct {
@@ -338,7 +338,7 @@ func parseEvalTimeout(value string) (time.Duration, error) {
 
 func formatAgentEvalReport(report agentEvalReport) string {
 	lines := []string{
-		"QG agent eval",
+		"Sakura agent eval",
 		"suite: " + report.Suite,
 	}
 	if report.Name != "" {
@@ -448,7 +448,7 @@ func agentEvalBenchWorkRoot(options agentEvalOptions) (string, string, error) {
 	if workRoot != "" {
 		return workRoot, "", nil
 	}
-	created, err := os.MkdirTemp("", "qg-eval-")
+	created, err := os.MkdirTemp("", "sakura-eval-")
 	if err != nil {
 		return "", "", agentEvalRuntimeError{fmt.Errorf("create benchmark work root: %w", err)}
 	}

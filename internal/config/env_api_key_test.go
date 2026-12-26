@@ -1,37 +1,21 @@
 package config
 
 import (
+	"sakura/internal/gateway"
 	"testing"
 )
 
-func TestEnvAPIKeyPrefersQGKeyForGatewayProfile(t *testing.T) {
-	profile := ProviderProfile{
-		Name:      "qg",
-		CatalogID: "qg",
-		BaseURL:   "https://api.quebragalho.dev/v1",
-		APIKeyEnv: "QUEBRAGALHO_API_KEY",
-	}
-	env := map[string]string{
-		"QG_API_KEY":          "sk-qg-short",
-		"QUEBRAGALHO_API_KEY": "sk-qg-long",
-	}
-	got := profile.EnvAPIKey(func(key string) string { return env[key] })
-	if got != "sk-qg-short" {
-		t.Fatalf("EnvAPIKey() = %q, want QG_API_KEY to win for the gateway profile", got)
-	}
-}
-
 func TestEnvAPIKeyFallsBackToNamedEnv(t *testing.T) {
 	profile := ProviderProfile{
-		Name:      "qg",
-		CatalogID: "qg",
-		BaseURL:   "https://api.quebragalho.dev/v1",
-		APIKeyEnv: "QUEBRAGALHO_API_KEY",
+		Name:      "sakura",
+		CatalogID: "sakura",
+		BaseURL:   gateway.BaseURL,
+		APIKeyEnv: "SAKURA_API_KEY",
 	}
-	env := map[string]string{"QUEBRAGALHO_API_KEY": "sk-qg-long"}
+	env := map[string]string{"SAKURA_API_KEY": "sk-sakura-long"}
 	got := profile.EnvAPIKey(func(key string) string { return env[key] })
-	if got != "sk-qg-long" {
-		t.Fatalf("EnvAPIKey() = %q, want QUEBRAGALHO_API_KEY fallback", got)
+	if got != "sk-sakura-long" {
+		t.Fatalf("EnvAPIKey() = %q, want SAKURA_API_KEY fallback", got)
 	}
 }
 
@@ -43,87 +27,62 @@ func TestEnvAPIKeyNeverFeedsForeignProfile(t *testing.T) {
 		APIKeyEnv:    "OPENAI_API_KEY",
 	}
 	env := map[string]string{
-		"QG_API_KEY":     "sk-qg-short",
+		"SAKURA_API_KEY": "sk-sakura-short",
 		"OPENAI_API_KEY": "sk-foreign",
 	}
 	got := profile.EnvAPIKey(func(key string) string { return env[key] })
 	if got != "sk-foreign" {
 		t.Fatalf("EnvAPIKey() = %q, want the profile's own named env", got)
 	}
-	if got == "sk-qg-short" {
-		t.Fatal("EnvAPIKey() leaked QG_API_KEY to a foreign endpoint")
+	if got == "sk-sakura-short" {
+		t.Fatal("EnvAPIKey() leaked SAKURA_API_KEY to a foreign endpoint")
 	}
 
-	onlyQG := map[string]string{"QG_API_KEY": "sk-qg-short"}
-	if got := profile.EnvAPIKey(func(key string) string { return onlyQG[key] }); got != "" {
-		t.Fatalf("EnvAPIKey() = %q, want empty when only QG_API_KEY is set for a foreign profile", got)
+	onlySakura := map[string]string{"SAKURA_API_KEY": "sk-sakura-short"}
+	if got := profile.EnvAPIKey(func(key string) string { return onlySakura[key] }); got != "" {
+		t.Fatalf("EnvAPIKey() = %q, want empty when only SAKURA_API_KEY is set for a foreign profile", got)
 	}
 }
 
-func TestEnvAPIKeyAcceptsQGVarAsNamedEnv(t *testing.T) {
+func TestEnvAPIKeyAcceptsSakuraVarAsNamedEnv(t *testing.T) {
 	profile := ProviderProfile{
-		Name:      "qg",
-		CatalogID: "qg",
-		BaseURL:   "https://api.quebragalho.dev/v1",
-		APIKeyEnv: "QG_API_KEY",
+		Name:      "sakura",
+		CatalogID: "sakura",
+		BaseURL:   gateway.BaseURL,
+		APIKeyEnv: "SAKURA_API_KEY",
 	}
-	env := map[string]string{"QG_API_KEY": "sk-qg-short"}
+	env := map[string]string{"SAKURA_API_KEY": "sk-sakura-short"}
 	got := profile.EnvAPIKey(func(key string) string { return env[key] })
-	if got != "sk-qg-short" {
-		t.Fatalf("EnvAPIKey() = %q, want the named QG_API_KEY value", got)
+	if got != "sk-sakura-short" {
+		t.Fatalf("EnvAPIKey() = %q, want the named SAKURA_API_KEY value", got)
 	}
 }
 
 func TestEnvAPIKeyEmptyWhenNothingSet(t *testing.T) {
 	profile := ProviderProfile{
-		Name:      "qg",
-		CatalogID: "qg",
-		BaseURL:   "https://api.quebragalho.dev/v1",
-		APIKeyEnv: "QUEBRAGALHO_API_KEY",
+		Name:      "sakura",
+		CatalogID: "sakura",
+		BaseURL:   gateway.BaseURL,
+		APIKeyEnv: "SAKURA_API_KEY",
 	}
 	if got := profile.EnvAPIKey(func(string) string { return "" }); got != "" {
 		t.Fatalf("EnvAPIKey() = %q, want empty", got)
 	}
 }
 
-func TestResolvePrefersQGAPIKeyOverGatewayEnv(t *testing.T) {
-	path := writeConfig(t, `{
-		"activeProvider": "qg",
-		"providers": [{
-			"name": "qg",
-			"catalogID": "qg"
-		}]
-	}`)
-
-	resolved, err := Resolve(ResolveOptions{
-		ProjectConfigPath: path,
-		Env: map[string]string{
-			"QG_API_KEY":          "sk-qg-short",
-			"QUEBRAGALHO_API_KEY": "sk-qg-long",
-		},
-	})
-	if err != nil {
-		t.Fatalf("Resolve() error = %v", err)
-	}
-	if resolved.Provider.APIKey != "sk-qg-short" {
-		t.Fatalf("APIKey = %q, want QG_API_KEY to win", resolved.Provider.APIKey)
-	}
-}
-
 func TestResolveFlagAPIKeyBeatsEnv(t *testing.T) {
 	path := writeConfig(t, `{
-		"activeProvider": "qg",
+		"activeProvider": "sakura",
 		"providers": [{
-			"name": "qg",
-			"catalogID": "qg"
+			"name": "sakura",
+			"catalogID": "sakura"
 		}]
 	}`)
 
 	resolved, err := Resolve(ResolveOptions{
 		ProjectConfigPath: path,
 		Env: map[string]string{
-			"QG_API_KEY":          "sk-qg-short",
-			"QUEBRAGALHO_API_KEY": "sk-qg-long",
+			"SAKURA_API_KEY": "sk-sakura-short",
 		},
 		Overrides: Overrides{Provider: ProviderProfile{APIKey: "sk-flag"}},
 	})
@@ -137,22 +96,22 @@ func TestResolveFlagAPIKeyBeatsEnv(t *testing.T) {
 
 func TestResolveEnvKeyBeatsStoredMarker(t *testing.T) {
 	path := writeConfig(t, `{
-		"activeProvider": "qg",
+		"activeProvider": "sakura",
 		"providers": [{
-			"name": "qg",
-			"catalogID": "qg",
+			"name": "sakura",
+			"catalogID": "sakura",
 			"apiKeyStored": true
 		}]
 	}`)
 
 	resolved, err := Resolve(ResolveOptions{
 		UserConfigPath: path,
-		Env:            map[string]string{"QG_API_KEY": "sk-qg-short"},
+		Env:            map[string]string{"SAKURA_API_KEY": "sk-sakura-short"},
 	})
 	if err != nil {
 		t.Fatalf("Resolve() error = %v", err)
 	}
-	if resolved.Provider.APIKey != "sk-qg-short" {
+	if resolved.Provider.APIKey != "sk-sakura-short" {
 		t.Fatalf("APIKey = %q, want env key before the stored credential", resolved.Provider.APIKey)
 	}
 	if !resolved.Provider.APIKeyStored {

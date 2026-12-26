@@ -4,56 +4,9 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
 )
-
-type providerWizardModel struct {
-	ID          string
-	Description string
-	Meta        string
-}
-
-const (
-	providerWizardMaxModelNameChars = 28
-	providerWizardMaxModelNameWords = 4
-)
-
-func providerWizardDescriptionIsDisplayName(description string) bool {
-	trimmed := strings.TrimSpace(description)
-	if trimmed == "" || providerWizardGenericModelDescription(trimmed) {
-		return false
-	}
-	if len(trimmed) > providerWizardMaxModelNameChars {
-		return false
-	}
-	return len(strings.Fields(trimmed)) <= providerWizardMaxModelNameWords
-}
-
-func (model providerWizardModel) displayLabel() string {
-	if providerWizardDescriptionIsDisplayName(model.Description) {
-		return strings.TrimSpace(model.Description)
-	}
-	if id := strings.TrimSpace(model.ID); id != "" {
-		return id
-	}
-	return strings.TrimSpace(model.Description)
-}
-
-func (model providerWizardModel) secondaryText() string {
-	if model.displayLabel() != model.ID {
-		return model.ID
-	}
-	return model.Description
-}
-
-func (model providerWizardModel) matches(query string) bool {
-	if query == "" {
-		return true
-	}
-	haystack := strings.ToLower(strings.Join([]string{model.ID, model.Description, model.Meta}, " "))
-	return strings.Contains(haystack, query)
-}
 
 func providerWizardGenericModelDescription(description string) bool {
 	switch strings.ToLower(strings.TrimSpace(description)) {

@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestLoginBaseURLValidatesAtEndpointAndSavesNamedProfile(t *testing.T) {
@@ -46,8 +46,8 @@ func TestLoginBaseURLValidatesAtEndpointAndSavesNamedProfile(t *testing.T) {
 	if key, ok, _ := store.Get("meu-gw"); !ok || key != "sk-custom" {
 		t.Fatalf("stored key for meu-gw = (%q, %v), want sk-custom", key, ok)
 	}
-	if _, ok, _ := store.Get("qg"); ok {
-		t.Fatal("login --base-url wrote a key under the qg profile")
+	if _, ok, _ := store.Get("sakura"); ok {
+		t.Fatal("login --base-url wrote a key under the sakura profile")
 	}
 	if strings.Contains(stdout.String()+stderr.String(), "sk-custom") {
 		t.Fatal("output echoed the key")
@@ -86,16 +86,16 @@ func TestLoginBaseURLArgValidation(t *testing.T) {
 		want string
 	}{
 		{"base-url needs a name", []string{"--base-url", gw}, "--name"},
-		{"name needs a base-url", []string{"--name", "meu-gw"}, "--name requires --base-url"},
-		{"model needs a base-url", []string{"--model", "m"}, "--model requires --base-url"},
-		{"cannot reuse the qg name", []string{"--base-url", gw, "--name", "QG"}, "reserved"},
+		{"name needs a base-url", []string{"--name", "meu-gw"}, "--base-url is required"},
+		{"model needs a base-url", []string{"--model", "m"}, "--base-url is required"},
+		{"cannot reuse the sakura name", []string{"--base-url", gw, "--name", "Sakura"}, "reserved"},
 		{"invalid name", []string{"--base-url", gw, "--name", "a b"}, "invalid"},
 		{"remote cleartext http", []string{"--base-url", "http://gw.example.com/v1", "--name", "meu-gw"}, "https"},
 		{"credentials in the url", []string{"--base-url", "https://user:pw@gw.example.com/v1", "--name", "meu-gw"}, "credentials"},
 		{"unsupported scheme", []string{"--base-url", "ftp://gw.example.com/v1", "--name", "meu-gw"}, "https"},
 		{"missing host", []string{"--base-url", "https:///v1", "--name", "meu-gw"}, "host"},
 		{"query string", []string{"--base-url", gw + "?x=1", "--name", "meu-gw"}, "query"},
-		{"device and base-url clash", []string{"--device", "--base-url", gw, "--name", "meu-gw"}, "mutually exclusive"},
+		{"base-url is required", nil, "--base-url is required"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -181,13 +181,11 @@ func TestLoginKeyPromptNamesTheTarget(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"default flow", []string{"login"}, "Chave de API do Quebra Galho: "},
 		{"named endpoint", []string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw"}, "Chave de API de meu-gw: "},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			deps, _ := loginTestDeps(t, strings.NewReader("sk-prompted\n"))
-			deps.validateLoginKey = func(context.Context, string) error { return nil }
 			deps.validateEndpointKey = func(context.Context, string, string) error { return nil }
 			var stdout, stderr bytes.Buffer
 			if code := runWithDeps(tc.args, &stdout, &stderr, deps); code != exitSuccess {

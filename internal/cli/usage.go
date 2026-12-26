@@ -7,13 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qggit"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuragit"
+	"sakura/internal/sessions"
+	"sakura/internal/usage"
 )
 
 type usageOptions struct {
@@ -87,136 +85,7 @@ func runUsage(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) i
 		}
 		return writeExecUsageError(stderr, helpText(i18n.CLIErrorUsageUnknown, subcommand))
 	}
-	return runUsageRemote(args, stdout, stderr, deps)
-}
-
-func runUsageRemote(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
-	options, help, err := parseRemoteUsageArgs(args)
-	if err != nil {
-		return writeExecUsageError(stderr, err.Error())
-	}
-	if help {
-		if err := writeUsageHelp(stdout); err != nil {
-			return exitCrash
-		}
-		return exitSuccess
-	}
-	if options.scope != "" && options.scope != "user" && options.scope != "key" {
-		return writeExecUsageError(stderr, helpText(i18n.CLIErrorUsageScope, options.scope))
-	}
-	from, err := parseRemoteUsageTime("--from", options.from)
-	if err != nil {
-		return writeExecUsageError(stderr, err.Error())
-	}
-	to, err := parseRemoteUsageTime("--to", options.to)
-	if err != nil {
-		return writeExecUsageError(stderr, err.Error())
-	}
-	client, code := resolveQGAccountClient(stderr, deps, false)
-	if code != exitSuccess {
-		return code
-	}
-	ctx, stop := signalContext()
-	defer stop()
-	report, err := client.Usage(ctx, qgaccount.UsageParams{From: from, To: to, Scope: options.scope})
-	if err != nil {
-		return writeAppError(stderr, redaction.ErrorMessage(err, redaction.Options{}), exitProvider)
-	}
-	if options.json {
-		if err := writePrettyJSON(stdout, map[string]any{
-			"from":                report.From,
-			"to":                  report.To,
-			"scope":               report.Scope,
-			"requests":            report.Requests,
-			"input_tokens":        report.InputTokens,
-			"output_tokens":       report.OutputTokens,
-			"cached_input_tokens": report.CachedInputTokens,
-			"total":               report.Total(),
-		}); err != nil {
-			return exitCrash
-		}
-		return exitSuccess
-	}
-	_, err = fmt.Fprint(stdout, helpText(i18n.CLIOutputUsageGateway,
-		report.From, report.To, report.Scope,
-		formatCount(report.Requests),
-		formatCount(report.InputTokens), formatCount(report.CachedInputTokens),
-		formatCount(report.OutputTokens),
-		formatCount(report.Total()),
-	))
-	if err != nil {
-		return exitCrash
-	}
-	return exitSuccess
-}
-
-type remoteUsageOptions struct {
-	from  string
-	to    string
-	scope string
-	json  bool
-}
-
-func parseRemoteUsageArgs(args []string) (remoteUsageOptions, bool, error) {
-	options := remoteUsageOptions{}
-	for index := 0; index < len(args); index++ {
-		switch arg := args[index]; arg {
-		case "-h", "--help", "help":
-			return options, true, nil
-		case "--json":
-			options.json = true
-		case "--from", "--to", "--scope":
-			value, next, err := nextFlagValue(args, index, arg)
-			if err != nil {
-				return options, false, err
-			}
-			switch arg {
-			case "--from":
-				options.from = value
-			case "--to":
-				options.to = value
-			case "--scope":
-				options.scope = strings.ToLower(strings.TrimSpace(value))
-			}
-			index = next
-		default:
-			if strings.HasPrefix(arg, "--from=") || strings.HasPrefix(arg, "--to=") || strings.HasPrefix(arg, "--scope=") {
-				name, _, _ := strings.Cut(arg, "=")
-				value, err := requiredInlineFlagValue(arg, name)
-				if err != nil {
-					return options, false, err
-				}
-				switch name {
-				case "--from":
-					options.from = value
-				case "--to":
-					options.to = value
-				case "--scope":
-					options.scope = strings.ToLower(strings.TrimSpace(value))
-				}
-				continue
-			}
-			if strings.HasPrefix(arg, "-") {
-				return options, false, execUsageError{helpText(i18n.CLIErrorUsageUnknownFlag, arg)}
-			}
-			return options, false, execUsageError{helpText(i18n.CLIErrorUsageUnexpectedArg, arg)}
-		}
-	}
-	return options, false, nil
-}
-
-func parseRemoteUsageTime(flag, value string) (time.Time, error) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return time.Time{}, nil
-	}
-	if parsed, err := time.Parse(time.RFC3339, value); err == nil {
-		return parsed, nil
-	}
-	if parsed, err := time.Parse("2006-01-02", value); err == nil {
-		return parsed.UTC(), nil
-	}
-	return time.Time{}, execUsageError{helpText(i18n.CLIErrorUsageInvalidDate, flag, value)}
+	return runUsageReport(args, stdout, stderr, deps)
 }
 
 func runUsageReport(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
@@ -238,10 +107,10 @@ func runUsageReport(args []string, stdout io.Writer, stderr io.Writer, deps appD
 	since := usageSinceCutoff(options, deps)
 	events := filterEventsSince(set.events, since)
 
-	diff := qggit.DiffStat{}
+	diff := sakuragit.DiffStat{}
 	if workspaceRoot, err := resolveWorkspaceRoot("", deps); err == nil {
-		if summary, err := deps.inspectChanges(context.Background(), qggit.InspectOptions{Cwd: workspaceRoot}); err == nil {
-			diff = qggit.ParseDiffStat(summary.DiffStat)
+		if summary, err := deps.inspectChanges(context.Background(), sakuragit.InspectOptions{Cwd: workspaceRoot}); err == nil {
+			diff = sakuragit.ParseDiffStat(summary.DiffStat)
 		}
 	}
 
@@ -354,10 +223,10 @@ func FormatReport(report usage.Report, insertions int, deletions int) string {
 	fmt.Fprintf(&builder, "%-12s %11s %14s %14s\n", helpText(i18n.CLIOutputUsageHeaderDate), helpText(i18n.CLIOutputUsageHeaderRequests), helpText(i18n.CLIOutputUsageHeaderTokens), helpText(i18n.CLIOutputUsageHeaderCost))
 	for _, bucket := range report.Buckets {
 		fmt.Fprintf(&builder, "%-12s %11d %14s %14s\n",
-			bucket.Date, bucket.Requests, formatCount(int64(bucket.TotalTokens)), formatUSD(bucket.TotalCost))
+			bucket.Date, bucket.Requests, i18n.FormatInt(int64(bucket.TotalTokens)), formatUSD(bucket.TotalCost))
 	}
 	fmt.Fprintf(&builder, "\n%-12s %11d %14s %14s\n",
-		"total", report.Total.Requests, formatCount(int64(report.Total.TotalTokens)), formatUSD(report.Total.TotalCost))
+		"total", report.Total.Requests, i18n.FormatInt(int64(report.Total.TotalTokens)), formatUSD(report.Total.TotalCost))
 
 	fmt.Fprint(&builder, helpText(i18n.CLIOutputUsageNetLOC, insertions, deletions, report.NetLOC))
 	if report.NetLOCPositive {

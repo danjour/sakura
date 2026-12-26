@@ -5,11 +5,12 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestNewCreatesOpenAIProviderWithFactoryOptions(t *testing.T) {
@@ -26,14 +27,14 @@ func TestNewCreatesOpenAIProviderWithFactoryOptions(t *testing.T) {
 		Model:        "factory-model",
 	}, Options{
 		HTTPClient: client,
-		UserAgent:  "qg-factory-test",
+		UserAgent:  "sakura-factory-test",
 	})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
 
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hello"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hello"}},
 	})
 	if err != nil {
 		t.Fatalf("StreamCompletion() error = %v", err)
@@ -50,29 +51,29 @@ func TestNewCreatesOpenAIProviderWithFactoryOptions(t *testing.T) {
 	if transport.request.Header.Get("Authorization") != "Bearer sk-factory" {
 		t.Fatalf("Authorization = %q, want bearer token", transport.request.Header.Get("Authorization"))
 	}
-	if transport.request.Header.Get("User-Agent") != "qg-factory-test" {
+	if transport.request.Header.Get("User-Agent") != "sakura-factory-test" {
 		t.Fatalf("User-Agent = %q, want factory user agent", transport.request.Header.Get("User-Agent"))
 	}
 }
 
-func TestNewPassesQGModelThrough(t *testing.T) {
+func TestNewPassesSakuraModelThrough(t *testing.T) {
 	transport := &captureTransport{
 		responseBody: "data: [DONE]\n\n",
 	}
 	client := &http.Client{Transport: transport}
 
 	provider, err := New(config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		APIKey:       "sk-qg-test",
+		APIKey:       "sk-sakura-test",
 		Model:        "muse-spark-1.3-contributor",
 	}, Options{HTTPClient: client})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hello"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hello"}},
 	})
 	if err != nil {
 		t.Fatalf("StreamCompletion() error = %v", err)
@@ -80,8 +81,8 @@ func TestNewPassesQGModelThrough(t *testing.T) {
 	for range stream {
 	}
 
-	if transport.request.URL.String() != "https://api.quebragalho.dev/v1/chat/completions" {
-		t.Fatalf("request URL = %q, want QG chat completions", transport.request.URL.String())
+	if transport.request.URL.String() != gateway.BaseURL+"/chat/completions" {
+		t.Fatalf("request URL = %q, want Sakura chat completions", transport.request.URL.String())
 	}
 	var body map[string]any
 	if err := json.NewDecoder(transport.body()).Decode(&body); err != nil {
@@ -92,8 +93,8 @@ func TestNewPassesQGModelThrough(t *testing.T) {
 	}
 
 	metadata, err := ResolveRuntimeMetadata(config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
 		Model:        "muse-spark-1.3-contributor",
 	}, Options{})
@@ -118,14 +119,14 @@ func TestNewThreadsCustomProviderHeaders(t *testing.T) {
 		APIKey:        "sk-gateway",
 		AuthHeader:    "X-API-Key",
 		AuthScheme:    "Token",
-		CustomHeaders: map[string]string{"HTTP-Referer": "https://qg.dev"},
+		CustomHeaders: map[string]string{"HTTP-Referer": "https://sakura.example"},
 		Model:         "gateway-model",
 	}, Options{HTTPClient: client})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hello"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hello"}},
 	})
 	if err != nil {
 		t.Fatalf("StreamCompletion() error = %v", err)
@@ -139,26 +140,26 @@ func TestNewThreadsCustomProviderHeaders(t *testing.T) {
 	if transport.request.Header.Get("X-API-Key") != "Token sk-gateway" {
 		t.Fatalf("X-API-Key = %q, want custom auth header", transport.request.Header.Get("X-API-Key"))
 	}
-	if transport.request.Header.Get("HTTP-Referer") != "https://qg.dev" {
+	if transport.request.Header.Get("HTTP-Referer") != "https://sakura.example" {
 		t.Fatalf("HTTP-Referer = %q, want custom provider header", transport.request.Header.Get("HTTP-Referer"))
 	}
 }
 
-func TestNewQGProviderSendsEndpointAndAuth(t *testing.T) {
+func TestNewSakuraProviderSendsEndpointAndAuth(t *testing.T) {
 	transport := &captureTransport{responseBody: "data: [DONE]\n\n"}
 	provider, err := New(config.ProviderProfile{
-		Name:          "qg",
-		CatalogID:     "qg",
+		Name:          "sakura",
+		CatalogID:     "sakura",
 		ProviderKind:  config.ProviderKindOpenAICompatible,
-		APIKey:        "sk-qg-test",
+		APIKey:        "sk-sakura-test",
 		Model:         "muse-spark-1.3-contributor",
 		CustomHeaders: map[string]string{"X-Trace": "test"},
 	}, Options{HTTPClient: &http.Client{Transport: transport}})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hello"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hello"}},
 	})
 	if err != nil {
 		t.Fatalf("StreamCompletion() error = %v", err)
@@ -169,11 +170,11 @@ func TestNewQGProviderSendsEndpointAndAuth(t *testing.T) {
 	if transport.request == nil {
 		t.Fatal("HTTP client was not used")
 	}
-	if got := transport.request.URL.String(); got != "https://api.quebragalho.dev/v1/chat/completions" {
-		t.Fatalf("request URL = %q, want QG endpoint", got)
+	if got := transport.request.URL.String(); got != gateway.BaseURL+"/chat/completions" {
+		t.Fatalf("request URL = %q, want Sakura endpoint", got)
 	}
 	for header, want := range map[string]string{
-		"Authorization": "Bearer sk-qg-test",
+		"Authorization": "Bearer sk-sakura-test",
 		"X-Trace":       "test",
 	} {
 		if got := transport.request.Header.Get(header); got != want {
@@ -197,8 +198,8 @@ func TestNewSupportsOpenAIProviderKind(t *testing.T) {
 }
 
 func TestPromptCacheKeyOnlyOnOfficialOpenAI(t *testing.T) {
-	requestWithSession := qgruntime.CompletionRequest{
-		Messages:       []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hello"}},
+	requestWithSession := sakuraruntime.CompletionRequest{
+		Messages:       []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hello"}},
 		PromptCacheKey: "sess_tui_123",
 	}
 
@@ -274,49 +275,49 @@ func TestParseThinkTagsForProfileUsesConservativeDefaultsAndOverride(t *testing.
 	}
 }
 
-func TestNewQGDefaultsToQuebragalhoEndpoint(t *testing.T) {
+func TestNewSakuraDefaultsToGatewayEndpoint(t *testing.T) {
 	transport := &captureTransport{responseBody: "data: [DONE]\n\n"}
 	provider, err := New(config.ProviderProfile{
-		Name:         "qg",
+		Name:         "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		APIKey:       "sk-qg",
+		APIKey:       "sk-sakura",
 		Model:        "muse-spark-1.3-contributor",
 	}, Options{HTTPClient: &http.Client{Transport: transport}})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
 	})
 	if err != nil {
 		t.Fatalf("StreamCompletion() error = %v", err)
 	}
 	for range stream {
 	}
-	want := "https://api.quebragalho.dev/v1/chat/completions"
+	want := gateway.BaseURL + "/chat/completions"
 	if transport.request == nil || transport.request.URL.String() != want {
 		t.Fatalf("request = %v, want %q", transport.request, want)
 	}
 }
 
-func TestNewChecksQGModelOwnershipOnlyOnQGEndpoint(t *testing.T) {
+func TestNewChecksSakuraModelOwnershipOnlyOnSakuraEndpoint(t *testing.T) {
 	_, err := New(config.ProviderProfile{
-		Name:         "qg",
+		Name:         "sakura",
 		ProviderKind: config.ProviderKindOpenAI,
-		BaseURL:      config.QGBaseURL,
+		BaseURL:      config.SakuraBaseURL,
 		Model:        "muse-ember-1.1",
 	}, Options{})
-	if err == nil || !strings.Contains(err.Error(), "belongs to qg, not openai") {
-		t.Fatalf("error = %v, want model/provider mismatch on the QG endpoint", err)
+	if err == nil || !strings.Contains(err.Error(), "belongs to sakura, not openai") {
+		t.Fatalf("error = %v, want model/provider mismatch on the Sakura endpoint", err)
 	}
 	_, err = New(config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindAnthropic,
 		Model:        "muse-ember-1.1",
 	}, Options{})
-	if err == nil || !strings.Contains(err.Error(), "belongs to qg, not anthropic") {
-		t.Fatalf("error = %v, want model/provider mismatch for the QG catalog", err)
+	if err == nil || !strings.Contains(err.Error(), "belongs to sakura, not anthropic") {
+		t.Fatalf("error = %v, want model/provider mismatch for the Sakura catalog", err)
 	}
 
 	metadata, err := ResolveRuntimeMetadata(config.ProviderProfile{
@@ -325,7 +326,7 @@ func TestNewChecksQGModelOwnershipOnlyOnQGEndpoint(t *testing.T) {
 		Model:        "muse-ember-1.1",
 	}, Options{})
 	if err != nil {
-		t.Fatalf("ResolveRuntimeMetadata() error = %v, want other providers to pass QG ids through", err)
+		t.Fatalf("ResolveRuntimeMetadata() error = %v, want other providers to pass Sakura ids through", err)
 	}
 	if metadata.ProviderKind != config.ProviderKindOpenAI || metadata.APIModel != "muse-ember-1.1" {
 		t.Fatalf("metadata = %#v, want openai with the model id unchanged", metadata)
@@ -336,7 +337,7 @@ func TestNewChecksQGModelOwnershipOnlyOnQGEndpoint(t *testing.T) {
 		Model:        "muse-ember-1.1",
 	}, Options{})
 	if err != nil || caps.ContextWindow != 0 || caps.SupportsVision {
-		t.Fatalf("caps = %#v, err = %v, want no QG registry capabilities outside the QG gateway", caps, err)
+		t.Fatalf("caps = %#v, err = %v, want no Sakura registry capabilities outside the Sakura gateway", caps, err)
 	}
 }
 
@@ -379,10 +380,10 @@ func (transport *captureTransport) body() io.Reader {
 	return strings.NewReader(transport.requestBody)
 }
 
-func drainStream(t *testing.T, stream <-chan qgruntime.StreamEvent) {
+func drainStream(t *testing.T, stream <-chan sakuraruntime.StreamEvent) {
 	t.Helper()
 	for event := range stream {
-		if event.Type == qgruntime.StreamEventError {
+		if event.Type == sakuraruntime.StreamEventError {
 			t.Fatalf("stream error: %s", event.Error)
 		}
 	}

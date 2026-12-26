@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/tools"
 )
 
 func TestMCPStdioListChangedHelperProcess(t *testing.T) {
-	if os.Getenv("QG_MCP_STDIO_LIST_CHANGED_HELPER") != "1" {
+	if os.Getenv("SAKURA_MCP_STDIO_LIST_CHANGED_HELPER") != "1" {
 		return
 	}
 	reader := newMessageReader(os.Stdin)
@@ -72,7 +72,7 @@ func TestStdioListChangedMarksClientStale(t *testing.T) {
 		Type:    ServerTypeStdio,
 		Command: executable,
 		Args:    []string{"-test.run=TestMCPStdioListChangedHelperProcess", "--"},
-		Env:     map[string]string{"QG_MCP_STDIO_LIST_CHANGED_HELPER": "1"},
+		Env:     map[string]string{"SAKURA_MCP_STDIO_LIST_CHANGED_HELPER": "1"},
 	})
 	if err != nil {
 		t.Fatalf("Connect() error = %v", err)

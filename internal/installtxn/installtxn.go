@@ -7,16 +7,16 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/lockutil"
 )
 
-const lockFileName = ".qg-install.lock"
+const lockFileName = ".sakura-install.lock"
 
-const workspacePrefix = ".qg-install-txn-"
+const workspacePrefix = ".sakura-install-txn-"
 
-const markerFileName = ".qg-install-txn"
+const markerFileName = ".sakura-install-txn"
 
-const markerMagic = "qg-install-txn v1"
+const markerMagic = "sakura-install-txn v1"
 
 func Lock(dir string) (func(), error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -303,7 +303,7 @@ func cleanupWorkspace(workspace string) error {
 }
 
 func WriteFileAtomically(path string, data []byte, perm os.FileMode) error {
-	temp, err := os.CreateTemp(filepath.Dir(path), ".qg-lockfile-")
+	temp, err := os.CreateTemp(filepath.Dir(path), ".sakura-lockfile-")
 	if err != nil {
 		return err
 	}

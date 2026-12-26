@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func TestActivateToolRunsRealCommandEndToEnd(t *testing.T) {
@@ -24,7 +24,7 @@ func TestActivateToolRunsRealCommandEndToEnd(t *testing.T) {
 
 	registry := tools.NewRegistry()
 	plugin := LoadedPlugin{
-		ID:        "qg.demo",
+		ID:        "sakura.demo",
 		Name:      "Demo",
 		Enabled:   true,
 		Source:    SourceProject,
@@ -56,7 +56,7 @@ func TestActivateToolRunsRealCommandEndToEnd(t *testing.T) {
 func TestActivateToolRealCommandMissingBinaryErrors(t *testing.T) {
 	registry := tools.NewRegistry()
 	plugin := LoadedPlugin{
-		ID:        "qg.demo",
+		ID:        "sakura.demo",
 		Name:      "Demo",
 		Enabled:   true,
 		Source:    SourceProject,

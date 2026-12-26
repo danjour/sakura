@@ -76,7 +76,7 @@ func TestTranscriptBodyItemsKeepPendingInterimSelectableLocal(t *testing.T) {
 }
 
 func TestTranscriptBodyLayoutVisibleLinesUsesViewportWindow(t *testing.T) {
-	layout := transcriptBodyLayout{lines: []string{"qg", "one", "two", "three"}}
+	layout := transcriptBodyLayout{lines: []string{"sakura", "one", "two", "three"}}
 	window := newTranscriptViewport(layout.totalLines(), 2, 1).window()
 
 	got := layout.visibleLines(window)

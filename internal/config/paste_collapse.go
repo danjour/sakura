@@ -4,12 +4,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
+	"sakura/internal/envstr"
 )
 
 const (
-	PasteCollapseLinesEnv     = "QG_PASTE_COLLAPSE_LINES"
-	PasteCollapseCharsEnv     = "QG_PASTE_COLLAPSE_CHARS"
+	PasteCollapseLinesEnv     = "SAKURA_PASTE_COLLAPSE_LINES"
+	PasteCollapseCharsEnv     = "SAKURA_PASTE_COLLAPSE_CHARS"
 	DefaultPasteCollapseLines = 10
 	DefaultPasteCollapseChars = 1000
 	MaxPasteCollapseLines     = 1_000_000

@@ -10,19 +10,19 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lsp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/notify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/yieldnow"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/lsp"
+	"sakura/internal/modelregistry"
+	"sakura/internal/notify"
+	"sakura/internal/providers"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
+	"sakura/internal/yieldnow"
 )
 
 type runController struct {
@@ -30,16 +30,16 @@ type runController struct {
 	runID                   int
 	runCtx                  context.Context
 	prompt                  string
-	images                  []qgruntime.ImageBlock
+	images                  []sakuraruntime.ImageBlock
 	runOptions              tuiAgentRunOptions
 	nextMessage             nextMessageStreamFilter
-	callCatalog             map[string]qgaccount.ModelInfo
+	callCatalog             map[string]sakuraaccount.ModelInfo
 	started                 time.Time
 	firstTokenElapsed       time.Duration
 	firstTokenSeen          bool
 	toolCalls               int
 	rows                    []transcriptRow
-	usageEvents             []qgruntime.Usage
+	usageEvents             []sakuraruntime.Usage
 	sessionEvents           []pendingSessionEvent
 	usageModelID            string
 	usageModelIDs           []string
@@ -67,9 +67,9 @@ type runController struct {
 	interleaveSeq           int
 }
 
-func newRunController(m model, runID int, runCtx context.Context, prompt string, images []qgruntime.ImageBlock, runOptions tuiAgentRunOptions) *runController {
+func newRunController(m model, runID int, runCtx context.Context, prompt string, images []sakuraruntime.ImageBlock, runOptions tuiAgentRunOptions) *runController {
 	m.agentOptions.ReasoningEffort = string(m.currentEffort())
-	callCatalog := map[string]qgaccount.ModelInfo{}
+	callCatalog := map[string]sakuraaccount.ModelInfo{}
 	for _, candidate := range m.discoveredModelsForActiveProvider() {
 		if candidate.Source == "live" && candidate.APIModel != nil {
 			callCatalog[strings.ToLower(candidate.ID)] = *candidate.APIModel
@@ -101,7 +101,7 @@ func (c *runController) execute() tea.Msg {
 	c.firstTokenElapsed = 0
 	c.toolCalls = 0
 	c.rows = []transcriptRow{}
-	c.usageEvents = []qgruntime.Usage{}
+	c.usageEvents = []sakuraruntime.Usage{}
 	c.sessionEvents = []pendingSessionEvent{}
 	c.usageModelID = c.model.modelName
 	c.usageModelIDs = []string{}
@@ -206,7 +206,7 @@ func (c *runController) queueLiveEvents(inputs []pendingSessionEvent) {
 func (c *runController) wireInterleave() {
 	if interleave := c.model.interleave; interleave != nil {
 		c.interleaveSeq = 0
-		c.options.InterleaveMessages = func() []qgruntime.Message {
+		c.options.InterleaveMessages = func() []sakuraruntime.Message {
 			messages := interleave.drain()
 			tracked := make([]deliveredInterleave, 0, len(messages))
 			for _, message := range messages {
@@ -266,7 +266,7 @@ func (c *runController) wireRunIdentity() {
 		snapEffort := string(c.model.reasoningEffort)
 		snapGoalKey := c.runGoalKey
 		snapRunID := int64(c.model.runID)
-		c.options.OnStepMessages = func(messages []qgruntime.Message, loaded []string) {
+		c.options.OnStepMessages = func(messages []sakuraruntime.Message, loaded []string) {
 			writer.Queue(buildContinuationSnapshot(snapSessionID, c.usageModelID, snapProvider, snapEffort, snapGoalKey, c.turnHead, messages, loaded), snapRunID)
 		}
 	}
@@ -683,7 +683,7 @@ func (c *runController) wireStreamingTranscriptUsage() {
 		}
 	}
 	onProgress := c.options.OnUsageProgress
-	c.options.OnUsageProgress = func(event qgruntime.Usage) {
+	c.options.OnUsageProgress = func(event sakuraruntime.Usage) {
 		if c.model.runtimeMessageSink != nil {
 			c.model.runtimeMessageSink(agentUsageProgressMsg{runID: c.runID, usage: event})
 		}
@@ -692,7 +692,7 @@ func (c *runController) wireStreamingTranscriptUsage() {
 		}
 	}
 	onUsage := c.options.OnUsage
-	c.options.OnUsage = func(event qgruntime.Usage) {
+	c.options.OnUsage = func(event sakuraruntime.Usage) {
 		callModelID := c.usageModelID
 		if event.ModelID != "" {
 			callModelID = event.ModelID
@@ -804,7 +804,7 @@ func (c *runController) finishRun() tea.Msg {
 				sessionID:   c.runSessionID,
 				modelID:     c.usageModelID,
 				goalKey:     c.runGoalKey,
-				messages:    append([]qgruntime.Message(nil), result.Messages...),
+				messages:    append([]sakuraruntime.Message(nil), result.Messages...),
 				loadedTools: append([]string(nil), result.LoadedDeferredTools...),
 				runID:       int64(c.runID),
 			}
@@ -845,7 +845,7 @@ func (c *runController) finishRun() tea.Msg {
 		"role":    "assistant",
 		"content": answer,
 	}
-	if tools := qgruntime.NormalizeClientToolUses(result.ClientTools); len(tools) > 0 {
+	if tools := sakuraruntime.NormalizeClientToolUses(result.ClientTools); len(tools) > 0 {
 		assistantPayload["clientTools"] = tools
 	}
 	c.queueLiveEvents([]pendingSessionEvent{{
@@ -858,7 +858,7 @@ func (c *runController) finishRun() tea.Msg {
 			sessionID:   c.runSessionID,
 			modelID:     c.usageModelID,
 			goalKey:     c.runGoalKey,
-			messages:    append([]qgruntime.Message(nil), result.Messages...),
+			messages:    append([]sakuraruntime.Message(nil), result.Messages...),
 			loadedTools: append([]string(nil), result.LoadedDeferredTools...),
 			runID:       int64(c.runID),
 		}

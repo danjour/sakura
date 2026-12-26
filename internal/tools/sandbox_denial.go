@@ -1,6 +1,6 @@
 package tools
 
-import "github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+import "sakura/internal/execution"
 
 func markStructuredSandboxDenial(meta map[string]string, denial execution.Denial) {
 	if meta == nil {

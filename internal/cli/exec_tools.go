@@ -7,9 +7,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specmode"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/specmode"
+	"sakura/internal/tools"
 )
 
 var toolNamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)

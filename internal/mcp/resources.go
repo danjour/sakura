@@ -15,7 +15,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspaceindex"
+	"sakura/internal/workspaceindex"
 )
 
 // jsonRPCResourceNotFound is the MCP convention for a resource the server knows

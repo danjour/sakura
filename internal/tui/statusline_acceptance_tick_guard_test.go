@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func slPumpTicks(p *slPump, d time.Duration, done func() bool) int {

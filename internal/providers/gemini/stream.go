@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
 )
 
 type Stream struct {
@@ -41,7 +41,7 @@ type streamState struct {
 	done            bool
 }
 
-func (stream Stream) Run(ctx context.Context, body []byte, events chan<- qgruntime.StreamEvent) {
+func (stream Stream) Run(ctx context.Context, body []byte, events chan<- sakuraruntime.StreamEvent) {
 	streamCtx, cancelStream := context.WithCancel(ctx)
 	defer cancelStream()
 
@@ -66,7 +66,7 @@ func (stream Stream) Run(ctx context.Context, body []byte, events chan<- qgrunti
 	stream.finish(ctx, err, state, events)
 }
 
-func (stream Stream) EmitSendError(ctx context.Context, err error, events chan<- qgruntime.StreamEvent) {
+func (stream Stream) EmitSendError(ctx context.Context, err error, events chan<- sakuraruntime.StreamEvent) {
 	message := "provider stream error: " + err.Error()
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		message = "provider stream error: " + ctxErr.Error()
@@ -76,7 +76,7 @@ func (stream Stream) EmitSendError(ctx context.Context, err error, events chan<-
 	stream.emitError(ctx, stream.redact(message), events)
 }
 
-func (stream Stream) finish(ctx context.Context, err error, state *streamState, events chan<- qgruntime.StreamEvent) {
+func (stream Stream) finish(ctx context.Context, err error, state *streamState, events chan<- sakuraruntime.StreamEvent) {
 	if state.done {
 		return
 	}
@@ -124,7 +124,7 @@ func (stream Stream) decode(data string) (streamPayload, error) {
 	return payload, nil
 }
 
-func (stream Stream) emitData(ctx context.Context, data string, state *streamState, events chan<- qgruntime.StreamEvent) bool {
+func (stream Stream) emitData(ctx context.Context, data string, state *streamState, events chan<- sakuraruntime.StreamEvent) bool {
 	payload, err := stream.decode(data)
 	if err != nil {
 		stream.emitError(ctx, stream.redact("provider stream error: malformed JSON: "+err.Error()), events)
@@ -169,11 +169,11 @@ func (stream Stream) emitData(ctx context.Context, data string, state *streamSta
 				continue
 			}
 			if part.Text != "" {
-				providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: part.Text})
+				providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: part.Text})
 			}
 			if part.FunctionCall != nil {
 				if part.FunctionCall.Name == "" {
-					providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDropped})
+					providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDropped})
 					continue
 				}
 				if !stream.emitToolCall(ctx, *part.FunctionCall, part.ThoughtSignature, state, events) {
@@ -185,7 +185,7 @@ func (stream Stream) emitData(ctx context.Context, data string, state *streamSta
 	}
 	for _, functionCall := range payload.FunctionCalls {
 		if functionCall.Name == "" {
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDropped})
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDropped})
 			continue
 		}
 		if !stream.emitToolCall(ctx, functionCall, "", state, events) {
@@ -196,23 +196,23 @@ func (stream Stream) emitData(ctx context.Context, data string, state *streamSta
 	return true
 }
 
-func (stream Stream) emitDone(ctx context.Context, state *streamState, events chan<- qgruntime.StreamEvent) {
+func (stream Stream) emitDone(ctx context.Context, state *streamState, events chan<- sakuraruntime.StreamEvent) {
 	if state.hasUsage {
-		usage, err := qgruntime.NormalizeUsage(qgruntime.TokenUsage{
+		usage, err := sakuraruntime.NormalizeUsage(sakuraruntime.TokenUsage{
 			InputTokens:       state.inputTokens,
 			OutputTokens:      state.outputTokens,
 			ReasoningTokens:   state.reasoningTokens,
 			CachedInputTokens: state.cachedTokens,
 		})
 		if err == nil {
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: usage})
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: usage})
 		}
 	}
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventDone, FinishReason: state.finishReason})
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone, FinishReason: state.finishReason})
 	state.done = true
 }
 
-func (stream Stream) emitToolCall(ctx context.Context, functionCall functionCall, signature string, state *streamState, events chan<- qgruntime.StreamEvent) bool {
+func (stream Stream) emitToolCall(ctx context.Context, functionCall functionCall, signature string, state *streamState, events chan<- sakuraruntime.StreamEvent) bool {
 	id := functionCall.ID
 	if id == "" {
 		id = state.syntheticToolID()
@@ -227,9 +227,9 @@ func (stream Stream) emitToolCall(ctx context.Context, functionCall functionCall
 		stream.emitError(ctx, stream.redact("provider error: "+err.Error()), events)
 		return false
 	}
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: id, ToolName: functionCall.Name, ToolCallSignature: signature})
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: id, ArgumentsFragment: string(encoded)})
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: id})
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: id, ToolName: functionCall.Name, ToolCallSignature: signature})
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: id, ArgumentsFragment: string(encoded)})
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: id})
 	return true
 }
 
@@ -243,18 +243,18 @@ func (state *streamState) syntheticToolID() string {
 	return fmt.Sprintf("%s_%d", state.toolIDPrefix, state.toolCount)
 }
 
-func (stream Stream) emitHTTPError(ctx context.Context, response *http.Response, events chan<- qgruntime.StreamEvent) {
+func (stream Stream) emitHTTPError(ctx context.Context, response *http.Response, events chan<- sakuraruntime.StreamEvent) {
 	body, _ := io.ReadAll(io.LimitReader(response.Body, 64*1024))
 	statusErr := &providerio.StatusError{
 		StatusCode: response.StatusCode,
 		RetryAfter: providerio.RetryAfter(response),
 		Message:    stream.classify(response.StatusCode, ParseErrorMessage(body, response.Status)),
 	}
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: statusErr.Message, Err: statusErr})
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: statusErr.Message, Err: statusErr})
 }
 
-func (stream Stream) emitError(ctx context.Context, message string, events chan<- qgruntime.StreamEvent) {
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: message})
+func (stream Stream) emitError(ctx context.Context, message string, events chan<- sakuraruntime.StreamEvent) {
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: message})
 }
 
 func (stream Stream) classify(statusCode int, message string) string {
@@ -277,7 +277,7 @@ func normalizeFunctionCallArgs(value any, toolName string) (map[string]any, erro
 	}
 	object, ok := value.(map[string]any)
 	if !ok || object == nil {
-		return nil, fmt.Errorf("qg Gemini provider requires streamed tool arguments for %s to be a JSON object", toolName)
+		return nil, fmt.Errorf("sakura Gemini provider requires streamed tool arguments for %s to be a JSON object", toolName)
 	}
 	return object, nil
 }
@@ -303,9 +303,9 @@ func mapFinishReason(reason string) string {
 	case "", "STOP", "FINISH_REASON_UNSPECIFIED":
 		return ""
 	case "MAX_TOKENS":
-		return qgruntime.FinishReasonLength
+		return sakuraruntime.FinishReasonLength
 	case "SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "IMAGE_SAFETY":
-		return qgruntime.FinishReasonContentFilter
+		return sakuraruntime.FinishReasonContentFilter
 	default:
 		return reason
 	}

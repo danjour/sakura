@@ -5,9 +5,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
+	"sakura/internal/skills"
 )
 
 type skillListOptions struct {
@@ -89,7 +89,7 @@ func formatSkillList(discovered []skills.Skill) string {
 	if len(discovered) == 0 {
 		return helpText(i18n.CLIOutputSkillsListNone)
 	}
-	lines := []string{"Skills QG:"}
+	lines := []string{"Skills Sakura:"}
 	for _, skill := range discovered {
 		line := "  " + skill.Name
 		if skill.Description != "" {

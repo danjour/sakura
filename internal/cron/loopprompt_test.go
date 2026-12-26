@@ -37,11 +37,11 @@ func TestResolveLoopPromptPriority(t *testing.T) {
 	if got != builtinLoopPrompt {
 		t.Fatalf("expected built-in fallback, got %q", got)
 	}
-	mustWrite(t, filepath.Join(home, ".qg", "loop.md"), "HOME PROMPT")
+	mustWrite(t, filepath.Join(home, ".sakura", "loop.md"), "HOME PROMPT")
 	if got, _ = ResolveLoopPrompt(cwd, home); got != "HOME PROMPT" {
 		t.Fatalf("home loop.md not used, got %q", got)
 	}
-	mustWrite(t, filepath.Join(cwd, ".qg", "loop.md"), "CWD PROMPT")
+	mustWrite(t, filepath.Join(cwd, ".sakura", "loop.md"), "CWD PROMPT")
 	if got, _ = ResolveLoopPrompt(cwd, home); got != "CWD PROMPT" {
 		t.Fatalf("cwd loop.md should win, got %q", got)
 	}
@@ -50,7 +50,7 @@ func TestResolveLoopPromptPriority(t *testing.T) {
 func TestResolveLoopPromptRejectsSymlinkAndCap(t *testing.T) {
 	cwd := t.TempDir()
 	home := t.TempDir()
-	big := filepath.Join(cwd, ".qg", "loop.md")
+	big := filepath.Join(cwd, ".sakura", "loop.md")
 	mustWrite(t, big, strings.Repeat("a", maxLoopPromptBytes+1))
 	if _, err := ResolveLoopPrompt(cwd, home); err == nil {
 		t.Fatal("expected error for oversize loop.md")
@@ -58,7 +58,7 @@ func TestResolveLoopPromptRejectsSymlinkAndCap(t *testing.T) {
 	cwd2 := t.TempDir()
 	target := filepath.Join(cwd2, "real.md")
 	mustWrite(t, target, "SECRET")
-	link := filepath.Join(cwd2, ".qg", "loop.md")
+	link := filepath.Join(cwd2, ".sakura", "loop.md")
 	if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
 		t.Fatal(err)
 	}

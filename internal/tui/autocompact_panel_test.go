@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func autoCompactPanelModel(t *testing.T, limit int, withConfig bool) (model, string) {
@@ -323,7 +323,7 @@ func TestAutoCompactPanelWarnsBelow50kAndKeeps20kMinimum(t *testing.T) {
 	for _, width := range []int{100, pickerOverlayMinWidth} {
 		plain := plainRender(t, m.autoCompactPromptOverlay(width))
 		for _, want := range []string{
-			"Abaixo de 50k, o QG vai compactar quase todo",
+			"Abaixo de 50k, o Sakura vai compactar quase todo",
 			"turno e gastar mais chamadas.",
 		} {
 			if !strings.Contains(plain, want) {

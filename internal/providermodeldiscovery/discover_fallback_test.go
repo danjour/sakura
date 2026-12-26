@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
 )
 
 func TestDiscoverCatalogFallsBackWhenLiveIDsUnusable(t *testing.T) {
@@ -19,12 +19,12 @@ func TestDiscoverCatalogFallsBackWhenLiveIDsUnusable(t *testing.T) {
 	}))
 	defer server.Close()
 
-	provider, ok := providercatalog.Get("qg")
+	provider, ok := providercatalog.Get("sakura")
 	if !ok {
-		t.Fatal("qg missing from catalog")
+		t.Fatal("sakura missing from catalog")
 	}
 	models, err := DiscoverCatalog(context.Background(), provider, config.ProviderProfile{
-		CatalogID:    "qg",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
 		BaseURL:      server.URL + "/v1",
 		APIKey:       "sk-live",

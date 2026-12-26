@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/execution"
+	"sakura/internal/tools"
 )
 
 type fakeExecSessionTool struct {

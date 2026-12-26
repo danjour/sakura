@@ -1,9 +1,9 @@
 package acp
 
 import (
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func (a *Agent) prepareContinuation(sess *acpSession, userText string, opts *agent.Options) (string, int, bool) {
@@ -25,7 +25,7 @@ func (a *Agent) prepareContinuation(sess *acpSession, userText string, opts *age
 	return buildPrompt(sess.snapshotHistory(), userText), meta.EventCount, true
 }
 
-func (a *Agent) saveContinuation(opts *agent.Options, seq int, messages []qgruntime.Message, loaded []string) {
+func (a *Agent) saveContinuation(opts *agent.Options, seq int, messages []sakuraruntime.Message, loaded []string) {
 	if len(messages) == 0 {
 		return
 	}

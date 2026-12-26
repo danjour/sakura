@@ -7,10 +7,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/secrets"
+	"sakura/internal/config"
+	"sakura/internal/dictation"
+	"sakura/internal/i18n"
+	"sakura/internal/secrets"
 )
 
 type sttKeyPromptState struct {
@@ -177,11 +177,11 @@ func (m model) sttKeyPromptOverlay(width int) string {
 	if overlayWidth < pickerOverlayMinWidth {
 		overlayWidth = width
 	}
-	value := qgTheme.accent.Render("▌") + qgTheme.faint.Render(i18n.T(i18n.TUISTTKeyPlaceholder))
+	value := sakuraTheme.accent.Render("▌") + sakuraTheme.faint.Render(i18n.T(i18n.TUISTTKeyPlaceholder))
 	if p.input != "" {
-		value = qgTheme.ink.Render(maskedProviderWizardKey(p.input)) + qgTheme.accent.Render("▌")
+		value = sakuraTheme.ink.Render(maskedProviderWizardKey(p.input)) + sakuraTheme.accent.Render("▌")
 	}
-	input := qgTheme.userPrompt.Render(i18n.T(i18n.TUISTTKeyInputLabel)) + value
+	input := sakuraTheme.userPrompt.Render(i18n.T(i18n.TUISTTKeyInputLabel)) + value
 	intro := i18n.T(i18n.TUISTTKeyIntroDefault, p.label)
 	footer := i18n.T(i18n.TUISTTKeyFooterDefault)
 	switch {
@@ -197,11 +197,11 @@ func (m model) sttKeyPromptOverlay(width int) string {
 		footer = i18n.T(i18n.TUISTTKeyFooterOptional)
 	}
 	lines := []string{
-		qgTheme.ink.Render(intro),
+		sakuraTheme.ink.Render(intro),
 		"",
 		input,
 		"",
-		qgTheme.faint.Render(footer),
+		sakuraTheme.faint.Render(footer),
 	}
-	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, i18n.T(i18n.TUISTTKeyTitle, p.label), lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, i18n.T(i18n.TUISTTKeyTitle, p.label), lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 }

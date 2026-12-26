@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
+	"sakura/internal/modelregistry"
 )
 
 const escalateToModelMetaKey = "escalate_to_model"

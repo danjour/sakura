@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/agent"
+	"sakura/internal/peermsg"
+	"sakura/internal/sessions"
 )
 
 func TestPeerAskPromptRequiresOneTaggedFinalReply(t *testing.T) {

@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/tui"
 )
 
 func rootFlagOrderings(groups [][]string) [][]string {
@@ -145,7 +145,7 @@ func execAdvertisesEscalateModel(t *testing.T, args []string) bool {
 		resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return provider, nil
 		},
 		newSandboxStore: func() (*sandbox.GrantStore, error) {
@@ -171,16 +171,16 @@ type toolListingProvider struct {
 	toolNames []string
 }
 
-func (provider *toolListingProvider) StreamCompletion(_ context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *toolListingProvider) StreamCompletion(_ context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.requests++
 	if provider.requests == 1 {
 		for _, tool := range request.Tools {
 			provider.toolNames = append(provider.toolNames, tool.Name)
 		}
 	}
-	ch := make(chan qgruntime.StreamEvent, 2)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "hi"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch := make(chan sakuraruntime.StreamEvent, 2)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "hi"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }

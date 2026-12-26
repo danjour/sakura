@@ -2,16 +2,15 @@ package tui
 
 import (
 	"context"
-	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func TestBatchFiveSmallCostIsNotFreeAndCounterIsHidden(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	row := callUsageRow(1, 7, m.modelName, qgruntime.Usage{InputTokens: 1000, OutputTokens: 100}, *m.apiModel(m.modelName))
+	row := callUsageRow(1, 7, m.modelName, sakuraruntime.Usage{InputTokens: 1000, OutputTokens: 100}, *m.apiModel(m.modelName))
 	row.text = "Chamada 7 · " + m.modelName
 	for _, width := range []int{40, 57, 58, 79, 80, 99, 100, 120} {
 		got := plainRender(t, renderCallUsage(row, width))
@@ -25,30 +24,16 @@ func TestBatchFiveSmallCostIsNotFreeAndCounterIsHidden(t *testing.T) {
 	}
 }
 
-func TestBatchFiveTopBorderKeepsModelRightAligned(t *testing.T) {
-	m := mouseTestModel()
-	m.modelName = "muse-spark-1.3-contributor"
-	for _, width := range []int{40, 57, 58, 79, 80, 99, 100, 120} {
-		m.width = width
-		got := plainRender(t, m.composerTopBorder(width))
-		_, after, ok := strings.Cut(got, m.modelName)
-		if !ok || strings.ContainsAny(after, "─━") || !strings.HasSuffix(after, "╮") {
-			t.Fatalf("unsafe or left-aligned model at %d: %q", width, got)
-		}
-		assertRenderedLineWidths(t, got, width)
-	}
-}
-
 func TestBatchFiveUsageCommandResetsOnClearWithNewSession(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	m.provider = &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 12000, OutputTokens: 771}}, {Type: qgruntime.StreamEventDone}}}}
+	m.provider = &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 12000, OutputTokens: 771}}, {Type: sakuraruntime.StreamEventDone}}}}
 	m.activeRunID = 1
 	response := execCmd(m.runAgentWithOptions(1, context.Background(), "teste", nil, tuiAgentRunOptions{}))
 	next, _ := m.Update(response)
 	m = next.(model)
 	updated, _ := m.dispatchCommand(parseCommand("/clear"))
 	m = updated.(model)
-	m.modelPickerLiveByProvider["qg"][0].APIModel.PricingBRL.Input = "999"
+	m.modelPickerLiveByProvider["sakura"][0].APIModel.PricingBRL.Input = "999"
 	updated, _ = m.dispatchCommand(parseCommand("/usage"))
 	m = updated.(model)
 	text := plainRender(t, m.pickerOverlay(120))
@@ -72,12 +57,12 @@ func TestBatchFiveEffortAutoExplainsOmittedParameter(t *testing.T) {
 func TestBatchFiveUsageSnapshotReplacesUnknownAndResumesExactCost(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	m.activeRunID = 1
-	event := qgruntime.Usage{InputTokens: 1000, OutputTokens: 100}
+	event := sakuraruntime.Usage{InputTokens: 1000, OutputTokens: 100}
 	row := callUsageRow(1, 1, m.modelName, event, *m.apiModel(m.modelName))
 	next, _ := m.Update(agentUsageMsg{runID: 1, modelID: m.modelName, usage: event, receipt: row})
 	m = next.(model)
 	assertContains(t, batchSixUsageText(m), "R$ 0,002")
-	next, _ = m.Update(agentUsageMsg{runID: 1, modelID: "unpriced", usage: qgruntime.Usage{InputTokens: 1}})
+	next, _ = m.Update(agentUsageMsg{runID: 1, modelID: "unpriced", usage: sakuraruntime.Usage{InputTokens: 1}})
 	m = next.(model)
 	assertContains(t, batchSixUsageText(m), "custo não informado")
 	assertNotContains(t, batchSixUsageText(m), "< R$")
@@ -114,8 +99,8 @@ func TestBatchFiveCancelledOldRunDoesNotReplaceActiveUsage(t *testing.T) {
 	m.sessionStore, m.activeSession = store, current
 	m.activeRunID = 2
 	m.flushRunIDs = map[int]string{1: old.SessionID}
-	m, _ = m.recordUsageEvent(m.modelName, qgruntime.Usage{InputTokens: 12}, transcriptRow{})
-	next, _ := m.Update(agentResponseMsg{runID: 1, usageModelID: m.modelName, usageEvents: []qgruntime.Usage{{InputTokens: 999}}})
+	m, _ = m.recordUsageEvent(m.modelName, sakuraruntime.Usage{InputTokens: 12}, transcriptRow{})
+	next, _ := m.Update(agentResponseMsg{runID: 1, usageModelID: m.modelName, usageEvents: []sakuraruntime.Usage{{InputTokens: 999}}})
 	if next.(model).lastUsage.TotalTokens != 12 {
 		t.Fatalf("old run contaminated active session: %+v", next.(model).lastUsage)
 	}

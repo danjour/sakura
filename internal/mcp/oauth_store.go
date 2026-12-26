@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
+	"sakura/internal/oauth"
 )
 
 const tokenStoreSchemaVersion = 1
@@ -53,7 +53,7 @@ type tokenFile struct {
 }
 
 func ResolveTokenStorePath(env map[string]string) (string, error) {
-	return resolveMCPConfigPath(env, "QG_MCP_OAUTH_TOKENS_PATH", "mcp-oauth-tokens.json")
+	return resolveMCPConfigPath(env, "SAKURA_MCP_OAUTH_TOKENS_PATH", "mcp-oauth-tokens.json")
 }
 
 func NewTokenStore(options TokenStoreOptions) (*TokenStore, error) {

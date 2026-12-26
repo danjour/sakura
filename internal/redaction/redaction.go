@@ -65,7 +65,7 @@ var sensitiveKeys = map[string]struct{}{
 	"set_cookie":            {},
 	"token":                 {},
 	"x_api_key":             {},
-	"qg_api_key":            {},
+	"sakura_api_key":        {},
 }
 
 var openaiKeyPattern = regexp.MustCompile(`\bsk-[A-Za-z0-9_-]{16,}`)

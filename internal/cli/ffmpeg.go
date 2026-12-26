@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/media"
+	"sakura/internal/i18n"
+	"sakura/internal/media"
 )
 
 func runFFmpegCommand(args []string, stdout io.Writer, stderr io.Writer) int {

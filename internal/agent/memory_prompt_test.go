@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/memory"
+	"sakura/internal/memory"
 )
 
 func TestBuildSystemPromptOmitsMemoryWhenEmpty(t *testing.T) {

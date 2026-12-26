@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestCompactionModelIDResolutionOrder(t *testing.T) {
@@ -38,9 +38,9 @@ func TestCompactionModelIDHasNoCuratedDefault(t *testing.T) {
 
 func TestCompactionSummarizerFactoryHonorsPreference(t *testing.T) {
 	t.Setenv(CompactionModelEnv, "")
-	base := config.ProviderProfile{Name: "qg", CatalogID: "qg", ProviderKind: config.ProviderKindOpenAICompatible, Model: "muse-spark-1.3-contributor"}
+	base := config.ProviderProfile{Name: "sakura", CatalogID: "sakura", ProviderKind: config.ProviderKindOpenAICompatible, Model: "muse-spark-1.3-contributor"}
 	var built []config.ProviderProfile
-	newProvider := func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	newProvider := func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		built = append(built, profile)
 		return nil, errors.New("not needed")
 	}
@@ -54,7 +54,7 @@ func TestCompactionSummarizerFactoryHonorsPreference(t *testing.T) {
 	}
 
 	factory = CompactionSummarizerFactory(base, "deepseek-v4.1-flash", nil, newProvider)
-	if _, err := factory(context.Background(), "muse-spark-1.3-contributor"); err == nil || len(built) != 1 || built[0].Model != "deepseek-v4.1-flash" || built[0].Name != "qg" {
+	if _, err := factory(context.Background(), "muse-spark-1.3-contributor"); err == nil || len(built) != 1 || built[0].Model != "deepseek-v4.1-flash" || built[0].Name != "sakura" {
 		t.Fatalf("preferred model must be built, built=%v err=%v", built, err)
 	}
 
@@ -73,10 +73,10 @@ func TestCompactionSummarizerFactoryHonorsPreference(t *testing.T) {
 
 func TestCompactionSummarizerFactoryResolvesProviderRef(t *testing.T) {
 	t.Setenv(CompactionModelEnv, "")
-	base := config.ProviderProfile{Name: "qg", CatalogID: "qg", ProviderKind: config.ProviderKindOpenAICompatible, Model: "main-model"}
+	base := config.ProviderProfile{Name: "sakura", CatalogID: "sakura", ProviderKind: config.ProviderKindOpenAICompatible, Model: "main-model"}
 	fast := config.ProviderProfile{Name: "fast", CatalogID: "fast", ProviderKind: config.ProviderKindOpenAICompatible, Model: "fast-default", BaseURL: "https://fast.example"}
 	var built []config.ProviderProfile
-	newProvider := func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	newProvider := func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		built = append(built, profile)
 		return nil, errors.New("not needed")
 	}
@@ -92,7 +92,7 @@ func TestCompactionSummarizerFactoryResolvesProviderRef(t *testing.T) {
 
 	built = nil
 	factory = CompactionSummarizerFactory(base, "unknown-provider/cheap-model", profiles, newProvider)
-	if _, err := factory(context.Background(), "main-model"); err == nil || len(built) != 1 || built[0].Name != "qg" || built[0].Model != "unknown-provider/cheap-model" {
+	if _, err := factory(context.Background(), "main-model"); err == nil || len(built) != 1 || built[0].Name != "sakura" || built[0].Model != "unknown-provider/cheap-model" {
 		t.Fatalf("unknown provider prefix must stay a bare model on the base profile, built=%v err=%v", built, err)
 	}
 }

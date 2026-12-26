@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
+	"sakura/internal/agent"
+	"sakura/internal/skills"
 )
 
 func isolateSkillTestEnv(t *testing.T) {

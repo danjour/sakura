@@ -1,26 +1,9 @@
 {
-  "name": "@quebragalho/cli",
+  "name": "sakura",
   "version": "0.0.33",
-  "description": "QG, o agente de programação no terminal do Quebra-Galho.",
-  "keywords": [
-    "quebragalho",
-    "qg",
-    "cli",
-    "coding-agent",
-    "terminal",
-    "ai",
-    "llm"
-  ],
+  "private": true,
+  "description": "Sakura, agente de programação no terminal.",
   "type": "module",
-  "module": "bin/qg.js",
-  "bin": {
-    "qg": "bin/qg.js",
-    "quebragalho": "bin/qg.js"
-  },
-  "files": [
-    "bin/qg.js",
-    "scripts/postinstall.mjs"
-  ],
   "engines": {
     "node": ">=18"
   },
@@ -28,26 +11,5 @@
     "agent-browser": "0.27.0",
     "tuistory": "^0.10.0"
   },
-  "os": [
-    "linux",
-    "darwin",
-    "win32",
-    "android"
-  ],
-  "cpu": [
-    "x64",
-    "arm64"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/quebragalho-dev/quebragalho-cli.git"
-  },
-  "homepage": "https://github.com/quebragalho-dev/quebragalho-cli#readme",
-  "bugs": {
-    "url": "https://github.com/quebragalho-dev/quebragalho-cli/issues"
-  },
-  "license": "MIT",
-  "publishConfig": {
-    "access": "public"
-  }
+  "license": "MIT"
 }

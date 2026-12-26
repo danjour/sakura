@@ -93,7 +93,7 @@ func TestLSPNavigateTellsModelToTrustWorkspace(t *testing.T) {
 	if got.Status != StatusOK {
 		t.Fatalf("untrusted workspace should degrade to StatusOK, got %s: %s", got.Status, got.Output)
 	}
-	if !strings.Contains(got.Output, "qg trust") {
-		t.Fatalf("expected a `qg trust` hint, got %q", got.Output)
+	if !strings.Contains(got.Output, "sakura trust") {
+		t.Fatalf("expected a `sakura trust` hint, got %q", got.Output)
 	}
 }

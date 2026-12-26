@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/userdirs"
 )
 
 type GitRunner func(context.Context, string, ...string) (CommandResult, error)
@@ -98,7 +98,7 @@ func Prepare(ctx context.Context, options Options) (Result, error) {
 		return Result{}, fmt.Errorf("resolve worktree dir: %w", err)
 	}
 
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(primaryRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(primaryRoot))
 	target := filepath.Join(repoDir, name)
 	result := Result{
 		Name:         name,
@@ -137,7 +137,7 @@ func Prepare(ctx context.Context, options Options) (Result, error) {
 			}
 		}
 		if !acquired {
-			return Result{}, fmt.Errorf("worktree %s is locked by another active run; release it with `qg worktrees release %s` if that run is finished, or use a different --name", target, target)
+			return Result{}, fmt.Errorf("worktree %s is locked by another active run; release it with `sakura worktrees release %s` if that run is finished, or use a different --name", target, target)
 		}
 		result.LockAcquired = true
 		if err := os.Chtimes(target, time.Now(), time.Now()); err != nil {
@@ -172,7 +172,7 @@ func Prepare(ctx context.Context, options Options) (Result, error) {
 		return Result{}, err
 	}
 	if !acquired {
-		return Result{}, fmt.Errorf("worktree %s is locked by another active run; release it with `qg worktrees release %s` if that run is finished, or use a different --name", target, target)
+		return Result{}, fmt.Errorf("worktree %s is locked by another active run; release it with `sakura worktrees release %s` if that run is finished, or use a different --name", target, target)
 	}
 	result.LockAcquired = true
 	if err := writeOwnershipMarker(ctx, runGit, target); err != nil {
@@ -183,7 +183,7 @@ func Prepare(ctx context.Context, options Options) (Result, error) {
 	return result, nil
 }
 
-const leaseReasonPrefix = "qg: active task worktree"
+const leaseReasonPrefix = "sakura: active task worktree"
 
 func leaseReason(pid int) string {
 	if pid > 0 {
@@ -282,9 +282,9 @@ func Release(ctx context.Context, options Options, path string) error {
 	return nil
 }
 
-const zeroOwnerMarkerFile = "qg-owner"
+const zeroOwnerMarkerFile = "sakura-owner"
 
-const zeroOwnerMarkerContent = "qg: this worktree was created by `qg worktrees prepare`\n"
+const zeroOwnerMarkerContent = "sakura: this worktree was created by `sakura worktrees prepare`\n"
 
 func writeOwnershipMarker(ctx context.Context, runGit GitRunner, target string) error {
 	gitDir, err := gitOutput(ctx, runGit, target, "rev-parse", "--absolute-git-dir")
@@ -355,7 +355,7 @@ func verifyZeroOwnedWorktree(ctx context.Context, runGit GitRunner, dir string, 
 	if len(entries) == 0 {
 		return "", fmt.Errorf("resolve repository for %s: git worktree list returned no entries", path)
 	}
-	want := "qg-worktree-" + repoKey(entries[0].path)
+	want := "sakura-worktree-" + repoKey(entries[0].path)
 
 	target := canonicalizePath(path)
 
@@ -367,7 +367,7 @@ func verifyZeroOwnedWorktree(ctx context.Context, runGit GitRunner, dir string, 
 		}
 	}
 	if !hasZeroComponent {
-		return "", fmt.Errorf("refusing to release %s: not a qg-managed worktree (expected an ancestor directory named %q)", path, want)
+		return "", fmt.Errorf("refusing to release %s: not a sakura-managed worktree (expected an ancestor directory named %q)", path, want)
 	}
 
 	var matchedPath string
@@ -380,7 +380,7 @@ func verifyZeroOwnedWorktree(ctx context.Context, runGit GitRunner, dir string, 
 			return "", errAlreadyUnlocked
 		}
 		if !strings.HasPrefix(entry.lockReason, leaseReasonPrefix) {
-			return "", fmt.Errorf("refusing to release %s: locked with reason %q, not a qg lease", path, entry.lockReason)
+			return "", fmt.Errorf("refusing to release %s: locked with reason %q, not a sakura lease", path, entry.lockReason)
 		}
 		if info, statErr := os.Stat(entry.path); statErr == nil && info.IsDir() {
 			owned, err := hasOwnershipMarker(ctx, runGit, entry.path)
@@ -388,7 +388,7 @@ func verifyZeroOwnedWorktree(ctx context.Context, runGit GitRunner, dir string, 
 				return "", fmt.Errorf("verify worktree ownership for %s: %w", path, err)
 			}
 			if !owned {
-				return "", fmt.Errorf("refusing to release %s: missing qg ownership marker (not created by `qg worktrees prepare`)", path)
+				return "", fmt.Errorf("refusing to release %s: missing sakura ownership marker (not created by `sakura worktrees prepare`)", path)
 			}
 		}
 		break
@@ -441,7 +441,7 @@ func DefaultBaseDir(env map[string]string) (string, error) {
 		}
 		return "", err
 	}
-	return filepath.Join(stateHome, "qg", "worktrees"), nil
+	return filepath.Join(stateHome, "sakura", "worktrees"), nil
 }
 
 func resolveCwd(cwd string) (string, error) {
@@ -640,7 +640,7 @@ func Clean(ctx context.Context, options Options, maxAge time.Duration) error {
 	if len(entries) == 0 {
 		return fmt.Errorf("list git worktrees: git worktree list returned no entries")
 	}
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(entries[0].path))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(entries[0].path))
 
 	cutoff := time.Now().Add(-maxAge)
 	var lastErr error
@@ -788,7 +788,7 @@ func preserveUnreachableWorktreeHead(ctx context.Context, runGit GitRunner, repo
 	if strings.TrimSpace(contained) != "" {
 		return nil
 	}
-	refName := "refs/qg/orphaned-worktree/" + head
+	refName := "refs/sakura/orphaned-worktree/" + head
 	if _, err := gitOutput(ctx, runGit, repoRoot, "update-ref", refName, head); err != nil {
 		return fmt.Errorf("preserve unreachable commit %s: %w", head, err)
 	}

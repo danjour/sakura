@@ -85,15 +85,15 @@ func TestValidateFileMissingModelWarns(t *testing.T) {
 	}
 }
 
-func TestValidateFileQGCatalogProfileDefaultsModel(t *testing.T) {
-	qgPath := writeValidateFixture(t, `{
-		"activeProvider": "qg",
-		"providers": [{"name": "qg", "catalog_id": "qg"}]
+func TestValidateFileSakuraCatalogProfileDefaultsModel(t *testing.T) {
+	sakuraPath := writeValidateFixture(t, `{
+		"activeProvider": "sakura",
+		"providers": [{"name": "sakura", "catalog_id": "sakura"}]
 	}`)
-	_, issues := ValidateFile(qgPath)
+	_, issues := ValidateFile(sakuraPath)
 	for _, issue := range issues {
 		if strings.Contains(issue.Message, "requires model") {
-			t.Fatalf("catalog-backed QG profile must default its model, got issue %#v", issue)
+			t.Fatalf("catalog-backed Sakura profile must default its model, got issue %#v", issue)
 		}
 	}
 

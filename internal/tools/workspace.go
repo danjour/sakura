@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspaceindex"
+	"sakura/internal/sandbox"
+	"sakura/internal/workspaceindex"
 )
 
 var ignoredDirectories = map[string]bool{

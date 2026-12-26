@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/testutil"
 )
 
 func TestHandoffChar_BeginCommitFromRunning(t *testing.T) {

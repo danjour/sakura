@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestOnCompactionFiresOnPruneRewrite(t *testing.T) {
@@ -45,7 +45,7 @@ func TestOnCompactionSilentOnNoop(t *testing.T) {
 
 type failingSummarizerProvider struct{}
 
-func (failingSummarizerProvider) StreamCompletion(context.Context, qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (failingSummarizerProvider) StreamCompletion(context.Context, sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	return nil, errSummarizerDown
 }
 

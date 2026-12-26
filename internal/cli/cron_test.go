@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/cron"
+	"sakura/internal/cron"
 )
 
 func testCronStore(t *testing.T) *cron.Store {
@@ -217,7 +217,7 @@ func TestCronIDCommandsRejectFlags(t *testing.T) {
 		if code := runCronWith(store, now, args, &out, &errb); code != exitSuccess {
 			t.Fatalf("cron %v exit=%d, want %d; stderr=%q", args, code, exitSuccess, errb.String())
 		}
-		if !strings.Contains(out.String(), "qg cron") {
+		if !strings.Contains(out.String(), "sakura cron") {
 			t.Fatalf("cron %v must print help to stdout, got %q", args, out.String())
 		}
 	}
@@ -329,7 +329,7 @@ func TestCronListJSON(t *testing.T) {
 	}{
 		{args: []string{"list", "extra"}, code: exitUsage, err: "argumento inesperado em cron list"},
 		{args: []string{"list", "-x"}, code: exitUsage, err: "flag desconhecida em cron list"},
-		{args: []string{"list", "--help"}, code: exitSuccess, out: "qg cron"},
+		{args: []string{"list", "--help"}, code: exitSuccess, out: "sakura cron"},
 	} {
 		out.Reset()
 		errb.Reset()

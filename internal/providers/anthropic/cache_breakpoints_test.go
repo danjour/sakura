@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestAnthropicRequestMarksLastTwoMessagesForCaching(t *testing.T) {
@@ -25,15 +25,15 @@ func TestAnthropicRequestMarksLastTwoMessagesForCaching(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleUser, Content: "first"},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleUser, Content: "first"},
 			{
-				Role:      qgruntime.MessageRoleAssistant,
+				Role:      sakuraruntime.MessageRoleAssistant,
 				Content:   "calling a tool",
-				ToolCalls: []qgruntime.ToolCall{{ID: "toolu_1", Name: "grep", Arguments: `{}`}},
+				ToolCalls: []sakuraruntime.ToolCall{{ID: "toolu_1", Name: "grep", Arguments: `{}`}},
 			},
-			{Role: qgruntime.MessageRoleTool, Content: "result", ToolCallID: "toolu_1"},
+			{Role: sakuraruntime.MessageRoleTool, Content: "result", ToolCallID: "toolu_1"},
 		},
 	})
 	if err != nil {

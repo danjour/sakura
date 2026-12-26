@@ -1,6 +1,6 @@
 import type { RunOptions } from "./types.ts";
 
-/** Translate RunOptions into `qg exec` flags. The prompt travels on stdin, never argv. */
+/** Translate RunOptions into `sakura exec` flags. The prompt travels on stdin, never argv. */
 export function buildArgs(opts: RunOptions): string[] {
   const args = ["exec", "--input-format", "stream-json", "--output-format", "stream-json"];
   const flag = (name: string, value: string | number | undefined) => {
@@ -33,9 +33,9 @@ export function buildArgs(opts: RunOptions): string[] {
   return args;
 }
 
-export const MCP_SERVERS_ENV = "QG_MCP_SERVERS";
+export const MCP_SERVERS_ENV = "SAKURA_MCP_SERVERS";
 
-// qg (Go) also trims U+0085, which String.trim keeps: without it, inline JSON
+// sakura (Go) also trims U+0085, which String.trim keeps: without it, inline JSON
 // would pass for a file path and land on argv.
 function trimSpace(value: string): string {
   return value.replace(/^[\s\u0085]+|[\s\u0085]+$/g, "");
@@ -45,7 +45,7 @@ function isInlineJSON(value: string | undefined): value is string {
   return value !== undefined && trimSpace(value).startsWith("{");
 }
 
-// Same shape check as qg. Messages never quote the document: it may hold credentials.
+// Same shape check as sakura. Messages never quote the document: it may hold credentials.
 function parseServers(source: string, text: string): Record<string, unknown> {
   let doc: any;
   try {
@@ -61,8 +61,8 @@ function parseServers(source: string, text: string): Record<string, unknown> {
 }
 
 /**
- * Move an inline mcpConfig into QG_MCP_SERVERS so credentials never reach argv.
- * Returns the extra flags to add. An existing QG_MCP_SERVERS is kept: a file
+ * Move an inline mcpConfig into SAKURA_MCP_SERVERS so credentials never reach argv.
+ * Returns the extra flags to add. An existing SAKURA_MCP_SERVERS is kept: a file
  * path moves to --mcp-config, inline JSON is merged (a repeated name is refused).
  */
 export function mcpEnv(mcpConfig: string | undefined, env: NodeJS.ProcessEnv): string[] {

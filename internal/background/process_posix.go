@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 var (

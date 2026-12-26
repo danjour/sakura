@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
+	"sakura/internal/fsutil"
 )
 
 func updateConfigFile(path string, mutate func(*FileConfig) error) (FileConfig, error) {

@@ -3,27 +3,27 @@ package cli
 import (
 	"context"
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"io"
 	"os"
 	"path/filepath"
+	"sakura/internal/i18n"
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/browser"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/worktrees"
+	"sakura/internal/agent"
+	"sakura/internal/browser"
+	"sakura/internal/config"
+	"sakura/internal/execution"
+	"sakura/internal/mcp"
+	"sakura/internal/plugins"
+	"sakura/internal/providerhealth"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
+	"sakura/internal/worktrees"
 )
 
 type workspaceDeps struct {
@@ -36,7 +36,7 @@ type configDeps struct {
 }
 
 type providerDeps struct {
-	newProvider func(config.ProviderProfile) (qgruntime.Provider, error)
+	newProvider func(config.ProviderProfile) (sakuraruntime.Provider, error)
 }
 
 type sessionDeps struct {
@@ -270,12 +270,6 @@ func fillInteractionDeps(deps *appDeps, defaults appDeps) {
 	if deps.runEditor == nil {
 		deps.runEditor = defaults.runEditor
 	}
-	if deps.checkUpdate == nil {
-		deps.checkUpdate = defaults.checkUpdate
-	}
-	if deps.applyUpdate == nil {
-		deps.applyUpdate = defaults.applyUpdate
-	}
 	if deps.now == nil {
 		deps.now = defaults.now
 	}
@@ -284,7 +278,7 @@ func fillInteractionDeps(deps *appDeps, defaults appDeps) {
 func wrapProviderCredentialDeps(deps *appDeps) {
 	overrideNewProvider := deps.newProvider
 	newProviderWithOptions := deps.newProviderWithOptions
-	deps.newProvider = func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.newProvider = func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		profile = runtimeCredentialProfile(profile, *deps)
 		login, err := resolveProviderOAuth(profile, *deps)
 		if err != nil {
@@ -326,9 +320,6 @@ func fillBrowserAuthDeps(deps *appDeps, defaults appDeps) {
 	if deps.openBrowser == nil {
 		deps.openBrowser = browser.Open
 	}
-	if deps.validateLoginKey == nil {
-		deps.validateLoginKey = defaults.validateLoginKey
-	}
 	if deps.validateEndpointKey == nil {
 		deps.validateEndpointKey = defaults.validateEndpointKey
 	}
@@ -367,11 +358,11 @@ func execSessionStoreWithView(deps sessionDeps) *sessions.Store {
 	return sessions.NewStore(sessions.StoreOptions{})
 }
 
-func buildProviderWithView(resolved config.ResolvedConfig, deps providerDeps) (qgruntime.Provider, error) {
+func buildProviderWithView(resolved config.ResolvedConfig, deps providerDeps) (sakuraruntime.Provider, error) {
 	if !config.HasProviderProfile(resolved.Provider) {
 		return nil, nil
 	}
-	// Deliberately do not export the session provider into QG_PROVIDER: child
+	// Deliberately do not export the session provider into SAKURA_PROVIDER: child
 	// processes (specialists, swarm members) inherit the process environment,
 	// and a pinned bare model must resolve against the user's configured
 	// default, never against the parent session's provider override.

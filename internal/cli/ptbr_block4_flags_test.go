@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/sessions"
+	"sakura/internal/tui"
 )
 
 func TestPTBRRootFlagErrors(t *testing.T) {
@@ -17,7 +17,6 @@ func TestPTBRRootFlagErrors(t *testing.T) {
 		want string
 		bad  []string
 	}{
-		{"no-browser fora do TUI", []string{"--no-browser", "version"}, "--no-browser serve só para o TUI interativo", []string{"is only supported for the interactive TUI"}},
 		{"theme sem valor", []string{"--theme"}, "--theme exige um valor (auto ou um nome de tema; tente --theme auto)", []string{"requires a value (auto or a theme name"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

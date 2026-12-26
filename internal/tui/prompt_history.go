@@ -15,12 +15,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/privatedir"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/fsutil"
+	"sakura/internal/i18n"
+	"sakura/internal/lockutil"
+	"sakura/internal/privatedir"
+	"sakura/internal/redaction"
+	"sakura/internal/userdirs"
 )
 
 const (
@@ -51,7 +51,7 @@ func DefaultPromptHistoryPath(workspaceRoot string) (string, error) {
 		return "", errors.New("prompt history: state directory is empty")
 	}
 	sum := sha256.Sum256([]byte(canonical))
-	return filepath.Join(stateHome, "qg", "history", hex.EncodeToString(sum[:8])+".jsonl"), nil
+	return filepath.Join(stateHome, "sakura", "history", hex.EncodeToString(sum[:8])+".jsonl"), nil
 }
 
 func canonicalPromptHistoryWorkspace(workspaceRoot string) string {
@@ -73,15 +73,11 @@ func canonicalPromptHistoryWorkspace(workspaceRoot string) string {
 	return clean
 }
 
-// promptHistoryExcludedCommand reports whether input is /logout or /btw, which
-// must not reach disk. It uses the dispatch parser, so separators and aliases
+// promptHistoryExcludedCommand reports whether input is /btw, which must
+// not reach disk. It uses the dispatch parser, so separators and aliases
 // match what the TUI actually runs.
 func promptHistoryExcludedCommand(input string) bool {
-	switch parseCommand(input).kind {
-	case commandLogout, commandBTW:
-		return true
-	}
-	return false
+	return parseCommand(input).kind == commandBTW
 }
 
 func sanitizePromptHistoryEntry(raw string) (string, bool) {

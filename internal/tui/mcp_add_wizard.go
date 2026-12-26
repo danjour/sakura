@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	internalmcp "github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/i18n"
+	internalmcp "sakura/internal/mcp"
+	"sakura/internal/redaction"
 )
 
 const (

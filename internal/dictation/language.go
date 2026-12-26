@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func LanguageRank(v ModelVariant, lang string) int {

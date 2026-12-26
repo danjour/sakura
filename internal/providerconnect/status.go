@@ -3,12 +3,12 @@ package providerconnect
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerurl"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/oauth"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerurl"
+	"sakura/internal/redaction"
 )
 
 type oauthLookup struct {
@@ -79,7 +79,7 @@ func (v *credentialView) usesOAuth(profile config.ProviderProfile, descriptor pr
 	if !descriptor.APIKey && descriptor.OAuth != nil && known {
 		return true
 	}
-	if reserved, ok := providercatalog.Get(profile.Name); ok && reserved.ID == providercatalog.QGID {
+	if reserved, ok := providercatalog.Get(profile.Name); ok && reserved.ID == providercatalog.SakuraID {
 		return false
 	}
 	return v.token(profile.Name).ok

@@ -6,9 +6,9 @@ import (
 	"strings"
 )
 
-const EnvSandboxed = "QG_SANDBOXED"
+const EnvSandboxed = "SAKURA_SANDBOXED"
 
-const EnvSandboxBackend = "QG_SANDBOX_BACKEND"
+const EnvSandboxBackend = "SAKURA_SANDBOX_BACKEND"
 
 func IsAlreadySandboxed() bool {
 	return os.Getenv(EnvSandboxed) == "1" && strings.TrimSpace(os.Getenv(EnvSandboxBackend)) != ""
@@ -89,7 +89,7 @@ const (
 
 const ReasonNetworkBlocked = "network access requires approval"
 const ReasonEscalatedSandboxRequired = "unsandboxed shell command requires approval"
-const ReasonWindowsSandboxSetupPending = "Windows sandbox setup is missing; run `qg sandbox setup` from an elevated (Administrator) terminal"
+const ReasonWindowsSandboxSetupPending = "Windows sandbox setup is missing; run `sakura sandbox setup` from an elevated (Administrator) terminal"
 
 const (
 	GrantAllow GrantDecision = "allow"

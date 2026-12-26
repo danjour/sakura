@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestStreamCleanEOFAfterPartialIsTransportError(t *testing.T) {
@@ -16,7 +16,7 @@ func TestStreamCleanEOFAfterPartialIsTransportError(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	stream, err := testProvider(t, server).StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
@@ -24,10 +24,10 @@ func TestStreamCleanEOFAfterPartialIsTransportError(t *testing.T) {
 	var errText string
 	for _, event := range readAll(stream) {
 		switch event.Type {
-		case qgruntime.StreamEventError:
+		case sakuraruntime.StreamEventError:
 			sawError = true
 			errText = event.Error
-		case qgruntime.StreamEventDone:
+		case sakuraruntime.StreamEventDone:
 			sawDone = true
 		}
 	}
@@ -46,16 +46,16 @@ func TestStreamEOFBeforeAnyByteIsTransportError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	t.Cleanup(server.Close)
 
-	stream, err := testProvider(t, server).StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
 	var sawError, sawDone bool
 	for _, event := range readAll(stream) {
 		switch event.Type {
-		case qgruntime.StreamEventError:
+		case sakuraruntime.StreamEventError:
 			sawError = true
-		case qgruntime.StreamEventDone:
+		case sakuraruntime.StreamEventDone:
 			sawDone = true
 		}
 	}
@@ -70,11 +70,11 @@ func TestStreamLengthFinishWithoutDoneSucceeds(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	stream, err := testProvider(t, server).StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
-	collected := qgruntime.CollectStream(context.Background(), stream)
+	collected := sakuraruntime.CollectStream(context.Background(), stream)
 	if collected.Error != "" {
 		t.Fatalf("length finish without [DONE] must not error (no false retry), got %q", collected.Error)
 	}
@@ -89,11 +89,11 @@ func TestStreamContentFilterFinishWithoutDoneSucceeds(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	stream, err := testProvider(t, server).StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
-	collected := qgruntime.CollectStream(context.Background(), stream)
+	collected := sakuraruntime.CollectStream(context.Background(), stream)
 	if collected.Error != "" {
 		t.Fatalf("content_filter finish without [DONE] must not error, got %q", collected.Error)
 	}
@@ -107,18 +107,18 @@ func TestStreamToolCallsFinishWithoutDoneSucceeds(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	stream, err := testProvider(t, server).StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
 	events := readAll(stream)
-	if n := len(eventsOfType(events, qgruntime.StreamEventError)); n != 0 {
+	if n := len(eventsOfType(events, sakuraruntime.StreamEventError)); n != 0 {
 		t.Fatalf("tool_calls finish without [DONE] must not error, got %d errors: %#v", n, events)
 	}
-	if n := len(eventsOfType(events, qgruntime.StreamEventToolCallEnd)); n != 1 {
+	if n := len(eventsOfType(events, sakuraruntime.StreamEventToolCallEnd)); n != 1 {
 		t.Fatalf("complete tool call must close exactly once, got %d", n)
 	}
-	if n := len(eventsOfType(events, qgruntime.StreamEventDone)); n != 1 {
+	if n := len(eventsOfType(events, sakuraruntime.StreamEventDone)); n != 1 {
 		t.Fatalf("tool_calls finish must emit Done, got %d", n)
 	}
 }
@@ -129,18 +129,18 @@ func TestStreamToolCallTruncatedByCleanEOFErrors(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	stream, err := testProvider(t, server).StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
 	events := readAll(stream)
-	if n := len(eventsOfType(events, qgruntime.StreamEventDone)); n != 0 {
+	if n := len(eventsOfType(events, sakuraruntime.StreamEventDone)); n != 0 {
 		t.Fatalf("truncated tool call must not emit Done, got %d", n)
 	}
-	if n := len(eventsOfType(events, qgruntime.StreamEventError)); n != 1 {
+	if n := len(eventsOfType(events, sakuraruntime.StreamEventError)); n != 1 {
 		t.Fatalf("truncated tool call must end with one transport error, got %d: %#v", n, events)
 	}
-	if n := len(eventsOfType(events, qgruntime.StreamEventToolCallEnd)); n != 1 {
+	if n := len(eventsOfType(events, sakuraruntime.StreamEventToolCallEnd)); n != 1 {
 		t.Fatalf("truncated tool call must be closed exactly once (no dangling start), got %d", n)
 	}
 }
@@ -152,11 +152,11 @@ func TestStreamFinishReasonWithoutDoneSucceeds(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	stream, err := testProvider(t, server).StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
-	collected := qgruntime.CollectStream(context.Background(), stream)
+	collected := sakuraruntime.CollectStream(context.Background(), stream)
 	if collected.Error != "" {
 		t.Fatalf("finish_reason end must not error, got %q", collected.Error)
 	}
@@ -172,11 +172,11 @@ func TestStreamDoneWithoutFinishReasonSucceeds(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	stream, err := testProvider(t, server).StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
-	collected := qgruntime.CollectStream(context.Background(), stream)
+	collected := sakuraruntime.CollectStream(context.Background(), stream)
 	if collected.Error != "" {
 		t.Fatalf("[DONE] end must not error, got %q", collected.Error)
 	}

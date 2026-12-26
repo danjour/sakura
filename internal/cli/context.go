@@ -5,10 +5,10 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/contextreport"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
+	"sakura/internal/config"
+	"sakura/internal/contextreport"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
 )
 
 type contextOptions struct {

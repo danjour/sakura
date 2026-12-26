@@ -9,10 +9,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 func TestHelpCommandRendersGroupedSections(t *testing.T) {
@@ -35,7 +35,7 @@ func TestHelpCommandRendersGroupedSections(t *testing.T) {
 		"Meta",
 		"  /model [list|id]",
 		"  /permissions",
-		"dica: escreva um texto para perguntar ao QG",
+		"dica: escreva um texto para perguntar ao Sakura",
 	} {
 		assertContains(t, text, want)
 	}
@@ -65,7 +65,7 @@ func TestProviderAndConfigCommandsUseStableStatusOutput(t *testing.T) {
 		t.Fatal("expected /provider to be handled without starting an agent run")
 	}
 	providerText := transcriptText(next.transcript)
-	for _, want := range []string{"qg login", "QG_API_KEY", "QUEBRAGALHO_API_KEY"} {
+	for _, want := range []string{"/connect", "/providers"} {
 		assertContains(t, providerText, want)
 	}
 	assertNotContains(t, providerText, "sk-sensitive")
@@ -108,7 +108,7 @@ func TestProviderCommandRedactsCredentialBearingBaseURL(t *testing.T) {
 	for _, unwanted := range []string{"super-secret", "query-secret", "user:super-secret@"} {
 		assertNotContains(t, text, unwanted)
 	}
-	assertContains(t, text, "qg login")
+	assertContains(t, text, "/connect")
 }
 
 func TestToolsCommandRendersCommandCard(t *testing.T) {
@@ -261,7 +261,7 @@ func TestContextAndPermissionsCommandsRenderProductState(t *testing.T) {
 	}
 
 	m := newModel(context.Background(), Options{
-		Cwd:            `D:\codings\Opensource\QG`,
+		Cwd:            `D:\codings\Opensource\Sakura`,
 		ProviderName:   "openai",
 		ModelName:      "gpt-4.1",
 		Registry:       registry,
@@ -280,7 +280,7 @@ func TestContextAndPermissionsCommandsRenderProductState(t *testing.T) {
 		"Contexto",
 		"runtime go | ask permissões | 1 ferramenta",
 		"Execução",
-		"cwd             D:\\codings\\Opensource\\QG",
+		"cwd             D:\\codings\\Opensource\\Sakura",
 		"provedor        openai",
 		"modelo          gpt-4.1",
 		"Sessão",

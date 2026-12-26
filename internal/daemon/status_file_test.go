@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/privatedir"
+	"sakura/internal/fsutil"
+	"sakura/internal/privatedir"
 )
 
 func TestWriteStatusFilePreservesPreviousDocumentWhenReplaceFails(t *testing.T) {
@@ -229,7 +229,7 @@ func TestWriteStatusFileContinuesAfterCommittedReplacementWarning(t *testing.T) 
 					return err
 				}
 				return &fsutil.CommittedReplacementCleanupError{
-					BackupPath: filepath.Join(dir, ".qg-replace-backup"),
+					BackupPath: filepath.Join(dir, ".sakura-replace-backup"),
 					Cause:      cleanupErr,
 				}
 			},

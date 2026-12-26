@@ -14,19 +14,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/acp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/worktrees"
+	"sakura/internal/acp"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/hooks"
+	"sakura/internal/mcp"
+	"sakura/internal/plugins"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
+	"sakura/internal/tui"
+	"sakura/internal/workspacetrust"
+	"sakura/internal/worktrees"
 )
 
 type wiringEventLog struct {
@@ -441,7 +441,7 @@ func TestExecWiringCharacterizationRunHooksProviderAndSession(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(workspaceRoot, "note.txt"), []byte("note"), 0o600); err != nil {
 		t.Fatalf("write note: %v", err)
 	}
-	userConfigPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "qg", "config.json")
+	userConfigPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "sakura", "config.json")
 	wiringCredentialStore(t, userConfigPath, "echo", "sk-stored")
 	userHookMarker := filepath.Join(t.TempDir(), "user-hook")
 	pluginHookMarker := filepath.Join(t.TempDir(), "plugin-hook")
@@ -474,7 +474,7 @@ func TestExecWiringCharacterizationRunHooksProviderAndSession(t *testing.T) {
 		resolveMCPConfig: func(string, bool) (config.MCPConfig, error) {
 			return config.MCPConfig{}, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerCalls++
 			capturedProfile = profile
 			return toolCallingExecProvider{toolCallID: "call_1", toolName: "read_file", arguments: `{"path":"note.txt"}`, answer: "done"}, nil
@@ -543,8 +543,8 @@ func TestTUIWiringCharacterization(t *testing.T) {
 		t.Fatalf("trust workspace: %v", err)
 	}
 	mediaServer := wiringMediaServer(t)
-	userConfigPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "qg", "config.json")
-	wiringCredentialStore(t, userConfigPath, "qg", "sk-media")
+	userConfigPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "sakura", "config.json")
+	wiringCredentialStore(t, userConfigPath, "sakura", "sk-media")
 	userHookMarker := filepath.Join(t.TempDir(), "user-hook")
 	pluginHookMarker := filepath.Join(t.TempDir(), "plugin-hook")
 	wiringWriteUserHook(t, os.Getenv("XDG_CONFIG_HOME"), userHookMarker)
@@ -564,15 +564,15 @@ func TestTUIWiringCharacterization(t *testing.T) {
 	backendCalls := 0
 	loadPluginCalls := 0
 	activeProfile := config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		BaseURL:      mediaServer.URL,
 		APIKeyStored: true,
-		Model:        "qg-model",
+		Model:        "sakura-model",
 	}
 	officialProfile := config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		APIKeyStored: true,
 		Model:        "jev-1.14",
 	}
@@ -584,7 +584,7 @@ func TestTUIWiringCharacterization(t *testing.T) {
 		},
 		resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 			return config.ResolvedConfig{
-				ActiveProvider: "qg",
+				ActiveProvider: "sakura",
 				Provider:       activeProfile,
 				Providers:      []config.ProviderProfile{activeProfile, officialProfile},
 				Sandbox: config.SandboxConfig{
@@ -604,7 +604,7 @@ func TestTUIWiringCharacterization(t *testing.T) {
 				"exa":         config.DefaultMCPServers()["exa"],
 			}}, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerCalls++
 			capturedProfile = profile
 			return echoExecProvider{}, nil
@@ -685,7 +685,7 @@ func TestTUIWiringCharacterization(t *testing.T) {
 	}
 	wiringRequireSandboxRoot(t, captured.AgentOptions.Sandbox, workspaceRoot)
 	if captured.AgentOptions.PermissionJudge == nil {
-		t.Fatal("TUI permission judge missing for QG profile")
+		t.Fatal("TUI permission judge missing for Sakura profile")
 	}
 	if captured.NewPermissionJudge == nil || captured.NewPermissionJudge("jev-1.14") == nil {
 		t.Fatal("TUI NewPermissionJudge missing or returned nil")
@@ -743,8 +743,8 @@ func TestACPWiringCharacterizationWorkspaceComposition(t *testing.T) {
 		t.Fatalf("trust workspace: %v", err)
 	}
 	mediaServer := wiringMediaServer(t)
-	userConfigPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "qg", "config.json")
-	wiringCredentialStore(t, userConfigPath, "qg", "sk-media")
+	userConfigPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "sakura", "config.json")
+	wiringCredentialStore(t, userConfigPath, "sakura", "sk-media")
 	events := &wiringEventLog{}
 	var registry *tools.Registry
 	grantStore, err := sandbox.NewGrantStore(sandbox.StoreOptions{FilePath: filepath.Join(t.TempDir(), "grants.json")})
@@ -756,13 +756,13 @@ func TestACPWiringCharacterizationWorkspaceComposition(t *testing.T) {
 	sessionStoreCalls := 0
 	providerCalls := 0
 	resolved := config.ResolvedConfig{
-		ActiveProvider: "qg",
+		ActiveProvider: "sakura",
 		Provider: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			BaseURL:      mediaServer.URL,
 			APIKeyStored: true,
-			Model:        "qg-model",
+			Model:        "sakura-model",
 		},
 		Sandbox: config.SandboxConfig{Enabled: wiringBoolPtr(false)},
 		Tools:   config.ToolsConfig{DeferThreshold: 2},
@@ -778,7 +778,7 @@ func TestACPWiringCharacterizationWorkspaceComposition(t *testing.T) {
 			}
 			return wiringMCPServers("projectdocs", "userdocs"), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerCalls++
 			return echoExecProvider{}, nil
 		},
@@ -864,7 +864,7 @@ func TestACPWiringCharacterizationEndToEnd(t *testing.T) {
 	if err := workspacetrust.Trust(workspaceRoot); err != nil {
 		t.Fatalf("trust workspace: %v", err)
 	}
-	userConfigPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "qg", "config.json")
+	userConfigPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "sakura", "config.json")
 	wiringCredentialStore(t, userConfigPath, "acp-echo", "sk-acp")
 	events := &wiringEventLog{}
 	var registry *tools.Registry
@@ -903,7 +903,7 @@ func TestACPWiringCharacterizationEndToEnd(t *testing.T) {
 			}
 			return wiringMCPServers("userdocs"), nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerCalls++
 			capturedProfile = profile
 			return echoExecProvider{}, nil

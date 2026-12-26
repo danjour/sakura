@@ -20,13 +20,13 @@ func TestHelpTreeFits80Cells(t *testing.T) {
 		args := append(append([]string{}, path...), "--help")
 		var stdout, stderr bytes.Buffer
 		if code := runWithDeps(args, &stdout, &stderr, appDeps{}); code != exitSuccess {
-			t.Errorf("qg %s --help exited %d: %s", key, code, stderr.String())
+			t.Errorf("sakura %s --help exited %d: %s", key, code, stderr.String())
 			return
 		}
 		out := stdout.String()
 		for _, line := range strings.Split(out, "\n") {
 			if w := lipgloss.Width(line); w > 80 {
-				t.Errorf("qg %s --help exceeds 80 cells (%d): %q", key, w, line)
+				t.Errorf("sakura %s --help exceeds 80 cells (%d): %q", key, w, line)
 			}
 		}
 		if out == parent {
@@ -39,11 +39,11 @@ func TestHelpTreeFits80Cells(t *testing.T) {
 	walk(nil, "")
 	var cronOut, cronErr bytes.Buffer
 	if code := runWithDeps([]string{"cron"}, &cronOut, &cronErr, appDeps{}); code == exitSuccess {
-		t.Fatalf("qg cron without args should print usage and fail")
+		t.Fatalf("sakura cron without args should print usage and fail")
 	}
 	for _, line := range strings.Split(cronErr.String(), "\n") {
 		if w := lipgloss.Width(line); w > 80 {
-			t.Errorf("qg cron usage exceeds 80 cells (%d): %q", w, line)
+			t.Errorf("sakura cron usage exceeds 80 cells (%d): %q", w, line)
 		}
 	}
 	t.Logf("checked %d help outputs", len(seen))

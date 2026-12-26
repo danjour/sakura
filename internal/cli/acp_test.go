@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
+	"sakura/internal/workspacetrust"
 )
 
 type acpTestReader func([]byte) (int, error)
@@ -202,11 +202,11 @@ func TestBuildACPWorkspaceRegistersSandboxedMCPToolsAndClosesThem(t *testing.T) 
 func TestBuildACPWorkspacePreservesRedactedMCPSetupNotices(t *testing.T) {
 	setTrustConfigRoot(t)
 	workspaceRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(workspaceRoot, ".qg"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(workspaceRoot, ".sakura"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	projectConfig := `{"mcp":{"servers":{"project-docs":{"type":"stdio","command":"project-docs"}}}}`
-	if err := os.WriteFile(filepath.Join(workspaceRoot, ".qg", "config.json"), []byte(projectConfig), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(workspaceRoot, ".sakura", "config.json"), []byte(projectConfig), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	secret := "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"

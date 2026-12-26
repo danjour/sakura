@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
 )
 
 func TestMain(m *testing.M) {
-	dir, err := os.MkdirTemp("", "qg-agent-tests-*")
+	dir, err := os.MkdirTemp("", "sakura-agent-tests-*")
 	if err != nil {
 		panic(err)
 	}
@@ -80,9 +80,9 @@ func TestSystemPromptExplainsSandboxEscalationForHiddenHostState(t *testing.T) {
 
 func TestBuildSystemPromptIncludesWorkspaceSeedFromCwd(t *testing.T) {
 	cwd := t.TempDir()
-	writeSystemPromptTestFile(t, cwd, "go.mod", "module example.test/qg\n")
+	writeSystemPromptTestFile(t, cwd, "go.mod", "module example.test/sakura\n")
 	writeSystemPromptTestFile(t, cwd, "AGENTS.md", "Use Go commands.\n")
-	writeSystemPromptTestFile(t, cwd, "cmd/qg/main.go", "package main\n")
+	writeSystemPromptTestFile(t, cwd, "cmd/sakura/main.go", "package main\n")
 	writeSystemPromptTestFile(t, cwd, "internal/agent/loop.go", "package agent\n")
 	writeSystemPromptTestFile(t, cwd, "node_modules/pkg/index.js", "ignored")
 	writeSystemPromptTestFile(t, cwd, filepath.Join(".git", "HEAD"), "ref: refs/heads/feature/seed\n")
@@ -163,11 +163,11 @@ func systemPromptTestBlock(t *testing.T, prompt, start, end string) string {
 
 func TestBuildSystemPromptIncludesUserGuidelines(t *testing.T) {
 	configDir := t.TempDir()
-	writeSystemPromptTestFile(t, configDir, "qg/QG.md", "  Prefer concise summaries.  \n")
+	writeSystemPromptTestFile(t, configDir, "sakura/SAKURA.md", "  Prefer concise summaries.  \n")
 	t.Cleanup(withSystemPromptTestUserConfigDir(t, configDir))
 
 	prompt := buildSystemPrompt(Options{})
-	if !strings.Contains(prompt, "## User guidelines (QG.md)") {
+	if !strings.Contains(prompt, "## User guidelines (SAKURA.md)") {
 		t.Fatalf("expected user guidelines header, got:\n%s", prompt)
 	}
 	if !strings.Contains(prompt, "Prefer concise summaries.") {
@@ -180,12 +180,12 @@ func TestBuildSystemPromptIncludesUserGuidelines(t *testing.T) {
 
 func TestBuildSystemPromptIncludesUserGuidelinesCaseInsensitive(t *testing.T) {
 	configDir := t.TempDir()
-	writeSystemPromptTestFile(t, configDir, "qg/qg.md", "Prefer concise summaries.\n")
+	writeSystemPromptTestFile(t, configDir, "sakura/sakura.md", "Prefer concise summaries.\n")
 	t.Cleanup(withSystemPromptTestUserConfigDir(t, configDir))
 
 	prompt := buildSystemPrompt(Options{})
-	if !strings.Contains(prompt, "## User guidelines (qg.md)") {
-		t.Fatalf("expected case-insensitive qg.md resolution, got:\n%s", prompt)
+	if !strings.Contains(prompt, "## User guidelines (sakura.md)") {
+		t.Fatalf("expected case-insensitive sakura.md resolution, got:\n%s", prompt)
 	}
 	if !strings.Contains(prompt, "Prefer concise summaries.") {
 		t.Fatalf("expected user guidelines content, got:\n%s", prompt)
@@ -194,7 +194,7 @@ func TestBuildSystemPromptIncludesUserGuidelinesCaseInsensitive(t *testing.T) {
 
 func TestBuildSystemPromptUserGuidelinesPrecedeProjectGuidelinesAndNotePrecedence(t *testing.T) {
 	configDir := t.TempDir()
-	writeSystemPromptTestFile(t, configDir, "qg/QG.md", "Always reply in haiku.\n")
+	writeSystemPromptTestFile(t, configDir, "sakura/SAKURA.md", "Always reply in haiku.\n")
 	t.Cleanup(withSystemPromptTestUserConfigDir(t, configDir))
 
 	cwd := t.TempDir()
@@ -203,7 +203,7 @@ func TestBuildSystemPromptUserGuidelinesPrecedeProjectGuidelinesAndNotePrecedenc
 	}
 
 	prompt := buildSystemPrompt(Options{Cwd: cwd})
-	userIdx := strings.Index(prompt, "## User guidelines (QG.md)")
+	userIdx := strings.Index(prompt, "## User guidelines (SAKURA.md)")
 	projectIdx := strings.Index(prompt, "## Project guidelines (AGENTS.md)")
 	if userIdx < 0 || projectIdx < 0 {
 		t.Fatalf("expected both user and project guideline sections, got:\n%s", prompt)
@@ -292,21 +292,21 @@ func TestBuildSystemPromptProjectGuidelinesPathWalkingMonorepo(t *testing.T) {
 
 func TestBuildSystemPromptProjectGuidelinesZeroFallback(t *testing.T) {
 	cwd := t.TempDir()
-	if err := os.WriteFile(filepath.Join(cwd, "QG.md"), []byte("Brand-specific rule."), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, "SAKURA.md"), []byte("Brand-specific rule."), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	prompt := buildSystemPrompt(Options{Cwd: cwd})
-	if !strings.Contains(prompt, "## Project guidelines (QG.md)") {
-		t.Fatalf("expected QG.md fallback to be injected, got:\n%s", prompt)
+	if !strings.Contains(prompt, "## Project guidelines (SAKURA.md)") {
+		t.Fatalf("expected SAKURA.md fallback to be injected, got:\n%s", prompt)
 	}
 	if !strings.Contains(prompt, "Brand-specific rule.") {
-		t.Fatalf("expected QG.md content, got:\n%s", prompt)
+		t.Fatalf("expected SAKURA.md content, got:\n%s", prompt)
 	}
 }
 
 func TestBuildSystemPromptProjectGuidelinesProjectLocalFallback(t *testing.T) {
 	cwd := t.TempDir()
-	dot := filepath.Join(cwd, ".qg")
+	dot := filepath.Join(cwd, ".sakura")
 	if err := os.MkdirAll(dot, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +315,7 @@ func TestBuildSystemPromptProjectGuidelinesProjectLocalFallback(t *testing.T) {
 	}
 	prompt := buildSystemPrompt(Options{Cwd: cwd})
 	if !strings.Contains(prompt, "Personal: use dark theme.") {
-		t.Fatalf("expected .qg/AGENTS.md content, got:\n%s", prompt)
+		t.Fatalf("expected .sakura/AGENTS.md content, got:\n%s", prompt)
 	}
 	if !strings.Contains(prompt, "## Project guidelines (") {
 		t.Fatalf("expected a project guidelines block, got:\n%s", prompt)
@@ -447,17 +447,17 @@ func TestNextMessageSuggestionIsAskedOnlyWhenEnabledAndSplitsOff(t *testing.T) {
 	// history and step snapshots), while FinalAnswer stays raw so the caller
 	// can still split out the suggestion; with it off, nothing is stripped.
 	rawAnswer := "Pronto.\n<next_message>abre o PR</next_message>"
-	runOnce := func(suggest bool) (Result, [][]qgruntime.Message, *mockProvider) {
-		var steps [][]qgruntime.Message
-		provider := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: rawAnswer},
-			{Type: qgruntime.StreamEventDone},
+	runOnce := func(suggest bool) (Result, [][]sakuraruntime.Message, *mockProvider) {
+		var steps [][]sakuraruntime.Message
+		provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: rawAnswer},
+			{Type: sakuraruntime.StreamEventDone},
 		}}}
 		result, err := Run(context.Background(), "oi", provider, Options{
 			Cwd:                t.TempDir(),
 			SuggestNextMessage: suggest,
-			OnStepMessages: func(messages []qgruntime.Message, loaded []string) {
-				steps = append(steps, append([]qgruntime.Message(nil), messages...))
+			OnStepMessages: func(messages []sakuraruntime.Message, loaded []string) {
+				steps = append(steps, append([]sakuraruntime.Message(nil), messages...))
 			},
 		})
 		if err != nil {
@@ -465,10 +465,10 @@ func TestNextMessageSuggestionIsAskedOnlyWhenEnabledAndSplitsOff(t *testing.T) {
 		}
 		return result, steps, provider
 	}
-	assistantContents := func(messages []qgruntime.Message) []string {
+	assistantContents := func(messages []sakuraruntime.Message) []string {
 		var contents []string
 		for _, m := range messages {
-			if m.Role == qgruntime.MessageRoleAssistant {
+			if m.Role == sakuraruntime.MessageRoleAssistant {
 				contents = append(contents, m.Content)
 			}
 		}

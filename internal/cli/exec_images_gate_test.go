@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestRunExecDropsImagesOnNonVisionModelWithWarning(t *testing.T) {
@@ -85,10 +85,10 @@ func runExecImageWithModelsAPI(t *testing.T, modelID, modelsPayload string) (int
 		getwd: func() (string, error) { return root, nil },
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return config.ResolvedConfig{
-				ActiveProvider: "qg",
+				ActiveProvider: "sakura",
 				Provider: config.ProviderProfile{
-					Name:         "qg",
-					CatalogID:    "qg",
+					Name:         "sakura",
+					CatalogID:    "sakura",
 					ProviderKind: config.ProviderKindOpenAICompatible,
 					BaseURL:      server.URL + "/v1",
 					APIKey:       "sk-test",
@@ -97,7 +97,7 @@ func runExecImageWithModelsAPI(t *testing.T, modelID, modelsPayload string) (int
 				MaxTurns: 1,
 			}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return provider, nil
 		},
 		selectSandboxBackend: availableSandboxBackendStub,

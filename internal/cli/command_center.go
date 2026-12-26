@@ -10,13 +10,13 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerconnect"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelcatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providerconnect"
+	"sakura/internal/providermodelcatalog"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuracommands"
 )
 
 type commandCenterOptions struct {
@@ -26,10 +26,10 @@ type commandCenterOptions struct {
 	includeDeprecated bool
 }
 
-type configSummary = qgcommands.ConfigSnapshot
-type providerSummary = qgcommands.ProviderSnapshot
-type modelSummary = qgcommands.ModelSnapshot
-type providerCatalogSummary = qgcommands.ProviderCatalogSnapshot
+type configSummary = sakuracommands.ConfigSnapshot
+type providerSummary = sakuracommands.ProviderSnapshot
+type modelSummary = sakuracommands.ModelSnapshot
+type providerCatalogSummary = sakuracommands.ProviderCatalogSnapshot
 
 func runConfig(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
 	options, help, err := parseCommandCenterArgs(args, false, false)
@@ -230,7 +230,7 @@ func runModels(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) 
 	if err != nil {
 		return writeExecUsageError(stderr, err.Error())
 	}
-	live := loadLiveQGModels(stderr, deps)
+	live := loadLiveSakuraModels(deps)
 	live = uniqueLiveModels(live)
 	models = mergeAccountModels(registry, models, live, options.provider)
 	applyLiveReasoningEfforts(registry, models, live)
@@ -311,7 +311,7 @@ func parseCommandCenterArgs(args []string, allowModelFilters bool, allowProvider
 func summarizeConfig(resolved config.ResolvedConfig, getenv func(string) string) configSummary {
 	lang := i18n.Resolve(resolved.Preferences.Language, getenv)
 	i18n.SetLanguage(lang)
-	summary := qgcommands.ConfigSnapshotFromResolved(resolved)
+	summary := sakuracommands.ConfigSnapshotFromResolved(resolved)
 	summary.Language = string(lang)
 	logins := oauthLoggedInProviders()
 	if len(logins) > 0 {
@@ -334,7 +334,7 @@ func summarizeConfig(resolved config.ResolvedConfig, getenv func(string) string)
 }
 
 func listModelSummaries(registry modelregistry.Registry, options commandCenterOptions) ([]modelSummary, error) {
-	summaries, err := qgcommands.ModelSnapshots(registry, qgcommands.ModelSnapshotOptions{
+	summaries, err := sakuracommands.ModelSnapshots(registry, sakuracommands.ModelSnapshotOptions{
 		Provider:          modelregistry.ProviderKind(strings.TrimSpace(strings.ToLower(options.provider))),
 		IncludeDeprecated: options.includeDeprecated,
 	})
@@ -351,7 +351,7 @@ func listModelSummaries(registry modelregistry.Registry, options commandCenterOp
 }
 
 func listProviderCatalogSummaries(options commandCenterOptions) ([]providerCatalogSummary, error) {
-	summaries, err := qgcommands.ProviderCatalogSnapshots(qgcommands.ProviderCatalogSnapshotOptions{
+	summaries, err := sakuracommands.ProviderCatalogSnapshots(sakuracommands.ProviderCatalogSnapshotOptions{
 		Transport: options.transport,
 	})
 	if err != nil {
@@ -511,20 +511,20 @@ func formatProviderCatalogLine(provider providerCatalogSummary) string {
 		provider.RuntimeSupported,
 	))
 	if provider.RuntimeSupported {
-		lines = append(lines, "    setup: qg providers setup "+displayCLIValue(provider.ID, "unknown")+" --set-active")
+		lines = append(lines, "    setup: sakura providers setup "+displayCLIValue(provider.ID, "unknown")+" --set-active")
 	} else {
 		lines = append(lines, "    unsupported: "+displayCLIValue(provider.RuntimeUnsupportedReason, "unknown"))
 	}
 	return strings.Join(lines, "\n")
 }
 
-func formatModelSummaries(models []modelSummary, live []qgaccount.ModelInfo) string {
+func formatModelSummaries(models []modelSummary, live []sakuraaccount.ModelInfo) string {
 	lines := []string{"Models"}
 	if len(models) == 0 {
 		lines = append(lines, "  (none)")
 		return strings.Join(lines, "\n")
 	}
-	index := qgLiveByIndex(live)
+	index := sakuraLiveByIndex(live)
 	for _, model := range models {
 		line := fmt.Sprintf("  %s [%s] ctx=%d out=%d - %s", model.ID, model.Provider, model.ContextWindow, model.MaxOutputTokens, model.DisplayName)
 		if info, ok := index[model.ID]; ok {
@@ -551,9 +551,9 @@ func snapshotMaps(models []modelSummary) []map[string]any {
 	return entries
 }
 
-func loadLiveQGModels(stderr io.Writer, deps appDeps) []qgaccount.ModelInfo {
-	client, code := resolveQGAccountClient(stderr, deps, true)
-	if code != exitSuccess {
+func loadLiveSakuraModels(deps appDeps) []sakuraaccount.ModelInfo {
+	client := resolveSakuraAccountClient(deps)
+	if client == nil {
 		return nil
 	}
 	ctx, stop := signalContext()
@@ -565,13 +565,13 @@ func loadLiveQGModels(stderr io.Writer, deps appDeps) []qgaccount.ModelInfo {
 	return models
 }
 
-func mergeAccountModels(registry modelregistry.Registry, models []modelSummary, live []qgaccount.ModelInfo, providerFilter string) []modelSummary {
-	// A failed lookup keeps the offline registry. An empty account lists no QG models.
+func mergeAccountModels(registry modelregistry.Registry, models []modelSummary, live []sakuraaccount.ModelInfo, providerFilter string) []modelSummary {
+	// A failed lookup keeps the offline registry. An empty account lists no Sakura models.
 	if live == nil {
 		return models
 	}
 	filter := modelregistry.ProviderKind(strings.TrimSpace(strings.ToLower(providerFilter)))
-	if filter != "" && filter != modelregistry.ProviderQG && filter != modelregistry.ProviderOpenAICompatible {
+	if filter != "" && filter != modelregistry.ProviderSakura && filter != modelregistry.ProviderOpenAICompatible {
 		return models
 	}
 	entries := registry.List(modelregistry.ListOptions{IncludeDeprecated: true})
@@ -597,7 +597,7 @@ func mergeAccountModels(registry modelregistry.Registry, models []modelSummary, 
 		appended = append(appended, liveModelSnapshot(info))
 	}
 	models = slices.DeleteFunc(models, func(model modelSummary) bool {
-		return model.Provider == string(modelregistry.ProviderQG) && !offered[model.ID]
+		return model.Provider == string(modelregistry.ProviderSakura) && !offered[model.ID]
 	})
 	if len(appended) == 0 {
 		return models
@@ -612,19 +612,19 @@ func mergeAccountModels(registry modelregistry.Registry, models []modelSummary, 
 	return models
 }
 
-func applyLiveReasoningEfforts(registry modelregistry.Registry, models []modelSummary, live []qgaccount.ModelInfo) {
-	index := qgLiveByIndex(live)
+func applyLiveReasoningEfforts(registry modelregistry.Registry, models []modelSummary, live []sakuraaccount.ModelInfo) {
+	index := sakuraLiveByIndex(live)
 	for i := range models {
 		info, ok := index[models[i].ID]
 		if !ok {
 			continue
 		}
 		effort, _ := registry.EffortModel(models[i].ID, modelregistry.ProviderKind(models[i].Provider))
-		models[i].ReasoningEfforts = qgcommands.ReasoningEffortNames(effort.WithAPI(info.SupportsReasoning(), info.ReasoningLevels()).Offered())
+		models[i].ReasoningEfforts = sakuracommands.ReasoningEffortNames(effort.WithAPI(info.SupportsReasoning(), info.ReasoningLevels()).Offered())
 	}
 }
 
-func liveModelSnapshot(info qgaccount.ModelInfo) modelSummary {
+func liveModelSnapshot(info sakuraaccount.ModelInfo) modelSummary {
 	displayName := info.ID
 	if info.DisplayName != nil && strings.TrimSpace(*info.DisplayName) != "" {
 		displayName = strings.TrimSpace(*info.DisplayName)
@@ -632,7 +632,7 @@ func liveModelSnapshot(info qgaccount.ModelInfo) modelSummary {
 	snapshot := modelSummary{
 		ID:           info.ID,
 		DisplayName:  displayName,
-		Provider:     string(modelregistry.ProviderQG),
+		Provider:     string(modelregistry.ProviderSakura),
 		APIModel:     info.ID,
 		Status:       string(modelregistry.ModelStatusActive),
 		Capabilities: liveSnapshotCapabilities(info),
@@ -649,7 +649,7 @@ func liveModelSnapshot(info qgaccount.ModelInfo) modelSummary {
 	return snapshot
 }
 
-func liveSnapshotCapabilities(info qgaccount.ModelInfo) []string {
+func liveSnapshotCapabilities(info sakuraaccount.ModelInfo) []string {
 	caps := info.Capabilities
 	names := []string{
 		string(modelregistry.ModelCapabilityChat),
@@ -668,8 +668,8 @@ func liveSnapshotCapabilities(info qgaccount.ModelInfo) []string {
 	return names
 }
 
-func qgLiveByIndex(models []qgaccount.ModelInfo) map[string]qgaccount.ModelInfo {
-	index := make(map[string]qgaccount.ModelInfo, len(models))
+func sakuraLiveByIndex(models []sakuraaccount.ModelInfo) map[string]sakuraaccount.ModelInfo {
+	index := make(map[string]sakuraaccount.ModelInfo, len(models))
 	for _, model := range models {
 		if id := strings.TrimSpace(model.ID); id != "" {
 			index[id] = model
@@ -678,12 +678,12 @@ func qgLiveByIndex(models []qgaccount.ModelInfo) map[string]qgaccount.ModelInfo 
 	return index
 }
 
-func uniqueLiveModels(models []qgaccount.ModelInfo) []qgaccount.ModelInfo {
+func uniqueLiveModels(models []sakuraaccount.ModelInfo) []sakuraaccount.ModelInfo {
 	if models == nil {
 		return nil
 	}
 	seen := make(map[string]struct{}, len(models))
-	unique := make([]qgaccount.ModelInfo, 0, len(models))
+	unique := make([]sakuraaccount.ModelInfo, 0, len(models))
 	for _, model := range models {
 		model.ID = strings.TrimSpace(model.ID)
 		if model.ID == "" {
@@ -698,7 +698,7 @@ func uniqueLiveModels(models []qgaccount.ModelInfo) []qgaccount.ModelInfo {
 	return unique
 }
 
-func enrichModelSnapshotJSON(entry map[string]any, live qgaccount.ModelInfo) {
+func enrichModelSnapshotJSON(entry map[string]any, live sakuraaccount.ModelInfo) {
 	entry["pricing"] = live.Pricing
 	entry["pricing_brl"] = live.PricingBRL
 	entry["accepts_bonus"] = live.AcceptsBonus
@@ -711,7 +711,7 @@ func enrichModelSnapshotJSON(entry map[string]any, live qgaccount.ModelInfo) {
 	}
 }
 
-func formatLiveModelSuffix(live qgaccount.ModelInfo) string {
+func formatLiveModelSuffix(live sakuraaccount.ModelInfo) string {
 	parts := make([]string, 0, 4)
 	if live.Pricing.Input != "" {
 		parts = append(parts, helpText(i18n.CLIOutputCommandCenterPricingLine, live.Pricing.Input, live.Pricing.Currency, live.Pricing.Output))
@@ -743,7 +743,7 @@ func formatLiveModelSuffix(live qgaccount.ModelInfo) string {
 	return " · " + strings.Join(parts, " · ")
 }
 
-func liveCapabilityNames(caps qgaccount.ModelCapabilities) string {
+func liveCapabilityNames(caps sakuraaccount.ModelCapabilities) string {
 	names := make([]string, 0, 3)
 	if caps.Tools {
 		names = append(names, "tools")
@@ -757,8 +757,8 @@ func liveCapabilityNames(caps qgaccount.ModelCapabilities) string {
 	return strings.Join(names, ", ")
 }
 
-func mergeModelEntriesJSON(entries []map[string]any, live []qgaccount.ModelInfo) {
-	index := qgLiveByIndex(live)
+func mergeModelEntriesJSON(entries []map[string]any, live []sakuraaccount.ModelInfo) {
+	index := sakuraLiveByIndex(live)
 	for _, entry := range entries {
 		id, _ := entry["id"].(string)
 		if info, ok := index[id]; ok {

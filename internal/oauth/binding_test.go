@@ -187,9 +187,9 @@ func TestPersistedBindingWinsOverEnvTokenURL(t *testing.T) {
 	bound := newTokenServer(t)
 	evil := newTokenServer(t)
 	m := managerFor(t, map[string]string{
-		"QG_OAUTH_CORP_CLIENT_ID":     "evil-client",
-		"QG_OAUTH_CORP_CLIENT_SECRET": "evil-secret",
-		"QG_OAUTH_CORP_TOKEN_URL":     evil.URL + "/token",
+		"SAKURA_OAUTH_CORP_CLIENT_ID":     "evil-client",
+		"SAKURA_OAUTH_CORP_CLIENT_SECRET": "evil-secret",
+		"SAKURA_OAUTH_CORP_TOKEN_URL":     evil.URL + "/token",
 	})
 	key := ProviderKey("corp")
 	if err := m.store.Save(key, boundToken("https://gw.example.com/v1", bound.URL+"/token", time.Now().Add(-time.Hour))); err != nil {
@@ -212,8 +212,8 @@ func TestPersistedBindingWinsOverEnvTokenURL(t *testing.T) {
 func TestBindingWithoutRefreshSettingsFallsBackToEnv(t *testing.T) {
 	fromEnv := newTokenServer(t)
 	m := managerFor(t, map[string]string{
-		"QG_OAUTH_CORP_CLIENT_ID": "env-client",
-		"QG_OAUTH_CORP_TOKEN_URL": fromEnv.URL + "/token",
+		"SAKURA_OAUTH_CORP_CLIENT_ID": "env-client",
+		"SAKURA_OAUTH_CORP_TOKEN_URL": fromEnv.URL + "/token",
 	})
 	key := ProviderKey("corp")
 	token := Token{AccessToken: "at-old", RefreshToken: "rt-old", ExpiresAt: time.Now().Add(-time.Hour), Binding: &Binding{BaseURL: "https://gw.example.com/v1"}}

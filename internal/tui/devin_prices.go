@@ -7,9 +7,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
+	"sakura/internal/i18n"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providers/acpagent"
 )
 
 type devinModelPricesMsg struct {

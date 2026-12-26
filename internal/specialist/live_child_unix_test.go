@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
+	"sakura/internal/background"
 )
 
 func TestRunChildProcessRegistersLivePIDUntilExit(t *testing.T) {

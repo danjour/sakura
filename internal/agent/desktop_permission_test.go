@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/permissionjudge"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/localcontrol"
+	"sakura/internal/permissionjudge"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 type desktopPermissionRunner struct {
@@ -71,16 +71,16 @@ func runPromptPermissionScenario(t *testing.T, scenario promptPermissionScenario
 		}
 		registry.Register(tools.NewScopedBashTool(workspace, nil))
 	}
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: scenario.toolName},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: scenario.arguments},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: scenario.toolName},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: scenario.arguments},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	policy := sandbox.DefaultPolicy()

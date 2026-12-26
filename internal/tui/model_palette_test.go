@@ -13,19 +13,19 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
 )
 
 func paletteLiveModel(t *testing.T) model {
 	t.Helper()
 	m := batchThreeLiveModel(t)
-	info := m.modelPickerLiveByProvider["qg"][0].APIModel
+	info := m.modelPickerLiveByProvider["sakura"][0].APIModel
 	window := int64(200000)
 	info.ContextLength = &window
-	info.Capabilities = qgaccount.ModelCapabilities{Tools: true, Vision: true, Reasoning: true}
+	info.Capabilities = sakuraaccount.ModelCapabilities{Tools: true, Vision: true, Reasoning: true}
 	info.AcceptsBonus = true
 	return m
 }
@@ -83,8 +83,8 @@ func TestPaletteLetterDoesNotToggleFavorite(t *testing.T) {
 
 func TestPaletteTabOpensMarkedLadderAndEscReturns(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	markedInfo := &qgaccount.ModelInfo{ID: "marked-low"}
-	m.modelPickerLiveByProvider["qg"] = append(m.modelPickerLiveByProvider["qg"], providermodeldiscovery.Model{
+	markedInfo := &sakuraaccount.ModelInfo{ID: "marked-low"}
+	m.modelPickerLiveByProvider["sakura"] = append(m.modelPickerLiveByProvider["sakura"], providermodeldiscovery.Model{
 		ID:               "marked-low",
 		Source:           "live",
 		APIModel:         markedInfo,
@@ -135,12 +135,12 @@ func TestPaletteTabOpensMarkedLadderAndEscReturns(t *testing.T) {
 func TestPaletteSelectedRowShowsCapabilitiesAndExitPrice(t *testing.T) {
 	m := paletteLiveModel(t)
 	m.height = 40
-	m.modelPickerLiveByProvider["qg"] = append(m.modelPickerLiveByProvider["qg"], providermodeldiscovery.Model{
-		ID: "extra-model", Source: "live", APIModel: &qgaccount.ModelInfo{ID: "extra-model"},
+	m.modelPickerLiveByProvider["sakura"] = append(m.modelPickerLiveByProvider["sakura"], providermodeldiscovery.Model{
+		ID: "extra-model", Source: "live", APIModel: &sakuraaccount.ModelInfo{ID: "extra-model"},
 	})
 	m.picker = m.newModelPicker()
 	got := plainRender(t, m.pickerOverlay(120))
-	for _, want := range []string{"ferramentas", "imagens", "raciocínio", "bônus", "saída R$ 5,00", "200k", "R$ 1,65", "Quebra Galho"} {
+	for _, want := range []string{"ferramentas", "imagens", "raciocínio", "bônus", "saída R$ 5,00", "200k", "R$ 1,65", "Sakura"} {
 		assertContains(t, got, want)
 	}
 	for _, unwanted := range []string{"tools", "vision", "reasoning"} {
@@ -150,8 +150,8 @@ func TestPaletteSelectedRowShowsCapabilitiesAndExitPrice(t *testing.T) {
 
 func TestLadderShowsAcceptedLevelsAndCurrent(t *testing.T) {
 	m := paletteLiveModel(t)
-	m.modelPickerLiveByProvider["qg"][0].ReasoningEfforts = []string{"low", "medium"}
-	m.modelPickerLiveByProvider["qg"][0].Reasoning = true
+	m.modelPickerLiveByProvider["sakura"][0].ReasoningEfforts = []string{"low", "medium"}
+	m.modelPickerLiveByProvider["sakura"][0].Reasoning = true
 	m.reasoningEffort = "medium"
 	m = batchSixOpen(m, "/effort")
 	got := plainRender(t, m.pickerOverlay(120))
@@ -235,7 +235,7 @@ func TestSelectedRowsCarrySelectionBackground(t *testing.T) {
 	old := lipgloss.Writer.Profile
 	lipgloss.Writer.Profile = colorprofile.TrueColor
 	defer func() { lipgloss.Writer.Profile = old }()
-	r, g, b, _ := qgTheme.bgSel.RGBA()
+	r, g, b, _ := sakuraTheme.bgSel.RGBA()
 	want := fmt.Sprintf("%d,%d,%d", r>>8, g>>8, b>>8)
 	m := paletteLiveModel(t)
 	m.height = 40
@@ -287,10 +287,10 @@ func TestSelectedRowsCarrySelectionBackground(t *testing.T) {
 
 func TestLadderCurrentIsEffectiveForMarkedModel(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	m.modelPickerLiveByProvider["qg"] = append(m.modelPickerLiveByProvider["qg"], providermodeldiscovery.Model{
+	m.modelPickerLiveByProvider["sakura"] = append(m.modelPickerLiveByProvider["sakura"], providermodeldiscovery.Model{
 		ID: "marked-low", Source: "live",
 		ReasoningEfforts: []string{"low", "medium"},
-		APIModel:         &qgaccount.ModelInfo{ID: "marked-low"},
+		APIModel:         &sakuraaccount.ModelInfo{ID: "marked-low"},
 	})
 	m.reasoningEffort = "high"
 	m.picker = m.newModelPicker()
@@ -389,9 +389,9 @@ func (m model) effortLadderForTest(width int) string {
 }
 
 func TestPaletteLightThemeRenders(t *testing.T) {
-	previous := qgTheme
-	_, qgTheme = themeForMode(themeLight, false)
-	defer func() { qgTheme = previous }()
+	previous := sakuraTheme
+	_, sakuraTheme = themeForMode(themeLight, false)
+	defer func() { sakuraTheme = previous }()
 	m := paletteLiveModel(t)
 	m.height = 40
 	m.picker = m.newModelPicker()
@@ -425,7 +425,7 @@ func TestTabLadderSessionAndDefaultApply(t *testing.T) {
 	for _, session := range []bool{true, false} {
 		t.Run(map[bool]string{true: "session", false: "default"}[session], func(t *testing.T) {
 			m := batchThreeLiveModel(t)
-			m.providerProfile.Name = "qg"
+			m.providerProfile.Name = "sakura"
 			m.providerProfile.ProviderKind = config.ProviderKindOpenAICompatible
 			m.providerProfile.Model = m.modelName
 			m.providerProfile.APIKey = "fixture"
@@ -434,9 +434,9 @@ func TestTabLadderSessionAndDefaultApply(t *testing.T) {
 				t.Fatal(err)
 			}
 			before, _ := os.ReadFile(m.userConfigPath)
-			info := qgaccount.ModelInfo{ID: "ladder-live-model", Capabilities: qgaccount.ModelCapabilities{Reasoning: true}}
-			m.modelPickerLiveByProvider["qg"] = append(m.modelPickerLiveByProvider["qg"], providermodeldiscovery.Model{ID: info.ID, Source: "live", Reasoning: true, APIModel: &info})
-			m.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) { return &fakeProvider{}, nil }
+			info := sakuraaccount.ModelInfo{ID: "ladder-live-model", Capabilities: sakuraaccount.ModelCapabilities{Reasoning: true}}
+			m.modelPickerLiveByProvider["sakura"] = append(m.modelPickerLiveByProvider["sakura"], providermodeldiscovery.Model{ID: info.ID, Source: "live", Reasoning: true, APIModel: &info})
+			m.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) { return &fakeProvider{}, nil }
 			m = batchSixOpen(m, "/model")
 			m.picker.selected = 1
 			marked := m.picker.items[1].Value

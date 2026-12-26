@@ -5,25 +5,25 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/agent"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
+	"sakura/internal/usage"
 )
 
 func TestSidebarContextGaugeUsesAPIWindow(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	window := int64(1000000)
-	m.modelPickerLiveByProvider["qg"][0].APIModel.ContextLength = &window
+	m.modelPickerLiveByProvider["sakura"][0].APIModel.ContextLength = &window
 	if got := plainRender(t, m.sidebarTokenText()); got != "" {
 		t.Fatalf("expected no token readout before any request, got %q", got)
 	}
 	if _, err := m.usageTracker.Record(usage.RecordInput{
 		ModelID: "muse-ember-1.1",
-		Usage:   qgruntime.Usage{InputTokens: 160_000, OutputTokens: 1000},
+		Usage:   sakuraruntime.Usage{InputTokens: 160_000, OutputTokens: 1000},
 	}); err != nil {
 		t.Fatalf("Record: %v", err)
 	}
@@ -36,7 +36,7 @@ func TestSidebarContextGaugeUsesAPIWindow(t *testing.T) {
 
 func TestStatusLineDoesNotInferContextFromRegistry(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	m, _ = m.recordUsageEvent(m.modelName, qgruntime.Usage{InputTokens: 160000, OutputTokens: 1000}, transcriptRow{})
+	m, _ = m.recordUsageEvent(m.modelName, sakuraruntime.Usage{InputTokens: 160000, OutputTokens: 1000}, transcriptRow{})
 	status := plainRender(t, m.statusLine(110))
 	assertContains(t, status, "160k")
 	assertNotContains(t, status, "ctx")
@@ -46,16 +46,16 @@ func TestStatusLineDoesNotInferContextFromRegistry(t *testing.T) {
 }
 
 func TestSidebarContextAndResumeAfterManualCompactShowRemainingContext(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	store := testSessionStore(t)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "Resumo curto da conversa."},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 155_000, OutputTokens: 500}},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "Resumo curto da conversa."},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 155_000, OutputTokens: 500}},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := batchThreeLiveModel(t)
 	window200k := int64(200_000)
-	m.modelPickerLiveByProvider["qg"][0].APIModel.ContextLength = &window200k
+	m.modelPickerLiveByProvider["sakura"][0].APIModel.ContextLength = &window200k
 	m.provider = provider
 	m.sessionStore = store
 	m.snapshotWriter = nil
@@ -66,7 +66,7 @@ func TestSidebarContextAndResumeAfterManualCompactShowRemainingContext(t *testin
 		t.Fatal(err)
 	}
 	m = seedCompactableHistory(t, m, 12)
-	m, _ = m.recordUsageEvent(m.modelName, qgruntime.Usage{InputTokens: 160_000, OutputTokens: 500}, transcriptRow{})
+	m, _ = m.recordUsageEvent(m.modelName, sakuraruntime.Usage{InputTokens: 160_000, OutputTokens: 500}, transcriptRow{})
 	m, err = m.appendSessionEvent(sessions.EventUsage, map[string]any{
 		"promptTokens":     160_000,
 		"completionTokens": 500,
@@ -94,7 +94,7 @@ func TestSidebarContextAndResumeAfterManualCompactShowRemainingContext(t *testin
 	}
 
 	fresh := batchThreeLiveModel(t)
-	fresh.modelPickerLiveByProvider["qg"][0].APIModel.ContextLength = &window200k
+	fresh.modelPickerLiveByProvider["sakura"][0].APIModel.ContextLength = &window200k
 	fresh.sessionStore = store
 	resumed, notice := fresh.handleResumeCommand(compacted.activeSession.SessionID)
 	if notice != "" {
@@ -111,11 +111,11 @@ func TestSidebarContextAndResumeAfterManualCompactShowRemainingContext(t *testin
 	tiny := batchThreeLiveModel(t)
 	tiny.modelName = "custom-tiny-window"
 	tiny.providerProfile.Model = "custom-tiny-window"
-	tiny.modelPickerLiveByProvider["qg"] = []providermodeldiscovery.Model{{
+	tiny.modelPickerLiveByProvider["sakura"] = []providermodeldiscovery.Model{{
 		ID:            "custom-tiny-window",
 		Source:        "live",
 		ContextWindow: int(tinyWindow),
-		APIModel:      &qgaccount.ModelInfo{ID: "custom-tiny-window", ContextLength: &tinyWindow},
+		APIModel:      &sakuraaccount.ModelInfo{ID: "custom-tiny-window", ContextLength: &tinyWindow},
 	}}
 	tiny.sessionStore = store
 	if snap, err := store.ReadContinuation(compacted.activeSession.SessionID); err == nil && snap != nil {
@@ -136,12 +136,12 @@ func TestSidebarContextAndResumeAfterAutoCompactShowRemainingContext(t *testing.
 	registry := tools.NewRegistry()
 	registry.Register(continuationEchoTool{})
 	first := acceptAttrToolCall("read_it", acceptAttrUsage("", 80_000, 0, 50))
-	postCompactNoUsage := []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "feito após compactar"},
-		{Type: qgruntime.StreamEventDone},
+	postCompactNoUsage := []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "feito após compactar"},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 	p := &acceptRoutingProvider{
-		main:    [][]qgruntime.StreamEvent{first, postCompactNoUsage},
+		main:    [][]sakuraruntime.StreamEvent{first, postCompactNoUsage},
 		summary: acceptAttrText("RESUMO CURTO", acceptAttrUsage("", 75_000, 0, 300)),
 	}
 	live := acceptAttrLiveModelWithLimit(t, p, registry, 100_000, agent.Options{CompactionPreserveLast: 2}, "", 20_000)
@@ -164,7 +164,7 @@ func TestSidebarContextAndResumeAfterAutoCompactShowRemainingContext(t *testing.
 		t.Fatalf("live sidebarTokenText after auto-compact = %q, want %q (must not use summarizer 75.3K)", got, wantText)
 	}
 
-	idle := &acceptRoutingProvider{main: [][]qgruntime.StreamEvent{acceptAttrText("ok", acceptAttrUsage("", 3_000, 0, 100))}}
+	idle := &acceptRoutingProvider{main: [][]sakuraruntime.StreamEvent{acceptAttrText("ok", acceptAttrUsage("", 3_000, 0, 100))}}
 	fresh := acceptAttrLiveModelWithLimit(t, idle, registry, 100_000, agent.Options{}, "", 20_000)
 	fresh.sessionStore = live.sessionStore
 	resumed, notice := fresh.handleResumeCommand(live.activeSession.SessionID)

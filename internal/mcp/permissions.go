@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/envstr"
+	"sakura/internal/fsutil"
+	"sakura/internal/lockutil"
+	"sakura/internal/userdirs"
 )
 
 type PermissionScope string
@@ -118,11 +118,11 @@ func resolveMCPConfigPath(env map[string]string, overrideEnv string, fileName st
 		}
 		return "", err
 	}
-	return filepath.Join(configHome, "qg", fileName), nil
+	return filepath.Join(configHome, "sakura", fileName), nil
 }
 
 func ResolvePermissionPath(env map[string]string) (string, error) {
-	return resolveMCPConfigPath(env, "QG_MCP_PERMISSIONS_PATH", "mcp-permissions.json")
+	return resolveMCPConfigPath(env, "SAKURA_MCP_PERMISSIONS_PATH", "mcp-permissions.json")
 }
 
 func NewPermissionStore(options StoreOptions) (*PermissionStore, error) {

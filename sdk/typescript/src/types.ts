@@ -85,7 +85,7 @@ export interface UsageEvent extends Base {
   cachedInputTokens?: number;
   cacheWriteTokens?: number;
   totalTokens?: number;
-  /** Per-call price from the live QG catalog; absent when the model has no catalog price. */
+  /** Per-call price from the live Sakura catalog; absent when the model has no catalog price. */
   costUsd?: number;
   costBrl?: number;
 }
@@ -110,7 +110,7 @@ export interface RunEndEvent extends Base {
   exitCode: number;
 }
 
-export type QGEvent =
+export type SakuraEvent =
   | RunStartEvent
   | TextEvent
   | ReasoningEvent
@@ -129,7 +129,7 @@ export interface Usage {
   completionTokens: number;
   cachedInputTokens: number;
   totalTokens: number;
-  /** Run cost from the QG catalog pricing; undefined when no call could be priced. */
+  /** Run cost from the Sakura catalog pricing; undefined when no call could be priced. */
   costUsd?: number;
   costBrl?: number;
 }
@@ -170,10 +170,10 @@ export interface PromptInput {
   images?: ImageInput[];
 }
 
-export interface QGOptions {
-  /** Path to the qg binary. Defaults to `$QG_BIN`, then `qg` on PATH. */
+export interface SakuraOptions {
+  /** Path to the sakura binary. Defaults to `$SAKURA_BIN`, then `sakura` on PATH. */
   binary?: string;
-  /** Sent as QG_API_KEY (never on the command line). Defaults to the stored login. */
+  /** Sent as SAKURA_API_KEY (never on the command line). Defaults to the stored login. */
   apiKey?: string;
   /** Default workspace directory for every run. */
   cwd?: string;
@@ -210,7 +210,7 @@ export interface RunOptions {
   worktree?: string | true;
   /** Allow prompt-gated tools without approval. Dangerous. */
   dangerouslySkipPermissions?: boolean;
-  /** Raw extra flags appended to `qg exec`. */
+  /** Raw extra flags appended to `sakura exec`. */
   extraArgs?: string[];
   signal?: AbortSignal;
 }

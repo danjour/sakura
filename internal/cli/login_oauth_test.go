@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
+	"sakura/internal/config"
+	"sakura/internal/oauth"
 )
 
 func oauthTestEnv(t *testing.T) *httptest.Server {
@@ -26,11 +26,11 @@ func oauthTestEnv(t *testing.T) *httptest.Server {
 	}))
 	t.Cleanup(idp.Close)
 	tokens := filepath.Join(t.TempDir(), "oauth-tokens.json")
-	t.Setenv("QG_OAUTH_STORAGE", "file")
-	t.Setenv("QG_OAUTH_TOKENS_PATH", tokens)
-	t.Setenv("QG_OAUTH_MY_GW_CLIENT_ID", "client-1")
-	t.Setenv("QG_OAUTH_MY_GW_AUTHORIZE_URL", "https://idp.example.com/authorize")
-	t.Setenv("QG_OAUTH_MY_GW_TOKEN_URL", idp.URL+"/token")
+	t.Setenv("SAKURA_OAUTH_STORAGE", "file")
+	t.Setenv("SAKURA_OAUTH_TOKENS_PATH", tokens)
+	t.Setenv("SAKURA_OAUTH_MY_GW_CLIENT_ID", "client-1")
+	t.Setenv("SAKURA_OAUTH_MY_GW_AUTHORIZE_URL", "https://idp.example.com/authorize")
+	t.Setenv("SAKURA_OAUTH_MY_GW_TOKEN_URL", idp.URL+"/token")
 	return idp
 }
 
@@ -102,7 +102,7 @@ func TestLoginOAuthValidatesTokenAndSavesKeylessProfile(t *testing.T) {
 		t.Fatalf("profile = %#v, want keyless custom endpoint", p)
 	}
 	if p.APIKeyEnv != "" {
-		t.Fatalf("profile APIKeyEnv = %q: a catalog default here would make the profile read the shared QG_API_KEY and send it to this endpoint", p.APIKeyEnv)
+		t.Fatalf("profile APIKeyEnv = %q: a catalog default here would make the profile read the shared SAKURA_API_KEY and send it to this endpoint", p.APIKeyEnv)
 	}
 	if strings.Contains(stdout.String()+stderr.String(), "at-1") || strings.Contains(stdout.String()+stderr.String(), "rt-1") {
 		t.Fatal("output echoed a token")
@@ -144,8 +144,8 @@ func TestLoginOAuthUnconfiguredProviderNamesTheEnvVar(t *testing.T) {
 
 	var stdout, stderr bytes.Buffer
 	code := runWithDeps([]string{"login", "--oauth", "other", "--base-url", "https://gw.example.com/v1"}, &stdout, &stderr, deps)
-	if code != exitProvider || !strings.Contains(stderr.String(), "QG_OAUTH_OTHER_CLIENT_ID") {
-		t.Fatalf("exit=%d stderr=%q, want a hint naming QG_OAUTH_OTHER_CLIENT_ID", code, stderr.String())
+	if code != exitProvider || !strings.Contains(stderr.String(), "SAKURA_OAUTH_OTHER_CLIENT_ID") {
+		t.Fatalf("exit=%d stderr=%q, want a hint naming SAKURA_OAUTH_OTHER_CLIENT_ID", code, stderr.String())
 	}
 }
 
@@ -159,8 +159,7 @@ func TestLoginOAuthArgValidation(t *testing.T) {
 		{"needs a base-url", []string{"--oauth", "my-gw"}, "--oauth requires --base-url"},
 		{"conflicts with --name", []string{"--oauth", "my-gw", "--base-url", gw, "--name", "x"}, "--oauth already names the profile"},
 		{"conflicts with --api-key", []string{"--oauth", "my-gw", "--base-url", gw, "--api-key", "k"}, "mutually exclusive"},
-		{"conflicts with --device", []string{"--oauth", "my-gw", "--base-url", gw, "--device"}, "mutually exclusive"},
-		{"cannot reuse the qg name", []string{"--oauth", "qg", "--base-url", gw}, "reserved"},
+		{"cannot reuse the sakura name", []string{"--oauth", "sakura", "--base-url", gw}, "reserved"},
 		{"invalid provider name", []string{"--oauth", "a b", "--base-url", gw}, "invalid"},
 		{"remote cleartext http", []string{"--oauth", "my-gw", "--base-url", "http://gw.example.com/v1"}, "https"},
 	}
@@ -189,7 +188,7 @@ func TestProviderOAuthResolvesFreshTokenForKeylessProfile(t *testing.T) {
 		t.Fatalf("Save: %v", err)
 	}
 
-	token, err := oauthCredential(t, config.ProviderProfile{Name: "my-gw", CatalogID: "qg", BaseURL: "https://gw.example.com/v1"}, deps)
+	token, err := oauthCredential(t, config.ProviderProfile{Name: "my-gw", CatalogID: "sakura", BaseURL: "https://gw.example.com/v1"}, deps)
 	if err != nil || token != "at-live" {
 		t.Fatalf("OAuth credential = (%q, %v), want at-live", token, err)
 	}
@@ -207,11 +206,11 @@ func TestProviderOAuthLeavesOtherProfilesAlone(t *testing.T) {
 		t.Fatalf("Save: %v", err)
 	}
 
-	withKey := config.ProviderProfile{Name: "my-gw", CatalogID: "qg", APIKey: "explicit"}
+	withKey := config.ProviderProfile{Name: "my-gw", CatalogID: "sakura", APIKey: "explicit"}
 	if login, err := resolveProviderOAuth(withKey, deps); err != nil || login != nil {
 		t.Fatalf("a profile with its own key = (%+v, %v), want no OAuth login", login, err)
 	}
-	noLogin := config.ProviderProfile{Name: "never-logged-in", CatalogID: "qg"}
+	noLogin := config.ProviderProfile{Name: "never-logged-in", CatalogID: "sakura"}
 	if login, err := resolveProviderOAuth(noLogin, deps); err != nil || login != nil {
 		t.Fatalf("a profile without a login = (%+v, %v), want no OAuth login", login, err)
 	}
@@ -230,8 +229,8 @@ func TestProviderOAuthExpiredWithFailedRefreshAsksForRelogin(t *testing.T) {
 		t.Fatalf("Save: %v", err)
 	}
 
-	token, err := oauthCredential(t, config.ProviderProfile{Name: "my-gw", CatalogID: "qg", BaseURL: "https://gw.example.com/v1"}, deps)
-	if err == nil || !strings.Contains(err.Error(), "qg login --oauth my-gw") {
+	token, err := oauthCredential(t, config.ProviderProfile{Name: "my-gw", CatalogID: "sakura", BaseURL: "https://gw.example.com/v1"}, deps)
+	if err == nil || !strings.Contains(err.Error(), "sakura login --oauth my-gw") {
 		t.Fatalf("err = %v, want a relogin hint", err)
 	}
 	if token != "" || strings.Contains(err.Error(), "at-old") {

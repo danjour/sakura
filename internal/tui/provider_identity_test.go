@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
+	"sakura/internal/config"
+	"sakura/internal/providers"
 )
 
 func TestProviderIdentityNameIsAConfiguredNameNeverATransportLabel(t *testing.T) {
@@ -30,7 +30,7 @@ func TestProviderIdentityNameIsAConfiguredNameNeverATransportLabel(t *testing.T)
 			// Without a profile Name there is no configured identity to
 			// forward, even when options carried a display providerName.
 			"session started from options, no profile yet",
-			model{providerName: "qg"},
+			model{providerName: "sakura"},
 			"",
 		},
 	} {

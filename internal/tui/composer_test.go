@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
+	"sakura/internal/config"
+	"sakura/internal/imageinput"
 )
 
 func threeLinePasteOptions() Options {
@@ -537,7 +537,7 @@ func TestClipboardImageUnreadableSurfacesToUser(t *testing.T) {
 	if !ok {
 		t.Fatalf("Update returned %T, want model", updated)
 	}
-	want := "A área de transferência tem uma imagem, mas o qg não conseguiu lê-la."
+	want := "A área de transferência tem uma imagem, mas o sakura não conseguiu lê-la."
 	if got := lastTranscriptText(next); got != want {
 		t.Fatalf("aviso = %q, want %q (frase única, sem prefixo)", got, want)
 	}

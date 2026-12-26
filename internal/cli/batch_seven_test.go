@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
 
 func TestBatchSevenPermissionFlagNames(t *testing.T) {
@@ -32,12 +32,12 @@ func TestYoloRootErrorsUseEnteredFlag(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"--yolo", "test"}, "qg exec --yolo -p"},
+		{[]string{"--yolo", "test"}, "sakura exec --yolo -p"},
 		{[]string{"--yolo", "test", "--add-dir", "."}, "follow --yolo"},
 	} {
 		var stderr bytes.Buffer
 		if code := Run(tc.args, io.Discard, &stderr); code == 0 || !strings.Contains(stderr.String(), tc.want) {
-			t.Errorf("qg %v: exit %d, stderr = %q, want %q", tc.args, code, stderr.String(), tc.want)
+			t.Errorf("sakura %v: exit %d, stderr = %q, want %q", tc.args, code, stderr.String(), tc.want)
 		}
 	}
 }
@@ -46,7 +46,7 @@ func TestYoloHelpIdentifiesAlias(t *testing.T) {
 	for _, args := range [][]string{{"--help"}, {"exec", "--help"}} {
 		var stdout bytes.Buffer
 		if code := Run(args, &stdout, io.Discard); code != 0 || !strings.Contains(strings.Join(strings.Fields(stdout.String()), " "), "--yolo Alias de --dangerously-skip-permissions") {
-			t.Errorf("qg %v: exit %d, missing --yolo alias in %q", args, code, stdout.String())
+			t.Errorf("sakura %v: exit %d, missing --yolo alias in %q", args, code, stdout.String())
 		}
 	}
 }

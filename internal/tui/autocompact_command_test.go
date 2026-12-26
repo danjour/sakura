@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
 )
 
 func autoCompactCommandModel(t *testing.T, withConfig bool) (model, string) {

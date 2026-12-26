@@ -15,21 +15,21 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestModelPickerRefreshesLiveModelsForActiveProvider(t *testing.T) {
 	var captured config.ProviderProfile
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
 			APIKey:       "sk-test",
 			Model:        "muse-ember-1.1",
@@ -55,8 +55,8 @@ func TestModelPickerRefreshesLiveModelsForActiveProvider(t *testing.T) {
 	updated, _ = next.Update(cmd())
 	next = updated.(model)
 
-	if captured.CatalogID != "qg" {
-		t.Fatalf("discovery profile catalog = %q, want qg", captured.CatalogID)
+	if captured.CatalogID != "sakura" {
+		t.Fatalf("discovery profile catalog = %q, want sakura", captured.CatalogID)
 	}
 	got := pickerValues(next.picker.items)
 	if !contains(got, "live-cloud-a") || !contains(got, "live-cloud-b") {
@@ -66,11 +66,11 @@ func TestModelPickerRefreshesLiveModelsForActiveProvider(t *testing.T) {
 
 func TestModelPickerShowsLoadingUntilDiscoveryCompletes(t *testing.T) {
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
 			APIKey:       "sk-test",
 			Model:        "muse-ember-1.1",
@@ -96,7 +96,7 @@ func TestModelPickerShowsLoadingUntilDiscoveryCompletes(t *testing.T) {
 	}
 
 	updated, _ = m.Update(modelPickerModelsDiscoveredMsg{
-		profile: "qg",
+		profile: "sakura",
 		models:  []providermodeldiscovery.Model{{ID: "live-cloud-a", Description: "Live Cloud A"}},
 	})
 	m = updated.(model)
@@ -106,18 +106,18 @@ func TestModelPickerShowsLoadingUntilDiscoveryCompletes(t *testing.T) {
 
 func TestModelPickerMetadataOmitsCredentialEnv(t *testing.T) {
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			APIKeyEnv:    "QUEBRAGALHO_API_KEY",
+			APIKeyEnv:    "SAKURA_API_KEY",
 			Model:        "muse-ember-1.1",
 		},
 	})
 	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{
-		"qg": {
+		"sakura": {
 			{
 				ID:            "cogito-2.1:671b",
 				ContextWindow: 163840,
@@ -140,7 +140,7 @@ func TestModelPickerMetadataOmitsCredentialEnv(t *testing.T) {
 	assertContains(t, view, "163K ctx")
 	assertContains(t, view, "tools")
 	assertContains(t, view, "reasoning")
-	assertNotContains(t, view, "QUEBRAGALHO_API_KEY")
+	assertNotContains(t, view, "SAKURA_API_KEY")
 	for _, item := range m.picker.items {
 		assertNotContains(t, item.Meta, "API_KEY")
 	}
@@ -148,11 +148,11 @@ func TestModelPickerMetadataOmitsCredentialEnv(t *testing.T) {
 
 func TestModelPickerKeepsUnknownWhenDiscoveryFails(t *testing.T) {
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
 			APIKey:       "sk-test",
 			Model:        "muse-ember-1.1",
@@ -167,12 +167,12 @@ func TestModelPickerKeepsUnknownWhenDiscoveryFails(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("expected opening the model picker to start discovery")
 	}
-	updated, _ = m.Update(modelPickerModelsDiscoveredMsg{profile: "qg", models: nil, err: errors.New("offline")})
+	updated, _ = m.Update(modelPickerModelsDiscoveredMsg{profile: "sakura", models: nil, err: errors.New("offline")})
 	m = updated.(model)
 	view := plainRender(t, m.pickerOverlay(100))
 	assertNotContains(t, view, "Checking available models...")
 	if m.picker == nil || len(m.picker.items) != 0 {
-		t.Fatal("failed QG discovery must not invent available models")
+		t.Fatal("failed Sakura discovery must not invent available models")
 	}
 }
 
@@ -180,22 +180,22 @@ func TestModelPickerAppliesLiveDiscoveredModelID(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
 	var captured config.ProviderProfile
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		Provider:     &fakeProvider{},
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
 			APIKey:       "sk-test",
 			Model:        "muse-ember-1.1",
 		},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			captured = profile
 			return &fakeProvider{}, nil
 		},
 	})
-	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"qg": {{ID: "glm-5.1", Description: "GLM 5.1"}}}
+	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"sakura": {{ID: "glm-5.1", Description: "GLM 5.1"}}}
 	m.picker = m.newModelPicker()
 	m.picker.selected = pickerIndex(m.picker.items, "glm-5.1")
 
@@ -211,13 +211,13 @@ func TestModelPickerAppliesLiveDiscoveredModelID(t *testing.T) {
 
 func TestModelPickerSearchFiltersModels(t *testing.T) {
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			APIKeyEnv:    "QUEBRAGALHO_API_KEY",
+			APIKeyEnv:    "SAKURA_API_KEY",
 			Model:        "muse-ember-1.1",
 		},
 	})
@@ -236,13 +236,13 @@ func TestModelPickerSearchFiltersModels(t *testing.T) {
 
 func TestModelPickerSearchShowsNoRecentesGroup(t *testing.T) {
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			APIKeyEnv:    "QUEBRAGALHO_API_KEY",
+			APIKeyEnv:    "SAKURA_API_KEY",
 			Model:        "muse-ember-1.1",
 		},
 	})
@@ -260,16 +260,16 @@ func TestModelPickerSearchShowsNoRecentesGroup(t *testing.T) {
 }
 
 func TestModelPickerFavoriteShortcutTogglesSelectedModel(t *testing.T) {
-	configPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	m := newModel(context.Background(), Options{
 		UserConfigPath: configPath,
-		ProviderName:   "qg",
+		ProviderName:   "sakura",
 		ModelName:      "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			APIKeyEnv:    "QUEBRAGALHO_API_KEY",
+			APIKeyEnv:    "SAKURA_API_KEY",
 			Model:        "muse-ember-1.1",
 		},
 	})
@@ -312,10 +312,10 @@ func TestModelPickerFavoriteShortcutTogglesSelectedModel(t *testing.T) {
 
 func TestModelPickerLoadsFavoriteModelsFromOptions(t *testing.T) {
 	m := newModel(context.Background(), Options{
-		ProviderName:    "qg",
+		ProviderName:    "sakura",
 		ModelName:       "muse-ember-1.1",
 		FavoriteModels:  []string{"glm-5.3"},
-		ProviderProfile: config.ProviderProfile{Name: "qg", CatalogID: "qg", Model: "muse-ember-1.1"},
+		ProviderProfile: config.ProviderProfile{Name: "sakura", CatalogID: "sakura", Model: "muse-ember-1.1"},
 	})
 	picker := m.newModelPicker()
 	if picker == nil {
@@ -328,13 +328,13 @@ func TestModelPickerLoadsFavoriteModelsFromOptions(t *testing.T) {
 
 func TestModelPickerShowsActiveProviderCatalogWithCurrentSelected(t *testing.T) {
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:      "qg",
-			CatalogID: "qg",
+			Name:      "sakura",
+			CatalogID: "sakura",
 			Model:     "muse-ember-1.1",
-			APIKeyEnv: "QUEBRAGALHO_API_KEY",
+			APIKeyEnv: "SAKURA_API_KEY",
 			Provider:  string(config.ProviderKindOpenAICompatible),
 		},
 	})
@@ -343,22 +343,22 @@ func TestModelPickerShowsActiveProviderCatalogWithCurrentSelected(t *testing.T) 
 	if picker == nil {
 		t.Fatal("expected a model picker")
 	}
-	if picker.items[0].Group != "Quebra Galho" {
-		t.Fatalf("first picker group = %q, want Quebra Galho", picker.items[0].Group)
+	if picker.items[0].Group != "Sakura" {
+		t.Fatalf("first picker group = %q, want Sakura", picker.items[0].Group)
 	}
 	selected, ok := picker.current()
 	if !ok || selected.Value != "muse-ember-1.1" {
 		t.Fatalf("selected picker item = %#v, want active model", selected)
 	}
-	if selected.Group != "Quebra Galho" {
-		t.Fatalf("selected picker group = %q, want Quebra Galho", selected.Group)
+	if selected.Group != "Sakura" {
+		t.Fatalf("selected picker group = %q, want Sakura", selected.Group)
 	}
 	got := pickerValues(picker.items)
 	if !contains(got, "deepseek-v4-pro") || !contains(got, "kimi-k3") {
-		t.Fatalf("active provider catalog missing expected QG models: %#v", got)
+		t.Fatalf("active provider catalog missing expected Sakura models: %#v", got)
 	}
 	if contains(got, "claude-haiku-4.5") {
-		t.Fatalf("picker should not include unrelated global registry models under QG: %#v", got)
+		t.Fatalf("picker should not include unrelated global registry models under Sakura: %#v", got)
 	}
 }
 
@@ -366,17 +366,17 @@ func TestModelPickerAppliesActiveProviderCatalogModelID(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
 	var captured config.ProviderProfile
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		Provider:     &fakeProvider{},
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
 			Model:        "muse-ember-1.1",
-			APIKeyEnv:    "QUEBRAGALHO_API_KEY",
+			APIKeyEnv:    "SAKURA_API_KEY",
 		},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			captured = profile
 			return &fakeProvider{}, nil
 		},
@@ -389,10 +389,10 @@ func TestModelPickerAppliesActiveProviderCatalogModelID(t *testing.T) {
 		t.Fatal("expected /model to be handled without starting a run")
 	}
 	if captured.Model != "glm-5.3" {
-		t.Fatalf("captured model = %q, want qg catalog model ID", captured.Model)
+		t.Fatalf("captured model = %q, want sakura catalog model ID", captured.Model)
 	}
 	if next.modelName != "glm-5.3" {
-		t.Fatalf("active model = %q, want qg catalog model ID", next.modelName)
+		t.Fatalf("active model = %q, want sakura catalog model ID", next.modelName)
 	}
 	if !strings.Contains(next.transientNotice.text, "glm-5.3") {
 		t.Fatalf("model switch notice = %q", next.transientNotice.text)
@@ -606,20 +606,20 @@ func TestModelPickerShowsCurrentModelInProviderGroupWithoutRecentes(t *testing.T
 
 func TestModelCommandRecordsAndPersistsRecentHistory(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
-	configPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	m := newModel(context.Background(), Options{
 		UserConfigPath: configPath,
-		ProviderName:   "qg",
+		ProviderName:   "sakura",
 		ModelName:      "muse-ember-1.1",
 		Provider:       &fakeProvider{},
 		ProviderProfile: config.ProviderProfile{
-			Name:      "qg",
-			CatalogID: "qg",
+			Name:      "sakura",
+			CatalogID: "sakura",
 			Model:     "muse-ember-1.1",
-			APIKeyEnv: "QUEBRAGALHO_API_KEY",
+			APIKeyEnv: "SAKURA_API_KEY",
 			Provider:  string(config.ProviderKindOpenAICompatible),
 		},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return &fakeProvider{}, nil
 		},
 	})
@@ -636,9 +636,9 @@ func TestModelCommandRecordsAndPersistsRecentHistory(t *testing.T) {
 	m = updated.(model)
 
 	want := []config.RecentModelEntry{
-		{Provider: "qg", Model: "kimi-k3"},
-		{Provider: "qg", Model: "glm-5.3"},
-		{Provider: "qg", Model: "muse-ember-1.1"},
+		{Provider: "sakura", Model: "kimi-k3"},
+		{Provider: "sakura", Model: "glm-5.3"},
+		{Provider: "sakura", Model: "muse-ember-1.1"},
 	}
 	if !reflect.DeepEqual(m.recentModels, want) {
 		t.Fatalf("recentModels = %#v, want %#v", m.recentModels, want)
@@ -652,9 +652,9 @@ func TestModelCommandRecordsAndPersistsRecentHistory(t *testing.T) {
 	updated, _ = m.Update(testKey(tea.KeyEnter))
 	m = updated.(model)
 	want = []config.RecentModelEntry{
-		{Provider: "qg", Model: "muse-ember-1.1"},
-		{Provider: "qg", Model: "kimi-k3"},
-		{Provider: "qg", Model: "glm-5.3"},
+		{Provider: "sakura", Model: "muse-ember-1.1"},
+		{Provider: "sakura", Model: "kimi-k3"},
+		{Provider: "sakura", Model: "glm-5.3"},
 	}
 	if !reflect.DeepEqual(m.recentModels, want) {
 		t.Fatalf("recentModels after re-selecting = %#v, want %#v", m.recentModels, want)
@@ -667,11 +667,11 @@ func TestModelCommandRecordsAndPersistsRecentHistory(t *testing.T) {
 
 func TestActiveProviderPickerShowsPersistenceFailure(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
-	configPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	if _, err := config.UpsertProvider(configPath, config.ProviderProfile{
-		Name: "qg", CatalogID: "qg", Model: "muse-ember-1.1",
+		Name: "sakura", CatalogID: "sakura", Model: "muse-ember-1.1",
 	}, true); err != nil {
-		t.Fatalf("seed qg provider: %v", err)
+		t.Fatalf("seed sakura provider: %v", err)
 	}
 	before, err := os.ReadFile(configPath)
 	if err != nil {
@@ -689,17 +689,17 @@ func TestActiveProviderPickerShowsPersistenceFailure(t *testing.T) {
 
 	m := newModel(context.Background(), Options{
 		UserConfigPath: configPath,
-		ProviderName:   "qg",
+		ProviderName:   "sakura",
 		ModelName:      "muse-ember-1.1",
 		Provider:       &fakeProvider{},
 		ProviderProfile: config.ProviderProfile{
-			Name:      "qg",
-			CatalogID: "qg",
+			Name:      "sakura",
+			CatalogID: "sakura",
 			Model:     "muse-ember-1.1",
-			APIKeyEnv: "QUEBRAGALHO_API_KEY",
+			APIKeyEnv: "SAKURA_API_KEY",
 			Provider:  string(config.ProviderKindOpenAICompatible),
 		},
-		NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return &fakeProvider{}, nil
 		},
 	})
@@ -744,17 +744,17 @@ func TestTypedModelCommandIsSessionScopedDespiteUnwritableConfig(t *testing.T) {
 	}
 	m := newModel(context.Background(), Options{
 		UserConfigPath: filepath.Join(blockedParent, "config.json"),
-		ProviderName:   "qg",
+		ProviderName:   "sakura",
 		ModelName:      "muse-ember-1.1",
 		Provider:       &fakeProvider{},
 		ProviderProfile: config.ProviderProfile{
-			Name:      "qg",
-			CatalogID: "qg",
+			Name:      "sakura",
+			CatalogID: "sakura",
 			Model:     "muse-ember-1.1",
-			APIKeyEnv: "QUEBRAGALHO_API_KEY",
+			APIKeyEnv: "SAKURA_API_KEY",
 			Provider:  string(config.ProviderKindOpenAICompatible),
 		},
-		NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return &fakeProvider{}, nil
 		},
 	})
@@ -798,17 +798,17 @@ func TestModelPickerNavigatesAndChoosesAppliesHandler(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
 	next := &fakeProvider{}
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		Provider:     &fakeProvider{},
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
 			APIKey:       "sk-test",
 			Model:        "muse-ember-1.1",
 		},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return next, nil
 		},
 		DiscoverProviderModels: func(ctx context.Context, profile config.ProviderProfile) ([]providermodeldiscovery.Model, error) {
@@ -855,7 +855,7 @@ func TestModelPickerNavigatesAndChoosesAppliesHandler(t *testing.T) {
 }
 
 func TestEffortPickerOpensForSupportedModel(t *testing.T) {
-	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "qg"}})
+	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "sakura"}})
 	m.input.SetValue("/effort")
 
 	updated, _ := m.Update(testKey(tea.KeyEnter))
@@ -1094,41 +1094,41 @@ func TestModelContextWindowResolution(t *testing.T) {
 }
 
 func TestNormalizeProfileForProviderPreservesCustomName(t *testing.T) {
-	qg, ok := providercatalog.Get("qg")
+	sakura, ok := providercatalog.Get("sakura")
 	if !ok {
-		t.Fatal("qg descriptor missing from catalog")
+		t.Fatal("sakura descriptor missing from catalog")
 	}
 
 	m := model{providerProfile: config.ProviderProfile{
-		Name:         "my-qg",
-		CatalogID:    "qg",
-		BaseURL:      qg.DefaultBaseURL,
+		Name:         "my-sakura",
+		CatalogID:    "sakura",
+		BaseURL:      sakura.DefaultBaseURL,
 		APIKeyStored: true,
 	}}
-	got := m.normalizeProfileForProvider(qg)
-	if got.Name != "my-qg" {
-		t.Fatalf("Name = %q, want it preserved as %q (credential store is keyed by Name)", got.Name, "my-qg")
+	got := m.normalizeProfileForProvider(sakura)
+	if got.Name != "my-sakura" {
+		t.Fatalf("Name = %q, want it preserved as %q (credential store is keyed by Name)", got.Name, "my-sakura")
 	}
-	if got.CatalogID != "qg" {
-		t.Fatalf("CatalogID = %q, want it canonicalized to %q", got.CatalogID, "qg")
+	if got.CatalogID != "sakura" {
+		t.Fatalf("CatalogID = %q, want it canonicalized to %q", got.CatalogID, "sakura")
 	}
 }
 
 func TestNormalizeProfileForProviderCanonicalizesPlaceholderName(t *testing.T) {
-	qg, ok := providercatalog.Get("qg")
+	sakura, ok := providercatalog.Get("sakura")
 	if !ok {
-		t.Fatal("qg descriptor missing from catalog")
+		t.Fatal("sakura descriptor missing from catalog")
 	}
 
 	for _, name := range []string{"", "custom-openai-compatible"} {
 		m := model{providerProfile: config.ProviderProfile{
 			Name:      name,
-			BaseURL:   qg.DefaultBaseURL,
+			BaseURL:   sakura.DefaultBaseURL,
 			CatalogID: name,
 		}}
-		got := m.normalizeProfileForProvider(qg)
-		if got.Name != "qg" {
-			t.Fatalf("Name = %q for placeholder %q, want canonicalized to %q", got.Name, name, "qg")
+		got := m.normalizeProfileForProvider(sakura)
+		if got.Name != "sakura" {
+			t.Fatalf("Name = %q for placeholder %q, want canonicalized to %q", got.Name, name, "sakura")
 		}
 	}
 }

@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestContinuationWriteReadRoundTrip(t *testing.T) {
@@ -19,11 +19,11 @@ func TestContinuationWriteReadRoundTrip(t *testing.T) {
 		t.Fatalf("AppendEvent: %v", err)
 	}
 	meta, _ := store.Get(session.SessionID)
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "hi"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "ok", ToolCalls: []qgruntime.ToolCall{{ID: "c1", Name: "read_it", Arguments: "{}"}}},
-		{Role: qgruntime.MessageRoleTool, Content: "file contents here", ToolCallID: "c1"},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "ok", ToolCalls: []sakuraruntime.ToolCall{{ID: "c1", Name: "read_it", Arguments: "{}"}}},
+		{Role: sakuraruntime.MessageRoleTool, Content: "file contents here", ToolCallID: "c1"},
 	}
 	snap := ContinuationSnapshot{
 		SessionID: session.SessionID, ModelID: "m1", Provider: "test",
@@ -79,7 +79,7 @@ func TestContinuationInvalidateDeletes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 0, Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "s"}}}
+	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 0, Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "s"}}}
 	if err := store.WriteContinuation(snap); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestContinuationFreshness(t *testing.T) {
 		t.Fatalf("AppendEvent: %v", err)
 	}
 	events, _ := store.ReadEvents(session.SessionID)
-	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: events[len(events)-1].Sequence, Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "s"}}}
+	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: events[len(events)-1].Sequence, Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "s"}}}
 	fresh, _, err := store.CheckContinuationFresh(session.SessionID, &snap)
 	if err != nil || !fresh {
 		t.Fatalf("expected fresh, got fresh=%v err=%v", fresh, err)
@@ -132,7 +132,7 @@ func TestForkDoesNotCopyContinuation(t *testing.T) {
 	if _, err := store.AppendEvent(parent.SessionID, AppendEventInput{Type: EventMessage, Payload: map[string]any{"role": "user", "content": "hi"}}); err != nil {
 		t.Fatal(err)
 	}
-	snap := ContinuationSnapshot{SessionID: parent.SessionID, ModelID: "m", EventSeq: 1, Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "s"}}}
+	snap := ContinuationSnapshot{SessionID: parent.SessionID, ModelID: "m", EventSeq: 1, Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "s"}}}
 	if err := store.WriteContinuation(snap); err != nil {
 		t.Fatal(err)
 	}

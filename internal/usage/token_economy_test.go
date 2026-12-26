@@ -5,9 +5,9 @@ import (
 	"math"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func TestEventUsageRoundTripPreservesCacheAndReasoningCost(t *testing.T) {
@@ -19,7 +19,7 @@ func TestEventUsageRoundTripPreservesCacheAndReasoningCost(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Require: %v", err)
 	}
-	live := qgruntime.Usage{
+	live := sakuraruntime.Usage{
 		InputTokens:       500_000,
 		CachedInputTokens: 400_000,
 		CacheWriteTokens:  50_000,
@@ -49,7 +49,7 @@ func TestEventUsageRoundTripPreservesCacheAndReasoningCost(t *testing.T) {
 		t.Fatalf("reconstructed cost = %v, live = %v (cache/reasoning lost in persistence)", report.Total.TotalCost, liveCost.TotalCost)
 	}
 
-	lossy, err := modelregistry.CalculateCost(model, qgruntime.Usage{InputTokens: 500_000, OutputTokens: 20_000})
+	lossy, err := modelregistry.CalculateCost(model, sakuraruntime.Usage{InputTokens: 500_000, OutputTokens: 20_000})
 	if err != nil {
 		t.Fatalf("CalculateCost(lossy): %v", err)
 	}
@@ -59,10 +59,10 @@ func TestEventUsageRoundTripPreservesCacheAndReasoningCost(t *testing.T) {
 }
 
 func TestEventUsagePayloadOmitsZeroFields(t *testing.T) {
-	p := EventUsagePayload(qgruntime.Usage{InputTokens: 1000, OutputTokens: 200})
+	p := EventUsagePayload(sakuraruntime.Usage{InputTokens: 1000, OutputTokens: 200})
 	for _, k := range []string{"cachedInputTokens", "cacheWriteTokens", "reasoningTokens"} {
 		if _, ok := p[k]; ok {
-			t.Errorf("expected %q omitted when qg", k)
+			t.Errorf("expected %q omitted when sakura", k)
 		}
 	}
 	if p["promptTokens"] != 1000 || p["completionTokens"] != 200 {

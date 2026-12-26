@@ -11,14 +11,14 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/worktrees"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/plugins"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tui"
+	"sakura/internal/workspacetrust"
+	"sakura/internal/worktrees"
 )
 
 func TestSplitLeadingRootWorktreeFlags(t *testing.T) {
@@ -212,7 +212,7 @@ func TestRootWorktreeFlagCombinationsAndOrderings(t *testing.T) {
 		},
 		{
 			name:     "-w before --yolo before --worktree-dir",
-			args:     []string{"-w", "my-branch", "--yolo", "--worktree-dir=" + baseDir, "--theme", "auto", "--allow-escalation", "--no-browser"},
+			args:     []string{"-w", "my-branch", "--yolo", "--worktree-dir=" + baseDir, "--theme", "auto", "--allow-escalation"},
 			wantMode: agent.PermissionModeUnsafe,
 			wantName: "my-branch",
 			wantDir:  baseDir,
@@ -233,7 +233,7 @@ func TestRootWorktreeFlagCombinationsAndOrderings(t *testing.T) {
 				resolveConfig: func(_ string, overrides config.Overrides) (config.ResolvedConfig, error) {
 					return configHonoringModelOverride(overrides), nil
 				},
-				newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+				newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 					return cliFakeProvider{}, nil
 				},
 				prepareWorktree: func(_ context.Context, opts worktrees.Options) (worktrees.Result, error) {
@@ -416,7 +416,7 @@ func TestRootWorktreeTUILifecycleAndTrustCarryover(t *testing.T) {
 			gotPluginOpts = opts
 			return plugins.LoadResult{}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return cliFakeProvider{}, nil
 		},
 		runTUI: func(_ context.Context, opts tui.Options) int {
@@ -483,7 +483,7 @@ func TestRootWorktreeWithoutLockDoesNotReleaseAndErrorStopsBeforeTUI(t *testing.
 			resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 				return usableResolvedConfig(3), nil
 			},
-			newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+			newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				return cliFakeProvider{}, nil
 			},
 			prepareWorktree: func(context.Context, worktrees.Options) (worktrees.Result, error) {

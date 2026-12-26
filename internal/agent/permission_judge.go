@@ -12,10 +12,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/permissionjudge"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/permissionjudge"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 func permissionJudgeShellTool(toolName string) bool {
@@ -193,7 +193,7 @@ func permissionJudgeUnavailableReason(err error) string {
 	if errors.Is(err, context.DeadlineExceeded) || os.IsTimeout(err) {
 		return "timeout"
 	}
-	var apiErr *qgaccount.APIError
+	var apiErr *sakuraaccount.APIError
 	if errors.As(err, &apiErr) {
 		return fmt.Sprintf("HTTP %d", apiErr.StatusCode)
 	}

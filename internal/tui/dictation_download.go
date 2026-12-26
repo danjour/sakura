@@ -9,9 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/config"
+	"sakura/internal/dictation"
+	"sakura/internal/i18n"
 )
 
 type sttDownloadProgressMsg struct{ status string }

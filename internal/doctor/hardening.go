@@ -6,10 +6,10 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lsp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/lsp"
+	"sakura/internal/sandbox"
 )
 
 func sandboxBackendCheck(goos string, lookup func(string) (string, error), workspaceRoot string, sandboxConfig config.SandboxConfig) Check {
@@ -76,9 +76,9 @@ func sandboxRemedy(goos string, backend sandbox.Backend) string {
 		return "sandbox-exec ships with macOS; ensure /usr/bin is on PATH so `sandbox-exec` resolves"
 	case "windows":
 		if backend.Message != "" {
-			return "install the Windows sandbox command runner and setup helper together, then run `qg sandbox setup`"
+			return "install the Windows sandbox command runner and setup helper together, then run `sakura sandbox setup`"
 		}
-		return "run `qg sandbox setup` to prepare the Windows native sandbox"
+		return "run `sakura sandbox setup` to prepare the Windows native sandbox"
 	default:
 		return "no native sandbox adapter exists for " + goos + "; run inside Linux (bubblewrap) or macOS (sandbox-exec) for native isolation"
 	}
@@ -99,7 +99,7 @@ func windowsSandboxSetupCheck(goos string, backend sandbox.Backend, workspaceRoo
 			"platform":     goos,
 			"supportLevel": string(backend.SupportLevel()),
 			"setupStatus":  "invalid-config",
-			"remedy":       "fix sandbox.additionalWriteRoots, then run `qg sandbox setup`",
+			"remedy":       "fix sandbox.additionalWriteRoots, then run `sakura sandbox setup`",
 		})
 		return &result
 	}
@@ -110,7 +110,7 @@ func windowsSandboxSetupCheck(goos string, backend sandbox.Backend, workspaceRoo
 			"platform":     goos,
 			"supportLevel": string(backend.SupportLevel()),
 			"setupStatus":  "unknown",
-			"remedy":       "run `qg sandbox setup` after fixing the sandbox home path",
+			"remedy":       "run `sakura sandbox setup` after fixing the sandbox home path",
 		})
 		return &result
 	}
@@ -130,7 +130,7 @@ func windowsSandboxSetupCheck(goos string, backend sandbox.Backend, workspaceRoo
 			"platform":     goos,
 			"supportLevel": string(backend.SupportLevel()),
 			"setupStatus":  "missing-or-out-of-date",
-			"remedy":       "run `qg sandbox setup` to prepare the Windows native sandbox",
+			"remedy":       "run `sakura sandbox setup` to prepare the Windows native sandbox",
 		})
 		return &result
 	}

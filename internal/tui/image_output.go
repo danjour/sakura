@@ -7,7 +7,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
+	"sakura/internal/termimage"
 )
 
 const (

@@ -1,6 +1,6 @@
 package specialist
 
-import "github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+import "sakura/internal/tools"
 
 func RegisterTools(registry *tools.Registry, executor Executor) (*Runtime, error) {
 	runtime := executor.BackgroundRuntime

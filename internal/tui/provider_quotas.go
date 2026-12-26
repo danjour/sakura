@@ -10,11 +10,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerquota"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerquota"
+	"sakura/internal/providers/acpagent"
 )
 
 type providerQuotaEntry struct {
@@ -393,7 +393,7 @@ func (m model) providerQuotasLines() []string {
 			for i, meter := range pool.Meters {
 				label := labels[i]
 				if meter.Disabled {
-					poolLines = append(poolLines, "  "+qgTheme.muted.Render(i18n.T("tui.final.quota.notNow", label)))
+					poolLines = append(poolLines, "  "+sakuraTheme.muted.Render(i18n.T("tui.final.quota.notNow", label)))
 					continue
 				}
 				if meter.UsedPercent != nil {

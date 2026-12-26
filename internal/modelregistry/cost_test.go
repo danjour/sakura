@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestRegistryEstimatesCostFromNormalizedUsage(t *testing.T) {
@@ -13,7 +13,7 @@ func TestRegistryEstimatesCostFromNormalizedUsage(t *testing.T) {
 		t.Fatalf("DefaultRegistry returned error: %v", err)
 	}
 
-	cost, err := registry.EstimateCost("muse-ember-1.1", qgruntime.Usage{
+	cost, err := registry.EstimateCost("muse-ember-1.1", sakuraruntime.Usage{
 		InputTokens:       1_000_000,
 		CachedInputTokens: 100_000,
 		OutputTokens:      500_000,
@@ -22,8 +22,8 @@ func TestRegistryEstimatesCostFromNormalizedUsage(t *testing.T) {
 		t.Fatalf("EstimateCost returned error: %v", err)
 	}
 
-	if cost.ModelID != "muse-ember-1.1" || cost.Provider != ProviderQG {
-		t.Fatalf("cost identity = %#v, want muse-ember-1.1/qg", cost)
+	if cost.ModelID != "muse-ember-1.1" || cost.Provider != ProviderSakura {
+		t.Fatalf("cost identity = %#v, want muse-ember-1.1/sakura", cost)
 	}
 	assertClose(t, cost.InputCost, 0.081)
 	assertClose(t, cost.CachedInputCost, 0.00018)
@@ -37,7 +37,7 @@ func TestRegistryCostSupportsAliasesAndFullyCachedInput(t *testing.T) {
 		t.Fatalf("DefaultRegistry returned error: %v", err)
 	}
 
-	cost, err := registry.EstimateCost("muse-ember", qgruntime.Usage{
+	cost, err := registry.EstimateCost("muse-ember", sakuraruntime.Usage{
 		InputTokens:       1_000_000,
 		CachedInputTokens: 1_000_000,
 	})
@@ -58,7 +58,7 @@ func TestRegistryCostUsesPromptAndCompletionAliases(t *testing.T) {
 		t.Fatalf("DefaultRegistry returned error: %v", err)
 	}
 
-	cost, err := registry.EstimateCost("deepseek-v4-pro", qgruntime.Usage{
+	cost, err := registry.EstimateCost("deepseek-v4-pro", sakuraruntime.Usage{
 		PromptTokens:     2_000,
 		CompletionTokens: 1_000,
 	})
@@ -80,7 +80,7 @@ func TestRegistryCostIgnoresCachedInputWithoutCachePricing(t *testing.T) {
 		t.Fatalf("NewRegistry returned error: %v", err)
 	}
 
-	cost, err := registry.EstimateCost(uncached.ID, qgruntime.Usage{
+	cost, err := registry.EstimateCost(uncached.ID, sakuraruntime.Usage{
 		InputTokens:       1_000,
 		CachedInputTokens: 1_000,
 		OutputTokens:      1_000,
@@ -102,7 +102,7 @@ func TestRegistryCostTreatsReasoningAsOutputBreakdown(t *testing.T) {
 		t.Fatalf("DefaultRegistry returned error: %v", err)
 	}
 
-	withReasoning, err := registry.EstimateCost("muse-ember-1.1", qgruntime.Usage{
+	withReasoning, err := registry.EstimateCost("muse-ember-1.1", sakuraruntime.Usage{
 		InputTokens:     1_000,
 		OutputTokens:    1_000,
 		ReasoningTokens: 400,
@@ -110,7 +110,7 @@ func TestRegistryCostTreatsReasoningAsOutputBreakdown(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EstimateCost(withReasoning) returned error: %v", err)
 	}
-	plain, err := registry.EstimateCost("muse-ember-1.1", qgruntime.Usage{
+	plain, err := registry.EstimateCost("muse-ember-1.1", sakuraruntime.Usage{
 		InputTokens:  1_000,
 		OutputTokens: 1_000,
 	})
@@ -140,14 +140,14 @@ func TestRegistryCostSelectsTierForLongContextPricing(t *testing.T) {
 		t.Fatalf("NewRegistry returned error: %v", err)
 	}
 
-	shortPrompt, err := registry.EstimateCost(tiered.ID, qgruntime.Usage{
+	shortPrompt, err := registry.EstimateCost(tiered.ID, sakuraruntime.Usage{
 		InputTokens:  200_000,
 		OutputTokens: 1_000,
 	})
 	if err != nil {
 		t.Fatalf("EstimateCost(shortPrompt) returned error: %v", err)
 	}
-	longPrompt, err := registry.EstimateCost(tiered.ID, qgruntime.Usage{
+	longPrompt, err := registry.EstimateCost(tiered.ID, sakuraruntime.Usage{
 		InputTokens:  200_001,
 		OutputTokens: 1_000,
 	})
@@ -173,7 +173,7 @@ func TestRegistryCostRejectsChatModelWithFreeOutput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewRegistry returned error: %v", err)
 	}
-	_, err = registry.EstimateCost(chat.ID, qgruntime.Usage{InputTokens: 1000, OutputTokens: 1000})
+	_, err = registry.EstimateCost(chat.ID, sakuraruntime.Usage{InputTokens: 1000, OutputTokens: 1000})
 	if err == nil || !strings.Contains(err.Error(), "output pricing") {
 		t.Fatalf("chat model with zero output rate should fail, got %v", err)
 	}
@@ -185,7 +185,7 @@ func TestRegistryCostAllowsFreeOutputRate(t *testing.T) {
 		t.Fatalf("DefaultRegistry returned error: %v", err)
 	}
 
-	cost, err := registry.EstimateCost("jev-1.14", qgruntime.Usage{
+	cost, err := registry.EstimateCost("jev-1.14", sakuraruntime.Usage{
 		InputTokens:  1_000_000,
 		OutputTokens: 500_000,
 	})
@@ -204,7 +204,7 @@ func TestLunaDecisionModelCost(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultRegistry: %v", err)
 	}
-	cost, err := registry.EstimateCost("gpt-6-luna-decisions", qgruntime.Usage{InputTokens: 1_000_000, OutputTokens: 500})
+	cost, err := registry.EstimateCost("gpt-6-luna-decisions", sakuraruntime.Usage{InputTokens: 1_000_000, OutputTokens: 500})
 	if err != nil {
 		t.Fatalf("EstimateCost: %v", err)
 	}
@@ -245,7 +245,7 @@ func TestCostFormattingAndValidation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultRegistry returned error: %v", err)
 	}
-	_, err = registry.EstimateCost("muse-ember-1.1", qgruntime.Usage{InputTokens: -1})
+	_, err = registry.EstimateCost("muse-ember-1.1", sakuraruntime.Usage{InputTokens: -1})
 	if err == nil {
 		t.Fatal("EstimateCost should reject negative usage")
 	}

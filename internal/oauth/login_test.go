@@ -358,9 +358,9 @@ func loginManager(t *testing.T, env map[string]string) *Manager {
 func TestManagerLoginResolvesEnvAndReturnsTokenWithoutSaving(t *testing.T) {
 	ts := newTokenServer(t)
 	m := loginManager(t, map[string]string{
-		"QG_OAUTH_MY_GW_CLIENT_ID":     "client-1",
-		"QG_OAUTH_MY_GW_AUTHORIZE_URL": "https://idp.example.com/authorize",
-		"QG_OAUTH_MY_GW_TOKEN_URL":     ts.URL + "/token",
+		"SAKURA_OAUTH_MY_GW_CLIENT_ID":     "client-1",
+		"SAKURA_OAUTH_MY_GW_AUTHORIZE_URL": "https://idp.example.com/authorize",
+		"SAKURA_OAUTH_MY_GW_TOKEN_URL":     ts.URL + "/token",
 	})
 	token, err := m.Login(context.Background(), "my-gw", func(authURL string) error {
 		callback(t, authURL, nil)
@@ -395,9 +395,9 @@ func TestManagerLoginRecordsDiscoveredTokenEndpointAndSecret(t *testing.T) {
 		_, _ = w.Write([]byte(`{"issuer":"` + idp.URL + `","token_endpoint":"` + ts.URL + `/discovered-token","authorization_endpoint":"` + idp.URL + `/authorize"}`))
 	})
 	m := loginManager(t, map[string]string{
-		"QG_OAUTH_ISSUERONLY_CLIENT_ID":     "client-9",
-		"QG_OAUTH_ISSUERONLY_CLIENT_SECRET": "s3cret",
-		"QG_OAUTH_ISSUERONLY_ISSUER_URL":    idp.URL,
+		"SAKURA_OAUTH_ISSUERONLY_CLIENT_ID":     "client-9",
+		"SAKURA_OAUTH_ISSUERONLY_CLIENT_SECRET": "s3cret",
+		"SAKURA_OAUTH_ISSUERONLY_ISSUER_URL":    idp.URL,
 	})
 	token, err := m.Login(context.Background(), "issueronly", func(authURL string) error {
 		callback(t, authURL, nil)
@@ -414,13 +414,13 @@ func TestManagerLoginRecordsDiscoveredTokenEndpointAndSecret(t *testing.T) {
 
 func TestManagerLoginRejectsUnconfiguredProviderAndDeviceFlow(t *testing.T) {
 	m := loginManager(t, map[string]string{})
-	if _, err := m.Login(context.Background(), "nope", func(string) error { return nil }); err == nil || !strings.Contains(err.Error(), "QG_OAUTH_NOPE_CLIENT_ID") {
-		t.Fatalf("err = %v, want a hint naming QG_OAUTH_NOPE_CLIENT_ID", err)
+	if _, err := m.Login(context.Background(), "nope", func(string) error { return nil }); err == nil || !strings.Contains(err.Error(), "SAKURA_OAUTH_NOPE_CLIENT_ID") {
+		t.Fatalf("err = %v, want a hint naming SAKURA_OAUTH_NOPE_CLIENT_ID", err)
 	}
 	m = loginManager(t, map[string]string{
-		"QG_OAUTH_DEV_CLIENT_ID": "c",
-		"QG_OAUTH_DEV_TOKEN_URL": "https://idp.example.com/token",
-		"QG_OAUTH_DEV_FLOW":      "device",
+		"SAKURA_OAUTH_DEV_CLIENT_ID": "c",
+		"SAKURA_OAUTH_DEV_TOKEN_URL": "https://idp.example.com/token",
+		"SAKURA_OAUTH_DEV_FLOW":      "device",
 	})
 	opened := false
 	_, err := m.Login(context.Background(), "dev", func(string) error { opened = true; return nil })

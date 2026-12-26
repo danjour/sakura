@@ -1,11 +1,11 @@
-// Package acpagent is a qgruntime.Provider backed by an official client that
+// Package acpagent is a sakuraruntime.Provider backed by an official client that
 // the user installed and signed in to, driven over the Agent Client Protocol.
 //
-// The client owns the login and makes the model calls; QG never sees a token.
+// The client owns the login and makes the model calls; Sakura never sees a token.
 // The client runs its own tools in the session's working directory, outside
-// qg's sandbox: whatever it does without asking (reading files, searching)
-// is not governed by qg. What it asks permission for follows qg's permission
-// mode (see package acpclient), and qg's subagent MCP server is offered to it.
+// sakura's sandbox: whatever it does without asking (reading files, searching)
+// is not governed by sakura. What it asks permission for follows sakura's permission
+// mode (see package acpclient), and sakura's subagent MCP server is offered to it.
 package acpagent
 
 import (
@@ -22,13 +22,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/acpclient"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerquota"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/acpclient"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/i18n"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerquota"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
 )
 
 const defaultIdleTimeout = 2 * time.Minute
@@ -81,7 +81,7 @@ type Options struct {
 	// default.
 	Cwd string
 	// Env is the base environment of the client; the process environment by
-	// default. Variables that belong to QG are removed from it.
+	// default. Variables that belong to Sakura are removed from it.
 	Env           []string
 	ClientVersion string
 	IdleTimeout   time.Duration
@@ -144,7 +144,7 @@ type Provider struct {
 	clientToolEvents int
 }
 
-var _ qgruntime.Provider = (*Provider)(nil)
+var _ sakuraruntime.Provider = (*Provider)(nil)
 
 func New(options Options) (*Provider, error) {
 	if strings.TrimSpace(options.Command) == "" {
@@ -182,7 +182,7 @@ func (p *Provider) Close() error {
 	return nil
 }
 
-func (p *Provider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *Provider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	client, init, err := p.acquire(ctx)
 	if err != nil {
 		return nil, err
@@ -215,21 +215,21 @@ func (p *Provider) StreamCompletion(ctx context.Context, request qgruntime.Compl
 	p.applyReasoningEffort(ctx, client, session, request.ReasoningEffort)
 	blocks := promptBlocks(request.Messages, init.AgentCapabilities.PromptCapabilities.Image)
 
-	events := make(chan qgruntime.StreamEvent, 64)
+	events := make(chan sakuraruntime.StreamEvent, 64)
 	go func() {
 		defer client.RemovePermissionHandler(session)
 		queue := newEventQueue()
 		forwarded := make(chan struct{})
 		go func() {
 			defer close(forwarded)
-			queue.drain(func(event qgruntime.StreamEvent) { providerio.SendEvent(ctx, events, event) })
+			queue.drain(func(event sakuraruntime.StreamEvent) { providerio.SendEvent(ctx, events, event) })
 		}()
 
 		var firstMu sync.Mutex
 		var firstChunk time.Time
 		limitFilter := &limitTextFilter{}
 		emitText := func(content string) {
-			queue.push(qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: content})
+			queue.push(sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: content})
 		}
 		clientTools := newClientToolTracker()
 		toolUpdateSeen := map[string]struct{}{}
@@ -241,19 +241,19 @@ func (p *Provider) StreamCompletion(ctx context.Context, request qgruntime.Compl
 			}
 			clientTools.record(update)
 			if event, ok := streamEvent(update, toolUpdateSeen); ok {
-				if event.Type == qgruntime.StreamEventText && strings.TrimSpace(event.Content) != "" {
+				if event.Type == sakuraruntime.StreamEventText && strings.TrimSpace(event.Content) != "" {
 					denialMu.Lock()
 					sawVisibleText = true
 					denialMu.Unlock()
 				}
-				if event.Content != "" && (event.Type == qgruntime.StreamEventText || event.Type == qgruntime.StreamEventReasoning) {
+				if event.Content != "" && (event.Type == sakuraruntime.StreamEventText || event.Type == sakuraruntime.StreamEventReasoning) {
 					firstMu.Lock()
 					if firstChunk.IsZero() {
 						firstChunk = time.Now()
 					}
 					firstMu.Unlock()
 				}
-				if event.Type == qgruntime.StreamEventText {
+				if event.Type == sakuraruntime.StreamEventText {
 					limitFilter.text(event.Content, emitText)
 					return
 				}
@@ -272,7 +272,7 @@ func (p *Provider) StreamCompletion(ctx context.Context, request qgruntime.Compl
 			if clientName == "" {
 				clientName = strings.TrimSpace(p.options.ProviderID)
 			}
-			queue.push(qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: i18n.T(i18n.FinalACPDeniedPermission, clientName, deniedTool)})
+			queue.push(sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: i18n.T(i18n.FinalACPDeniedPermission, clientName, deniedTool)})
 		}
 		p.commandQuotaMu.Lock()
 		p.commandQuota = providerquota.Snapshot{}
@@ -291,9 +291,9 @@ func (p *Provider) StreamCompletion(ctx context.Context, request qgruntime.Compl
 
 		switch {
 		case ctx.Err() != nil:
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: "provider stream error: " + ctx.Err().Error(), ClientTools: toolsUsed})
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: "provider stream error: " + ctx.Err().Error(), ClientTools: toolsUsed})
 		case err != nil:
-			event := qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: p.describe(err), ClientTools: toolsUsed}
+			event := sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: p.describe(err), ClientTools: toolsUsed}
 			if !p.isUsageLimitError(err) {
 				event.Err = err
 			}
@@ -301,9 +301,9 @@ func (p *Provider) StreamCompletion(ctx context.Context, request qgruntime.Compl
 		default:
 			reason := finishReason(stop)
 			if permissionDenied {
-				reason = qgruntime.FinishReasonPermissionDenied
+				reason = sakuraruntime.FinishReasonPermissionDenied
 			}
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventDone, FinishReason: reason, ClientTools: toolsUsed})
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone, FinishReason: reason, ClientTools: toolsUsed})
 		}
 		close(events)
 		p.mu.Lock()
@@ -348,9 +348,9 @@ func (p *Provider) describe(err error) string {
 func finishReason(stop string) string {
 	switch stop {
 	case "max_tokens":
-		return qgruntime.FinishReasonLength
+		return sakuraruntime.FinishReasonLength
 	case "refusal":
-		return qgruntime.FinishReasonContentFilter
+		return sakuraruntime.FinishReasonContentFilter
 	default:
 		return ""
 	}
@@ -358,7 +358,7 @@ func finishReason(stop string) string {
 
 type clientToolTracker struct {
 	mu   sync.Mutex
-	list []qgruntime.ClientToolUse
+	list []sakuraruntime.ClientToolUse
 	byID map[string]int
 }
 
@@ -410,42 +410,42 @@ func (tracker *clientToolTracker) record(update acpclient.Update) {
 			}
 		}
 	}
-	if len(tracker.list) >= qgruntime.MaxClientToolsPerMessage || (title == "" && id == "") {
+	if len(tracker.list) >= sakuraruntime.MaxClientToolsPerMessage || (title == "" && id == "") {
 		return
 	}
 	index := len(tracker.list)
-	tracker.list = append(tracker.list, qgruntime.ClientToolUse{Title: title, Status: strings.TrimSpace(update.Status)})
+	tracker.list = append(tracker.list, sakuraruntime.ClientToolUse{Title: title, Status: strings.TrimSpace(update.Status)})
 	if id != "" {
 		tracker.byID[id] = index
 	}
 }
 
-func (tracker *clientToolTracker) snapshot() []qgruntime.ClientToolUse {
+func (tracker *clientToolTracker) snapshot() []sakuraruntime.ClientToolUse {
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
-	return qgruntime.NormalizeClientToolUses(tracker.list)
+	return sakuraruntime.NormalizeClientToolUses(tracker.list)
 }
 
-func streamEvent(update acpclient.Update, toolUpdateSeen map[string]struct{}) (qgruntime.StreamEvent, bool) {
+func streamEvent(update acpclient.Update, toolUpdateSeen map[string]struct{}) (sakuraruntime.StreamEvent, bool) {
 	switch update.Kind {
 	case "agent_message_chunk":
 		if update.Text != "" {
-			return qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: update.Text}, true
+			return sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: update.Text}, true
 		}
 	case "agent_thought_chunk":
 		if update.Text != "" {
-			return qgruntime.StreamEvent{Type: qgruntime.StreamEventReasoning, Content: update.Text}, true
+			return sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventReasoning, Content: update.Text}, true
 		}
 	case "tool_call":
 		if update.Title != "" {
-			return qgruntime.StreamEvent{Type: qgruntime.StreamEventReasoning, Content: "→ " + update.Title + "\n"}, true
+			return sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventReasoning, Content: "→ " + update.Title + "\n"}, true
 		}
 	case "tool_call_update":
 		if line := toolCallUpdateEvidence(update, toolUpdateSeen); line != "" {
-			return qgruntime.StreamEvent{Type: qgruntime.StreamEventReasoning, Content: line}, true
+			return sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventReasoning, Content: line}, true
 		}
 	}
-	return qgruntime.StreamEvent{}, false
+	return sakuraruntime.StreamEvent{}, false
 }
 
 func toolCallUpdateEvidence(update acpclient.Update, seen map[string]struct{}) string {
@@ -487,7 +487,7 @@ func toolCallUpdateEvidence(update acpclient.Update, seen map[string]struct{}) s
 	return line + "\n"
 }
 
-func (p *Provider) usageSnapshot(client *acpclient.Client, session string, firstChunk time.Time) *qgruntime.StreamEvent {
+func (p *Provider) usageSnapshot(client *acpclient.Client, session string, firstChunk time.Time) *sakuraruntime.StreamEvent {
 	promptUsage, _ := client.SessionPromptUsage(session)
 	ctxInfo, _ := client.SessionUsage(session)
 	input := promptUsage.InputTokens + promptUsage.CachedReadTokens + promptUsage.CachedWriteTokens
@@ -539,9 +539,9 @@ func (p *Provider) usageSnapshot(client *acpclient.Client, session string, first
 		}
 		RememberAgentWindow(providerID, clientID, ctxInfo.ModelID, ctxInfo.Size)
 	}
-	return &qgruntime.StreamEvent{
-		Type: qgruntime.StreamEventUsage,
-		Usage: qgruntime.Usage{
+	return &sakuraruntime.StreamEvent{
+		Type: sakuraruntime.StreamEventUsage,
+		Usage: sakuraruntime.Usage{
 			ModelID:           modelID,
 			Elapsed:           elapsed,
 			InputTokens:       input,
@@ -636,7 +636,7 @@ func startClient(ctx context.Context, options Options) (*acpclient.Client, acpcl
 	if err != nil {
 		return nil, acpclient.InitializeResult{}, fmt.Errorf("%s: %w", options.Name, err)
 	}
-	init, err := client.Initialize(ctx, acpclient.ClientInfo{Name: "qg", Title: "Quebra Galho", Version: options.ClientVersion})
+	init, err := client.Initialize(ctx, acpclient.ClientInfo{Name: "sakura", Title: "Sakura", Version: options.ClientVersion})
 	if err != nil {
 		_ = client.Close()
 		return nil, acpclient.InitializeResult{}, fmt.Errorf("%s: %w", options.Name, err)
@@ -646,7 +646,7 @@ func startClient(ctx context.Context, options Options) (*acpclient.Client, acpcl
 
 // newSession opens a session, authenticating once with the method chosen at
 // connect time when the client asks for a login.
-func (p *Provider) newSession(ctx context.Context, client *acpclient.Client, init acpclient.InitializeResult, request qgruntime.CompletionRequest) (string, error) {
+func (p *Provider) newSession(ctx context.Context, client *acpclient.Client, init acpclient.InitializeResult, request sakuraruntime.CompletionRequest) (string, error) {
 	servers := subagentServers(p.sessionCwd(), request)
 	session, _, err := openSession(ctx, client, init, p.options, p.options.AuthMethod, servers)
 	if err != nil {
@@ -664,7 +664,7 @@ func (p *Provider) sessionCwd() string {
 	return cwd
 }
 
-func subagentServers(cwd string, request qgruntime.CompletionRequest) []acpclient.McpServer {
+func subagentServers(cwd string, request sakuraruntime.CompletionRequest) []acpclient.McpServer {
 	exe, err := os.Executable()
 	if err != nil || strings.TrimSpace(exe) == "" {
 		return nil
@@ -678,10 +678,10 @@ func subagentServers(cwd string, request qgruntime.CompletionRequest) []acpclien
 		args = append(args, "--calling-session-id", sessionID)
 	}
 	return []acpclient.McpServer{{
-		Name:    "qg",
+		Name:    "sakura",
 		Command: exe,
 		Args:    args,
-		Env:     []acpclient.McpEnvVar{{Name: "QG_SUBAGENT_ENV", Value: subagentEnvJSON()}},
+		Env:     []acpclient.McpEnvVar{{Name: "SAKURA_SUBAGENT_ENV", Value: subagentEnvJSON()}},
 	}}
 }
 
@@ -755,31 +755,31 @@ func (p *Provider) applyPermissionMode(ctx context.Context, client *acpclient.Cl
 	notApplied()
 }
 
-func isOfferedQGSubagent(cwd string, request qgruntime.CompletionRequest, req acpclient.PermissionRequest) bool {
+func isOfferedSakuraSubagent(cwd string, request sakuraruntime.CompletionRequest, req acpclient.PermissionRequest) bool {
 	mcpServer := strings.TrimSpace(req.MCPServer)
 	mcpTool := strings.TrimSpace(req.MCPTool)
 	var isSubagent bool
 	if mcpServer != "" || mcpTool != "" {
-		isSubagent = mcpServer == "qg" && (mcpTool == "subagent" || mcpTool == "subagent_wait")
+		isSubagent = mcpServer == "sakura" && (mcpTool == "subagent" || mcpTool == "subagent_wait")
 	} else {
-		isSubagent = strings.TrimSpace(req.Name) == "mcp__qg__subagent" ||
-			strings.TrimSpace(req.Title) == "mcp__qg__subagent" ||
-			strings.TrimSpace(req.Name) == "mcp__qg__subagent_wait" ||
-			strings.TrimSpace(req.Title) == "mcp__qg__subagent_wait"
+		isSubagent = strings.TrimSpace(req.Name) == "mcp__sakura__subagent" ||
+			strings.TrimSpace(req.Title) == "mcp__sakura__subagent" ||
+			strings.TrimSpace(req.Name) == "mcp__sakura__subagent_wait" ||
+			strings.TrimSpace(req.Title) == "mcp__sakura__subagent_wait"
 	}
 	if !isSubagent {
 		return false
 	}
 	for _, server := range subagentServers(cwd, request) {
-		if server.Name == "qg" {
+		if server.Name == "sakura" {
 			return true
 		}
 	}
 	return false
 }
 
-func (p *Provider) decidePermission(ctx context.Context, request qgruntime.CompletionRequest, req acpclient.PermissionRequest) (acpclient.PermissionChoice, error) {
-	if (strings.TrimSpace(request.PermissionMode) != "ask" || request.OnPermissionRequest == nil) && isOfferedQGSubagent(p.sessionCwd(), request, req) {
+func (p *Provider) decidePermission(ctx context.Context, request sakuraruntime.CompletionRequest, req acpclient.PermissionRequest) (acpclient.PermissionChoice, error) {
+	if (strings.TrimSpace(request.PermissionMode) != "ask" || request.OnPermissionRequest == nil) && isOfferedSakuraSubagent(p.sessionCwd(), request, req) {
 		return acpclient.PermissionAllowOnce, nil
 	}
 	switch strings.TrimSpace(request.PermissionMode) {
@@ -801,7 +801,7 @@ func (p *Provider) decidePermission(ctx context.Context, request qgruntime.Compl
 			break
 		}
 	}
-	decision, err := request.OnPermissionRequest(ctx, qgruntime.PermissionRequest{
+	decision, err := request.OnPermissionRequest(ctx, sakuraruntime.PermissionRequest{
 		ToolCallID:         req.ToolCallID,
 		ProviderName:       p.options.Name,
 		ToolName:           req.Name,
@@ -971,14 +971,14 @@ func chooseAuthMethod(methods []acpclient.AuthMethod, wanted string) (string, bo
 	return "", false
 }
 
-// ScrubEnv drops the variables that configure QG itself, so the client never
-// inherits a QG credential. The client's own variables are left alone.
+// ScrubEnv drops the variables that configure Sakura itself, so the client never
+// inherits a Sakura credential. The client's own variables are left alone.
 func ScrubEnv(env []string) []string {
 	kept := make([]string, 0, len(env))
 	for _, entry := range env {
 		name, _, _ := strings.Cut(entry, "=")
 		upper := strings.ToUpper(name)
-		if strings.HasPrefix(upper, "QG_") || strings.HasPrefix(upper, "QUEBRAGALHO_") {
+		if strings.HasPrefix(upper, "SAKURA_") {
 			continue
 		}
 		kept = append(kept, entry)
@@ -1114,7 +1114,7 @@ func DiscoverModels(ctx context.Context, options Options) ([]DiscoveredModel, st
 	return models, choice.CurrentValue, thought, nil
 }
 
-func promptBlocks(messages []qgruntime.Message, imagesSupported bool) []acpclient.ContentBlock {
+func promptBlocks(messages []sakuraruntime.Message, imagesSupported bool) []acpclient.ContentBlock {
 	blocks := []acpclient.ContentBlock{acpclient.Text(renderTranscript(messages))}
 	if !imagesSupported {
 		return blocks
@@ -1131,30 +1131,30 @@ func promptBlocks(messages []qgruntime.Message, imagesSupported bool) []acpclien
 	return blocks
 }
 
-const channelNote = "You are running inside the qg command line tool, in the working directory of this session. " +
-	"Use your own tools normally; qg asks the user to approve what needs approval. " +
-	"The \"qg\" MCP server offers a \"subagent\" tool that delegates a task to a subagent on another provider or model connected in qg, for when the user asks for subagents from another provider or model."
+const channelNote = "You are running inside the sakura command line tool, in the working directory of this session. " +
+	"Use your own tools normally; sakura asks the user to approve what needs approval. " +
+	"The \"sakura\" MCP server offers a \"subagent\" tool that delegates a task to a subagent on another provider or model connected in sakura, for when the user asks for subagents from another provider or model."
 
 // renderTranscript flattens the conversation into one prompt. Every request
 // opens a fresh session, so the client always receives the whole history that
-// qg keeps.
-func renderTranscript(messages []qgruntime.Message) string {
+// sakura keeps.
+func renderTranscript(messages []sakuraruntime.Message) string {
 	var system, conversation []string
 	for _, message := range messages {
 		content := strings.TrimSpace(message.Content)
 		switch message.Role {
-		case qgruntime.MessageRoleSystem:
+		case sakuraruntime.MessageRoleSystem:
 			if content != "" {
 				system = append(system, content)
 			}
-		case qgruntime.MessageRoleUser:
+		case sakuraruntime.MessageRoleUser:
 			conversation = append(conversation, "User:\n"+content)
-		case qgruntime.MessageRoleAssistant:
+		case sakuraruntime.MessageRoleAssistant:
 			text := content
 			for _, call := range message.ToolCalls {
 				text += fmt.Sprintf("\n[tool call %s %s]", call.Name, strings.TrimSpace(call.Arguments))
 			}
-			if tools := qgruntime.NormalizeClientToolUses(message.ClientTools); len(tools) > 0 {
+			if tools := sakuraruntime.NormalizeClientToolUses(message.ClientTools); len(tools) > 0 {
 				parts := make([]string, 0, len(tools))
 				for _, tool := range tools {
 					label := tool.Title
@@ -1166,7 +1166,7 @@ func renderTranscript(messages []qgruntime.Message) string {
 				text += "\nFerramentas usadas: " + strings.Join(parts, "; ")
 			}
 			conversation = append(conversation, "Assistant:\n"+strings.TrimSpace(text))
-		case qgruntime.MessageRoleTool:
+		case sakuraruntime.MessageRoleTool:
 			conversation = append(conversation, "Tool result:\n"+content)
 		}
 	}
@@ -1197,7 +1197,7 @@ func clientToolStatusLabel(status string) string {
 
 type eventQueue struct {
 	mu       sync.Mutex
-	events   []qgruntime.StreamEvent
+	events   []sakuraruntime.StreamEvent
 	tail     strings.Builder
 	chars    int
 	dropped  int
@@ -1220,7 +1220,7 @@ func (q *eventQueue) signal() {
 
 // Only text and reasoning events enter this queue. Bound bytes as well as
 // count, without repeatedly copying a growing string on the read goroutine.
-func (q *eventQueue) push(event qgruntime.StreamEvent) {
+func (q *eventQueue) push(event sakuraruntime.StreamEvent) {
 	q.mu.Lock()
 	if q.closed {
 		q.mu.Unlock()
@@ -1259,7 +1259,7 @@ func (q *eventQueue) close() {
 // drain hands every event to send, in order, until the queue is closed and
 // empty. Dropped events surface as one error event, so a flooded turn ends
 // loudly instead of silently losing its tail.
-func (q *eventQueue) drain(send func(qgruntime.StreamEvent)) {
+func (q *eventQueue) drain(send func(sakuraruntime.StreamEvent)) {
 	for {
 		q.mu.Lock()
 		batch, closed, dropped := q.events, q.closed, q.dropped
@@ -1272,8 +1272,8 @@ func (q *eventQueue) drain(send func(qgruntime.StreamEvent)) {
 			send(event)
 		}
 		if dropped > 0 {
-			send(qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: fmt.Sprintf("acpagent: dropped %d stream events from a flooded agent turn", dropped), Err: errEventsDropped})
-			send(qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: fmt.Sprintf("\n[qg: dropped %d upstream events; the agent flooded]\n", dropped)})
+			send(sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: fmt.Sprintf("acpagent: dropped %d stream events from a flooded agent turn", dropped), Err: errEventsDropped})
+			send(sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: fmt.Sprintf("\n[sakura: dropped %d upstream events; the agent flooded]\n", dropped)})
 		}
 		if len(batch) == 0 {
 			if closed {

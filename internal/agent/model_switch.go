@@ -3,8 +3,8 @@ package agent
 import (
 	"context"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/trace"
 )
 
 type modelSwitchStage struct {
@@ -19,7 +19,7 @@ func (s *modelSwitchStage) apply(ctx context.Context, requestedModel string) {
 	if requestedModel == "" || (s.options.ModelSessionSwitcher == nil && s.options.ModelSwitcher == nil) {
 		return
 	}
-	var newSessions qgruntime.TurnSessionProvider
+	var newSessions sakuraruntime.TurnSessionProvider
 	var switchErr error
 	if s.options.ModelSessionSwitcher != nil {
 		newSessions, switchErr = s.options.ModelSessionSwitcher(ctx, requestedModel)
@@ -27,7 +27,7 @@ func (s *modelSwitchStage) apply(ctx context.Context, requestedModel string) {
 		var newProvider Provider
 		newProvider, switchErr = s.options.ModelSwitcher(ctx, requestedModel)
 		if switchErr == nil && newProvider != nil {
-			newSessions = qgruntime.NewProviderTurnSessionProvider(newProvider, qgruntime.ProviderCapabilities{})
+			newSessions = sakuraruntime.NewProviderTurnSessionProvider(newProvider, sakuraruntime.ProviderCapabilities{})
 		}
 	}
 	if switchErr != nil {

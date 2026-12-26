@@ -168,8 +168,8 @@ func TestFileLinkWindowsADSStreamBlocked(t *testing.T) {
 			t.Errorf("ramo windows: fileLinkBlockedReasonForGOOS(%q) = nil, want recusa", name)
 		}
 	}
-	if err := fileLinkBlockedReasonForGOOS("windows", `C:\Users\qg\x.exe::$DATA`); err == nil {
-		t.Error(`ramo windows: C:\Users\qg\x.exe::$DATA = nil, want recusa`)
+	if err := fileLinkBlockedReasonForGOOS("windows", `C:\Users\sakura\x.exe::$DATA`); err == nil {
+		t.Error(`ramo windows: C:\Users\sakura\x.exe::$DATA = nil, want recusa`)
 	}
 	for _, name := range []string{`C:foo.exe::$DATA`, `C:foo.exe:stream`, `C:foo.exe`, `C:evil.bat:stream`} {
 		if err := fileLinkBlockedReasonForGOOS("windows", name); err == nil {

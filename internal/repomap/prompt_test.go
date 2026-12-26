@@ -7,7 +7,7 @@ import (
 )
 
 func TestRenderPromptIncludesRepoSummaryAndRelativePaths(t *testing.T) {
-	root, err := filepath.Abs(filepath.Join("testdata", "QG"))
+	root, err := filepath.Abs(filepath.Join("testdata", "Sakura"))
 	if err != nil {
 		t.Fatalf("Abs: %v", err)
 	}
@@ -18,20 +18,20 @@ func TestRenderPromptIncludesRepoSummaryAndRelativePaths(t *testing.T) {
 			{Path: filepath.Join(root, "internal", "repomap", "prompt.go")},
 			{Path: filepath.Join(root, "README.md")},
 			{Path: filepath.Join(root, "go.mod")},
-			{Path: filepath.Join(root, "cmd", "qg", "main.go")},
+			{Path: filepath.Join(root, "cmd", "sakura", "main.go")},
 		},
 	}
 
 	got := RenderPrompt(repo, 2048)
 
 	for _, want := range []string{
-		"Repo: QG",
+		"Repo: Sakura",
 		"Counts: files=5 dirs=5",
 		"Important files: README.md, go.mod",
 		"Languages: Go=2, Markdown=1, TypeScript=1",
 		"Extensions: .go=2, .md=1, .mod=1, .ts=1",
 		"Files:",
-		"  cmd/qg/main.go",
+		"  cmd/sakura/main.go",
 		"  internal/repomap/prompt.go",
 		"  web/app.ts",
 	} {
@@ -45,7 +45,7 @@ func TestRenderPromptIncludesRepoSummaryAndRelativePaths(t *testing.T) {
 }
 
 func TestRenderPromptIsDeterministicAndDeduplicatesPaths(t *testing.T) {
-	root, err := filepath.Abs(filepath.Join("testdata", "QG"))
+	root, err := filepath.Abs(filepath.Join("testdata", "Sakura"))
 	if err != nil {
 		t.Fatalf("Abs: %v", err)
 	}
@@ -81,9 +81,9 @@ func TestRenderPromptIsDeterministicAndDeduplicatesPaths(t *testing.T) {
 
 func TestRenderPromptHonorsBudget(t *testing.T) {
 	repo := RepoMap{
-		Root: "QG",
+		Root: "Sakura",
 		Files: []File{
-			{Path: "cmd/qg/main.go"},
+			{Path: "cmd/sakura/main.go"},
 			{Path: "internal/agent/loop.go"},
 			{Path: "internal/agent/system_prompt.go"},
 			{Path: "internal/repomap/prompt.go"},
@@ -107,8 +107,8 @@ func TestRenderPromptHonorsBudget(t *testing.T) {
 }
 
 func TestRenderPromptReturnsEmptyForNonPositiveBudget(t *testing.T) {
-	got := RenderPrompt(RepoMap{Root: "QG", Files: []File{{Path: "main.go"}}}, 0)
+	got := RenderPrompt(RepoMap{Root: "Sakura", Files: []File{{Path: "main.go"}}}, 0)
 	if got != "" {
-		t.Fatalf("RenderPrompt() with qg budget=%q want empty", got)
+		t.Fatalf("RenderPrompt() with sakura budget=%q want empty", got)
 	}
 }

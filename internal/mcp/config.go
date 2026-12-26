@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 type ServerType string

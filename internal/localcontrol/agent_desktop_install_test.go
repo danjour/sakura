@@ -111,7 +111,7 @@ func TestAgentDesktopAssetTableCoversSixSupportedTargets(t *testing.T) {
 	}
 }
 
-func TestDefaultAgentDesktopRootUsesQGConfigBase(t *testing.T) {
+func TestDefaultAgentDesktopRootUsesSakuraConfigBase(t *testing.T) {
 	cfgBase := canonicalPath(t, t.TempDir())
 	for _, k := range []string{"HOME", "XDG_CONFIG_HOME", "APPDATA", "LOCALAPPDATA"} {
 		t.Setenv(k, cfgBase)
@@ -120,7 +120,7 @@ func TestDefaultAgentDesktopRootUsesQGConfigBase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultAgentDesktopRoot() error = %v", err)
 	}
-	if want := filepath.Join(cfgBase, "qg", "tools", "agent-desktop"); got != want {
+	if want := filepath.Join(cfgBase, "sakura", "tools", "agent-desktop"); got != want {
 		t.Fatalf("DefaultAgentDesktopRoot() = %q, want %q", got, want)
 	}
 }
@@ -273,13 +273,13 @@ func TestEnsureAgentDesktopReusesExistingAndRepairsIncompleteInstall(t *testing.
 }
 
 func TestEnsureAgentDesktopSubprocessWorker(t *testing.T) {
-	root := os.Getenv("QG_TEST_AGENT_DESKTOP_SUBPROC_ROOT")
+	root := os.Getenv("SAKURA_TEST_AGENT_DESKTOP_SUBPROC_ROOT")
 	if root == "" {
 		return
 	}
 	got, err := EnsureAgentDesktop(context.Background(), AgentDesktopInstallOptions{
-		Root: root, BaseURL: os.Getenv("QG_TEST_AGENT_DESKTOP_SUBPROC_URL"),
-		GOOS: "linux", GOARCH: "amd64", expectedSHA256: os.Getenv("QG_TEST_AGENT_DESKTOP_SUBPROC_SHA"),
+		Root: root, BaseURL: os.Getenv("SAKURA_TEST_AGENT_DESKTOP_SUBPROC_URL"),
+		GOOS: "linux", GOARCH: "amd64", expectedSHA256: os.Getenv("SAKURA_TEST_AGENT_DESKTOP_SUBPROC_SHA"),
 	})
 	if err != nil {
 		t.Fatalf("subprocess EnsureAgentDesktop: %v", err)
@@ -356,9 +356,9 @@ func TestEnsureAgentDesktopConcurrentCallsDownloadOnce(t *testing.T) {
 				defer wg.Done()
 				cmd := exec.Command(os.Args[0], "-test.run=^TestEnsureAgentDesktopSubprocessWorker$")
 				cmd.Env = append(os.Environ(),
-					"QG_TEST_AGENT_DESKTOP_SUBPROC_ROOT="+root,
-					"QG_TEST_AGENT_DESKTOP_SUBPROC_URL="+srv.URL,
-					"QG_TEST_AGENT_DESKTOP_SUBPROC_SHA="+archiveSHA,
+					"SAKURA_TEST_AGENT_DESKTOP_SUBPROC_ROOT="+root,
+					"SAKURA_TEST_AGENT_DESKTOP_SUBPROC_URL="+srv.URL,
+					"SAKURA_TEST_AGENT_DESKTOP_SUBPROC_SHA="+archiveSHA,
 				)
 				if out, err := cmd.CombinedOutput(); err != nil {
 					errs[idx] = &os.PathError{Op: "subproc", Path: string(out), Err: err}
@@ -451,10 +451,10 @@ func TestEnsureAgentDesktopURLSecurityAndLimits(t *testing.T) {
 }
 
 func TestEnsureAgentDesktopRealDownload(t *testing.T) {
-	if os.Getenv("QG_AGENT_DESKTOP_REAL_TEST") == "" {
-		t.Skip("defina QG_AGENT_DESKTOP_REAL_TEST=1 para rodar o teste real de download do agent-desktop")
+	if os.Getenv("SAKURA_AGENT_DESKTOP_REAL_TEST") == "" {
+		t.Skip("defina SAKURA_AGENT_DESKTOP_REAL_TEST=1 para rodar o teste real de download do agent-desktop")
 	}
-	root := cmp.Or(strings.TrimSpace(os.Getenv("QG_AGENT_DESKTOP_REAL_ROOT")), canonicalPath(t, t.TempDir()))
+	root := cmp.Or(strings.TrimSpace(os.Getenv("SAKURA_AGENT_DESKTOP_REAL_ROOT")), canonicalPath(t, t.TempDir()))
 	binPath, err := EnsureAgentDesktop(context.Background(), AgentDesktopInstallOptions{Root: root})
 	if err != nil {
 		t.Fatalf("EnsureAgentDesktop real download: %v", err)

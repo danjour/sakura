@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/providers"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/testutil"
 )
 
 const thoughtLevelContract = "thought_level"
@@ -28,14 +28,14 @@ func TestACPThoughtLevelReachesTheHTTPRequest(t *testing.T) {
 			model = o.Provider.Model
 		}
 		return config.ResolvedConfig{Provider: config.ProviderProfile{
-			Name: "qg", CatalogID: "qg", ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL: "http://qg.test/v1", APIKey: "sk-test", Model: model,
+			Name: "sakura", CatalogID: "sakura", ProviderKind: config.ProviderKindOpenAICompatible,
+			BaseURL: "http://sakura.test/v1", APIKey: "sk-test", Model: model,
 		}, MaxTurns: 1}, nil
 	}
 	deps.DiscoverModels = func(context.Context, config.ProviderProfile) ([]providermodeldiscovery.Model, error) {
 		return []providermodeldiscovery.Model{{ID: "kimi-k3", Reasoning: true}, {ID: "glm-5.2", Reasoning: true}}, nil
 	}
-	deps.NewProvider = func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.NewProvider = func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		return providers.New(profile, providers.Options{HTTPClient: &http.Client{Transport: transport}})
 	}
 	h := newHarness(t, deps)
@@ -128,8 +128,8 @@ func TestACPTurnSendsTheModelAndThoughtLevelItStartedWith(t *testing.T) {
 			model = o.Provider.Model
 		}
 		return config.ResolvedConfig{Provider: config.ProviderProfile{
-			Name: "qg", CatalogID: "qg", ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL: "http://qg.test/v1", APIKey: "sk-test", Model: model,
+			Name: "sakura", CatalogID: "sakura", ProviderKind: config.ProviderKindOpenAICompatible,
+			BaseURL: "http://sakura.test/v1", APIKey: "sk-test", Model: model,
 		}, MaxTurns: 1}, nil
 	}
 	deps.DiscoverModels = func(context.Context, config.ProviderProfile) ([]providermodeldiscovery.Model, error) {
@@ -137,7 +137,7 @@ func TestACPTurnSendsTheModelAndThoughtLevelItStartedWith(t *testing.T) {
 	}
 	building := make(chan struct{})
 	release := make(chan struct{})
-	deps.NewProvider = func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.NewProvider = func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		close(building)
 		<-release
 		return providers.New(profile, providers.Options{HTTPClient: &http.Client{Transport: transport}})
@@ -247,14 +247,14 @@ func newThoughtLevelSession(t *testing.T, ctx context.Context, model string, off
 		offer.mu.Lock()
 		defer offer.mu.Unlock()
 		return config.ResolvedConfig{Provider: config.ProviderProfile{
-			Name: "qg", CatalogID: "qg", ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL: "http://" + offer.host + "qg.test/v1", APIKey: "sk-test", Model: selected,
+			Name: "sakura", CatalogID: "sakura", ProviderKind: config.ProviderKindOpenAICompatible,
+			BaseURL: "http://" + offer.host + "sakura.test/v1", APIKey: "sk-test", Model: selected,
 		}, MaxTurns: 1}, nil
 	}
 	deps.DiscoverModels = offer.discover
 	deps.Now = offer.clock
 	failProvider := &atomic.Bool{}
-	deps.NewProvider = func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.NewProvider = func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		if failProvider.CompareAndSwap(true, false) {
 			return nil, errors.New("provider unavailable")
 		}
@@ -500,7 +500,7 @@ func TestACPProviderChangeRefreshesOffer(t *testing.T) {
 	s.prompt("low", "using low instead")
 	offer.mu.Lock()
 	defer offer.mu.Unlock()
-	if len(offer.urls) != 2 || offer.urls[1] != "http://new.qg.test/v1" {
+	if len(offer.urls) != 2 || offer.urls[1] != "http://new.sakura.test/v1" {
 		t.Fatalf("discovery endpoints: %v", offer.urls)
 	}
 }

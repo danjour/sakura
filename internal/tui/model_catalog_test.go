@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
 )
 
 func TestModelContextWindowUsesCachedCatalog(t *testing.T) {
@@ -54,10 +54,10 @@ func TestModelSupportsVisionTUIUsesAPIVisionCapability(t *testing.T) {
 	info := decodeTestAPIModel(t, `{"id":"minimax-m4","capabilities":{"tools":true,"vision":true,"reasoning":true},"input_modalities":null}`)
 	m := model{
 		modelName:    "minimax-m4",
-		providerName: "qg",
+		providerName: "sakura",
 		modelCatalog: mustTestModelRegistry(t, testModelEntry("custom-known", 12345, []modelregistry.ModelCapability{modelregistry.ModelCapabilityChat})),
 		modelPickerLiveByProvider: map[string][]providermodeldiscovery.Model{
-			"qg": {{ID: "minimax-m4", APIModel: info}},
+			"sakura": {{ID: "minimax-m4", APIModel: info}},
 		},
 	}
 
@@ -70,10 +70,10 @@ func TestModelSupportsVisionTUIAPIVisionFalseOverridesHeuristic(t *testing.T) {
 	info := decodeTestAPIModel(t, `{"id":"gpt-5-api-text","capabilities":{"tools":true,"vision":false,"reasoning":true},"input_modalities":null}`)
 	m := model{
 		modelName:    "gpt-5-api-text",
-		providerName: "qg",
+		providerName: "sakura",
 		modelCatalog: mustTestModelRegistry(t, testModelEntry("custom-known", 12345, []modelregistry.ModelCapability{modelregistry.ModelCapabilityChat})),
 		modelPickerLiveByProvider: map[string][]providermodeldiscovery.Model{
-			"qg": {{ID: "gpt-5-api-text", APIModel: info}},
+			"sakura": {{ID: "gpt-5-api-text", APIModel: info}},
 		},
 	}
 
@@ -86,10 +86,10 @@ func TestModelSupportsVisionTUIUsesAPIInputModalities(t *testing.T) {
 	info := decodeTestAPIModel(t, `{"id":"api-modalities-only","input_modalities":["text","image"]}`)
 	m := model{
 		modelName:    "api-modalities-only",
-		providerName: "qg",
+		providerName: "sakura",
 		modelCatalog: mustTestModelRegistry(t, testModelEntry("custom-known", 12345, []modelregistry.ModelCapability{modelregistry.ModelCapabilityChat})),
 		modelPickerLiveByProvider: map[string][]providermodeldiscovery.Model{
-			"qg": {{ID: "api-modalities-only", APIModel: info}},
+			"sakura": {{ID: "api-modalities-only", APIModel: info}},
 		},
 	}
 
@@ -102,10 +102,10 @@ func TestModelSupportsVisionTUINoAPIInformationFallsBackToName(t *testing.T) {
 	info := decodeTestAPIModel(t, `{"id":"minimax-m3","capabilities":{"tools":true,"reasoning":true},"input_modalities":null}`)
 	m := model{
 		modelName:    "minimax-m3",
-		providerName: "qg",
+		providerName: "sakura",
 		modelCatalog: mustTestModelRegistry(t, testModelEntry("custom-known", 12345, []modelregistry.ModelCapability{modelregistry.ModelCapabilityChat})),
 		modelPickerLiveByProvider: map[string][]providermodeldiscovery.Model{
-			"qg": {{ID: "minimax-m3", APIModel: info}},
+			"sakura": {{ID: "minimax-m3", APIModel: info}},
 		},
 	}
 
@@ -114,9 +114,9 @@ func TestModelSupportsVisionTUINoAPIInformationFallsBackToName(t *testing.T) {
 	}
 }
 
-func decodeTestAPIModel(t *testing.T, payload string) *qgaccount.ModelInfo {
+func decodeTestAPIModel(t *testing.T, payload string) *sakuraaccount.ModelInfo {
 	t.Helper()
-	var info qgaccount.ModelInfo
+	var info sakuraaccount.ModelInfo
 	if err := json.Unmarshal([]byte(payload), &info); err != nil {
 		t.Fatalf("decode API model fixture: %v", err)
 	}
@@ -203,39 +203,39 @@ func testModelEntry(id string, contextWindow int, capabilities []modelregistry.M
 	}
 }
 
-func TestModelListTextShowsOnlyQGCatalogModels(t *testing.T) {
+func TestModelListTextShowsOnlySakuraCatalogModels(t *testing.T) {
 	openaiEntry := testModelEntry("openai-synthetic", 128_000, []modelregistry.ModelCapability{
 		modelregistry.ModelCapabilityChat,
 	})
-	qgEntry := testModelEntry("qg-synthetic", 200_000, []modelregistry.ModelCapability{
+	sakuraEntry := testModelEntry("sakura-synthetic", 200_000, []modelregistry.ModelCapability{
 		modelregistry.ModelCapabilityChat,
 	})
-	qgEntry.Provider = modelregistry.ProviderQG
-	qgEntry.APIProviders = []modelregistry.ProviderKind{
-		modelregistry.ProviderQG,
+	sakuraEntry.Provider = modelregistry.ProviderSakura
+	sakuraEntry.APIProviders = []modelregistry.ProviderKind{
+		modelregistry.ProviderSakura,
 		modelregistry.ProviderOpenAICompatible,
 	}
 	decisionEntry := testModelEntry("jev-synthetic", 32_000, []modelregistry.ModelCapability{
 		modelregistry.ModelCapabilityChat,
 	})
-	decisionEntry.Provider = modelregistry.ProviderQG
+	decisionEntry.Provider = modelregistry.ProviderSakura
 	decisionEntry.APIProviders = []modelregistry.ProviderKind{
-		modelregistry.ProviderQG,
+		modelregistry.ProviderSakura,
 		modelregistry.ProviderOpenAICompatible,
 	}
 	decisionEntry.Type = modelregistry.ModelTypeDecision
-	reg, err := modelregistry.NewRegistry([]modelregistry.ModelEntry{openaiEntry, qgEntry, decisionEntry})
+	reg, err := modelregistry.NewRegistry([]modelregistry.ModelEntry{openaiEntry, sakuraEntry, decisionEntry})
 	if err != nil {
 		t.Fatalf("build mixed registry: %v", err)
 	}
-	m := model{modelCatalog: reg, modelName: "qg-synthetic", providerName: "qg"}
+	m := model{modelCatalog: reg, modelName: "sakura-synthetic", providerName: "sakura"}
 
 	text := m.modelListText()
-	if !strings.Contains(text, "qg-synthetic") {
-		t.Fatalf("model list must include the qg entry from the model catalog, got %q", text)
+	if !strings.Contains(text, "sakura-synthetic") {
+		t.Fatalf("model list must include the sakura entry from the model catalog, got %q", text)
 	}
 	if strings.Contains(text, "openai-synthetic") {
-		t.Fatalf("model list must filter out non-qg entries, got %q", text)
+		t.Fatalf("model list must filter out non-sakura entries, got %q", text)
 	}
 	if strings.Contains(text, "jev-synthetic") {
 		t.Fatalf("model list must filter out decision models, got %q", text)

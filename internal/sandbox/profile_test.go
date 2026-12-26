@@ -6,9 +6,9 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/mcp"
+	"sakura/internal/oauth"
+	"sakura/internal/sandbox"
 )
 
 func TestCredentialDeniesMatchTokenStoreFallbacks(t *testing.T) {
@@ -78,9 +78,9 @@ func TestCredentialDeniesMatchRelativeTokenOverridesFromStoreResolution(t *testi
 	sandbox.PinProcessCredentialBaseDir(t, workspace)
 
 	envMap := map[string]string{
-		"HOME":                     filepath.Join(workspace, "home"),
-		"QG_OAUTH_TOKENS_PATH":     "oauth/tokens.json",
-		"QG_MCP_OAUTH_TOKENS_PATH": "mcp/tokens.json",
+		"HOME":                         filepath.Join(workspace, "home"),
+		"SAKURA_OAUTH_TOKENS_PATH":     "oauth/tokens.json",
+		"SAKURA_MCP_OAUTH_TOKENS_PATH": "mcp/tokens.json",
 	}
 	oauthPath, err := oauth.ResolveStorePath(envMap)
 	if err != nil {
@@ -100,8 +100,8 @@ func TestCredentialDeniesMatchRelativeTokenOverridesFromStoreResolution(t *testi
 		Dir:  commandDir,
 		Env: []string{
 			"HOME=" + envMap["HOME"],
-			"QG_OAUTH_TOKENS_PATH=" + envMap["QG_OAUTH_TOKENS_PATH"],
-			"QG_MCP_OAUTH_TOKENS_PATH=" + envMap["QG_MCP_OAUTH_TOKENS_PATH"],
+			"SAKURA_OAUTH_TOKENS_PATH=" + envMap["SAKURA_OAUTH_TOKENS_PATH"],
+			"SAKURA_MCP_OAUTH_TOKENS_PATH=" + envMap["SAKURA_MCP_OAUTH_TOKENS_PATH"],
 		},
 	})
 	if err != nil {

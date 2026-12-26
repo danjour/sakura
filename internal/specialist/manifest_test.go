@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func TestParseMarkdownValidatesAndResolvesTools(t *testing.T) {
@@ -426,7 +426,7 @@ Prompt.`)
 }
 
 func TestKnownToolNamesMatchCoreRegistry(t *testing.T) {
-	t.Setenv("QG_WEBSEARCH_BASE_URL", "https://search.example/api")
+	t.Setenv("SAKURA_WEBSEARCH_BASE_URL", "https://search.example/api")
 	core := tools.CoreToolsScoped(t.TempDir(), nil)
 	got := make([]string, 0, len(knownToolNames))
 	for name := range knownToolNames {
@@ -457,10 +457,10 @@ func TestFormatListUsesSpecialistTerminology(t *testing.T) {
 		FilePath: "(builtin)",
 	}}}
 	output := FormatList(result)
-	if !strings.Contains(output, "Especialistas do QG:") || !strings.Contains(output, "worker [builtin]") {
+	if !strings.Contains(output, "Especialistas do Sakura:") || !strings.Contains(output, "worker [builtin]") {
 		t.Fatalf("unexpected list output: %s", output)
 	}
-	if strings.Contains(output, "QG Specialists:") || strings.Contains(output, "tools: ") || strings.Contains(output, "warning: ") {
+	if strings.Contains(output, "Sakura Specialists:") || strings.Contains(output, "tools: ") || strings.Contains(output, "warning: ") {
 		t.Fatalf("list output kept English labels: %s", output)
 	}
 	show := FormatShow(result.Specialists[0])
@@ -496,7 +496,7 @@ func TestFormatListPortugueseTable(t *testing.T) {
 		want   []string
 		banned []string
 	}{
-		{"vazio", LoadResult{}, []string{"Especialistas do QG:", "(nenhum)"}, []string{"QG Specialists", "(none)", "warning:", "warnings:", "tools:"}},
+		{"vazio", LoadResult{}, []string{"Especialistas do Sakura:", "(nenhum)"}, []string{"Sakura Specialists", "(none)", "warning:", "warnings:", "tools:"}},
 		{"aviso lista", LoadResult{Warnings: []string{"w0"}}, []string{"  aviso: w0"}, []string{"warning:"}},
 		{"avisos manifesto", LoadResult{Specialists: []Manifest{withWarnings}}, []string{"  avisos: w1; w2", "ferramentas:", " (padrão)"}, []string{"warnings:", "tools:", "warning:", " (default)"}},
 	} {

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/execution"
+	"sakura/internal/i18n"
+	"sakura/internal/tools"
 )
 
 const maxSidebarFiles = 6
@@ -256,7 +256,7 @@ func (m model) sidebarFilesHeader(width int) string {
 	if n == 0 {
 		return sidebarHeader(label, width)
 	}
-	return sidebarHeaderWithCount(label, fmt.Sprintf("%d", n), qgTheme.muted, width)
+	return sidebarHeaderWithCount(label, fmt.Sprintf("%d", n), sakuraTheme.muted, width)
 }
 
 func (m model) sidebarFileLines(width int) ([]string, []fileHit) {
@@ -270,8 +270,8 @@ func (m model) sidebarFileLines(width int) ([]string, []fileHit) {
 	var hits []fileHit
 
 	if live != "" {
-		lines = append(lines, " "+qgTheme.accent.Render("●")+" "+
-			qgTheme.ink.Render(truncatePathLeft(live, room)))
+		lines = append(lines, " "+sakuraTheme.accent.Render("●")+" "+
+			sakuraTheme.ink.Render(truncatePathLeft(live, room)))
 	}
 
 	visible := files[:0:0]
@@ -283,7 +283,7 @@ func (m model) sidebarFileLines(width int) ([]string, []fileHit) {
 	shown := 0
 	for _, f := range visible {
 		if shown >= maxSidebarFiles {
-			lines = append(lines, "   "+qgTheme.faint.Render(fmt.Sprintf("+%d more", len(visible)-shown)))
+			lines = append(lines, "   "+sakuraTheme.faint.Render(fmt.Sprintf("+%d more", len(visible)-shown)))
 			break
 		}
 		shown++
@@ -296,29 +296,29 @@ func (m model) sidebarFileLines(width int) ([]string, []fileHit) {
 }
 
 func (m model) renderFileRow(f touchedFile, room int) string {
-	badge := qgTheme.muted.Render("M")
+	badge := sakuraTheme.muted.Render("M")
 	switch {
 	case f.summarized:
-		badge = qgTheme.muted.Render("Σ")
+		badge = sakuraTheme.muted.Render("Σ")
 	case f.failed:
-		badge = qgTheme.red.Render("✗")
+		badge = sakuraTheme.red.Render("✗")
 	case f.created:
-		badge = qgTheme.green.Render("A")
+		badge = sakuraTheme.green.Render("A")
 	}
 	stat := ""
 	if f.adds > 0 || f.dels > 0 {
 		stat = fmt.Sprintf(" +%d −%d", f.adds, f.dels)
 	}
 	pathRoom := maxInt(4, room-len(stat))
-	pathStyle := qgTheme.muted
+	pathStyle := sakuraTheme.muted
 	lead := " "
 	if m.selectedFile == f.path {
-		lead = qgTheme.accent.Render("▸")
-		pathStyle = qgTheme.ink
+		lead = sakuraTheme.accent.Render("▸")
+		pathStyle = sakuraTheme.ink
 	}
 	line := lead + badge + " " + pathStyle.Render(truncatePathLeft(f.path, pathRoom))
 	if stat != "" {
-		line += qgTheme.faintest.Render(stat)
+		line += sakuraTheme.faintest.Render(stat)
 	}
 	return line
 }

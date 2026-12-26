@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func (m model) dispatchProviderCommand(command parsedCommand) (tea.Model, tea.Cmd) {
@@ -33,6 +33,10 @@ func (m model) dispatchModelCommand(command parsedCommand) (tea.Model, tea.Cmd) 
 	if strings.TrimSpace(command.text) == "" {
 		if m.pending {
 			m.transcript = reduceTranscript(m.transcript, transcriptAction{kind: actionAppendSystem, text: pickerBusyText(command.name)})
+			return m, nil
+		}
+		if m.provider == nil && strings.TrimSpace(m.modelName) == "" && len(m.modelPickerProviders()) == 0 {
+			m.transcript = reduceTranscript(m.transcript, transcriptAction{kind: actionAppendAssistant, text: i18n.T("tui.notice.cmd.noProvider")})
 			return m, nil
 		}
 		next, cmd := m.openModelPicker()

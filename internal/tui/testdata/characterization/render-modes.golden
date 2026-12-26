@@ -1,6 +1,6 @@
 render alt-screen alt_screen_flag=true
 render alt-screen bytes=1371 lines=16
-render alt-screen line=00 value=" ✦ qg  quebragalho                                                \ue0a0 main"
+render alt-screen line=00 value=" ✦ sakura  sakura                                                \ue0a0 main"
 render alt-screen line=01 value="────────────────────────────────────────────────────────────────────────"
 render alt-screen line=02 value=""
 render alt-screen line=03 value="▌  inspect the workspace"
@@ -13,12 +13,12 @@ render alt-screen line=09 value=""
 render alt-screen line=10 value="workspace is clean"
 render alt-screen line=11 value="  ? atalhos                                                             "
 render alt-screen line=12 value="╭────────────────────────────────────────────────────────── char-model ╮"
-render alt-screen line=13 value="│ ❯  descreva uma tarefa para o qg…                                    │"
+render alt-screen line=13 value="│ ❯  descreva uma tarefa para o sakura…                                    │"
 render alt-screen line=14 value="╰──────────────────────────────────────────────────────────────────────╯"
 render alt-screen line=15 value="  ● automático · n/d │ \ue0a0 main │ workspace                        cache —"
 render inline alt_screen_flag=false
 render inline bytes=1298 lines=15
-render inline line=00 value=" ✦ qg  quebragalho                                                \ue0a0 main"
+render inline line=00 value=" ✦ sakura  sakura                                                \ue0a0 main"
 render inline line=01 value="────────────────────────────────────────────────────────────────────────"
 render inline line=02 value=""
 render inline line=03 value="▌  inspect the workspace"
@@ -30,6 +30,6 @@ render inline line=08 value="─────────────────
 render inline line=09 value=""
 render inline line=10 value="workspace is clean"
 render inline line=11 value="╭────────────────────────────────────────────────────────── char-model ╮"
-render inline line=12 value="│ ❯  descreva uma tarefa para o qg…                                    │"
+render inline line=12 value="│ ❯  descreva uma tarefa para o sakura…                                    │"
 render inline line=13 value="╰──────────────────────────────────────────────────────────────────────╯"
 render inline line=14 value="  ● automático · n/d │ \ue0a0 main │ workspace                        cache —"

@@ -8,8 +8,8 @@ import (
 )
 
 func TestEnsureLocalEngineRealDownload(t *testing.T) {
-	if os.Getenv("QG_STT_DOWNLOAD_TEST") == "" {
-		t.Skip("set QG_STT_DOWNLOAD_TEST=1 to run the real ~130MB download smoke test")
+	if os.Getenv("SAKURA_STT_DOWNLOAD_TEST") == "" {
+		t.Skip("set SAKURA_STT_DOWNLOAD_TEST=1 to run the real ~130MB download smoke test")
 	}
 	dest := t.TempDir()
 	comp, err := EnsureLocalEngine(context.Background(), DownloadOptions{

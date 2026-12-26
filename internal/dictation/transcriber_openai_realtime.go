@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/coder/websocket"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
+	"sakura/internal/i18n"
+	"sakura/internal/providers/providerio"
 )
 
 const openAIRealtimeSampleRate = 24000

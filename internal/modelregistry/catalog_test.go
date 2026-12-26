@@ -40,8 +40,8 @@ func TestDefaultRegistryCoversM1ModelCatalog(t *testing.T) {
 	for _, model := range models {
 		providers[model.Provider] = true
 	}
-	if len(providers) != 1 || !providers[ProviderQG] {
-		t.Fatalf("default registry providers = %#v, want only qg", providers)
+	if len(providers) != 1 || !providers[ProviderSakura] {
+		t.Fatalf("default registry providers = %#v, want only sakura", providers)
 	}
 	if deprecated := registry.List(ListOptions{IncludeDeprecated: true}); len(deprecated) != len(models) {
 		t.Fatalf("include-deprecated list has %d rows, want %d (no legacy deprecated entries)", len(deprecated), len(models))
@@ -71,8 +71,8 @@ func TestDefaultRegistryResolvesAliasesAndStableFilters(t *testing.T) {
 		t.Fatalf("DefaultRegistry returned error: %v", err)
 	}
 
-	if id, ok := registry.ResolveID(" QG:MUSE-EMBER-1.1 "); !ok || id != "muse-ember-1.1" {
-		t.Fatalf("ResolveID(qg alias) = %q/%v, want muse-ember-1.1/true", id, ok)
+	if id, ok := registry.ResolveID(" Sakura:MUSE-EMBER-1.1 "); !ok || id != "muse-ember-1.1" {
+		t.Fatalf("ResolveID(sakura alias) = %q/%v, want muse-ember-1.1/true", id, ok)
 	}
 	if id, ok := registry.ResolveID("muse-ember"); !ok || id != "muse-ember-1.1" {
 		t.Fatalf("ResolveID(muse-ember) = %q/%v, want muse-ember-1.1/true", id, ok)
@@ -81,13 +81,13 @@ func TestDefaultRegistryResolvesAliasesAndStableFilters(t *testing.T) {
 		t.Fatal("registry should not expose speculative latest aliases")
 	}
 
-	qgModels := registry.ListByProvider(ProviderQG)
-	if len(qgModels) == 0 {
-		t.Fatal("ListByProvider(qg) returned no models")
+	sakuraModels := registry.ListByProvider(ProviderSakura)
+	if len(sakuraModels) == 0 {
+		t.Fatal("ListByProvider(sakura) returned no models")
 	}
-	for _, model := range qgModels {
-		if model.Provider != ProviderQG {
-			t.Fatalf("ListByProvider(qg) returned %q", model.Provider)
+	for _, model := range sakuraModels {
+		if model.Provider != ProviderSakura {
+			t.Fatalf("ListByProvider(sakura) returned %q", model.Provider)
 		}
 	}
 	if legacy := registry.ListByProvider(ProviderOpenAI); len(legacy) != 0 {
@@ -114,7 +114,7 @@ func TestDefaultRegistryReasoningAndProviderAssertions(t *testing.T) {
 		t.Fatalf("DefaultRegistry returned error: %v", err)
 	}
 
-	efforts := qgOffer(registry, "deepseek-v4-pro")
+	efforts := sakuraOffer(registry, "deepseek-v4-pro")
 	wantEfforts := []ReasoningEffort{ReasoningEffortLow, ReasoningEffortHigh, ReasoningEffortMax}
 	if len(efforts) != len(wantEfforts) {
 		t.Fatalf("ReasoningEfforts length = %d, want %d: %#v", len(efforts), len(wantEfforts), efforts)
@@ -127,26 +127,26 @@ func TestDefaultRegistryReasoningAndProviderAssertions(t *testing.T) {
 	if _, err := registry.Require("qwen3.8-omni-flash"); err != nil {
 		t.Fatalf("Require(qwen3.8-omni-flash) returned error: %v", err)
 	}
-	if efforts := qgOffer(registry, "qwen3.8-omni-flash"); len(efforts) != 5 || efforts[0] != ReasoningEffortLow || efforts[4] != ReasoningEffortMax {
+	if efforts := sakuraOffer(registry, "qwen3.8-omni-flash"); len(efforts) != 5 || efforts[0] != ReasoningEffortLow || efforts[4] != ReasoningEffortMax {
 		t.Fatalf("qwen3.8-omni-flash reasoning efforts = %#v, want low through max", efforts)
 	}
 
-	model, err := registry.RequireProvider("muse-ember-1.1", ProviderQG)
+	model, err := registry.RequireProvider("muse-ember-1.1", ProviderSakura)
 	if err != nil {
-		t.Fatalf("RequireProvider(qg) returned error: %v", err)
+		t.Fatalf("RequireProvider(sakura) returned error: %v", err)
 	}
 	if model.ID != "muse-ember-1.1" {
 		t.Fatalf("RequireProvider returned %q", model.ID)
 	}
 	if _, err := registry.RequireProvider("muse-ember-1.1", ProviderAnthropic); err == nil {
 		t.Fatal("RequireProvider should reject provider mismatches")
-	} else if !strings.Contains(err.Error(), "belongs to qg") {
-		t.Fatalf("provider mismatch error = %q, want belongs to qg", err.Error())
+	} else if !strings.Contains(err.Error(), "belongs to sakura") {
+		t.Fatalf("provider mismatch error = %q, want belongs to sakura", err.Error())
 	}
 	if _, err := registry.Require("unknown-model"); err == nil {
 		t.Fatal("Require should reject unknown models")
-	} else if !strings.Contains(err.Error(), "unknown QG model") {
-		t.Fatalf("unknown model error = %q, want unknown QG model", err.Error())
+	} else if !strings.Contains(err.Error(), "unknown Sakura model") {
+		t.Fatalf("unknown model error = %q, want unknown Sakura model", err.Error())
 	}
 }
 
@@ -251,6 +251,6 @@ func syntheticEntry(id string) ModelEntry {
 	entry.ID = id
 	entry.APIModel = id
 	entry.Aliases = []string{id}
-	entry.Provider = ProviderQG
+	entry.Provider = ProviderSakura
 	return entry
 }

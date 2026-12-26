@@ -18,7 +18,7 @@ func TestCachedDisplayWidthMatchesLipgloss(t *testing.T) {
 		"café naïve façade",
 		"│ table │ cell │",
 		"```go",
-		qgTheme.ink.Render("styled"),
+		sakuraTheme.ink.Render("styled"),
 		strings.Repeat("x", 200),
 		strings.Repeat("日本", 100),
 	}
@@ -33,9 +33,9 @@ func TestCachedDisplayWidthMatchesLipgloss(t *testing.T) {
 }
 
 func TestStreamingStyledLinesSurviveThemeChange(t *testing.T) {
-	previous := qgTheme
+	previous := sakuraTheme
 	defer func() {
-		qgTheme = previous
+		sakuraTheme = previous
 		rebuildStreamingFadePalette()
 		resetStreamingMarkdownCache()
 	}()
@@ -52,10 +52,10 @@ func TestStreamingStyledLinesSurviveThemeChange(t *testing.T) {
 	}
 
 	applyTheme("nord", true)
-	if got := m.styleStreamingLine(line, 0, 1); got != qgTheme.ink.Render(line) {
-		t.Fatalf("after theme change: got %q, want fresh ink render %q", got, qgTheme.ink.Render(line))
+	if got := m.styleStreamingLine(line, 0, 1); got != sakuraTheme.ink.Render(line) {
+		t.Fatalf("after theme change: got %q, want fresh ink render %q", got, sakuraTheme.ink.Render(line))
 	}
-	if got, want := m.styleStreamingLine(marker, 0, 1), styleAssistantMarkdownLine(marker, qgTheme.ink); got != want {
+	if got, want := m.styleStreamingLine(marker, 0, 1), styleAssistantMarkdownLine(marker, sakuraTheme.ink); got != want {
 		t.Fatalf("after theme change marker: got %q, want %q", got, want)
 	}
 }
@@ -98,10 +98,10 @@ func TestStreamingMemosStayBounded(t *testing.T) {
 }
 
 func TestStreamingThemeResetWithNilSharedCache(t *testing.T) {
-	previous := qgTheme
+	previous := sakuraTheme
 	previousCache := defaultRenderCache
 	defer func() {
-		qgTheme = previous
+		sakuraTheme = previous
 		defaultRenderCache = previousCache
 		rebuildStreamingFadePalette()
 		resetStreamingMarkdownCache()
@@ -112,11 +112,11 @@ func TestStreamingThemeResetWithNilSharedCache(t *testing.T) {
 	m := model{}
 	line := "plain prose line"
 	before := m.styleStreamingLine(line, 0, 1)
-	if before != qgTheme.ink.Render(line) {
+	if before != sakuraTheme.ink.Render(line) {
 		t.Fatalf("setup: unstyled line = %q, want base ink render", before)
 	}
 	applyTheme("nord", true)
-	if got := m.styleStreamingLine(line, 0, 1); got != qgTheme.ink.Render(line) {
-		t.Fatalf("after theme change with nil shared cache: got %q, want fresh ink render %q", got, qgTheme.ink.Render(line))
+	if got := m.styleStreamingLine(line, 0, 1); got != sakuraTheme.ink.Render(line) {
+		t.Fatalf("after theme change with nil shared cache: got %q, want fresh ink render %q", got, sakuraTheme.ink.Render(line))
 	}
 }

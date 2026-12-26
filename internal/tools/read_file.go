@@ -49,7 +49,7 @@ func NewScopedReadFileTool(workspaceRoot string, scope PathScope) Tool {
 					"path":        {Type: "string", Description: "File path."},
 					"offset":      {Type: "integer", Description: "Optional 1-based source line to start from.", Minimum: intPtr(1)},
 					"limit":       {Type: "integer", Description: "Optional number of source lines to return.", Minimum: intPtr(1)},
-					"byte_offset": {Type: "integer", Description: "Optional qg-based offset for exact byte reads.", Minimum: intPtr(0)},
+					"byte_offset": {Type: "integer", Description: "Optional sakura-based offset for exact byte reads.", Minimum: intPtr(0)},
 					"byte_limit":  {Type: "integer", Description: "Optional byte count for an exact byte read; use with byte_offset.", Minimum: intPtr(1), Maximum: intPtr(readFileByteChunkMax)},
 				},
 				Required:             []string{"path"},

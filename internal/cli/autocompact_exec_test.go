@@ -12,7 +12,7 @@ import (
 
 func setOrqAutoCompactLimit(t *testing.T, limit int) {
 	t.Helper()
-	path := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "qg", "config.json")
+	path := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "sakura", "config.json")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)

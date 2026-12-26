@@ -10,15 +10,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/observability"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/observability"
+	"sakura/internal/testutil"
 )
 
 func TestServeSupportsReadOnlyCustomRuntimeDirectory(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Unix permission compatibility regression")
 	}
-	dir, err := os.MkdirTemp("/tmp", "qg-serve-")
+	dir, err := os.MkdirTemp("/tmp", "sakura-serve-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestServeKeepsDefaultRootBoundAcrossCoordination(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows may deny renaming a directory with an open AF_UNIX lifecycle handle")
 	}
-	home, err := os.MkdirTemp("/tmp", "qg-root-")
+	home, err := os.MkdirTemp("/tmp", "sakura-root-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestServeRemovesSocketBoundAfterFinalRuntimeSwap(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows may deny renaming a directory with an open AF_UNIX lifecycle handle")
 	}
-	home, err := os.MkdirTemp("/tmp", "qg-bind-swap-")
+	home, err := os.MkdirTemp("/tmp", "sakura-bind-swap-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +302,7 @@ func TestServerEndToEnd(t *testing.T) {
 
 func TestServePreservesPreviousStatusWhenReplacementFails(t *testing.T) {
 	launcher, _ := seqLauncher(&fakeWorker{pid: 1, exitCode: 0})
-	dir, err := os.MkdirTemp("", "qg-daemon-status-")
+	dir, err := os.MkdirTemp("", "sakura-daemon-status-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +334,7 @@ func TestServeCleansStatusThroughBoundDirectoryAfterSwap(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows does not permit renaming the directory containing the live socket")
 	}
-	parent, err := os.MkdirTemp("", "qg-daemon-swap-")
+	parent, err := os.MkdirTemp("", "sakura-daemon-swap-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -391,7 +391,7 @@ func TestServeCleansStatusThroughBoundDirectoryAfterSwap(t *testing.T) {
 }
 
 func TestServerPublishesDefaultStatusAfterCrashReportCreatesRuntimeDirectory(t *testing.T) {
-	home, err := os.MkdirTemp("", "qg-home-")
+	home, err := os.MkdirTemp("", "sakura-home-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -413,7 +413,7 @@ func TestServerPublishesDefaultStatusAfterCrashReportCreatesRuntimeDirectory(t *
 	if err != nil {
 		t.Fatalf("DefaultPaths: %v", err)
 	}
-	if paths.Status != filepath.Join(home, ".qg", "daemon.status") {
+	if paths.Status != filepath.Join(home, ".sakura", "daemon.status") {
 		t.Fatalf("default status path = %q, want path beneath temporary home", paths.Status)
 	}
 

@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func fakeAgentBrowserBinary(body string) ([]byte, string) {
@@ -51,7 +51,7 @@ func TestAgentBrowserAssetTableCoversSixSupportedTargets(t *testing.T) {
 	}
 }
 
-func TestDefaultAgentBrowserRootUsesQGConfigBase(t *testing.T) {
+func TestDefaultAgentBrowserRootUsesSakuraConfigBase(t *testing.T) {
 	cfgBase := canonicalPath(t, t.TempDir())
 	for _, k := range []string{"HOME", "XDG_CONFIG_HOME", "APPDATA", "LOCALAPPDATA"} {
 		t.Setenv(k, cfgBase)
@@ -60,7 +60,7 @@ func TestDefaultAgentBrowserRootUsesQGConfigBase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultAgentBrowserRoot() error = %v", err)
 	}
-	want := filepath.Join(cfgBase, "qg", "tools", "agent-browser")
+	want := filepath.Join(cfgBase, "sakura", "tools", "agent-browser")
 	if got != want {
 		t.Fatalf("DefaultAgentBrowserRoot() = %q, want %q", got, want)
 	}
@@ -201,13 +201,13 @@ func TestEnsureAgentBrowserReusesExistingWithoutNetworkAndRepairsIncomplete(t *t
 }
 
 func TestEnsureAgentBrowserSubprocessWorker(t *testing.T) {
-	root := os.Getenv("QG_TEST_AGENT_BROWSER_SUBPROC_ROOT")
+	root := os.Getenv("SAKURA_TEST_AGENT_BROWSER_SUBPROC_ROOT")
 	if root == "" {
 		return
 	}
 	got, err := EnsureAgentBrowser(context.Background(), AgentBrowserInstallOptions{
-		Root: root, BaseURL: os.Getenv("QG_TEST_AGENT_BROWSER_SUBPROC_URL"),
-		GOOS: "linux", GOARCH: "amd64", expectedSHA256: os.Getenv("QG_TEST_AGENT_BROWSER_SUBPROC_SHA"),
+		Root: root, BaseURL: os.Getenv("SAKURA_TEST_AGENT_BROWSER_SUBPROC_URL"),
+		GOOS: "linux", GOARCH: "amd64", expectedSHA256: os.Getenv("SAKURA_TEST_AGENT_BROWSER_SUBPROC_SHA"),
 	})
 	if err != nil {
 		t.Fatalf("subprocess EnsureAgentBrowser: %v", err)
@@ -284,9 +284,9 @@ func TestEnsureAgentBrowserConcurrentCallsDownloadOnce(t *testing.T) {
 				defer wg.Done()
 				cmd := exec.Command(os.Args[0], "-test.run=^TestEnsureAgentBrowserSubprocessWorker$")
 				cmd.Env = append(os.Environ(),
-					"QG_TEST_AGENT_BROWSER_SUBPROC_ROOT="+root,
-					"QG_TEST_AGENT_BROWSER_SUBPROC_URL="+srv.URL,
-					"QG_TEST_AGENT_BROWSER_SUBPROC_SHA="+binSHA,
+					"SAKURA_TEST_AGENT_BROWSER_SUBPROC_ROOT="+root,
+					"SAKURA_TEST_AGENT_BROWSER_SUBPROC_URL="+srv.URL,
+					"SAKURA_TEST_AGENT_BROWSER_SUBPROC_SHA="+binSHA,
 				)
 				if out, err := cmd.CombinedOutput(); err != nil {
 					errs[idx] = &os.PathError{Op: "subproc", Path: string(out), Err: err}
@@ -396,14 +396,14 @@ func TestBrowserOptionsFromConfigSetsEnsureOnlyForDefaultDriver(t *testing.T) {
 }
 
 func TestEnsureAgentBrowserRealDownload(t *testing.T) {
-	if os.Getenv("QG_AGENT_BROWSER_REAL_TEST") == "" {
-		t.Skip("defina QG_AGENT_BROWSER_REAL_TEST=1 para rodar o teste real de download e navegação do agent-browser")
+	if os.Getenv("SAKURA_AGENT_BROWSER_REAL_TEST") == "" {
+		t.Skip("defina SAKURA_AGENT_BROWSER_REAL_TEST=1 para rodar o teste real de download e navegação do agent-browser")
 	}
 	homeDir := canonicalPath(t, t.TempDir())
 	for _, k := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "APPDATA", "LOCALAPPDATA"} {
 		t.Setenv(k, homeDir)
 	}
-	root := cmp.Or(strings.TrimSpace(os.Getenv("QG_AGENT_BROWSER_REAL_ROOT")), canonicalPath(t, t.TempDir()))
+	root := cmp.Or(strings.TrimSpace(os.Getenv("SAKURA_AGENT_BROWSER_REAL_ROOT")), canonicalPath(t, t.TempDir()))
 	binPath, err := EnsureAgentBrowser(context.Background(), AgentBrowserInstallOptions{Root: root})
 	if err != nil {
 		t.Fatalf("EnsureAgentBrowser real download: %v", err)

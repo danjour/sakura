@@ -10,8 +10,8 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/background"
+	"sakura/internal/sandbox"
 )
 
 var reentrancyMarkers = []string{sandbox.EnvSandboxed, sandbox.EnvSandboxBackend}
@@ -92,7 +92,7 @@ func NewExecLauncher(cfg ExecLauncherConfig) (Launcher, error) {
 	if exe == "" {
 		resolved, err := os.Executable()
 		if err != nil {
-			return nil, fmt.Errorf("daemon: localizar o executável do qg: %w", err)
+			return nil, fmt.Errorf("daemon: localizar o executável do sakura: %w", err)
 		}
 		exe = resolved
 	}

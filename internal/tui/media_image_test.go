@@ -12,10 +12,10 @@ import (
 	"testing"
 
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/termimage"
+	"sakura/internal/tools"
 )
 
 func testSizedPNGBytes(t *testing.T, width, height int) []byte {
@@ -35,7 +35,7 @@ func testSizedPNGBytes(t *testing.T, width, height int) []byte {
 
 func mediaTestMeta() map[string]string {
 	return map[string]string{
-		tools.MediaPathMetaKey:    "qg-media/20261204-120301-cena.png",
+		tools.MediaPathMetaKey:    "sakura-media/20261204-120301-cena.png",
 		tools.MediaModelMetaKey:   "GPT Image 2.6",
 		tools.MediaCostBRLMetaKey: "0.42",
 	}
@@ -61,7 +61,7 @@ func TestMediaImageRowFromLiveBytes(t *testing.T) {
 		Name:       tools.GenerateImageToolName,
 		Status:     tools.StatusOK,
 		Meta:       mediaTestMeta(),
-		Images:     []qgruntime.ImageBlock{{MediaType: "image/png", Data: data}},
+		Images:     []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: data}},
 	}
 	row, ok := mediaImageRow(result.ToolCallID+"/img", 7, result.Name, result.Status, result.Meta, result.Images, t.TempDir())
 	if !ok {
@@ -138,14 +138,14 @@ func TestMediaImageRowRejected(t *testing.T) {
 		tool   string
 		status tools.Status
 		meta   map[string]string
-		images []qgruntime.ImageBlock
+		images []sakuraruntime.ImageBlock
 		cwd    string
 	}{
-		"other tool":       {tool: "view_image", status: tools.StatusOK, meta: good, images: []qgruntime.ImageBlock{{MediaType: "image/png", Data: data}}, cwd: t.TempDir()},
-		"error result":     {tool: tools.GenerateImageToolName, status: tools.StatusError, meta: good, images: []qgruntime.ImageBlock{{MediaType: "image/png", Data: data}}, cwd: t.TempDir()},
-		"no meta path":     {tool: tools.GenerateImageToolName, status: tools.StatusOK, meta: map[string]string{tools.MediaModelMetaKey: "m"}, images: []qgruntime.ImageBlock{{MediaType: "image/png", Data: data}}, cwd: t.TempDir()},
-		"bad bytes":        {tool: tools.GenerateImageToolName, status: tools.StatusOK, meta: good, images: []qgruntime.ImageBlock{{MediaType: "image/png", Data: []byte("not an image")}}, cwd: t.TempDir()},
-		"oversized":        {tool: tools.GenerateImageToolName, status: tools.StatusOK, meta: good, images: []qgruntime.ImageBlock{{MediaType: "image/png", Data: bytes.Repeat([]byte{1}, 11<<20)}}, cwd: t.TempDir()},
+		"other tool":       {tool: "view_image", status: tools.StatusOK, meta: good, images: []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: data}}, cwd: t.TempDir()},
+		"error result":     {tool: tools.GenerateImageToolName, status: tools.StatusError, meta: good, images: []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: data}}, cwd: t.TempDir()},
+		"no meta path":     {tool: tools.GenerateImageToolName, status: tools.StatusOK, meta: map[string]string{tools.MediaModelMetaKey: "m"}, images: []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: data}}, cwd: t.TempDir()},
+		"bad bytes":        {tool: tools.GenerateImageToolName, status: tools.StatusOK, meta: good, images: []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: []byte("not an image")}}, cwd: t.TempDir()},
+		"oversized":        {tool: tools.GenerateImageToolName, status: tools.StatusOK, meta: good, images: []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: bytes.Repeat([]byte{1}, 11<<20)}}, cwd: t.TempDir()},
 		"no bytes no file": {tool: tools.GenerateImageToolName, status: tools.StatusOK, meta: good, cwd: t.TempDir()},
 	}
 	for name, tc := range cases {
@@ -157,10 +157,10 @@ func TestMediaImageRowRejected(t *testing.T) {
 
 func TestMediaImageResumeFromWorkspaceFile(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "qg-media"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "sakura-media"), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
-	rel := filepath.Join("qg-media", "20261204-120301-cena.png")
+	rel := filepath.Join("sakura-media", "20261204-120301-cena.png")
 	if err := os.WriteFile(filepath.Join(dir, rel), testSizedPNGBytes(t, 48, 24), 0o600); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
@@ -183,7 +183,7 @@ func TestMediaImageResumeMissingFileIsCaptionOnly(t *testing.T) {
 	dir := t.TempDir()
 	rows := []transcriptRow{{
 		kind: rowToolResult, id: "call-1", tool: tools.GenerateImageToolName,
-		status: tools.StatusOK, meta: map[string]string{tools.MediaPathMetaKey: "qg-media/sumiu.png"},
+		status: tools.StatusOK, meta: map[string]string{tools.MediaPathMetaKey: "sakura-media/sumiu.png"},
 	}}
 	if out := withMediaImageRows(rows, dir); len(out) != 1 {
 		t.Fatalf("missing file must stay caption-only, got %#v", out)
@@ -214,19 +214,19 @@ func TestMediaImageResumeRefusesOutsideWorkspace(t *testing.T) {
 func TestMediaImageResumeRefusesEscapingSymlink(t *testing.T) {
 	dir := t.TempDir()
 	workspace := filepath.Join(dir, "ws")
-	if err := os.MkdirAll(filepath.Join(workspace, "qg-media"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(workspace, "sakura-media"), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
 	secret := filepath.Join(dir, "segredo.png")
 	if err := os.WriteFile(secret, testSizedPNGBytes(t, 16, 16), 0o600); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	if err := os.Symlink(secret, filepath.Join(workspace, "qg-media", "saida.png")); err != nil {
+	if err := os.Symlink(secret, filepath.Join(workspace, "sakura-media", "saida.png")); err != nil {
 		t.Skipf("symlinks indisponíveis: %v", err)
 	}
 	rows := []transcriptRow{{
 		kind: rowToolResult, id: "call-1", tool: tools.GenerateImageToolName,
-		status: tools.StatusOK, meta: map[string]string{tools.MediaPathMetaKey: "qg-media/saida.png"},
+		status: tools.StatusOK, meta: map[string]string{tools.MediaPathMetaKey: "sakura-media/saida.png"},
 	}}
 	if out := withMediaImageRows(rows, workspace); len(out) != 1 {
 		t.Fatalf("escaping symlink must stay caption-only, got %#v", out)
@@ -238,13 +238,13 @@ func TestMediaImageSkipsVideoResults(t *testing.T) {
 	rows := []transcriptRow{{
 		kind: rowToolResult, id: "call-9", tool: "generate_video",
 		status: tools.StatusOK, meta: map[string]string{
-			tools.MediaPathMetaKey: "qg-media/v.mp4", tools.MediaModelMetaKey: "Veo",
+			tools.MediaPathMetaKey: "sakura-media/v.mp4", tools.MediaModelMetaKey: "Veo",
 		},
 	}}
 	if out := withMediaImageRows(rows, t.TempDir()); len(out) != 1 {
 		t.Fatalf("video results never gain thumbnails, got %#v", out)
 	}
-	if _, ok := mediaImageRow("x", 1, "generate_video", tools.StatusOK, rows[0].meta, []qgruntime.ImageBlock{{MediaType: "image/png", Data: data}}, t.TempDir()); ok {
+	if _, ok := mediaImageRow("x", 1, "generate_video", tools.StatusOK, rows[0].meta, []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: data}}, t.TempDir()); ok {
 		t.Fatal("video tool must not build a thumbnail row")
 	}
 }

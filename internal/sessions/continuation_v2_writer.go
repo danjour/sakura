@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 
 type continuationV2WriteState struct {
 	generation  string
-	messages    []qgruntime.Message
+	messages    []sakuraruntime.Message
 	eventSeq    int
 	baseBytes   int64
 	deltaBytes  int64
@@ -36,10 +36,10 @@ type continuationV2WriteState struct {
 
 func (backend *continuationStoreBackend) writeContinuationV2Locked(snap ContinuationSnapshot, forceCheckpoint bool) error {
 	if !ValidSessionID(snap.SessionID) {
-		return fmt.Errorf("invalid qg session id %q", snap.SessionID)
+		return fmt.Errorf("invalid sakura session id %q", snap.SessionID)
 	}
 	if len(snap.Messages) == 0 {
-		return fmt.Errorf("qg continuation requires messages")
+		return fmt.Errorf("sakura continuation requires messages")
 	}
 	if strings.TrimSpace(snap.SavedAt) == "" {
 		snap.SavedAt = backend.store.timestamp()
@@ -56,7 +56,7 @@ func (backend *continuationStoreBackend) writeContinuationV2Locked(snap Continua
 		return backend.writeContinuationV2CheckpointLocked(snap)
 	}
 	metadata := continuationV2MetadataFromSnapshot(snap, state.generation)
-	deltaMessages := []qgruntime.Message{}
+	deltaMessages := []sakuraruntime.Message{}
 	if len(snap.Messages) > persisted {
 		deltaMessages = copyContinuationV2Messages(snap.Messages[persisted:])
 	}
@@ -69,7 +69,7 @@ func (backend *continuationStoreBackend) writeContinuationV2Locked(snap Continua
 	line, err := json.Marshal(delta)
 	if err != nil {
 		delete(backend.states, snap.SessionID)
-		return fmt.Errorf("encode qg continuation v2 delta: %w", err)
+		return fmt.Errorf("encode sakura continuation v2 delta: %w", err)
 	}
 	line = append(line, '\n')
 	if state.deltaLines+1 > continuationV2MaxDeltaLines || state.deltaBytes+int64(len(line)) > state.baseBytes*continuationV2MaxDeltaBaseBytesMultiple {
@@ -136,21 +136,21 @@ func (backend *continuationStoreBackend) writeContinuationV2CheckpointLocked(sna
 	baseData, err := json.Marshal(base)
 	if err != nil {
 		delete(backend.states, snap.SessionID)
-		return fmt.Errorf("encode qg continuation v2 base: %w", err)
+		return fmt.Errorf("encode sakura continuation v2 base: %w", err)
 	}
 	baseData = append(baseData, '\n')
 	generationDir := backend.store.continuationV2GenerationPath(snap.SessionID, generation)
 	if err := os.MkdirAll(generationDir, 0o700); err != nil {
 		delete(backend.states, snap.SessionID)
-		return fmt.Errorf("create qg continuation v2 generation: %w", err)
+		return fmt.Errorf("create sakura continuation v2 generation: %w", err)
 	}
 	if err := syncDir(filepath.Dir(generationDir)); err != nil {
 		delete(backend.states, snap.SessionID)
-		return fmt.Errorf("sync qg continuation v2 root: %w", err)
+		return fmt.Errorf("sync sakura continuation v2 root: %w", err)
 	}
 	if err := backend.store.writeFileAtomicSync(backend.store.continuationV2BasePath(snap.SessionID, generation), baseData, 0o600); err != nil {
 		delete(backend.states, snap.SessionID)
-		return fmt.Errorf("write qg continuation v2 base: %w", err)
+		return fmt.Errorf("write sakura continuation v2 base: %w", err)
 	}
 	manifest := continuationV2Manifest{
 		Version:    continuationV2Version,
@@ -162,12 +162,12 @@ func (backend *continuationStoreBackend) writeContinuationV2CheckpointLocked(sna
 	manifestData, err := json.Marshal(manifest)
 	if err != nil {
 		delete(backend.states, snap.SessionID)
-		return fmt.Errorf("encode qg continuation v2 manifest: %w", err)
+		return fmt.Errorf("encode sakura continuation v2 manifest: %w", err)
 	}
 	manifestData = append(manifestData, '\n')
 	if err := backend.store.writeFileAtomicSync(backend.store.continuationPath(snap.SessionID), manifestData, 0o600); err != nil {
 		delete(backend.states, snap.SessionID)
-		return fmt.Errorf("write qg continuation v2 manifest: %w", err)
+		return fmt.Errorf("write sakura continuation v2 manifest: %w", err)
 	}
 	backend.states[snap.SessionID] = &continuationV2WriteState{
 		generation:  generation,
@@ -199,7 +199,7 @@ func (store *Store) continuationV2CommitMatches(sessionID, generation string) (b
 		if errors.Is(err, os.ErrNotExist) {
 			return false, nil
 		}
-		return false, fmt.Errorf("read qg continuation commit: %w", err)
+		return false, fmt.Errorf("read sakura continuation commit: %w", err)
 	}
 	var envelope struct {
 		Version int `json:"v"`
@@ -226,22 +226,22 @@ func (store *Store) appendContinuationV2Delta(sessionID, generation string, line
 	created := errors.Is(statErr, os.ErrNotExist)
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
 	if err != nil {
-		return fmt.Errorf("open qg continuation v2 deltas: %w", err)
+		return fmt.Errorf("open sakura continuation v2 deltas: %w", err)
 	}
 	if _, err := file.Write(line); err != nil {
 		_ = file.Close()
-		return fmt.Errorf("append qg continuation v2 delta: %w", err)
+		return fmt.Errorf("append sakura continuation v2 delta: %w", err)
 	}
 	if err := file.Sync(); err != nil {
 		_ = file.Close()
-		return fmt.Errorf("sync qg continuation v2 delta: %w", err)
+		return fmt.Errorf("sync sakura continuation v2 delta: %w", err)
 	}
 	if err := file.Close(); err != nil {
-		return fmt.Errorf("close qg continuation v2 delta: %w", err)
+		return fmt.Errorf("close sakura continuation v2 delta: %w", err)
 	}
 	if created {
 		if err := syncDir(filepath.Dir(path)); err != nil {
-			return fmt.Errorf("sync qg continuation v2 generation dir: %w", err)
+			return fmt.Errorf("sync sakura continuation v2 generation dir: %w", err)
 		}
 	}
 	return nil
@@ -262,16 +262,16 @@ func (store *Store) cleanContinuationV2Generations(sessionID, activeGeneration s
 	}
 }
 
-func copyContinuationV2Messages(messages []qgruntime.Message) []qgruntime.Message {
-	out := make([]qgruntime.Message, len(messages))
+func copyContinuationV2Messages(messages []sakuraruntime.Message) []sakuraruntime.Message {
+	out := make([]sakuraruntime.Message, len(messages))
 	for index, message := range messages {
 		out[index] = message
 		if message.ToolCalls != nil {
-			out[index].ToolCalls = make([]qgruntime.ToolCall, len(message.ToolCalls))
+			out[index].ToolCalls = make([]sakuraruntime.ToolCall, len(message.ToolCalls))
 			copy(out[index].ToolCalls, message.ToolCalls)
 		}
 		if message.Reasoning != nil {
-			out[index].Reasoning = make([]qgruntime.ReasoningBlock, len(message.Reasoning))
+			out[index].Reasoning = make([]sakuraruntime.ReasoningBlock, len(message.Reasoning))
 			copy(out[index].Reasoning, message.Reasoning)
 		}
 		if message.ChangedFiles != nil {
@@ -279,11 +279,11 @@ func copyContinuationV2Messages(messages []qgruntime.Message) []qgruntime.Messag
 			copy(out[index].ChangedFiles, message.ChangedFiles)
 		}
 		if message.ClientTools != nil {
-			out[index].ClientTools = make([]qgruntime.ClientToolUse, len(message.ClientTools))
+			out[index].ClientTools = make([]sakuraruntime.ClientToolUse, len(message.ClientTools))
 			copy(out[index].ClientTools, message.ClientTools)
 		}
 		if message.Images != nil {
-			out[index].Images = make([]qgruntime.ImageBlock, len(message.Images))
+			out[index].Images = make([]sakuraruntime.ImageBlock, len(message.Images))
 			for imageIndex, image := range message.Images {
 				out[index].Images[imageIndex] = image
 				if image.Data != nil {
@@ -296,7 +296,7 @@ func copyContinuationV2Messages(messages []qgruntime.Message) []qgruntime.Messag
 	return out
 }
 
-func continuationV2MessagesEqual(left, right []qgruntime.Message) bool {
+func continuationV2MessagesEqual(left, right []sakuraruntime.Message) bool {
 	if len(left) != len(right) {
 		return false
 	}
@@ -308,7 +308,7 @@ func continuationV2MessagesEqual(left, right []qgruntime.Message) bool {
 	return true
 }
 
-func continuationV2MessageEqual(left, right qgruntime.Message) bool {
+func continuationV2MessageEqual(left, right sakuraruntime.Message) bool {
 	if left.Role != right.Role || left.Content != right.Content || left.ToolCallID != right.ToolCallID || left.ToolCallProviderID != right.ToolCallProviderID || left.IsError != right.IsError {
 		return false
 	}
@@ -332,7 +332,7 @@ func continuationV2MessageEqual(left, right qgruntime.Message) bool {
 	return continuationV2ReasoningEqual(left.Reasoning, right.Reasoning)
 }
 
-func continuationV2ToolCallsEqual(left, right []qgruntime.ToolCall) bool {
+func continuationV2ToolCallsEqual(left, right []sakuraruntime.ToolCall) bool {
 	if (left == nil) != (right == nil) || len(left) != len(right) {
 		return false
 	}
@@ -356,7 +356,7 @@ func continuationV2StringSlicesEqual(left, right []string) bool {
 	return true
 }
 
-func continuationV2ImagesEqual(left, right []qgruntime.ImageBlock) bool {
+func continuationV2ImagesEqual(left, right []sakuraruntime.ImageBlock) bool {
 	if (left == nil) != (right == nil) || len(left) != len(right) {
 		return false
 	}
@@ -371,7 +371,7 @@ func continuationV2ImagesEqual(left, right []qgruntime.ImageBlock) bool {
 	return true
 }
 
-func continuationV2ReasoningEqual(left, right []qgruntime.ReasoningBlock) bool {
+func continuationV2ReasoningEqual(left, right []sakuraruntime.ReasoningBlock) bool {
 	if (left == nil) != (right == nil) || len(left) != len(right) {
 		return false
 	}

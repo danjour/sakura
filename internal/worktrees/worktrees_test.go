@@ -72,13 +72,13 @@ func TestPrepareCreatesDetachedGitWorktree(t *testing.T) {
 	if result.RepoRoot != root || result.SourceBranch != "main" || result.SourceCommit != "abc1234" {
 		t.Fatalf("unexpected result metadata: %#v", result)
 	}
-	if !strings.HasPrefix(result.Path, filepath.Join(base, "qg-worktree-")) {
+	if !strings.HasPrefix(result.Path, filepath.Join(base, "sakura-worktree-")) {
 		t.Fatalf("Path = %q, want under base %q", result.Path, base)
 	}
 	if got := runner.commandLine(4); got != "git worktree add --detach "+result.Path+" HEAD" {
 		t.Fatalf("git worktree command = %q", got)
 	}
-	if got := runner.commandLine(5); got != "git worktree lock --reason qg: active task worktree "+result.Path {
+	if got := runner.commandLine(5); got != "git worktree lock --reason sakura: active task worktree "+result.Path {
 		t.Fatalf("git worktree lock command = %q", got)
 	}
 	if !result.LockAcquired {
@@ -95,7 +95,7 @@ func TestPrepareCreatesDetachedGitWorktree(t *testing.T) {
 func TestReleaseUnlocksWorktree(t *testing.T) {
 	repoRoot := physicalTestPath(t, t.TempDir())
 	base := physicalTestPath(t, t.TempDir())
-	path := filepath.Join(base, "qg-worktree-"+repoKey(repoRoot), "task-a")
+	path := filepath.Join(base, "sakura-worktree-"+repoKey(repoRoot), "task-a")
 	if err := os.MkdirAll(path, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestReleaseUnlocksWorktree(t *testing.T) {
 func TestReleaseRejectsForgedZeroLeaseWithoutOwnershipMarker(t *testing.T) {
 	repoRoot := physicalTestPath(t, t.TempDir())
 	base := physicalTestPath(t, t.TempDir())
-	path := filepath.Join(base, "qg-worktree-"+repoKey(repoRoot), "manually-owned")
+	path := filepath.Join(base, "sakura-worktree-"+repoKey(repoRoot), "manually-owned")
 	if err := os.MkdirAll(path, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestReleaseRejectsForgedZeroLeaseWithoutOwnershipMarker(t *testing.T) {
 	}
 
 	err := Release(context.Background(), Options{RunGit: runner.Run}, path)
-	if err == nil || !strings.Contains(err.Error(), "missing qg ownership marker") {
+	if err == nil || !strings.Contains(err.Error(), "missing sakura ownership marker") {
 		t.Fatalf("Release error = %v, want a missing-ownership-marker rejection", err)
 	}
 	if len(runner.calls) != 2 {
@@ -153,7 +153,7 @@ func TestReleaseRejectsForgedZeroLeaseWithoutOwnershipMarker(t *testing.T) {
 
 func TestReleaseFallsBackToCwdWhenWorktreeDirMissing(t *testing.T) {
 	repoRoot := physicalTestPath(t, t.TempDir())
-	missingPath := filepath.Join(physicalTestPath(t, t.TempDir()), "qg-worktree-"+repoKey(repoRoot), "already-deleted")
+	missingPath := filepath.Join(physicalTestPath(t, t.TempDir()), "sakura-worktree-"+repoKey(repoRoot), "already-deleted")
 	runner := &fakeRunner{results: []CommandResult{
 		{Stdout: "worktree " + repoRoot + "\nworktree " + missingPath + "\nlocked " + leaseReasonPrefix + "\n"},
 		{},
@@ -184,8 +184,8 @@ func TestReleaseRejectsNonZeroOwnedWorktree(t *testing.T) {
 	}}
 
 	err := Release(context.Background(), Options{RunGit: runner.Run}, manualWorktree)
-	if err == nil || !strings.Contains(err.Error(), "not a qg-managed worktree") {
-		t.Fatalf("Release error = %v, want a not-qg-managed rejection", err)
+	if err == nil || !strings.Contains(err.Error(), "not a sakura-managed worktree") {
+		t.Fatalf("Release error = %v, want a not-sakura-managed rejection", err)
 	}
 	if len(runner.calls) != 1 {
 		t.Fatalf("expected only the ownership check, no unlock call, got %#v", runner.calls)
@@ -195,7 +195,7 @@ func TestReleaseRejectsNonZeroOwnedWorktree(t *testing.T) {
 func TestReleaseRejectsManuallyLockedWorktree(t *testing.T) {
 	repoRoot := physicalTestPath(t, t.TempDir())
 	base := physicalTestPath(t, t.TempDir())
-	path := filepath.Join(base, "qg-worktree-"+repoKey(repoRoot), "task-a")
+	path := filepath.Join(base, "sakura-worktree-"+repoKey(repoRoot), "task-a")
 	if err := os.MkdirAll(path, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -204,8 +204,8 @@ func TestReleaseRejectsManuallyLockedWorktree(t *testing.T) {
 	}}
 
 	err := Release(context.Background(), Options{RunGit: runner.Run}, path)
-	if err == nil || !strings.Contains(err.Error(), "not a qg lease") {
-		t.Fatalf("Release error = %v, want a not-a-qg-lease rejection", err)
+	if err == nil || !strings.Contains(err.Error(), "not a sakura lease") {
+		t.Fatalf("Release error = %v, want a not-a-sakura-lease rejection", err)
 	}
 	if len(runner.calls) != 1 {
 		t.Fatalf("expected only the ownership check, no unlock call, got %#v", runner.calls)
@@ -215,7 +215,7 @@ func TestReleaseRejectsManuallyLockedWorktree(t *testing.T) {
 func TestReleaseRejectsUnregisteredWorktree(t *testing.T) {
 	repoRoot := physicalTestPath(t, t.TempDir())
 	base := physicalTestPath(t, t.TempDir())
-	path := filepath.Join(base, "qg-worktree-"+repoKey(repoRoot), "not-registered")
+	path := filepath.Join(base, "sakura-worktree-"+repoKey(repoRoot), "not-registered")
 	if err := os.MkdirAll(path, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestPrepareReusesExistingGitWorktree(t *testing.T) {
 	if err := os.MkdirAll(sourceGit, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	existing := filepath.Join(base, "qg-worktree-"+repoKey(root), "reuse-me")
+	existing := filepath.Join(base, "sakura-worktree-"+repoKey(root), "reuse-me")
 	if err := os.MkdirAll(filepath.Join(existing, ".git"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +288,7 @@ func TestPrepareReusesExistingGitWorktree(t *testing.T) {
 	if len(runner.calls) != 8 {
 		t.Fatalf("expected metadata git calls plus lock and marker write, got %#v", runner.calls)
 	}
-	if got := runner.commandLine(6); got != "git worktree lock --reason qg: active task worktree "+existing {
+	if got := runner.commandLine(6); got != "git worktree lock --reason sakura: active task worktree "+existing {
 		t.Fatalf("git worktree lock command = %q", got)
 	}
 	if got := runner.commandLine(7); got != "git rev-parse --absolute-git-dir" {
@@ -306,7 +306,7 @@ func TestPrepareRejectsWorktreeLockedByAnotherRun(t *testing.T) {
 	if err := os.MkdirAll(sourceGit, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	existing := filepath.Join(base, "qg-worktree-"+repoKey(root), "reuse-me")
+	existing := filepath.Join(base, "sakura-worktree-"+repoKey(root), "reuse-me")
 	if err := os.MkdirAll(filepath.Join(existing, ".git"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -318,7 +318,7 @@ func TestPrepareRejectsWorktreeLockedByAnotherRun(t *testing.T) {
 			{Stdout: "abc1234\n"},
 			{Stdout: sourceGit + "\n"},
 			{Stdout: sourceGit + "\n"},
-			{ExitCode: 128, Stderr: "fatal: '" + existing + "' is already locked, reason: qg: active task worktree"},
+			{ExitCode: 128, Stderr: "fatal: '" + existing + "' is already locked, reason: sakura: active task worktree"},
 			{Stdout: "worktree " + root + "\nworktree " + existing + "\nlocked " + leaseReason(os.Getpid()) + "\n"},
 		},
 	}
@@ -346,7 +346,7 @@ func TestPrepareReclaimsDeadOwnerLeaseOnReuse(t *testing.T) {
 	if err := os.MkdirAll(sourceGit, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	existing := filepath.Join(base, "qg-worktree-"+repoKey(root), "reuse-me")
+	existing := filepath.Join(base, "sakura-worktree-"+repoKey(root), "reuse-me")
 	if err := os.MkdirAll(filepath.Join(existing, ".git"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -462,7 +462,7 @@ func TestPrepareFromLinkedWorktreeCanBeReleased(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Prepare from a linked worktree: %v", err)
 	}
-	wantComponent := "qg-worktree-" + repoKey(mainRepo)
+	wantComponent := "sakura-worktree-" + repoKey(mainRepo)
 	if !strings.Contains(result.Path, wantComponent) {
 		t.Fatalf("Path = %q, want it keyed off the main worktree %q (component %q)", result.Path, mainRepo, wantComponent)
 	}
@@ -514,7 +514,7 @@ func TestCleanFromLinkedWorktreePrunesStaleWorktree(t *testing.T) {
 		t.Fatalf("Clean: %v", err)
 	}
 	if _, err := os.Stat(result.Path); !os.IsNotExist(err) {
-		t.Fatalf("Clean run from a linked worktree should have pruned the stale qg-owned worktree, stat err: %v", err)
+		t.Fatalf("Clean run from a linked worktree should have pruned the stale sakura-owned worktree, stat err: %v", err)
 	}
 }
 
@@ -541,7 +541,7 @@ func TestCleanPrunesStaleWorktreeUnderSymlinkedBaseDir(t *testing.T) {
 	if _, err := Prepare(ctx, Options{Cwd: repo, BaseDir: base, Name: "stale-task"}); err != nil {
 		t.Fatalf("Prepare: %v", err)
 	}
-	staleDir := filepath.Join(realBase, "qg-worktree-"+repoKey(repo), "stale-task")
+	staleDir := filepath.Join(realBase, "sakura-worktree-"+repoKey(repo), "stale-task")
 	if _, err := os.Stat(staleDir); err != nil {
 		t.Fatalf("expected worktree created at physical base path %s: %v", staleDir, err)
 	}
@@ -575,8 +575,8 @@ func TestReleaseRecoversDeletedWorktreeUnderSymlinkedBaseDir(t *testing.T) {
 		t.Skipf("symlink unsupported: %v", err)
 	}
 
-	deletedPath := filepath.Join(base, "qg-worktree-"+repoKey(repo), "already-deleted")
-	physicalPath := filepath.Join(realBase, "qg-worktree-"+repoKey(repo), "already-deleted")
+	deletedPath := filepath.Join(base, "sakura-worktree-"+repoKey(repo), "already-deleted")
+	physicalPath := filepath.Join(realBase, "sakura-worktree-"+repoKey(repo), "already-deleted")
 
 	runner := &fakeRunner{results: []CommandResult{
 		{Stdout: "worktree " + repo + "\nworktree " + physicalPath + "\nlocked " + leaseReasonPrefix + "\n"},
@@ -607,7 +607,7 @@ func TestPrepareValidatesRequestBeforeCleanup(t *testing.T) {
 	toplevel := filepath.Clean(mustGit("rev-parse", "--show-toplevel"))
 
 	base := physicalTestPath(t, t.TempDir())
-	staleDir := filepath.Join(base, "qg-worktree-"+repoKey(toplevel), "stale-task")
+	staleDir := filepath.Join(base, "sakura-worktree-"+repoKey(toplevel), "stale-task")
 	if err := os.MkdirAll(filepath.Dir(staleDir), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -662,7 +662,7 @@ func TestPrepareRejectsExistingWorktreeFromDifferentRepo(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	existing := filepath.Join(base, "qg-worktree-"+repoKey(root), "other-repo")
+	existing := filepath.Join(base, "sakura-worktree-"+repoKey(root), "other-repo")
 	if err := os.MkdirAll(filepath.Join(existing, ".git"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -704,7 +704,7 @@ func TestPrepareValidatesNameAndExistingDirectory(t *testing.T) {
 		t.Fatalf("expected invalid name error, got %v", err)
 	}
 
-	blocked := filepath.Join(base, "qg-worktree-"+repoKey(root), "blocked")
+	blocked := filepath.Join(base, "sakura-worktree-"+repoKey(root), "blocked")
 	if err := os.MkdirAll(blocked, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -726,7 +726,7 @@ func TestDefaultBaseDirUsesStateHome(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBaseDir returned error: %v", err)
 	}
-	if got != filepath.Join(stateHome, "qg", "worktrees") {
+	if got != filepath.Join(stateHome, "sakura", "worktrees") {
 		t.Fatalf("DefaultBaseDir = %q", got)
 	}
 }
@@ -735,12 +735,12 @@ func TestDefaultBaseDirFallsBackForWindowsUserProfile(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("USERPROFILE fallback is Windows-specific")
 	}
-	profile := `C:\Users\qg`
+	profile := `C:\Users\sakura`
 	got, err := DefaultBaseDir(map[string]string{"USERPROFILE": profile})
 	if err != nil {
 		t.Fatalf("DefaultBaseDir returned error: %v", err)
 	}
-	expected := filepath.Join(profile, "AppData", "Local", "qg", "worktrees")
+	expected := filepath.Join(profile, "AppData", "Local", "sakura", "worktrees")
 	if filepath.Clean(got) != filepath.Clean(expected) {
 		t.Fatalf("DefaultBaseDir = %q, want %q", got, expected)
 	}
@@ -820,9 +820,9 @@ func fixedTime(value string) func() time.Time {
 
 func TestCleanPrunesStaleWorktrees(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	youngPath := filepath.Join(repoDir, "young-task")
 	stalePath := filepath.Join(repoDir, "stale-task")
@@ -892,9 +892,9 @@ func TestCleanPrunesStaleWorktrees(t *testing.T) {
 
 func TestCleanReportsErrorOnFailedRemoval(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	stalePath := filepath.Join(repoDir, "stale-task")
 	if err := os.MkdirAll(stalePath, 0o755); err != nil {
@@ -938,9 +938,9 @@ func TestCleanReportsErrorOnFailedRemoval(t *testing.T) {
 
 func TestCleanAggregatesMultipleFailedRemovals(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	stalePathA := filepath.Join(repoDir, "stale-task-a")
 	stalePathB := filepath.Join(repoDir, "stale-task-b")
@@ -1016,9 +1016,9 @@ func TestWorktreeIsStaleTrueForOldUntouchedTree(t *testing.T) {
 
 func TestCleanSkipsWorktreeWithRecentNestedActivity(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	activePath := filepath.Join(repoDir, "active-task")
 	nestedDir := filepath.Join(activePath, "internal", "pkg")
@@ -1076,9 +1076,9 @@ func TestCleanSkipsWorktreeWithRecentNestedActivity(t *testing.T) {
 
 func TestCleanSkipsLockedWorktree(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	lockedPath := filepath.Join(repoDir, "locked-task")
 	if err := os.MkdirAll(lockedPath, 0o755); err != nil {
@@ -1095,7 +1095,7 @@ func TestCleanSkipsLockedWorktree(t *testing.T) {
 	runner := &fakeRunner{
 		results: []CommandResult{
 			{Stdout: repoRoot},
-			{Stdout: "worktree " + repoRoot + "\nworktree " + lockedPath + "\nHEAD abc1234\nlocked in use by qg\n"},
+			{Stdout: "worktree " + repoRoot + "\nworktree " + lockedPath + "\nHEAD abc1234\nlocked in use by sakura\n"},
 			{ExitCode: 0},
 		},
 	}
@@ -1116,9 +1116,9 @@ func TestCleanSkipsLockedWorktree(t *testing.T) {
 
 func TestCleanSkipsLockedZeroOwnedWorktree(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	idlePath := filepath.Join(repoDir, "idle-task")
 	if err := os.MkdirAll(idlePath, 0o755); err != nil {
@@ -1135,7 +1135,7 @@ func TestCleanSkipsLockedZeroOwnedWorktree(t *testing.T) {
 	runner := &fakeRunner{
 		results: []CommandResult{
 			{Stdout: repoRoot},
-			{Stdout: "worktree " + repoRoot + "\nworktree " + idlePath + "\nlocked qg: active task worktree\n"},
+			{Stdout: "worktree " + repoRoot + "\nworktree " + idlePath + "\nlocked sakura: active task worktree\n"},
 			{ExitCode: 0},
 		},
 	}
@@ -1149,7 +1149,7 @@ func TestCleanSkipsLockedZeroOwnedWorktree(t *testing.T) {
 	}
 	for _, call := range runner.calls {
 		if len(call.args) > 0 && (call.args[0] == "remove" || call.args[0] == "status") {
-			t.Fatalf("Clean touched a locked qg-owned worktree: %v", call.args)
+			t.Fatalf("Clean touched a locked sakura-owned worktree: %v", call.args)
 		}
 	}
 }
@@ -1172,7 +1172,7 @@ func TestCleanPreservesUnreachableCommitBeforeRemoval(t *testing.T) {
 	if _, err := Prepare(ctx, Options{Cwd: repo, BaseDir: base, Name: "orphan-task"}); err != nil {
 		t.Fatalf("Prepare: %v", err)
 	}
-	staleDir := filepath.Join(base, "qg-worktree-"+repoKey(repo), "orphan-task")
+	staleDir := filepath.Join(base, "sakura-worktree-"+repoKey(repo), "orphan-task")
 
 	mustGit(staleDir, "-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "--allow-empty", "-m", "orphaned work")
 	orphanSHA := mustGit(staleDir, "rev-parse", "HEAD")
@@ -1207,9 +1207,9 @@ func TestCleanPreservesUnreachableCommitBeforeRemoval(t *testing.T) {
 
 func TestCleanReclaimsReleasedWorktreeWithOnlyIgnoredFiles(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	ignoredOnlyPath := filepath.Join(repoDir, "ignored-only-task")
 	if err := os.MkdirAll(ignoredOnlyPath, 0o755); err != nil {
@@ -1263,9 +1263,9 @@ func TestCleanReclaimsReleasedWorktreeWithOnlyIgnoredFiles(t *testing.T) {
 func TestCleanRecoversExpiredLease(t *testing.T) {
 	deadPID := deadProcessPID(t)
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	crashedPath := filepath.Join(repoDir, "crashed-task")
 	if err := os.MkdirAll(crashedPath, 0o755); err != nil {
@@ -1317,9 +1317,9 @@ func TestCleanRecoversExpiredLease(t *testing.T) {
 func TestCleanSkipsExpiredLeaseWithIgnoredData(t *testing.T) {
 	deadPID := deadProcessPID(t)
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	crashedPath := filepath.Join(repoDir, "crashed-task")
 	if err := os.MkdirAll(crashedPath, 0o755); err != nil {
@@ -1360,9 +1360,9 @@ func TestCleanSkipsExpiredLeaseWithIgnoredData(t *testing.T) {
 
 func TestCleanHonorsLiveLease(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	livePath := filepath.Join(repoDir, "live-task")
 	if err := os.MkdirAll(livePath, 0o755); err != nil {
@@ -1415,9 +1415,9 @@ func deadProcessPID(t *testing.T) int {
 
 func TestCleanHonorsTouchLiveness(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	touchedPath := filepath.Join(repoDir, "touched-task")
 	if err := os.MkdirAll(touchedPath, 0o755); err != nil {
@@ -1484,8 +1484,8 @@ func TestWorktreeIsDirtyCountsIgnoredFilesAsDirty(t *testing.T) {
 		}
 	}
 	run("init", "--quiet")
-	run("config", "user.email", "qg@example.com")
-	run("config", "user.name", "qg")
+	run("config", "user.email", "sakura@example.com")
+	run("config", "user.name", "sakura")
 	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("ignored-data\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1507,9 +1507,9 @@ func TestWorktreeIsDirtyCountsIgnoredFilesAsDirty(t *testing.T) {
 
 func TestCleanRejectsSiblingDirWithSharedPrefix(t *testing.T) {
 	tempDir := t.TempDir()
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 	siblingDir := repoDir + "-other"
 
 	siblingPath := filepath.Join(siblingDir, "not-ours")
@@ -1545,7 +1545,7 @@ func TestCleanRejectsSiblingDirWithSharedPrefix(t *testing.T) {
 
 func TestCleanIgnoresWorktreeOutsideOwnedSubtree(t *testing.T) {
 	tempDir := t.TempDir()
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
 
 	manualPath := filepath.Join(baseDir, "hand-managed-checkout")
@@ -1581,9 +1581,9 @@ func TestCleanIgnoresWorktreeOutsideOwnedSubtree(t *testing.T) {
 
 func TestCleanSkipsDirtyStaleWorktree(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	dirtyPath := filepath.Join(repoDir, "dirty-task")
 	if err := os.MkdirAll(dirtyPath, 0o755); err != nil {
@@ -1673,12 +1673,12 @@ func TestParseWorktreeListTracksLockedState(t *testing.T) {
 func TestCleanUnlocksExpiredLeaseBeforePruningMissingDir(t *testing.T) {
 	deadPID := deadProcessPID(t)
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
 	if err := os.MkdirAll(repoRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 	missingPath := filepath.Join(repoDir, "missing-dead-task")
 
 	runner := &fakeRunner{
@@ -1714,12 +1714,12 @@ func TestCleanUnlocksExpiredLeaseBeforePruningMissingDir(t *testing.T) {
 func TestCleanReportsUnlockErrorForMissingExpiredLease(t *testing.T) {
 	deadPID := deadProcessPID(t)
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
 	if err := os.MkdirAll(repoRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 	missingPath := filepath.Join(repoDir, "missing-dead-task")
 
 	runner := &fakeRunner{
@@ -1774,9 +1774,9 @@ func TestPreserveUnreachableWorktreeHeadFailsClosedOnProbeError(t *testing.T) {
 
 func TestCleanMigratesAndReclaimsLegacyZeroWorktrees(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	legacyPath := filepath.Join(repoDir, "legacy-task")
 	if err := os.MkdirAll(legacyPath, 0o755); err != nil {
@@ -1822,15 +1822,15 @@ func TestCleanMigratesAndReclaimsLegacyZeroWorktrees(t *testing.T) {
 		}
 	}
 	if !removed {
-		t.Fatal("Clean did not reclaim a legacy pre-upgrade QG worktree lacking an ownership marker")
+		t.Fatal("Clean did not reclaim a legacy pre-upgrade Sakura worktree lacking an ownership marker")
 	}
 }
 
 func TestCleanSkipsLegacyWorktreeWithIgnoredData(t *testing.T) {
 	tempDir := physicalTestPath(t, t.TempDir())
-	baseDir := filepath.Join(tempDir, "qg-worktrees")
+	baseDir := filepath.Join(tempDir, "sakura-worktrees")
 	repoRoot := filepath.Join(tempDir, "repo")
-	repoDir := filepath.Join(baseDir, "qg-worktree-"+repoKey(repoRoot))
+	repoDir := filepath.Join(baseDir, "sakura-worktree-"+repoKey(repoRoot))
 
 	legacyPath := filepath.Join(repoDir, "legacy-task")
 	if err := os.MkdirAll(legacyPath, 0o755); err != nil {
@@ -1874,7 +1874,7 @@ func TestCleanSkipsLegacyWorktreeWithIgnoredData(t *testing.T) {
 
 // Prepare must persist the ownership marker inside the worktree's own git
 // admin directory (`git rev-parse --absolute-git-dir`), never as
-// <target>/qg-owner in the working tree: a marker in the tree would show up
+// <target>/sakura-owner in the working tree: a marker in the tree would show up
 // as untracked noise and defeat Clean's dirty check (or need a .gitignore
 // entry this package has no business adding to a caller's repository).
 // This exercises the real git binary so the admin-dir resolution is the one
@@ -1899,8 +1899,8 @@ func TestPrepareWritesOwnershipMarkerIntoGitAdminDir(t *testing.T) {
 		return string(out)
 	}
 	run(root, "init", "--quiet")
-	run(root, "config", "user.email", "qg@example.com")
-	run(root, "config", "user.name", "qg")
+	run(root, "config", "user.email", "sakura@example.com")
+	run(root, "config", "user.name", "sakura")
 	if err := os.WriteFile(filepath.Join(root, "file"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1921,7 +1921,7 @@ func TestPrepareWritesOwnershipMarkerIntoGitAdminDir(t *testing.T) {
 
 	// The marker must NOT live in the working tree.
 	if _, err := os.Stat(filepath.Join(target, zeroOwnerMarkerFile)); !os.IsNotExist(err) {
-		t.Fatalf("qg-owner must not exist in the working tree: %v", err)
+		t.Fatalf("sakura-owner must not exist in the working tree: %v", err)
 	}
 	// It must live exactly where git says the admin dir is.
 	gitDir, err := filepath.EvalSymlinks(strings.TrimSpace(run(target, "rev-parse", "--absolute-git-dir")))

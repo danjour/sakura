@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/userdirs"
 )
 
 func DefaultResolveOptions(workspaceRoot string) (ResolveOptions, error) {
@@ -20,7 +20,7 @@ func DefaultResolveOptions(workspaceRoot string) (ResolveOptions, error) {
 		return ResolveOptions{}, err
 	}
 
-	projectConfigPath, err := existingConfigFile(filepath.Join(workspaceRoot, ".qg", "config.json"))
+	projectConfigPath, err := existingConfigFile(filepath.Join(workspaceRoot, ".sakura", "config.json"))
 	if err != nil {
 		return ResolveOptions{}, err
 	}
@@ -28,7 +28,7 @@ func DefaultResolveOptions(workspaceRoot string) (ResolveOptions, error) {
 	return ResolveOptions{
 		UserConfigPath:    userConfigPath,
 		ProjectConfigPath: projectConfigPath,
-		ProviderCommand:   strings.TrimSpace(os.Getenv("QG_PROVIDER_COMMAND")),
+		ProviderCommand:   strings.TrimSpace(os.Getenv("SAKURA_PROVIDER_COMMAND")),
 	}, nil
 }
 
@@ -37,11 +37,11 @@ func DefaultUserConfigPath() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolve user config directory: %w", err)
 	}
-	return filepath.Join(userConfigDir, "qg", "config.json"), nil
+	return filepath.Join(userConfigDir, "sakura", "config.json"), nil
 }
 
 func UserConfigDir() (string, error) {
-	dir, err := userdirs.ConfigHome(userdirs.MapEnvironment(nil), userdirs.ConfigModeQG)
+	dir, err := userdirs.ConfigHome(userdirs.MapEnvironment(nil), userdirs.ConfigModeSakura)
 	if err != nil && userdirs.IsHomeError(err) {
 		return "", fmt.Errorf("resolve home directory: %w", err)
 	}

@@ -25,10 +25,10 @@ type Paths struct {
 func DefaultPaths(workspaceRoot, userConfigDir string) Paths {
 	p := Paths{}
 	if strings.TrimSpace(workspaceRoot) != "" {
-		p.ProjectDir = filepath.Join(workspaceRoot, ".qg", "commands")
+		p.ProjectDir = filepath.Join(workspaceRoot, ".sakura", "commands")
 	}
 	if strings.TrimSpace(userConfigDir) != "" {
-		p.UserDir = filepath.Join(userConfigDir, "qg", "commands")
+		p.UserDir = filepath.Join(userConfigDir, "sakura", "commands")
 	}
 	return p
 }

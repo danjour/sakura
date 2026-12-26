@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func FormatList(result LoadResult) string {
@@ -31,7 +31,7 @@ func FormatList(result LoadResult) string {
 
 func FormatShow(manifest Manifest) string {
 	lines := []string{
-		"QG Specialist: " + manifest.Metadata.Name,
+		"Sakura Specialist: " + manifest.Metadata.Name,
 		"location: " + string(manifest.Location),
 		"path: " + manifest.FilePath,
 		"description: " + manifest.Metadata.Description,
@@ -58,7 +58,7 @@ func FormatShow(manifest Manifest) string {
 
 func FormatPaths(paths Paths) string {
 	lines := []string{
-		"QG Specialist Paths:",
+		"Sakura Specialist Paths:",
 		"  user: " + paths.UserDir,
 	}
 	if paths.ProjectDir != "" {

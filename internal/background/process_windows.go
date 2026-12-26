@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os/exec"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
 	"golang.org/x/sys/windows"
+	"sakura/internal/execution"
 )
 
 // stillActiveExitCode is the documented GetExitCodeProcess value for a process

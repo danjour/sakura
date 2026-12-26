@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
+	"sakura/internal/imageinput"
 )
 
 func TestClipboardPasteMatrix(t *testing.T) {

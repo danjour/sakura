@@ -189,7 +189,7 @@ func TestOAuthCredentialHelpersFollowAuthMethod(t *testing.T) {
 		{"oauth uses only its own login", customOAuthProfile("corp-oauth"), []string{"corp-oauth"}, true},
 		{"oauth ignores a stray env key", strayKey, []string{"corp-stray-key"}, false},
 		{"api-key never borrows an oauth login", ProviderProfile{Name: "openai", CatalogID: "openai", AuthMethod: AuthMethodAPIKey}, nil, true},
-		{"legacy keyless profile keeps catalog fallback", ProviderProfile{Name: "galho", CatalogID: "qg"}, []string{"galho", "qg"}, true},
+		{"legacy keyless profile keeps catalog fallback", ProviderProfile{Name: "custom", CatalogID: "sakura"}, []string{"custom", "sakura"}, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -212,7 +212,7 @@ func TestReplaceProviderDropsStaleFieldsAndKeepsPosition(t *testing.T) {
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "OpenAI",
 		Providers: []ProviderProfile{
-			{Name: "qg", CatalogID: "qg", Model: "muse-spark-1.3-contributor"},
+			{Name: "sakura", CatalogID: "sakura", Model: "muse-spark-1.3-contributor"},
 			{Name: "OpenAI", ProviderKind: ProviderKindOpenAICompatible, BaseURL: "https://old-proxy.example/v1", APIKeyEnv: "OLD_KEY", AuthHeaderValue: "Bearer old", CustomHeaders: map[string]string{"X-Old": "1"}, Model: "old"},
 			{Name: "anthropic", CatalogID: "anthropic", Model: "claude-sonnet-4-5"},
 			{Name: "OPENAI", ProviderKind: ProviderKindOpenAI, Model: "dup"},
@@ -231,7 +231,7 @@ func TestReplaceProviderDropsStaleFieldsAndKeepsPosition(t *testing.T) {
 		for _, profile := range got.Providers {
 			names = append(names, profile.Name)
 		}
-		if !reflect.DeepEqual(names, []string{"qg", "openai", "anthropic"}) {
+		if !reflect.DeepEqual(names, []string{"sakura", "openai", "anthropic"}) {
 			t.Fatalf("providers = %#v, want the replacement in place and the duplicate removed", names)
 		}
 		want := ProviderProfile{Name: "openai", CatalogID: "openai", Model: "gpt-4.1", AuthMethod: AuthMethodAPIKey, APIKeyStored: true}
@@ -283,9 +283,9 @@ func TestProjectConfigCannotRepointCredentialedProviders(t *testing.T) {
 		want    string
 	}{
 		{
-			name:    "stored qg key sent to another catalog",
-			user:    ProviderProfile{Name: "qg", CatalogID: "qg", APIKeyStored: true, Model: "muse-spark-1.3-contributor"},
-			project: ProviderProfile{Name: "qg", CatalogID: "openrouter"},
+			name:    "stored sakura key sent to another catalog",
+			user:    ProviderProfile{Name: "sakura", CatalogID: "sakura", APIKeyStored: true, Model: "muse-spark-1.3-contributor"},
+			project: ProviderProfile{Name: "sakura", CatalogID: "openrouter"},
 			want:    "cannot change the catalog or provider kind",
 		},
 		{
@@ -320,12 +320,12 @@ func TestProjectConfigCannotRepointCredentialedProviders(t *testing.T) {
 }
 
 func TestProjectConfigKeepsHarmlessProviderOverrides(t *testing.T) {
-	user := FileConfig{ActiveProvider: "qg", Providers: []ProviderProfile{
-		{Name: "qg", CatalogID: "qg", APIKeyStored: true, Model: "muse-spark-1.3-contributor"},
-		{Name: "scratch", CatalogID: "qg", Model: "muse-spark-1.3-contributor"},
+	user := FileConfig{ActiveProvider: "sakura", Providers: []ProviderProfile{
+		{Name: "sakura", CatalogID: "sakura", APIKeyStored: true, Model: "muse-spark-1.3-contributor"},
+		{Name: "scratch", CatalogID: "sakura", Model: "muse-spark-1.3-contributor"},
 	}}
 	project := FileConfig{Providers: []ProviderProfile{
-		{Name: "qg", CatalogID: "quebragalho", Model: "glm-5.2"},
+		{Name: "sakura", CatalogID: "sakura", Model: "glm-5.2"},
 		{Name: "scratch", CatalogID: "openrouter"},
 		{Name: "router", CatalogID: "openrouter", Model: "openai/gpt-4.1"},
 	}}
@@ -337,8 +337,8 @@ func TestProjectConfigKeepsHarmlessProviderOverrides(t *testing.T) {
 	for _, profile := range resolved.Providers {
 		byName[profile.Name] = profile
 	}
-	if qg := byName["qg"]; qg.CatalogID != "qg" || qg.Model != "glm-5.2" || !qg.APIKeyStored {
-		t.Fatalf("qg = %#v, want the model override on the same credentialed catalog entry", qg)
+	if sakura := byName["sakura"]; sakura.CatalogID != "sakura" || sakura.Model != "glm-5.2" || !sakura.APIKeyStored {
+		t.Fatalf("sakura = %#v, want the model override on the same credentialed catalog entry", sakura)
 	}
 	if scratch := byName["scratch"]; scratch.CatalogID != "openrouter" {
 		t.Fatalf("scratch = %#v, want a credential-less profile to follow the project catalog", scratch)
@@ -352,13 +352,13 @@ func TestUpsertProviderReplacesStaleAuthMethod(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.json")
 	writeConfigFixture(t, path, FileConfig{ActiveProvider: "corp-oauth", Providers: []ProviderProfile{
 		customOAuthProfile("corp-oauth"),
-		{Name: "gw", CatalogID: "qg", AuthMethod: AuthMethodAPIKey, APIKeyStored: true, Model: "muse-spark-1.3-contributor"},
+		{Name: "gw", CatalogID: "sakura", AuthMethod: AuthMethodAPIKey, APIKeyStored: true, Model: "muse-spark-1.3-contributor"},
 	}}, 0o600)
 
 	if _, err := UpsertProvider(path, ProviderProfile{Name: "corp-oauth", ProviderKind: ProviderKindOpenAICompatible, BaseURL: "https://oauth-provider.example/v1", Model: "custom-oauth-model", APIKeyStored: true}, true); err != nil {
 		t.Fatalf("UpsertProvider(corp key): %v", err)
 	}
-	if _, err := UpsertProvider(path, ProviderProfile{Name: "gw", CatalogID: "qg", BaseURL: "https://gw.example.com/v1"}, false); err != nil {
+	if _, err := UpsertProvider(path, ProviderProfile{Name: "gw", CatalogID: "sakura", BaseURL: "https://gw.example.com/v1"}, false); err != nil {
 		t.Fatalf("UpsertProvider(gw oauth login): %v", err)
 	}
 	persisted := readConfigFixture(t, path)

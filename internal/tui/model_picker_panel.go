@@ -6,9 +6,9 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraaccount"
 )
 
 const (
@@ -41,7 +41,7 @@ func formatPalettePriceUSD(cost float64) string {
 	return "$" + strconv.FormatFloat(cost, 'f', -1, 64)
 }
 
-func apiModelContextWindow(info *qgaccount.ModelInfo) int {
+func apiModelContextWindow(info *sakuraaccount.ModelInfo) int {
 	if info == nil || info.ContextLength == nil {
 		return 0
 	}
@@ -126,7 +126,7 @@ func paletteFrameWidth(termWidth, max int) int {
 }
 
 func paletteFrame(content []string, overlayWidth int) string {
-	border := qgTheme.accent.Render
+	border := sakuraTheme.accent.Render
 	rows := make([]string, 0, len(content)+2)
 	rows = append(rows, border("╭"+strings.Repeat("─", maxInt(0, overlayWidth-2))+"╮"))
 	inner := maxInt(0, overlayWidth-4)
@@ -141,9 +141,9 @@ func paletteHints(inner int, keys []string, labels []string) []string {
 	full := ""
 	for i := range keys {
 		if i > 0 {
-			full += qgTheme.faint.Render(" · ")
+			full += sakuraTheme.faint.Render(" · ")
 		}
-		full += qgTheme.ink.Render(keys[i]) + qgTheme.faint.Render(" "+labels[i])
+		full += sakuraTheme.ink.Render(keys[i]) + sakuraTheme.faint.Render(" "+labels[i])
 	}
 	if lipgloss.Width(full) <= inner {
 		return []string{fitStyledLine(full, inner)}
@@ -151,15 +151,15 @@ func paletteHints(inner int, keys []string, labels []string) []string {
 	half := (len(keys) + 1) / 2
 	first, second := "", ""
 	for i := range keys {
-		part := qgTheme.ink.Render(keys[i]) + qgTheme.faint.Render(" "+labels[i])
+		part := sakuraTheme.ink.Render(keys[i]) + sakuraTheme.faint.Render(" "+labels[i])
 		if i < half {
 			if first != "" {
-				first += qgTheme.faint.Render(" · ")
+				first += sakuraTheme.faint.Render(" · ")
 			}
 			first += part
 		} else {
 			if second != "" {
-				second += qgTheme.faint.Render(" · ")
+				second += sakuraTheme.faint.Render(" · ")
 			}
 			second += part
 		}
@@ -212,25 +212,25 @@ func (m model) modelPalettePage() (visible []pickerItem, start int, more int) {
 }
 
 func renderPaletteSearchLine(query string, width int) string {
-	prompt := qgTheme.userPrompt.Render("❯ ")
-	cursor := qgTheme.accent.Render("▏")
+	prompt := sakuraTheme.userPrompt.Render("❯ ")
+	cursor := sakuraTheme.accent.Render("▏")
 	if strings.TrimSpace(query) == "" {
-		return fitStyledLine(prompt+cursor+qgTheme.faint.Render(i18n.T("tui.final.palette.search")), width)
+		return fitStyledLine(prompt+cursor+sakuraTheme.faint.Render(i18n.T("tui.final.palette.search")), width)
 	}
-	return fitStyledLine(prompt+qgTheme.ink.Render(query)+cursor, width)
+	return fitStyledLine(prompt+sakuraTheme.ink.Render(query)+cursor, width)
 }
 
 func renderPaletteRow(inner int, selected bool, item pickerItem) []string {
 	surface := transparentSurface
-	marker := surface(qgTheme.faintest).Render("  ")
+	marker := surface(sakuraTheme.faintest).Render("  ")
 	star := "  "
 	if selected {
-		surface = qgTheme.onSel
-		marker = surface(qgTheme.accent).Render("▌ ")
-		star = surface(qgTheme.faintest).Render("  ")
+		surface = sakuraTheme.onSel
+		marker = surface(sakuraTheme.accent).Render("▌ ")
+		star = surface(sakuraTheme.faintest).Render("  ")
 	}
 	if item.Favorite {
-		star = surface(qgTheme.accent).Render("* ")
+		star = surface(sakuraTheme.accent).Render("* ")
 	}
 	name := strings.TrimSpace(item.Label)
 	if name == "" {
@@ -253,10 +253,10 @@ func renderPaletteRow(inner int, selected bool, item pickerItem) []string {
 	if lipgloss.Width(leftBase)+1+lipgloss.Width(name)+1+lipgloss.Width(right) > inner {
 		name = truncateDisplayWidth(name, nameBudget)
 	}
-	line := leftBase + surface(qgTheme.ink).Render(name)
+	line := leftBase + surface(sakuraTheme.ink).Render(name)
 	if strings.TrimSpace(right) != "" {
 		gap := inner - lipgloss.Width(leftBase) - lipgloss.Width(name) - lipgloss.Width(right)
-		line += surface(qgTheme.faint).Render(strings.Repeat(" ", maxInt(1, gap))) + surface(qgTheme.faint).Render(right)
+		line += surface(sakuraTheme.faint).Render(strings.Repeat(" ", maxInt(1, gap))) + surface(sakuraTheme.faint).Render(right)
 	}
 	lines := []string{fillPaletteLine(line, inner, surface)}
 	if selected {
@@ -268,43 +268,43 @@ func renderPaletteRow(inner int, selected bool, item pickerItem) []string {
 func renderPaletteDetail(inner int, item pickerItem, selected bool) []string {
 	surface := transparentSurface
 	if selected {
-		surface = qgTheme.onSel
+		surface = sakuraTheme.onSel
 	}
 	caps := []string{}
 	if item.HasTools {
-		caps = append(caps, surface(qgTheme.faint).Render(i18n.T("tui.final.palette.cap.tools")))
+		caps = append(caps, surface(sakuraTheme.faint).Render(i18n.T("tui.final.palette.cap.tools")))
 	}
 	if item.HasVision {
-		caps = append(caps, surface(qgTheme.faint).Render(i18n.T("tui.final.palette.cap.vision")))
+		caps = append(caps, surface(sakuraTheme.faint).Render(i18n.T("tui.final.palette.cap.vision")))
 	}
 	if item.HasReasoning {
-		caps = append(caps, surface(qgTheme.faint).Render(i18n.T("tui.final.palette.cap.reasoning")))
+		caps = append(caps, surface(sakuraTheme.faint).Render(i18n.T("tui.final.palette.cap.reasoning")))
 	}
 	if item.HasBonus {
-		caps = append(caps, surface(qgTheme.amber).Render(i18n.T("tui.final.palette.cap.bonus")))
+		caps = append(caps, surface(sakuraTheme.amber).Render(i18n.T("tui.final.palette.cap.bonus")))
 	}
 	right := ""
 	if strings.TrimSpace(item.PriceOut) != "" {
-		right = surface(qgTheme.faint).Render(i18n.T("tui.final.palette.output", strings.TrimSpace(item.PriceOut)))
+		right = surface(sakuraTheme.faint).Render(i18n.T("tui.final.palette.output", strings.TrimSpace(item.PriceOut)))
 		if strings.TrimSpace(item.PriceCache) != "" {
-			right = right + surface(qgTheme.faint).Render(i18n.T("tui.final.palette.cacheSep", strings.TrimSpace(item.PriceCache)))
+			right = right + surface(sakuraTheme.faint).Render(i18n.T("tui.final.palette.cacheSep", strings.TrimSpace(item.PriceCache)))
 		}
 	} else if strings.TrimSpace(item.PriceCache) != "" {
-		right = surface(qgTheme.faint).Render(i18n.T("tui.final.palette.cache", strings.TrimSpace(item.PriceCache)))
+		right = surface(sakuraTheme.faint).Render(i18n.T("tui.final.palette.cache", strings.TrimSpace(item.PriceCache)))
 	}
 	if len(caps) == 0 && right == "" {
 		return nil
 	}
-	indent := surface(qgTheme.faint).Render("    ")
-	left := indent + strings.Join(caps, surface(qgTheme.faint).Render(" · "))
+	indent := surface(sakuraTheme.faint).Render("    ")
+	left := indent + strings.Join(caps, surface(sakuraTheme.faint).Render(" · "))
 	if right == "" {
 		return []string{fillPaletteLine(left, inner, surface)}
 	}
 	if lipgloss.Width(left)+1+lipgloss.Width(right) <= inner {
 		gap := inner - lipgloss.Width(left) - lipgloss.Width(right)
-		return []string{fillPaletteLine(left+surface(qgTheme.faint).Render(strings.Repeat(" ", maxInt(1, gap)))+right, inner, surface)}
+		return []string{fillPaletteLine(left+surface(sakuraTheme.faint).Render(strings.Repeat(" ", maxInt(1, gap)))+right, inner, surface)}
 	}
-	sep := surface(qgTheme.faint).Render(" · ")
+	sep := surface(sakuraTheme.faint).Render(" · ")
 	var wrapped []string
 	current := ""
 	for _, cap := range caps {
@@ -329,7 +329,7 @@ func renderPaletteDetail(inner int, item pickerItem, selected bool) []string {
 		lines = append(lines, fillPaletteLine(fitStyledLine(indent+line, inner), inner, surface))
 	}
 	pad := inner - lipgloss.Width(right)
-	lines = append(lines, fillPaletteLine(surface(qgTheme.faint).Render(strings.Repeat(" ", maxInt(0, pad)))+right, inner, surface))
+	lines = append(lines, fillPaletteLine(surface(sakuraTheme.faint).Render(strings.Repeat(" ", maxInt(0, pad)))+right, inner, surface))
 	return lines
 }
 
@@ -345,11 +345,11 @@ func (m model) modelPaletteOverlay(width int) string {
 	if draft != "" {
 		levelLabel = effortDisplayLabel(draft)
 	}
-	headerLeft := qgTheme.accent.Bold(true).Render(i18n.T("tui.final.palette.model"))
+	headerLeft := sakuraTheme.accent.Bold(true).Render(i18n.T("tui.final.palette.model"))
 	if p.fusionStep > 0 && strings.TrimSpace(p.title) != "" {
-		headerLeft = qgTheme.accent.Bold(true).Render(strings.TrimSpace(p.title))
+		headerLeft = sakuraTheme.accent.Bold(true).Render(strings.TrimSpace(p.title))
 	}
-	headerRight := qgTheme.faint.Render(i18n.T("tui.final.palette.level", levelLabel)) + qgTheme.ink.Render("Tab")
+	headerRight := sakuraTheme.faint.Render(i18n.T("tui.final.palette.level", levelLabel)) + sakuraTheme.ink.Render("Tab")
 	headerGap := inner - lipgloss.Width(headerLeft) - lipgloss.Width(headerRight)
 	header := headerLeft
 	if headerGap < 1 {
@@ -359,22 +359,22 @@ func (m model) modelPaletteOverlay(width int) string {
 	}
 	content := []string{fillPaletteLine(header, inner, transparentSurface), renderPaletteSearchLine(p.query, inner)}
 	if status := strings.TrimSpace(m.modelPickerLoadError); status != "" {
-		content = append(content, fillPaletteLine(qgTheme.faint.Render(status), inner, transparentSurface))
+		content = append(content, fillPaletteLine(sakuraTheme.faint.Render(status), inner, transparentSurface))
 	}
 	visible, start, more := m.modelPalettePage()
 	if len(p.items) == 0 {
-		content = append(content, fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.final.palette.none")), inner, transparentSurface))
+		content = append(content, fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.final.palette.none")), inner, transparentSurface))
 	} else {
 		lastGroup := ""
 		for index, item := range visible {
 			if item.Group != "" && item.Group != lastGroup {
-				content = append(content, fillPaletteLine(qgTheme.faint.Render(pickerGroupLabel(item.Group)), inner, transparentSurface))
+				content = append(content, fillPaletteLine(sakuraTheme.faint.Render(pickerGroupLabel(item.Group)), inner, transparentSurface))
 				lastGroup = item.Group
 			}
 			content = append(content, renderPaletteRow(inner, start+index == p.selected, item)...)
 		}
 		if more > 0 {
-			content = append(content, fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.final.palette.more", strconv.Itoa(more))), inner, transparentSurface))
+			content = append(content, fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.final.palette.more", strconv.Itoa(more))), inner, transparentSurface))
 		}
 	}
 	content = append(content, paletteHints(inner,
@@ -436,8 +436,8 @@ func (m model) effortLadderOverlay(width int) string {
 		rangeLine = i18n.T("tui.final.ladder.range", shownModel, effortDisplayLabel(levels[0].Value), effortDisplayLabel(levels[len(levels)-1].Value))
 	}
 	content := []string{
-		fillPaletteLine(qgTheme.accent.Bold(true).Render(i18n.T("tui.final.ladder.title")), inner, transparentSurface),
-		fillPaletteLine(qgTheme.faint.Render(truncateDisplayWidth(rangeLine, inner)), inner, transparentSurface),
+		fillPaletteLine(sakuraTheme.accent.Bold(true).Render(i18n.T("tui.final.ladder.title")), inner, transparentSurface),
+		fillPaletteLine(sakuraTheme.faint.Render(truncateDisplayWidth(rangeLine, inner)), inner, transparentSurface),
 	}
 	autoSelected := p.selected == 0
 	content = append(content, renderLadderRow(inner, autoSelected, effortDisplayLabel("auto"), 0, effortLadderHint("auto"), current == "auto", showHints)...)
@@ -455,27 +455,27 @@ func renderLadderRow(inner int, selected bool, name string, filled int, hint str
 	surface := transparentSurface
 	mark := "  "
 	if selected {
-		surface = qgTheme.onSel
-		mark = surface(qgTheme.accent).Render("› ")
+		surface = sakuraTheme.onSel
+		mark = surface(sakuraTheme.accent).Render("› ")
 	}
 	nameCell := truncateDisplayWidth(name, 13)
 	nameCell += strings.Repeat(" ", maxInt(0, 13-lipgloss.Width(nameCell)))
 	dotCells := ""
 	if filled == 0 {
-		dotCells = surface(qgTheme.faint).Render("·····")
+		dotCells = surface(sakuraTheme.faint).Render("·····")
 	} else {
 		for i := 0; i < 5; i++ {
 			if i < filled {
-				dotCells += surface(qgTheme.accent).Render("●")
+				dotCells += surface(sakuraTheme.accent).Render("●")
 			} else {
-				dotCells += surface(qgTheme.faint).Render("●")
+				dotCells += surface(sakuraTheme.faint).Render("●")
 			}
 		}
 	}
-	base := mark + surface(qgTheme.ink).Render(nameCell) + surface(qgTheme.faint).Render(" ") + dotCells
+	base := mark + surface(sakuraTheme.ink).Render(nameCell) + surface(sakuraTheme.faint).Render(" ") + dotCells
 	current := ""
 	if isCurrent {
-		current = surface(qgTheme.accent).Render(i18n.T("tui.final.ladder.current"))
+		current = surface(sakuraTheme.accent).Render(i18n.T("tui.final.ladder.current"))
 	}
 	hintText := ""
 	if showHints {
@@ -487,10 +487,10 @@ func renderLadderRow(inner int, selected bool, name string, filled int, hint str
 	}
 	line := base
 	if hintText != "" {
-		line += surface(qgTheme.faint).Render("  ") + surface(qgTheme.faint).Render(hintText)
+		line += surface(sakuraTheme.faint).Render("  ") + surface(sakuraTheme.faint).Render(hintText)
 	}
 	if current != "" {
-		line += surface(qgTheme.faint).Render(strings.Repeat(" ", maxInt(1, inner-lipgloss.Width(line)-lipgloss.Width(current)))) + current
+		line += surface(sakuraTheme.faint).Render(strings.Repeat(" ", maxInt(1, inner-lipgloss.Width(line)-lipgloss.Width(current)))) + current
 	}
 	return []string{fillPaletteLine(line, inner, surface)}
 }

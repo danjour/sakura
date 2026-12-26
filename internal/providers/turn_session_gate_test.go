@@ -2,25 +2,26 @@ package providers
 
 import (
 	"context"
+	"sakura/internal/gateway"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
 )
 
-func qgGateProfile() config.ProviderProfile {
+func sakuraGateProfile() config.ProviderProfile {
 	return config.ProviderProfile{
-		Name:         "qg",
+		Name:         "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		BaseURL:      "https://api.quebragalho.dev/v1",
-		APIKey:       "sk-qg-gate-test",
+		BaseURL:      gateway.BaseURL,
+		APIKey:       "sk-sakura-gate-test",
 		Model:        "muse-spark-1.3-contributor",
 	}
 }
 
-func buildGateProvider(t *testing.T, profile config.ProviderProfile) qgruntime.Provider {
+func buildGateProvider(t *testing.T, profile config.ProviderProfile) sakuraruntime.Provider {
 	t.Helper()
-	provider, err := New(profile, Options{UserAgent: "qg-gate-test"})
+	provider, err := New(profile, Options{UserAgent: "sakura-gate-test"})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -29,15 +30,15 @@ func buildGateProvider(t *testing.T, profile config.ProviderProfile) qgruntime.P
 
 type fakeGateProvider struct{}
 
-func (fakeGateProvider) StreamCompletion(context.Context, qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (fakeGateProvider) StreamCompletion(context.Context, sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	return nil, nil
 }
 
 func TestOptimizedTurnSessionsAlwaysOffSingleProvider(t *testing.T) {
-	profile := qgGateProfile()
+	profile := sakuraGateProfile()
 	provider := buildGateProvider(t, profile)
 	if tsp, ok := OptimizedTurnSessions(profile, provider, Options{}); ok || tsp != nil {
-		t.Fatal("OptimizedTurnSessions must stay off for the single QG provider")
+		t.Fatal("OptimizedTurnSessions must stay off for the single Sakura provider")
 	}
 	if _, ok := OptimizedTurnSessions(profile, fakeGateProvider{}, Options{}); ok {
 		t.Fatal("OptimizedTurnSessions must stay off for foreign provider values")
@@ -48,7 +49,7 @@ func TestOptimizedTurnSessionsAlwaysOffSingleProvider(t *testing.T) {
 }
 
 func TestDefaultTurnSessionsPreservesResolvedCapabilities(t *testing.T) {
-	profile := qgGateProfile()
+	profile := sakuraGateProfile()
 	tsp := DefaultTurnSessions(profile, buildGateProvider(t, profile), Options{})
 	if tsp == nil {
 		t.Fatal("DefaultTurnSessions returned nil")

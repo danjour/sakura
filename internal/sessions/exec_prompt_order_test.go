@@ -66,7 +66,7 @@ func TestResumeContextBlockIsIdenticalAcrossRenders(t *testing.T) {
 	}
 
 	want := strings.Join([]string{
-		"Continuing QG session order.",
+		"Continuing Sakura session order.",
 		"Previous session context:",
 		"- #1 user: rotate the deploy key",
 		"- #2 assistant: reading the env file",

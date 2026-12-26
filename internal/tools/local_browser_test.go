@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
+	"sakura/internal/localcontrol"
 )
 
 type fakeBrowserRunner struct {
@@ -170,8 +170,8 @@ func TestBrowserClickTypeAndPressRunStructuredCommands(t *testing.T) {
 		},
 		{
 			name: "type",
-			args: map[string]any{"ref": "e114", "text": "hey from qg"},
-			want: []string{"type", "e114", "hey from qg"},
+			args: map[string]any{"ref": "e114", "text": "hey from sakura"},
+			want: []string{"type", "e114", "hey from sakura"},
 		},
 		{
 			name: "press",
@@ -203,7 +203,7 @@ func TestBrowserClickTypeAndPressRunStructuredCommands(t *testing.T) {
 
 func TestBrowserTypeRejectsMissingRefBeforePermission(t *testing.T) {
 	tool := newBrowserTypeTool(localcontrol.BrowserOptions{Enabled: true})
-	result, rejected := tool.(PrePermissionRejecter).RejectBeforePermission(map[string]any{"text": "hey from qg"})
+	result, rejected := tool.(PrePermissionRejecter).RejectBeforePermission(map[string]any{"text": "hey from sakura"})
 	if !rejected || result.Status != StatusError || !strings.Contains(result.Output, "ref is required") {
 		t.Fatalf("reject = (%v, %#v), want ref rejection", rejected, result)
 	}
@@ -645,15 +645,15 @@ func TestBrowserFirstUseErrorsV0430AndLinuxARM64(t *testing.T) {
 }
 
 func TestBrowserToolsRealExampleCom(t *testing.T) {
-	helperPath := strings.TrimSpace(os.Getenv("QG_AGENT_BROWSER_BIN"))
+	helperPath := strings.TrimSpace(os.Getenv("SAKURA_AGENT_BROWSER_BIN"))
 	if helperPath == "" {
-		t.Skip("set QG_AGENT_BROWSER_BIN to run real agent-browser integration test")
+		t.Skip("set SAKURA_AGENT_BROWSER_BIN to run real agent-browser integration test")
 	}
 
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	t.Setenv("AGENT_BROWSER_SESSION", "qg-real-example")
+	t.Setenv("AGENT_BROWSER_SESSION", "sakura-real-example")
 
 	reg := NewRegistry()
 	for _, tool := range NewLocalBrowserTools(localcontrol.BrowserOptions{

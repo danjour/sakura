@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediajobs"
+	"sakura/internal/agent"
+	"sakura/internal/mediajobs"
 )
 
 type videoFakeGateway struct {
@@ -140,7 +140,7 @@ func TestVideoWithoutCatalogIsUnavailable(t *testing.T) {
 	updated, _ := m.dispatchCommand(parseCommand("/video veo-3 ondas"))
 	next := updated.(model)
 	got := lastVideoSystemText(next)
-	for _, want := range []string{"indisponível", "conta do QG", "/video"} {
+	for _, want := range []string{"indisponível", "nenhum provedor conectado"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("unavailable = %q, missing %q", got, want)
 		}
@@ -377,7 +377,7 @@ func TestVideoCancelDownloadingSingleSaysAlreadyReady(t *testing.T) {
 
 func TestVideoQuitFarewellNamesChargedJobs(t *testing.T) {
 	m := videoJobsTestModel(t, nil)
-	m.videoQuitNotice = "Vídeo(s) já cobrado(s) sem download concluído (saída durante o salvamento): job-9. Confira qg-media/ ou gere de novo."
+	m.videoQuitNotice = "Vídeo(s) já cobrado(s) sem download concluído (saída durante o salvamento): job-9. Confira sakura-media/ ou gere de novo."
 	var out strings.Builder
 	writeFarewell(&out, m)
 	if got := out.String(); !strings.Contains(got, "job-9") || !strings.Contains(got, "já cobrado") {

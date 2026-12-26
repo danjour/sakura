@@ -7,8 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/atotto/clipboard"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
+	"sakura/internal/i18n"
+	"sakura/internal/imageinput"
 )
 
 type clipboardReadMsg struct {
@@ -83,9 +83,6 @@ func (m model) routePaste(content string) (tea.Model, tea.Cmd) {
 	}
 	if content == "" {
 		return m, readClipboardImageCmd()
-	}
-	if m.setup.visible {
-		return m.handleSetupPaste(tea.PasteMsg{Content: content})
 	}
 	if m.pendingAskUser != nil {
 		var cmd tea.Cmd

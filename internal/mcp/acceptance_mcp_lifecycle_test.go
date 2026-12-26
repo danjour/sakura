@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 const (
-	lifecycleModeEnv  = "QG_ACCEPT_LIFECYCLE_MODE"
-	lifecycleStateEnv = "QG_ACCEPT_LIFECYCLE_STATE"
+	lifecycleModeEnv  = "SAKURA_ACCEPT_LIFECYCLE_MODE"
+	lifecycleStateEnv = "SAKURA_ACCEPT_LIFECYCLE_STATE"
 )
 
 type lifecycleServer struct {

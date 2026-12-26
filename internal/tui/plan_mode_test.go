@@ -9,10 +9,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func TestPlanCommandEntersAndExitsPlanMode(t *testing.T) {
@@ -244,7 +244,7 @@ func TestPlanModeCommandGuardDoesNotBlockOutsideMode(t *testing.T) {
 	}
 }
 
-func newPlanModeTestModel(root string, provider qgruntime.Provider) model {
+func newPlanModeTestModel(root string, provider sakuraruntime.Provider) model {
 	registry := tools.NewRegistry()
 	for _, tool := range tools.CoreToolsScoped(root, nil) {
 		registry.Register(tool)
@@ -262,7 +262,7 @@ func newPlanModeTestModel(root string, provider qgruntime.Provider) model {
 func TestPlanModeGatesWriteToolAndRestoresOnExit(t *testing.T) {
 	root := t.TempDir()
 	targetPath := filepath.Join(root, "notes.txt")
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		writeFileToolScript("call_write", "notes.txt", "hello from plan mode"),
 		textScript("understood, staying read-only"),
 		textScript("nothing to report"),

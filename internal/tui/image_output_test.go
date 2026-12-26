@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
+	"sakura/internal/termimage"
 )
 
 type shortTerminalOutput struct {
@@ -528,7 +528,7 @@ func TestSixelEraseCannotOverwriteNewComposer(t *testing.T) {
 			}
 			got := string(data)
 			eraseAt := strings.LastIndex(got, "\x1b[38;30H"+strings.Repeat(" ", 11))
-			modelAt := strings.LastIndex(got, m.modelName)
+			modelAt := strings.LastIndex(got, m.modelName[:12])
 			if eraseAt < 0 || modelAt < 0 || eraseAt > modelAt {
 				t.Fatalf("old image rectangle erased AFTER new model label: erase=%d model=%d", eraseAt, modelAt)
 			}

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/memory"
+	"sakura/internal/memory"
 )
 
 func memoryTestDeps(t *testing.T) (appDeps, string, string) {
@@ -67,7 +67,7 @@ func TestMemoryCLITextLifecycle(t *testing.T) {
 	if code != exitSuccess {
 		t.Fatalf("memory path exit = %d, stderr = %s", code, errOut)
 	}
-	wantUserPath := filepath.Join(cfgDir, "qg", "memory", "user.md")
+	wantUserPath := filepath.Join(cfgDir, "sakura", "memory", "user.md")
 	if !strings.Contains(out, "user: "+wantUserPath) || !strings.Contains(out, "project: ") {
 		t.Fatalf("path output = %q", out)
 	}
@@ -142,7 +142,7 @@ func TestMemoryCLIJSONLifecycle(t *testing.T) {
 	if err := json.Unmarshal(out, &pathResp); err != nil {
 		t.Fatalf("unmarshal path json: %v\n%s", err, string(out))
 	}
-	wantUserPath := filepath.Join(cfgDir, "qg", "memory", "user.md")
+	wantUserPath := filepath.Join(cfgDir, "sakura", "memory", "user.md")
 	if pathResp.User != wantUserPath || pathResp.Project == "" {
 		t.Fatalf("unexpected path json: %+v", pathResp)
 	}
@@ -192,7 +192,7 @@ func TestMemoryCLIHelpErrorsAndCompletions(t *testing.T) {
 		if code := runWithDeps(args, &stdout, &stderr, deps); code != exitSuccess {
 			t.Fatalf("%v exit = %d, stderr = %s", args, code, stderr.String())
 		}
-		if !strings.Contains(stdout.String(), "qg memory") {
+		if !strings.Contains(stdout.String(), "sakura memory") {
 			t.Fatalf("%v help missing usage: %q", args, stdout.String())
 		}
 	}

@@ -11,10 +11,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 func acceptCacheHermeticTUI(t *testing.T) {
@@ -22,7 +22,7 @@ func acceptCacheHermeticTUI(t *testing.T) {
 	for _, key := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "APPDATA", "LOCALAPPDATA"} {
 		t.Setenv(key, t.TempDir())
 	}
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 }
 
 func acceptCacheWrite(t *testing.T, dir, name, data string) {
@@ -32,11 +32,11 @@ func acceptCacheWrite(t *testing.T, dir, name, data string) {
 	}
 }
 
-const acceptCacheApprovedPrefix = "qgaccept probe"
+const acceptCacheApprovedPrefix = "sakuraaccept probe"
 
-func acceptCacheOutsideSystem(req qgruntime.CompletionRequest, token string) bool {
+func acceptCacheOutsideSystem(req sakuraruntime.CompletionRequest, token string) bool {
 	for _, message := range req.Messages {
-		if message.Role != qgruntime.MessageRoleSystem && strings.Contains(message.Content, token) {
+		if message.Role != sakuraruntime.MessageRoleSystem && strings.Contains(message.Content, token) {
 			return true
 		}
 	}
@@ -59,13 +59,13 @@ func TestAcceptCacheGoldenPrefixTUI(t *testing.T) {
 	engine := sandbox.NewEngine(sandbox.EngineOptions{WorkspaceRoot: dir, Store: grants})
 	registry := tools.NewRegistry()
 	registry.Register(continuationEchoTool{})
-	toolCall := []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_it"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-		{Type: qgruntime.StreamEventDone},
+	toolCall := []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_it"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+		{Type: sakuraruntime.StreamEventDone},
 	}
-	provider := &scriptedProvider{scripts: append([][]qgruntime.StreamEvent{toolCall}, textScripts("a1", "a2", "a3", "a4", "a5", "a6")...)}
+	provider := &scriptedProvider{scripts: append([][]sakuraruntime.StreamEvent{toolCall}, textScripts("a1", "a2", "a3", "a4", "a5", "a6")...)}
 	granted := false
 	provider.beforeCall = func(index int) {
 		if index == 0 && !granted {

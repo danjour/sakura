@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 const (
@@ -33,7 +33,7 @@ const preservedStateLabel = "## Preserved state (active plan + loaded skills; ca
 
 const maxPreservedSkillBytes = 2 << 10 // 2 KiB
 
-func extractLatestPlan(messages []qgruntime.Message) string {
+func extractLatestPlan(messages []sakuraruntime.Message) string {
 	for i := len(messages) - 1; i >= 0; i-- {
 		calls := messages[i].ToolCalls
 		for j := len(calls) - 1; j >= 0; j-- {
@@ -69,7 +69,7 @@ type skillEntry struct {
 	body string
 }
 
-func recentEdits(messages []qgruntime.Message) []skillEntry {
+func recentEdits(messages []sakuraruntime.Message) []skillEntry {
 	pathByID := map[string]string{}
 	noteByPath := map[string]string{}
 	sequence := make([]string, 0)
@@ -89,7 +89,7 @@ func recentEdits(messages []qgruntime.Message) []skillEntry {
 		}
 	}
 	for _, message := range messages {
-		if message.Role != qgruntime.MessageRoleTool || len(message.ChangedFiles) == 0 {
+		if message.Role != sakuraruntime.MessageRoleTool || len(message.ChangedFiles) == 0 {
 			continue
 		}
 		for _, path := range message.ChangedFiles {
@@ -107,7 +107,7 @@ func recentEdits(messages []qgruntime.Message) []skillEntry {
 	}
 
 	for _, message := range messages {
-		if message.Role != qgruntime.MessageRoleTool || message.ToolCallID == "" {
+		if message.Role != sakuraruntime.MessageRoleTool || message.ToolCallID == "" {
 			continue
 		}
 		if path, ok := pathByID[message.ToolCallID]; ok {
@@ -175,7 +175,7 @@ func editNote(content string) string {
 	return ""
 }
 
-func loadedSkills(messages []qgruntime.Message) []skillEntry {
+func loadedSkills(messages []sakuraruntime.Message) []skillEntry {
 	nameByID := map[string]string{}
 	for _, message := range messages {
 		for _, call := range message.ToolCalls {
@@ -191,7 +191,7 @@ func loadedSkills(messages []qgruntime.Message) []skillEntry {
 	bodyByName := map[string]string{}
 	nameOrder := make([]string, 0, len(nameByID))
 	for _, message := range messages {
-		if message.Role != qgruntime.MessageRoleTool || message.ToolCallID == "" {
+		if message.Role != sakuraruntime.MessageRoleTool || message.ToolCallID == "" {
 			continue
 		}
 		name, ok := nameByID[message.ToolCallID]
@@ -218,7 +218,7 @@ func loadedSkills(messages []qgruntime.Message) []skillEntry {
 	return entries
 }
 
-func loadedToolSchemas(messages []qgruntime.Message) []skillEntry {
+func loadedToolSchemas(messages []sakuraruntime.Message) []skillEntry {
 	toolSearchIDs := map[string]bool{}
 	for _, message := range messages {
 		for _, call := range message.ToolCalls {
@@ -234,7 +234,7 @@ func loadedToolSchemas(messages []qgruntime.Message) []skillEntry {
 	bodyByName := map[string]string{}
 	nameOrder := make([]string, 0)
 	for _, message := range messages {
-		if message.Role != qgruntime.MessageRoleTool || !toolSearchIDs[message.ToolCallID] {
+		if message.Role != sakuraruntime.MessageRoleTool || !toolSearchIDs[message.ToolCallID] {
 			continue
 		}
 		for _, entry := range loadedToolEntriesFromOutput(message.Content) {
@@ -282,11 +282,11 @@ func loadedToolEntriesFromOutput(output string) []skillEntry {
 	return entries
 }
 
-func projectInstructionEntries(messages []qgruntime.Message) []skillEntry {
+func projectInstructionEntries(messages []sakuraruntime.Message) []skillEntry {
 	bodyBySource := map[string]string{}
 	sourceOrder := make([]string, 0)
 	for _, message := range messages {
-		if message.Role != qgruntime.MessageRoleUser {
+		if message.Role != sakuraruntime.MessageRoleUser {
 			continue
 		}
 		source, body := projectInstructionBlock(message.Content)
@@ -407,7 +407,7 @@ type preservedInstruction struct {
 	Body   string `json:"body"`
 }
 
-func appendPreservedState(summary string, middle []qgruntime.Message, taskSnapshot *taskStateSnapshot) string {
+func appendPreservedState(summary string, middle []sakuraruntime.Message, taskSnapshot *taskStateSnapshot) string {
 	priorState := parsePreservedStateBlock(latestSummaryContent(middle))
 	task := priorState.Task
 	if taskSnapshot != nil {
@@ -460,10 +460,10 @@ func appendPreservedState(summary string, middle []qgruntime.Message, taskSnapsh
 	return summary
 }
 
-func explicitConstraintsFromMessages(messages []qgruntime.Message) []string {
+func explicitConstraintsFromMessages(messages []sakuraruntime.Message) []string {
 	var constraints []string
 	for _, message := range messages {
-		if message.Role != qgruntime.MessageRoleUser || strings.Contains(message.Content, preservedStateLabel) {
+		if message.Role != sakuraruntime.MessageRoleUser || strings.Contains(message.Content, preservedStateLabel) {
 			continue
 		}
 		if _, body := projectInstructionBlock(message.Content); body != "" {
@@ -682,10 +682,10 @@ func preservedInstructionsToEntries(instructions []preservedInstruction) []skill
 	return entries
 }
 
-func latestSummaryContent(messages []qgruntime.Message) string {
+func latestSummaryContent(messages []sakuraruntime.Message) string {
 	for i := len(messages) - 1; i >= 0; i-- {
 		m := messages[i]
-		if m.Role == qgruntime.MessageRoleUser && strings.HasPrefix(strings.TrimSpace(m.Content), summaryLabel) {
+		if m.Role == sakuraruntime.MessageRoleUser && strings.HasPrefix(strings.TrimSpace(m.Content), summaryLabel) {
 			return m.Content
 		}
 	}

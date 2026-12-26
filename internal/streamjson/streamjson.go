@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/imageinput"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
 )
 
 const SchemaVersion = 2
 
-// IncompleteExitCode is the qg exec status for a run that ends without completion.
+// IncompleteExitCode is the sakura exec status for a run that ends without completion.
 const IncompleteExitCode = 4
 
 type EventType string
@@ -210,8 +210,8 @@ func ResolvePrompt(events []InputEvent) (string, error) {
 
 const maxStreamImageBytes = imageinput.MaxImageBytes
 
-func ResolveImages(events []InputEvent) ([]qgruntime.ImageBlock, error) {
-	var images []qgruntime.ImageBlock
+func ResolveImages(events []InputEvent) ([]sakuraruntime.ImageBlock, error) {
+	var images []sakuraruntime.ImageBlock
 	for _, event := range events {
 		for _, image := range event.Images {
 			if len(image.Data) > base64.StdEncoding.EncodedLen(maxStreamImageBytes) {
@@ -224,11 +224,11 @@ func ResolveImages(events []InputEvent) ([]qgruntime.ImageBlock, error) {
 			if len(data) > maxStreamImageBytes {
 				return nil, ProtocolError{fmt.Sprintf("Stream-json image exceeds the %d byte limit.", maxStreamImageBytes)}
 			}
-			mediaType := qgruntime.NormalizeImageMediaType(image.MediaType)
+			mediaType := sakuraruntime.NormalizeImageMediaType(image.MediaType)
 			if mediaType == "" {
 				return nil, ProtocolError{fmt.Sprintf("Stream-json image has an unsupported image media type %q.", image.MediaType)}
 			}
-			images = append(images, qgruntime.ImageBlock{MediaType: mediaType, Data: data})
+			images = append(images, sakuraruntime.ImageBlock{MediaType: mediaType, Data: data})
 		}
 	}
 	return images, nil

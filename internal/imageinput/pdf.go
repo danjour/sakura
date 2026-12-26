@@ -15,7 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ledongthuc/pdf"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 const MaxDocumentBytes = 32 << 20
@@ -32,7 +32,7 @@ var pdfMagic = []byte("%PDF-")
 
 type Document struct {
 	Text      string
-	Images    []qgruntime.ImageBlock
+	Images    []sakuraruntime.ImageBlock
 	Pages     int
 	Truncated bool
 }
@@ -125,7 +125,7 @@ func LoadDocument(path string, workspaceRoot string, opts DocumentOptions) (Docu
 func loadPDFDocument(path string, data []byte, opts DocumentOptions) (Document, error) {
 	useExternal := !opts.disableExternalTools
 
-	var images []qgruntime.ImageBlock
+	var images []sakuraruntime.ImageBlock
 	if opts.Vision && useExternal {
 		if rendered, rerr := rasterizeWithPoppler(data, opts.maxPages()); rerr == nil {
 			images = rendered
@@ -276,7 +276,7 @@ func extractTextWithPoppler(data []byte) (string, bool) {
 	return strings.TrimSpace(stdout.String()), true
 }
 
-func rasterizeWithPoppler(data []byte, maxPages int) ([]qgruntime.ImageBlock, error) {
+func rasterizeWithPoppler(data []byte, maxPages int) ([]sakuraruntime.ImageBlock, error) {
 	if !popplerAvailable("pdftoppm") {
 		return nil, fmt.Errorf("pdftoppm not available")
 	}
@@ -284,7 +284,7 @@ func rasterizeWithPoppler(data []byte, maxPages int) ([]qgruntime.ImageBlock, er
 		maxPages = defaultMaxRasterPages
 	}
 
-	dir, err := os.MkdirTemp("", "qg-pdf-raster-")
+	dir, err := os.MkdirTemp("", "sakura-pdf-raster-")
 	if err != nil {
 		return nil, fmt.Errorf("cannot create temp dir for rasterization: %w", err)
 	}
@@ -311,7 +311,7 @@ func rasterizeWithPoppler(data []byte, maxPages int) ([]qgruntime.ImageBlock, er
 	}
 	sort.Strings(entries)
 
-	images := make([]qgruntime.ImageBlock, 0, len(entries))
+	images := make([]sakuraruntime.ImageBlock, 0, len(entries))
 	for _, name := range entries {
 		if len(images) >= maxPages {
 			break
@@ -328,28 +328,28 @@ func rasterizeWithPoppler(data []byte, maxPages int) ([]qgruntime.ImageBlock, er
 	return images, nil
 }
 
-func loadRenderedPage(name string) (qgruntime.ImageBlock, error) {
+func loadRenderedPage(name string) (sakuraruntime.ImageBlock, error) {
 	info, err := os.Stat(name)
 	if err != nil {
-		return qgruntime.ImageBlock{}, err
+		return sakuraruntime.ImageBlock{}, err
 	}
 	if info.Size() > MaxImageBytes {
-		return qgruntime.ImageBlock{}, fmt.Errorf("rendered page %s exceeds the per-image limit", filepath.Base(name))
+		return sakuraruntime.ImageBlock{}, fmt.Errorf("rendered page %s exceeds the per-image limit", filepath.Base(name))
 	}
 	data, err := os.ReadFile(name)
 	if err != nil {
-		return qgruntime.ImageBlock{}, err
+		return sakuraruntime.ImageBlock{}, err
 	}
 	if len(data) > MaxImageBytes {
-		return qgruntime.ImageBlock{}, fmt.Errorf("rendered page %s exceeds the per-image limit", filepath.Base(name))
+		return sakuraruntime.ImageBlock{}, fmt.Errorf("rendered page %s exceeds the per-image limit", filepath.Base(name))
 	}
 	sniffLen := len(data)
 	if sniffLen > 512 {
 		sniffLen = 512
 	}
-	mediaType := qgruntime.NormalizeImageMediaType(http.DetectContentType(data[:sniffLen]))
+	mediaType := sakuraruntime.NormalizeImageMediaType(http.DetectContentType(data[:sniffLen]))
 	if mediaType == "" {
-		return qgruntime.ImageBlock{}, fmt.Errorf("rendered page %s has an unsupported image type", filepath.Base(name))
+		return sakuraruntime.ImageBlock{}, fmt.Errorf("rendered page %s has an unsupported image type", filepath.Base(name))
 	}
-	return qgruntime.ImageBlock{MediaType: mediaType, Data: data}, nil
+	return sakuraruntime.ImageBlock{MediaType: mediaType, Data: data}, nil
 }

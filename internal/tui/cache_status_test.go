@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/usage"
 )
 
 func TestCacheStatusSegmentEmpty(t *testing.T) {
@@ -106,13 +106,13 @@ func TestDecideCacheDropReason(t *testing.T) {
 
 func recordCacheTestUsage(m model, input, cached int, modelID string) model {
 	receipt := transcriptRow{kind: rowSystem, tool: "model-usage", meta: map[string]string{"model": modelID}}
-	updated, _ := m.recordUsageEvent(modelID, qgruntime.Usage{InputTokens: input, CachedInputTokens: cached, OutputTokens: 10}, receipt)
+	updated, _ := m.recordUsageEvent(modelID, sakuraruntime.Usage{InputTokens: input, CachedInputTokens: cached, OutputTokens: 10}, receipt)
 	return updated
 }
 
 func recordCacheTestUsageParts(m model, input, cached int, modelID, tools, system string) model {
 	receipt := transcriptRow{kind: rowSystem, tool: "model-usage", meta: map[string]string{"model": modelID, "cache_prefix_tools": tools, "cache_prefix_system": system}}
-	updated, _ := m.recordUsageEvent(modelID, qgruntime.Usage{InputTokens: input, CachedInputTokens: cached, OutputTokens: 10}, receipt)
+	updated, _ := m.recordUsageEvent(modelID, sakuraruntime.Usage{InputTokens: input, CachedInputTokens: cached, OutputTokens: 10}, receipt)
 	return updated
 }
 
@@ -244,7 +244,7 @@ func TestCacheZeroInputNeverDrops(t *testing.T) {
 func TestCacheSummarizerUsageStaysOutOfStats(t *testing.T) {
 	m := newModel(context.Background(), Options{})
 	m = recordCacheTestUsageParts(m, 40000, 39000, "kimi-k3.1-pro", "t1", "s1")
-	summarizer := qgruntime.Usage{ModelID: "zz-summary", InputTokens: 30000, OutputTokens: 500, Summarizer: true}
+	summarizer := sakuraruntime.Usage{ModelID: "zz-summary", InputTokens: 30000, OutputTokens: 500, Summarizer: true}
 	receipt := transcriptRow{kind: rowSystem, tool: "model-usage", meta: map[string]string{"model": "zz-summary"}}
 	updated, _ := m.recordUsageEvent("zz-summary", summarizer, receipt)
 	m = updated
@@ -268,7 +268,7 @@ func TestCacheCompactionFlagMotive(t *testing.T) {
 	m := newModel(context.Background(), Options{})
 	m = recordCacheTestUsageParts(m, 40000, 39000, "kimi-k3.1-pro", "t1", "s1")
 	receipt := transcriptRow{kind: rowSystem, tool: "model-usage", meta: map[string]string{"model": "kimi-k3.1-pro", "cache_prefix_tools": "t1", "cache_prefix_system": "s1", "cache_compacted": "1"}}
-	updated, _ := m.recordUsageEvent("kimi-k3.1-pro", qgruntime.Usage{InputTokens: 9000, CachedInputTokens: 300, OutputTokens: 10}, receipt)
+	updated, _ := m.recordUsageEvent("kimi-k3.1-pro", sakuraruntime.Usage{InputTokens: 9000, CachedInputTokens: 300, OutputTokens: 10}, receipt)
 	m = updated
 	data := m.cacheStatusData()
 	if !data.showDrop || data.reason != "conversa compactada" {

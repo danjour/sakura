@@ -12,17 +12,17 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/credstore"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/doctor"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelcatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	zsearch "github.com/quebragalho-dev/quebragalho-cli/internal/search"
+	"sakura/internal/config"
+	"sakura/internal/credstore"
+	"sakura/internal/doctor"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providermodelcatalog"
+	"sakura/internal/providers"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuraruntime"
+	zsearch "sakura/internal/search"
 )
 
 const (
@@ -132,9 +132,6 @@ func doctorUsageText(status commandStatus, message string) string {
 }
 
 func (m model) providerSetupGuidance() string {
-	if m.connector == nil {
-		return i18n.T("tui.final.center.qgLoginGuidance")
-	}
 	return i18n.T("tui.final.center.providerGuidance")
 }
 
@@ -427,7 +424,7 @@ func (m model) modelSwitchScope(args string, persist bool, profilePrefix bool) (
 	}
 	target, ok := resolve(registry, args)
 	if !ok {
-		return m, i18n.T("tui.final.model.unknownQG", strconv.Quote(args)), false, nil
+		return m, i18n.T("tui.final.model.unknownSakura", strconv.Quote(args)), false, nil
 	}
 	if target.unknown {
 		return m, i18n.T("tui.final.model.unknownFor", target.profile, strconv.Quote(target.modelID)), false, nil
@@ -623,7 +620,7 @@ func (m model) switchSavedProviderScope(name string, modelID string, persist boo
 	return m, strings.Join(lines, "\n"), true, persistErr
 }
 
-func (m model) applySwitchedProvider(nextProfile config.ProviderProfile, metadata providers.RuntimeMetadata, nextProvider qgruntime.Provider, modelID string) (model, error) {
+func (m model) applySwitchedProvider(nextProfile config.ProviderProfile, metadata providers.RuntimeMetadata, nextProvider sakuraruntime.Provider, modelID string) (model, error) {
 	if nextProvider == nil {
 		return m, errors.New(i18n.T("tui.final.model.noRebuildErr"))
 	}
@@ -638,7 +635,7 @@ func (m model) applySwitchedProvider(nextProfile config.ProviderProfile, metadat
 	m.provider = nextProvider
 	m.providerName = displayValue(nextProfile.Name, string(metadata.ProviderKind))
 	m.modelName = modelID
-	m.streamUsage = qgruntime.Usage{}
+	m.streamUsage = sakuraruntime.Usage{}
 	m.lastCompletedRate = ""
 	return m, nil
 }
@@ -750,7 +747,7 @@ func (m model) resolveProfileModelSwitchTarget(registry modelregistry.Registry, 
 		target.profile = profile.Name
 		return target, true
 	}
-	if providercatalog.NormalizeID(profile.CatalogID) == providercatalog.QGID {
+	if providercatalog.NormalizeID(profile.CatalogID) == providercatalog.SakuraID {
 		if entry, notice, ok := registry.ResolveWithFallback(rest); ok {
 			return modelSwitchTarget{modelID: entry.ID, entry: &entry, notice: notice, profile: profile.Name}, true
 		}

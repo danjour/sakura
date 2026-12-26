@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 const (
@@ -279,7 +279,7 @@ func ExtractFrames(ctx context.Context, ffmpegPath, ffprobePath, videoPath strin
 		fps = 1
 	}
 
-	outDir, err := os.MkdirTemp("", "qg-video-frames-*")
+	outDir, err := os.MkdirTemp("", "sakura-video-frames-*")
 	if err != nil {
 		return nil, 0, fmt.Errorf(i18n.T(i18n.MediaVideoPrepareExtraction), err)
 	}

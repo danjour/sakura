@@ -5,16 +5,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specialist"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
+	"sakura/internal/specialist"
+	"sakura/internal/streamjson"
 )
 
 func TestSpecialistLauncherRunsUnregisteredSwarmAgent(t *testing.T) {
-	qg := 0
+	sakura := 0
 	var ran bool
 	var gotArgs []string
 	executor := specialist.Executor{
-		BinaryPath:   "/usr/local/bin/qg",
+		BinaryPath:   "/usr/local/bin/sakura",
 		NewSessionID: func() (string, error) { return "member_task", nil },
 		Load: func(specialist.LoadOptions) (specialist.LoadResult, error) {
 			return specialist.LoadResult{}, nil
@@ -25,7 +25,7 @@ func TestSpecialistLauncherRunsUnregisteredSwarmAgent(t *testing.T) {
 			return specialist.ChildRunResult{Events: []streamjson.Event{
 				{Type: streamjson.EventRunStart, SessionID: "member_task"},
 				{Type: streamjson.EventFinal, Text: "member done"},
-				{Type: streamjson.EventRunEnd, Status: "success", ExitCode: &qg},
+				{Type: streamjson.EventRunEnd, Status: "success", ExitCode: &sakura},
 			}}, nil
 		},
 	}
@@ -62,7 +62,7 @@ func TestSpecialistLauncherRunsUnregisteredSwarmAgent(t *testing.T) {
 func TestSpecialistLauncherMarksNonZeroExitAsFailed(t *testing.T) {
 	four := 4
 	executor := specialist.Executor{
-		BinaryPath:   "/usr/local/bin/qg",
+		BinaryPath:   "/usr/local/bin/sakura",
 		NewSessionID: func() (string, error) { return "member_task", nil },
 		Load: func(specialist.LoadOptions) (specialist.LoadResult, error) {
 			return specialist.LoadResult{}, nil

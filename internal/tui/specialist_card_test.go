@@ -261,7 +261,7 @@ func TestParseTaskCallArgs(t *testing.T) {
 
 func TestRenderLeftRuleCard(t *testing.T) {
 	lines := []string{"header line", "body line"}
-	got := renderLeftRuleCard(40, lines, qgTheme.accent)
+	got := renderLeftRuleCard(40, lines, sakuraTheme.accent)
 	if got == "" {
 		t.Fatal("expected non-empty left-rule card")
 	}
@@ -307,7 +307,7 @@ func TestRenderSpecialistSummary(t *testing.T) {
 		t.Errorf("summary should contain total tokens, got %q", got)
 	}
 	if strings.Contains(got, "erro") {
-		t.Errorf("summary should omit errors when qg, got %q", got)
+		t.Errorf("summary should omit errors when sakura, got %q", got)
 	}
 
 	specialists = append(specialists, specialistInfo{status: specialistError, tokenCount: 100})

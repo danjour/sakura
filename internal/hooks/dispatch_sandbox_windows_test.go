@@ -14,8 +14,8 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/execution"
+	"sakura/internal/sandbox"
 )
 
 func TestDispatchTrivialHookThroughWindowsSandboxReturnsPromptly(t *testing.T) {
@@ -116,7 +116,7 @@ func TestDispatchTrivialHookThroughWindowsSandboxReturnsPromptly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EvalSymlinks(%q): %v", hostTemp, err)
 	}
-	sidData, err := os.ReadFile(sandbox.WindowsCapabilitySIDPath(filepath.Join(xdgConfig, "qg")))
+	sidData, err := os.ReadFile(sandbox.WindowsCapabilitySIDPath(filepath.Join(xdgConfig, "sakura")))
 	if err != nil {
 		t.Fatalf("read windows-cap-sids.json: %v", err)
 	}
@@ -124,7 +124,7 @@ func TestDispatchTrivialHookThroughWindowsSandboxReturnsPromptly(t *testing.T) {
 	if err := json.Unmarshal(sidData, &caps); err != nil {
 		t.Fatalf("parse windows-cap-sids.json: %v", err)
 	}
-	tempSID, err := sandbox.WindowsWritableRootCapabilitySID(filepath.Join(xdgConfig, "qg"), resolvedHostTemp)
+	tempSID, err := sandbox.WindowsWritableRootCapabilitySID(filepath.Join(xdgConfig, "sakura"), resolvedHostTemp)
 	if err != nil || tempSID == "" {
 		t.Fatalf("resolve TEMP capability SID: %q, %v (caps=%#v)", tempSID, err, caps)
 	}
@@ -152,7 +152,7 @@ func resolveOrBuildWindowsCommandRunner(t *testing.T) string {
 		t.Skipf("go binary not found on PATH: %v", err)
 	}
 	outPath := filepath.Join(t.TempDir(), sandbox.WindowsSandboxCommandRunnerName)
-	cmd := exec.Command(goBin, "build", "-o", outPath, "./cmd/qg-windows-command-runner")
+	cmd := exec.Command(goBin, "build", "-o", outPath, "./cmd/sakura-windows-command-runner")
 	cmd.Dir = filepath.Join("..", "..")
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("build %s: %v\n%s", sandbox.WindowsSandboxCommandRunnerName, err, output)

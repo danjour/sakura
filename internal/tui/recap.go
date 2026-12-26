@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraruntime"
 )
 
 const (
@@ -43,7 +43,7 @@ func cleanGeneratedRecap(raw string) string {
 	return ""
 }
 
-func generateRecap(ctx context.Context, provider qgruntime.Provider, sessionContext string) (string, error) {
+func generateRecap(ctx context.Context, provider sakuraruntime.Provider, sessionContext string) (string, error) {
 	if provider == nil {
 		return "", errors.New("no provider configured")
 	}
@@ -51,17 +51,17 @@ func generateRecap(ctx context.Context, provider qgruntime.Provider, sessionCont
 	if sessionContext == "" {
 		return "", errors.New("no session context to recap")
 	}
-	request := qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: recapSystemPrompt},
-			{Role: qgruntime.MessageRoleUser, Content: sessionContext},
+	request := sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: recapSystemPrompt},
+			{Role: sakuraruntime.MessageRoleUser, Content: sessionContext},
 		},
 	}
 	stream, err := provider.StreamCompletion(ctx, request)
 	if err != nil {
 		return "", err
 	}
-	collected := qgruntime.CollectStreamWithOptions(ctx, stream, qgruntime.CollectOptions{})
+	collected := sakuraruntime.CollectStreamWithOptions(ctx, stream, sakuraruntime.CollectOptions{})
 	if collected.Error != "" {
 		return "", errors.New(collected.Error)
 	}

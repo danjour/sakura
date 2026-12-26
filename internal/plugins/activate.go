@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/secrets"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/execution"
+	"sakura/internal/hooks"
+	"sakura/internal/mcp"
+	"sakura/internal/secrets"
+	"sakura/internal/skills"
+	"sakura/internal/tools"
 )
 
 const pluginRootPlaceholder = "${AGENT_PLUGIN_ROOT}"
@@ -252,7 +252,7 @@ func NewSkillTool(defaultDir string, pluginRoots []string) tools.Tool {
 func (tool skillTool) Name() string { return "skill" }
 
 func (tool skillTool) Description() string {
-	return "Load a named QG skill and return its instructions as the tool output. " +
+	return "Load a named Sakura skill and return its instructions as the tool output. " +
 		"Skills are reusable, on-demand instruction sets (including shared ~/.agents/skills and any contributed by plugins). " +
 		"Call this when a relevant skill exists; an unknown name returns the list of available skills."
 }
@@ -534,7 +534,7 @@ func formatPluginToolOutput(output commandOutput) string {
 		parts = append(parts, fmt.Sprintf("exit_code: %d", output.ExitCode))
 	}
 	if n := len(outFindings) + len(errFindings); n > 0 {
-		parts = append(parts, fmt.Sprintf("[qg] redacted %d likely secret(s) from this plugin tool output before showing it.", n))
+		parts = append(parts, fmt.Sprintf("[sakura] redacted %d likely secret(s) from this plugin tool output before showing it.", n))
 	}
 	if len(parts) == 0 {
 		return "Plugin tool completed with no output."

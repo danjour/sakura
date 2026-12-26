@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/redaction"
 )
 
 const defaultWebhookTimeout = 10 * time.Second

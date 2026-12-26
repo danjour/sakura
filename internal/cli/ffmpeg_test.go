@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/media"
+	"sakura/internal/i18n"
+	"sakura/internal/media"
 )
 
 func TestFFmpegStatusWithoutBinary(t *testing.T) {
@@ -108,7 +108,7 @@ func TestFFmpegHelp(t *testing.T) {
 	if code := runFFmpegCommand([]string{"--help"}, &stdout, &stderr); code != exitSuccess {
 		t.Fatalf("--help falhou: %s", stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "qg ffmpeg [status|baixar]") {
+	if !strings.Contains(stdout.String(), "sakura ffmpeg [status|baixar]") {
 		t.Fatalf("ajuda incompleta:\n%s", stdout.String())
 	}
 }
@@ -122,8 +122,8 @@ func TestFFmpegHelpEnglishShowsDownloadAlias(t *testing.T) {
 	if code := runFFmpegCommand([]string{"--help"}, &stdout, &stderr); code != exitSuccess {
 		t.Fatalf("--help falhou: %s", stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "qg ffmpeg [status|download]") {
-		t.Fatalf("ajuda em inglês deveria citar qg ffmpeg [status|download]:\n%s", stdout.String())
+	if !strings.Contains(stdout.String(), "sakura ffmpeg [status|download]") {
+		t.Fatalf("ajuda em inglês deveria citar sakura ffmpeg [status|download]:\n%s", stdout.String())
 	}
 	if strings.Contains(stdout.String(), "baixar") {
 		t.Fatalf("ajuda em inglês não deveria citar baixar:\n%s", stdout.String())

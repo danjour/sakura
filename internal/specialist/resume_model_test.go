@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/streamjson"
 )
 
 func argValue(args []string, flag string) (string, bool) {
@@ -155,7 +155,7 @@ func capturingResumeExecutor(t *testing.T, store *sessions.Store, manifest Manif
 	t.Helper()
 	zero := 0
 	return Executor{
-		BinaryPath:   "/usr/local/bin/qg",
+		BinaryPath:   "/usr/local/bin/sakura",
 		SessionStore: store,
 		NewSessionID: func() (string, error) { return "child_task", nil },
 		Load: func(LoadOptions) (LoadResult, error) {
@@ -250,9 +250,9 @@ func TestRunResumeUsesLegacySnapshotRoute(t *testing.T) {
 		SessionID: "child_task",
 		Provider:  "legacy-profile",
 		ModelID:   "legacy-model",
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-			{Role: qgruntime.MessageRoleUser, Content: "hi"},
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
 		},
 	}); err != nil {
 		t.Fatalf("WriteContinuation: %v", err)
@@ -289,7 +289,7 @@ func TestRunResumeRefusesWithoutReliableRoute(t *testing.T) {
 
 	called := false
 	executor := Executor{
-		BinaryPath:   "/usr/local/bin/qg",
+		BinaryPath:   "/usr/local/bin/sakura",
 		SessionStore: store,
 		Load: func(LoadOptions) (LoadResult, error) {
 			return LoadResult{Specialists: []Manifest{pinnedManifest("", "")}}, nil
@@ -324,10 +324,10 @@ func TestRunFreshPassesTheParentModelThroughToTheChild(t *testing.T) {
 		t.Fatalf("create parent: %v", err)
 	}
 
-	qg := 0
+	sakura := 0
 	var captured []string
 	executor := Executor{
-		BinaryPath:   "/usr/local/bin/qg",
+		BinaryPath:   "/usr/local/bin/sakura",
 		SessionStore: store,
 		NewSessionID: func() (string, error) { return "child_task", nil },
 		Load: func(LoadOptions) (LoadResult, error) {
@@ -339,7 +339,7 @@ func TestRunFreshPassesTheParentModelThroughToTheChild(t *testing.T) {
 				Events: []streamjson.Event{
 					{Type: streamjson.EventRunStart, RunID: "run_1", SessionID: "child_task"},
 					{Type: streamjson.EventFinal, RunID: "run_1", Text: "done"},
-					{Type: streamjson.EventRunEnd, RunID: "run_1", Status: "success", ExitCode: &qg},
+					{Type: streamjson.EventRunEnd, RunID: "run_1", Status: "success", ExitCode: &sakura},
 				},
 			}, nil
 		},

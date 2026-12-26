@@ -13,12 +13,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/envstr"
+	"sakura/internal/execution"
+	"sakura/internal/fsutil"
+	"sakura/internal/lockutil"
+	"sakura/internal/redaction"
+	"sakura/internal/userdirs"
 )
 
 const (
@@ -95,7 +95,7 @@ var toolGrantNamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 
 func ResolveGrantPath(env map[string]string) (string, error) {
 	environment := userdirs.MapEnvironment(env)
-	override, err := userdirs.OverridePath(envstr.Value(env, "QG_SANDBOX_GRANTS_PATH"))
+	override, err := userdirs.OverridePath(envstr.Value(env, "SAKURA_SANDBOX_GRANTS_PATH"))
 	if err != nil {
 		return "", err
 	}
@@ -109,7 +109,7 @@ func ResolveGrantPath(env map[string]string) (string, error) {
 		}
 		return "", err
 	}
-	return filepath.Join(configHome, "qg", "sandbox-grants.json"), nil
+	return filepath.Join(configHome, "sakura", "sandbox-grants.json"), nil
 }
 
 func NewGrantStore(options StoreOptions) (*GrantStore, error) {

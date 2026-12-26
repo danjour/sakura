@@ -19,7 +19,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
+	"sakura/internal/fsutil"
 )
 
 type Handler func(InboundMessage) bool
@@ -215,13 +215,13 @@ func WithInboundMessage(ctx context.Context, message InboundMessage) context.Con
 
 func DefaultRoot() (string, error) {
 	if runtimeDir := strings.TrimSpace(os.Getenv("XDG_RUNTIME_DIR")); runtimeDir != "" {
-		return filepath.Join(runtimeDir, "qg", "peers"), nil
+		return filepath.Join(runtimeDir, "sakura", "peers"), nil
 	}
 	cacheDir, err := os.UserCacheDir()
 	if err != nil {
 		return "", fmt.Errorf("peer messaging: resolve user cache directory: %w", err)
 	}
-	return filepath.Join(cacheDir, "qg", "peers"), nil
+	return filepath.Join(cacheDir, "sakura", "peers"), nil
 }
 
 func (service *Service) Start(handler Handler) error {
@@ -1384,7 +1384,7 @@ func resolvePeer(peers []Peer, target string) (Peer, error) {
 		for _, peer := range peers {
 			peerName := strings.TrimSpace(peer.Name)
 			if peerName == "" {
-				peerName = "QG session"
+				peerName = "Sakura session"
 			}
 			if strings.EqualFold(peer.Ref, ref) && strings.EqualFold(peerName, name) {
 				return peer, nil
@@ -1426,7 +1426,7 @@ func splitPeerTarget(target string) (name, ref string, ok bool) {
 func displayPeer(peer Peer) string {
 	name := strings.TrimSpace(peer.Name)
 	if name == "" {
-		name = "QG session"
+		name = "Sakura session"
 	}
 	return fmt.Sprintf("%s [%s]", name, peer.Ref)
 }

@@ -6,9 +6,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraaccount"
 )
 
 func (m model) handleImagemCommand(arg string) (model, tea.Cmd) {
@@ -170,7 +170,7 @@ func imagemModelList(models []agent.MediaModel) string {
 			list.WriteString(i18n.T(i18n.TUIMediaPriceNotPublished))
 			continue
 		}
-		price, err := qgaccount.FormatBRL(entry.Price1KBRL)
+		price, err := sakuraaccount.FormatBRL(entry.Price1KBRL)
 		if err != nil {
 			list.WriteString(i18n.T(i18n.TUIMediaPriceNotPublished))
 			continue

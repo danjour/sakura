@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
 )
 
 type noAgentNetwork struct{ t *testing.T }

@@ -164,9 +164,9 @@ func TestProviderProfileAPIKeyStoredRoundTrips(t *testing.T) {
 func TestSecureProviderProfileReportsStoreFallback(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.json")
-	profile := ProviderProfile{Name: "qg", APIKey: "sk-fallback-test"}
+	profile := ProviderProfile{Name: "sakura", APIKey: "sk-fallback-test"}
 
-	t.Setenv("QG_CRED_STORAGE", "bogus")
+	t.Setenv("SAKURA_CRED_STORAGE", "bogus")
 	secured, fellBack := SecureProviderProfile(profile, path)
 	if !fellBack {
 		t.Fatal("expected fallback flag when the credential store is unavailable")
@@ -178,7 +178,7 @@ func TestSecureProviderProfileReportsStoreFallback(t *testing.T) {
 		t.Fatal("fallback profile must not claim apiKeyStored")
 	}
 
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
 	secured, fellBack = SecureProviderProfile(profile, path)
 	if fellBack {
 		t.Fatal("expected no fallback when the store accepts the key")
@@ -187,7 +187,7 @@ func TestSecureProviderProfileReportsStoreFallback(t *testing.T) {
 		t.Fatalf("capture flip expected (key moved to store), got %#v", secured)
 	}
 
-	if _, fellBack := SecureProviderProfile(ProviderProfile{Name: "qg"}, path); fellBack {
+	if _, fellBack := SecureProviderProfile(ProviderProfile{Name: "sakura"}, path); fellBack {
 		t.Fatal("a profile with no key must not report a fallback")
 	}
 }
@@ -200,38 +200,38 @@ func TestOAuthLoginCandidates(t *testing.T) {
 	}{
 		{
 			name:    "renamed keyless profile falls back to catalog id",
-			profile: ProviderProfile{Name: "galho", CatalogID: "qg"},
-			want:    []string{"galho", "qg"},
+			profile: ProviderProfile{Name: "custom", CatalogID: "sakura"},
+			want:    []string{"custom", "sakura"},
 		},
 		{
 			name:    "case-variant name keeps distinct catalog-id candidate",
-			profile: ProviderProfile{Name: "QG", CatalogID: "qg"},
-			want:    []string{"QG", "qg"},
+			profile: ProviderProfile{Name: "Sakura", CatalogID: "sakura"},
+			want:    []string{"Sakura", "sakura"},
 		},
 		{
 			name:    "exact-duplicate name and catalog id collapse",
-			profile: ProviderProfile{Name: "qg", CatalogID: "qg"},
-			want:    []string{"qg"},
+			profile: ProviderProfile{Name: "sakura", CatalogID: "sakura"},
+			want:    []string{"sakura"},
 		},
 		{
 			name:    "own inline key blocks every candidate",
-			profile: ProviderProfile{Name: "galho-work", CatalogID: "qg", APIKey: "sk-work"},
+			profile: ProviderProfile{Name: "custom-work", CatalogID: "sakura", APIKey: "sk-work"},
 			want:    nil,
 		},
 		{
 			name:    "own auth header blocks every candidate",
-			profile: ProviderProfile{Name: "acme", CatalogID: "qg", AuthHeaderValue: "Bearer x"},
+			profile: ProviderProfile{Name: "acme", CatalogID: "sakura", AuthHeaderValue: "Bearer x"},
 			want:    nil,
 		},
 		{
 			name:    "stored-key profile blocks every candidate",
-			profile: ProviderProfile{Name: "galho-stored", CatalogID: "qg", APIKeyStored: true},
+			profile: ProviderProfile{Name: "custom-stored", CatalogID: "sakura", APIKeyStored: true},
 			want:    nil,
 		},
 		{
 			name:    "env-only profile still yields candidates",
-			profile: ProviderProfile{Name: "galho-env", CatalogID: "qg", APIKeyEnv: "QUEBRAGALHO_API_KEY"},
-			want:    []string{"galho-env", "qg"},
+			profile: ProviderProfile{Name: "custom-env", CatalogID: "sakura", APIKeyEnv: "SAKURA_API_KEY"},
+			want:    []string{"custom-env", "sakura"},
 		},
 		{
 			name:    "an official client holds the login, so no stored OAuth login is looked up",
@@ -263,8 +263,8 @@ func TestProviderProfileMissingCredentialEnv(t *testing.T) {
 	}{
 		{
 			name:    "catalog provider requiring auth",
-			profile: ProviderProfile{Name: "qg", CatalogID: "qg"},
-			wantEnv: "QUEBRAGALHO_API_KEY",
+			profile: ProviderProfile{Name: "sakura", CatalogID: "sakura"},
+			wantEnv: "SAKURA_API_KEY",
 			want:    true,
 		},
 		{
@@ -346,10 +346,10 @@ func TestProviderProfileMissingCredentialEnv(t *testing.T) {
 
 func TestClearProviderInlineKey(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.json")
-	if err := os.WriteFile(path, []byte(`{"providers":[{"name":"qg","apiKey":"sk-qg","apiKeyStored":true},{"name":"other","apiKey":"sk-other"}]}`), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(`{"providers":[{"name":"sakura","apiKey":"sk-sakura","apiKeyStored":true},{"name":"other","apiKey":"sk-other"}]}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cleared, err := ClearProviderInlineKey(path, "qg")
+	cleared, err := ClearProviderInlineKey(path, "sakura")
 	if err != nil || !cleared {
 		t.Fatalf("clear = %v,%v; want true,nil", cleared, err)
 	}
@@ -358,13 +358,13 @@ func TestClearProviderInlineKey(t *testing.T) {
 	if err := json.Unmarshal(raw, &cfg); err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.Providers) != 2 || cfg.Providers[0].Name != "qg" || cfg.Providers[0].APIKey != "" || cfg.Providers[0].APIKeyStored {
-		t.Fatalf("qg profile = %+v, want kept with empty apiKey", cfg.Providers)
+	if len(cfg.Providers) != 2 || cfg.Providers[0].Name != "sakura" || cfg.Providers[0].APIKey != "" || cfg.Providers[0].APIKeyStored {
+		t.Fatalf("sakura profile = %+v, want kept with empty apiKey", cfg.Providers)
 	}
 	if cfg.Providers[1].APIKey != "sk-other" {
 		t.Fatalf("other apiKey = %q, want untouched", cfg.Providers[1].APIKey)
 	}
-	if cleared, _ := ClearProviderInlineKey(path, "qg"); cleared {
+	if cleared, _ := ClearProviderInlineKey(path, "sakura"); cleared {
 		t.Fatal("second clear should report no change")
 	}
 }

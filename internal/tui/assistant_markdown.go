@@ -215,7 +215,7 @@ func renderAssistantMarkdownTextUntrimmed(text string, proseMeasure int, tableMe
 
 		if heading := markdownHeadingText(trimmed); heading != "" {
 			blankBefore()
-			headingStyle := qgTheme.ink.Bold(true).Underline(true)
+			headingStyle := sakuraTheme.ink.Bold(true).Underline(true)
 			plain := strings.ReplaceAll(strings.ReplaceAll(heading, "**", ""), "`", "")
 			for _, hl := range wrapPlainText(plain, proseMeasure) {
 				lines = append(lines, headingStyle.Render(hl))
@@ -713,11 +713,11 @@ func styleAssistantMarkdownLine(line string, base lipgloss.Style) string {
 		text := run.String()
 		switch style {
 		case markdownDisplayBold:
-			builder.WriteString(qgTheme.ink.Bold(true).Render(text))
+			builder.WriteString(sakuraTheme.ink.Bold(true).Render(text))
 		case markdownDisplayCode:
 			builder.WriteString(inlineCodeStyle().Render(text))
 		case markdownDisplayRule:
-			builder.WriteString(qgTheme.lineStrong.Render(text))
+			builder.WriteString(sakuraTheme.lineStrong.Render(text))
 		default:
 			builder.WriteString(base.Render(text))
 		}

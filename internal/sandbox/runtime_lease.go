@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/lockutil"
 )
 
 const sandboxRuntimeLeaseSuffix = ".lease"

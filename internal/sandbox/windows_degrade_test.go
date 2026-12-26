@@ -12,7 +12,7 @@ func TestWindowsFallsBackUnelevatedWhenSandboxNotInitialized(t *testing.T) {
 
 	mgr := NewSandboxManager(SandboxManagerOptions{
 		GOOS:    "windows",
-		Backend: Backend{Name: BackendWindowsRestrictedToken, Available: true, Executable: "qg.exe", Platform: "windows"},
+		Backend: Backend{Name: BackendWindowsRestrictedToken, Available: true, Executable: "sakura.exe", Platform: "windows"},
 	})
 	base := SandboxManagerRequest{
 		WorkspaceRoot:     `C:\ws`,
@@ -64,7 +64,7 @@ func TestWindowsNetworkOnlyProfileStillDegradesWhenNotInitialized(t *testing.T) 
 
 	mgr := NewSandboxManager(SandboxManagerOptions{
 		GOOS:    "windows",
-		Backend: Backend{Name: BackendWindowsRestrictedToken, Available: true, Executable: "qg.exe", Platform: "windows"},
+		Backend: Backend{Name: BackendWindowsRestrictedToken, Available: true, Executable: "sakura.exe", Platform: "windows"},
 	})
 	req, err := mgr.BuildExecutionRequest(SandboxManagerRequest{
 		WorkspaceRoot: `C:\ws`,

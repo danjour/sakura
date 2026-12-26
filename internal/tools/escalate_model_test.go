@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
+	"sakura/internal/modelregistry"
 )
 
 func TestEscalateModelToolMetadata(t *testing.T) {

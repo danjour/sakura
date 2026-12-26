@@ -5,7 +5,7 @@ package acpclient
 import (
 	"os/exec"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 func startAgentProcess(cmd *exec.Cmd) (func(), error) {

@@ -53,9 +53,9 @@ func runeAlignedPrefixes(text string, step int) []string {
 }
 
 func TestStreamingIncrementalMatchesIntegralOnEveryPrefix(t *testing.T) {
-	previous := qgTheme
+	previous := sakuraTheme
 	defer func() {
-		qgTheme = previous
+		sakuraTheme = previous
 		rebuildStreamingFadePalette()
 		resetStreamingMarkdownCache()
 	}()
@@ -69,7 +69,7 @@ func TestStreamingIncrementalMatchesIntegralOnEveryPrefix(t *testing.T) {
 				applyTheme("nord", true)
 			}
 			if prefixIndex == 2*len(prefixes)/3 {
-				qgTheme = previous
+				sakuraTheme = previous
 				rebuildStreamingFadePalette()
 				resetStreamingMarkdownCache()
 			}
@@ -84,9 +84,9 @@ func TestStreamingIncrementalMatchesIntegralOnEveryPrefix(t *testing.T) {
 }
 
 func TestStreamingIncrementalSurvivesThemeChange(t *testing.T) {
-	previous := qgTheme
+	previous := sakuraTheme
 	defer func() {
-		qgTheme = previous
+		sakuraTheme = previous
 		rebuildStreamingFadePalette()
 		resetStreamingMarkdownCache()
 	}()

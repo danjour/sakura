@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/execution"
+	"sakura/internal/sandbox"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
 
 const sandboxNamespaceLimitedReason = "sandbox output is limited to the sandbox PID namespace; host/global state requires approval"

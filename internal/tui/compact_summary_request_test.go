@@ -7,31 +7,31 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 type emptyUnlessUserProvider struct {
-	requests []qgruntime.CompletionRequest
+	requests []sakuraruntime.CompletionRequest
 	summary  string
 }
 
 func (provider *emptyUnlessUserProvider) StreamCompletion(
 	ctx context.Context,
-	request qgruntime.CompletionRequest,
-) (<-chan qgruntime.StreamEvent, error) {
+	request sakuraruntime.CompletionRequest,
+) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.requests = append(provider.requests, request)
-	var events []qgruntime.StreamEvent
-	if n := len(request.Messages); n > 0 && request.Messages[n-1].Role == qgruntime.MessageRoleUser {
-		events = []qgruntime.StreamEvent{
-			{Type: qgruntime.StreamEventText, Content: provider.summary},
-			{Type: qgruntime.StreamEventDone},
+	var events []sakuraruntime.StreamEvent
+	if n := len(request.Messages); n > 0 && request.Messages[n-1].Role == sakuraruntime.MessageRoleUser {
+		events = []sakuraruntime.StreamEvent{
+			{Type: sakuraruntime.StreamEventText, Content: provider.summary},
+			{Type: sakuraruntime.StreamEventDone},
 		}
 	} else {
-		events = []qgruntime.StreamEvent{{Type: qgruntime.StreamEventDone}}
+		events = []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventDone}}
 	}
-	ch := make(chan qgruntime.StreamEvent, len(events))
+	ch := make(chan sakuraruntime.StreamEvent, len(events))
 	for _, event := range events {
 		ch <- event
 	}
@@ -39,7 +39,7 @@ func (provider *emptyUnlessUserProvider) StreamCompletion(
 	return ch, nil
 }
 
-func lastSummaryRequest(t *testing.T, provider *emptyUnlessUserProvider) qgruntime.CompletionRequest {
+func lastSummaryRequest(t *testing.T, provider *emptyUnlessUserProvider) sakuraruntime.CompletionRequest {
 	t.Helper()
 	if len(provider.requests) == 0 {
 		t.Fatal("expected at least one summarization request")
@@ -47,16 +47,16 @@ func lastSummaryRequest(t *testing.T, provider *emptyUnlessUserProvider) qgrunti
 	return provider.requests[len(provider.requests)-1]
 }
 
-func assertRenderedSummaryRequest(t *testing.T, request qgruntime.CompletionRequest) {
+func assertRenderedSummaryRequest(t *testing.T, request sakuraruntime.CompletionRequest) {
 	t.Helper()
 	if len(request.Messages) != 2 {
 		t.Fatalf("summary request must be exactly [system, user], got %d messages: %#v", len(request.Messages), request.Messages)
 	}
-	if request.Messages[0].Role != qgruntime.MessageRoleSystem || request.Messages[0].Content != agent.CompactionSummaryInstructions {
+	if request.Messages[0].Role != sakuraruntime.MessageRoleSystem || request.Messages[0].Content != agent.CompactionSummaryInstructions {
 		t.Fatalf("summary request system message changed: %#v", request.Messages[0])
 	}
 	userMessage := request.Messages[1]
-	if userMessage.Role != qgruntime.MessageRoleUser {
+	if userMessage.Role != sakuraruntime.MessageRoleUser {
 		t.Fatalf("summary request must end with a user message, got %q", userMessage.Role)
 	}
 	if !strings.HasPrefix(userMessage.Content, "Summarize this conversation:") {
@@ -65,16 +65,16 @@ func assertRenderedSummaryRequest(t *testing.T, request qgruntime.CompletionRequ
 }
 
 func TestCompactSummaryRequestEndsWithRenderedUserMessage(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	provider := &emptyUnlessUserProvider{summary: "Resumo renderizado."}
 	m := newModel(context.Background(), Options{Provider: provider})
 
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: "Keep the Postgres database."},
-		{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: "Keep the Postgres database."},
+		{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{
 			{ID: "ask-1", Name: "ask_user", Arguments: `{"questions":[{"question":"Which database should remain?"}]}`},
 		}},
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "ask-1", Content: "Postgres only"},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "ask-1", Content: "Postgres only"},
 	}
 	summary, _, err := m.summarizeCompactionPlan(sessions.CompactionPlan{}, messages)
 	if err != nil {
@@ -93,14 +93,14 @@ func TestCompactSummaryRequestEndsWithRenderedUserMessage(t *testing.T) {
 }
 
 func TestCompactSummaryRequestRendersToolOnlyHistory(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	provider := &emptyUnlessUserProvider{summary: "Resumo das ferramentas."}
 	m := newModel(context.Background(), Options{Provider: provider})
 
 	bigOutput := strings.Repeat("tool output line that must be shortened\n", 200)
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "call-1", Content: "routine ok"},
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "call-2", Content: bigOutput},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "call-1", Content: "routine ok"},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "call-2", Content: bigOutput},
 	}
 	summary, _, err := m.summarizeCompactionPlan(sessions.CompactionPlan{}, messages)
 	if err != nil {
@@ -126,12 +126,12 @@ func TestCompactSummaryRequestRendersToolOnlyHistory(t *testing.T) {
 func TestAgentCompactionSummaryRequestClampsToolPayloads(t *testing.T) {
 	bigArgs := `{"file_path":"main.go","content":"` + strings.Repeat("x", 4000) + `"}`
 	bigOutput := strings.Repeat("tool output line\n", 500)
-	request := qgruntime.CompletionRequest{Messages: agent.CompactionSummaryRequestMessages([]qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: "Ship it."},
-		{Role: qgruntime.MessageRoleAssistant, Content: "Working on it.", ToolCalls: []qgruntime.ToolCall{
+	request := sakuraruntime.CompletionRequest{Messages: agent.CompactionSummaryRequestMessages([]sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: "Ship it."},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "Working on it.", ToolCalls: []sakuraruntime.ToolCall{
 			{ID: "write-1", Name: "write_file", Arguments: bigArgs},
 		}},
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "write-1", Content: bigOutput},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "write-1", Content: bigOutput},
 	})}
 	assertRenderedSummaryRequest(t, request)
 	rendered := request.Messages[1].Content
@@ -144,7 +144,7 @@ func TestAgentCompactionSummaryRequestClampsToolPayloads(t *testing.T) {
 }
 
 func TestCompactCommandSurvivesToolOnlyHistory(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	store := sessions.NewStore(sessions.StoreOptions{RootDir: t.TempDir()})
 	releaseSessionLocksUnder(t, store.RootDir)
 	provider := &emptyUnlessUserProvider{summary: "Resumo das ferramentas executadas."}

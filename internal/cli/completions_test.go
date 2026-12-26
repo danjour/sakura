@@ -14,11 +14,11 @@ func TestCompletionsHelpAndRootHelp(t *testing.T) {
 		t.Fatalf("completion help exit code = %d, want %d: %s", code, exitSuccess, stderr.String())
 	}
 	for _, want := range []string{
-		"qg completions <shell>",
+		"sakura completions <shell>",
 		"bash, zsh, fish, powershell ou elvish",
-		"source <(qg completions bash)",
-		"~/.config/fish/completions/qg.fish",
-		"eval (qg completions elvish | slurp)",
+		"source <(sakura completions bash)",
+		"~/.config/fish/completions/sakura.fish",
+		"eval (sakura completions elvish | slurp)",
 	} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("completion help missing %q:\n%s", want, stdout.String())
@@ -68,11 +68,11 @@ func TestCompletionsGeneratesEverySupportedShell(t *testing.T) {
 		marker      string
 		syntaxShell string
 	}{
-		{shell: "bash", marker: "complete -F _qg qg", syntaxShell: "bash"},
-		{shell: "zsh", marker: "#compdef qg", syntaxShell: "zsh"},
-		{shell: "fish", marker: "complete -c qg"},
-		{shell: "powershell", marker: "Register-ArgumentCompleter -Native -CommandName qg"},
-		{shell: "elvish", marker: "edit:completion:arg-completer[qg]"},
+		{shell: "bash", marker: "complete -F _sakura sakura", syntaxShell: "bash"},
+		{shell: "zsh", marker: "#compdef sakura", syntaxShell: "zsh"},
+		{shell: "fish", marker: "complete -c sakura"},
+		{shell: "powershell", marker: "Register-ArgumentCompleter -Native -CommandName sakura"},
+		{shell: "elvish", marker: "edit:completion:arg-completer[sakura]"},
 	}
 	for _, test := range tests {
 		t.Run(test.shell, func(t *testing.T) {
@@ -161,9 +161,8 @@ func TestCompletionTreeCoversAliasesNestingAndCommonFlags(t *testing.T) {
 	assertCandidates(t, byPath["mcp oauth"], "login", "logout", "status")
 	assertCandidates(t, byPath["auth"], "logout", "status", "refresh", "reset")
 	assertCandidates(t, byPath["auth reset"], "--confirm", "--json", "--help")
-	assertCandidates(t, byPath["login"], "--api-key-stdin", "--base-url", "--name", "--model", "--device", "--oauth", "--no-browser", "--help")
-	assertCandidates(t, byPath["logout"], "--json", "--help")
-	assertCandidates(t, byPath[""], "logout", "--no-browser", "--yolo")
+	assertCandidates(t, byPath["login"], "--api-key-stdin", "--base-url", "--name", "--model", "--oauth", "--no-browser", "--help")
+	assertCandidates(t, byPath[""], "--yolo")
 	assertCandidates(t, byPath["sandbox grants"], "list", "allow", "deny", "revoke", "clear")
 	assertCandidates(t, byPath["completions"], "bash", "zsh", "fish", "powershell", "elvish")
 	assertCandidates(t, byPath["plugins"], "list", "add", "info", "remove", "rm")

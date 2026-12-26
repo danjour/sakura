@@ -5,14 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/sandbox"
 )
 
 func nativeBackendStub() sandbox.Backend {
 	return sandbox.Backend{
 		Name:            sandbox.BackendLinuxBwrap,
 		Available:       true,
-		Executable:      "/nonexistent/qg-linux-sandbox-stub",
+		Executable:      "/nonexistent/sakura-linux-sandbox-stub",
 		CommandWrapping: true,
 		NativeIsolation: true,
 	}
@@ -152,7 +152,7 @@ func TestBashStillPromptsWithoutActiveSandbox(t *testing.T) {
 
 func TestBashWindowsSetupMissingExplainsApproval(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("QG_WINDOWS_SANDBOX_HOME", t.TempDir())
+	t.Setenv("SAKURA_WINDOWS_SANDBOX_HOME", t.TempDir())
 	registry := NewRegistry()
 	registry.Register(NewScopedBashTool(root, nil))
 	engine := sandbox.NewEngine(sandbox.EngineOptions{
@@ -161,7 +161,7 @@ func TestBashWindowsSetupMissingExplainsApproval(t *testing.T) {
 		Backend: sandbox.Backend{
 			Name:            sandbox.BackendWindowsRestrictedToken,
 			Available:       true,
-			Executable:      `C:\qg\qg.exe`,
+			Executable:      `C:\sakura\sakura.exe`,
 			Platform:        "windows",
 			CommandWrapping: true,
 			NativeIsolation: true,
@@ -180,7 +180,7 @@ func TestBashWindowsSetupMissingExplainsApproval(t *testing.T) {
 	if result.Status != StatusError || !strings.Contains(result.Output, "Sandbox approval required for bash") {
 		t.Fatalf("expected bash approval block, got %s: %q", result.Status, result.Output)
 	}
-	for _, want := range []string{"Windows sandbox setup is missing", "qg sandbox setup", "elevated (Administrator) terminal"} {
+	for _, want := range []string{"Windows sandbox setup is missing", "sakura sandbox setup", "elevated (Administrator) terminal"} {
 		if !strings.Contains(result.Output, want) {
 			t.Fatalf("output = %q, want it to contain %q", result.Output, want)
 		}

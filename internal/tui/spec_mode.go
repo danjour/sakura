@@ -6,11 +6,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specmode"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/sessions"
+	"sakura/internal/specmode"
+	"sakura/internal/tools"
 )
 
 func (m model) handleSpecCommand(task string) (tea.Model, tea.Cmd) {
@@ -252,18 +252,18 @@ func cloneToolRegistry(registry *tools.Registry) *tools.Registry {
 }
 
 func renderFocusedSpecReviewPrompt(review pendingSpecReviewPrompt, width int) string {
-	fill := qgTheme.onPanel
-	actions := qgTheme.badge.Render(i18n.T("tui.notice.spec.promptApprove")) +
-		fill(qgTheme.ink).Render(" ") +
-		fill(qgTheme.red).Render("[r]") + fill(qgTheme.ink).Render(i18n.T("tui.notice.spec.promptReject")) +
-		fill(qgTheme.accent).Render("[e]") + fill(qgTheme.ink).Render(i18n.T("tui.notice.spec.promptEdit")) +
-		fill(qgTheme.faint).Render(i18n.T("tui.notice.spec.promptCancel"))
+	fill := sakuraTheme.onPanel
+	actions := sakuraTheme.badge.Render(i18n.T("tui.notice.spec.promptApprove")) +
+		fill(sakuraTheme.ink).Render(" ") +
+		fill(sakuraTheme.red).Render("[r]") + fill(sakuraTheme.ink).Render(i18n.T("tui.notice.spec.promptReject")) +
+		fill(sakuraTheme.accent).Render("[e]") + fill(sakuraTheme.ink).Render(i18n.T("tui.notice.spec.promptEdit")) +
+		fill(sakuraTheme.faint).Render(i18n.T("tui.notice.spec.promptCancel"))
 	lines := []string{
-		qgTheme.badge.Render(i18n.T("tui.notice.spec.promptBadge")),
-		fill(qgTheme.faint).Render(i18n.T("tui.notice.spec.promptPathLabel")) + fill(qgTheme.ink).Render(reviewDisplayPath(review)),
+		sakuraTheme.badge.Render(i18n.T("tui.notice.spec.promptBadge")),
+		fill(sakuraTheme.faint).Render(i18n.T("tui.notice.spec.promptPathLabel")) + fill(sakuraTheme.ink).Render(reviewDisplayPath(review)),
 		actions,
 	}
-	return styledBlockFill(width, lines, qgTheme.line, qgTheme.panel)
+	return styledBlockFill(width, lines, sakuraTheme.line, sakuraTheme.panel)
 }
 
 func specReviewSummary(review pendingSpecReviewPrompt) string {

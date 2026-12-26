@@ -3,7 +3,7 @@ package mcp
 import (
 	"fmt"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type memberState int

@@ -1,16 +1,6 @@
-<p align="center">
-  <img src="docs/assets/quebragalho-git.png" alt="Quebra-Galho" width="900">
-</p>
+# ✿ Sakura
 
-<p align="center">
-  <strong>Português</strong> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.zh-CN.md">简体中文</a>
-</p>
-
-# Quebra-Galho
-
-**Democratizando o acesso à IA.**
-
-O QG é uma ajuda para programar direto no terminal. Você pede o que precisa,
+O Sakura é uma ajuda para programar direto no terminal. Você pede o que precisa,
 ele lê o projeto, propõe mudanças, edita arquivos e roda comandos. Você escolhe
 o modelo e acompanha o que está acontecendo.
 
@@ -28,136 +18,58 @@ Encontre o motivo do teste que falhou e corrija o problema.
 
 ## Instalação
 
-Pelo npm (Linux, macOS e Windows com Node 18+):
+Com o Go instalado (a versão certa é baixada sozinha), na raiz do repositório:
 
 ```bash
-npm install -g @quebragalho/cli
-qg
+make build                    # gera ./sakura (ou sakura.exe)
+go install ./cmd/sakura       # ou instala direto na pasta de binários do Go
 ```
-
-No Linux ou macOS, também dá pelo script:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/quebragalho-dev/quebragalho-cli/main/scripts/install.sh | bash
-qg
-```
-
-No Windows, use o PowerShell:
-
-```powershell
-irm https://raw.githubusercontent.com/quebragalho-dev/quebragalho-cli/main/scripts/install.ps1 | iex
-qg
-```
-
-Se o PowerShell disser que o `qg.ps1` "não pode ser carregado porque a
-execução de scripts foi desabilitada", use `qg.cmd` no lugar de `qg`
-(ou rode pelo `cmd`), ou libere scripts locais com
-`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-
-Há binário nativo para ARM64, incluindo Windows. Para escolher uma versão
-no Linux ou macOS, substitua `vX.Y.Z` pela versão desejada:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/quebragalho-dev/quebragalho-cli/main/scripts/install.sh | bash -s -- --version vX.Y.Z
-```
-
-Veja mais opções no [guia de instalação](docs/INSTALL.md).
-
-## Atualizar
-
-O qg avisa ao abrir quando sai versão nova. Dá para instalar na hora,
-pular, ler o changelog ou sair.
-
-```bash
-qg upgrade
-```
-
-`qg update --check` só confere, sem instalar. Para desligar o aviso
-automático, use `QG_NO_UPDATE_CHECK=1`. Detalhes no
-[guia de atualização](docs/UPDATE.md).
 
 ## Primeiros passos
 
-1. Abra o terminal na pasta do seu projeto e rode `qg`.
-2. Na primeira abertura, entre com o navegador ou cole sua chave do Quebra Galho e escolha um modelo.
+1. Abra o terminal na pasta do seu projeto e rode `sakura`.
+2. Digite `/connect` e escolha um provedor (com a sua conta ou com chave de API); depois, `/model` escolhe o modelo.
 3. Escreva seu pedido e pressione Enter.
 
-O qg segue o idioma do computador: português, inglês, japonês, coreano ou chinês
-simplificado. Para escolher outro, use "Idioma" no `/config` ou defina `QG_LANG`
-(por exemplo, `QG_LANG=pt`). Se os dois estiverem definidos, vale o do `/config`.
+O sakura segue o idioma do computador: português, inglês, japonês, coreano ou chinês
+simplificado. Para escolher outro, use "Idioma" no `/config` ou defina `SAKURA_LANG`
+(por exemplo, `SAKURA_LANG=pt`). Se os dois estiverem definidos, vale o do `/config`.
 
-Para trocar ou cadastrar a chave depois, use `qg login` (ou `qg login --device`
-para aprovar o acesso no navegador em vez de colar a chave). Se algo não funcionar,
-`qg doctor` ajuda a conferir a configuração e a conexão.
+Se algo não funcionar, `sakura doctor` ajuda a conferir a configuração e a conexão.
 
-### Login e chave
+### Conectar provedores
 
-Se não houver chave salva nem no ambiente, e nenhum outro provedor conectado, `qg`
-(ou `quebragalho`) abre uma tela de entrada que usa o navegador: o CLI abre a página
-de aprovação, mostra o link e um código curto, e depois de aprovar vai direto para a
-escolha do modelo e para o chat. Para colar uma chave de API, use Tab nessa tela.
-Nas próximas vezes, `qg` abre direto no chat.
-
-- `/logout` (dentro do TUI) ou `qg logout` remove a chave salva, qualquer chave inline
-  e tokens OAuth antigos. O perfil é mantido. Se `QG_API_KEY` ou `QUEBRAGALHO_API_KEY`
-  estiverem definidas, remova-as você mesmo para o logout valer.
-- `--no-browser` (em `qg`, em `qg login --device` e em `qg login --oauth`) desativa a
-  abertura automática do navegador, útil em SSH ou sem interface gráfica. O link e o
-  código continuam sendo mostrados. Na abertura interativa, `QG_NO_BROWSER=1` tem o
-  mesmo efeito.
-- Para automação, não passe a chave como argumento (`--api-key`): ela ficaria no
-  histórico do shell e na lista de processos. Para uma execução, use `QG_API_KEY`
-  ou `QUEBRAGALHO_API_KEY` no ambiente. Para validar e salvar a chave, use a entrada
-  padrão, por exemplo `printenv QG_API_KEY | qg login --api-key-stdin` no Linux/macOS
-  ou `$env:QG_API_KEY | qg login --api-key-stdin` no PowerShell (ou pipe do seu
-  gerente de senhas). `--api-key` ainda funciona por compatibilidade, mas mostra
-  um aviso.
-- Precedência da chave: chave inline do perfil (e uma chave passada só àquela
-  execução de `qg exec`, por exemplo com `--api-key-stdin`) > `QG_API_KEY` /
-  `QUEBRAGALHO_API_KEY` > chave salva.
-- Outro endpoint compatível com OpenAI (proxy, OpenRouter, LiteLLM, Ollama):
-  `qg login --base-url <url> --name <perfil> [--model <modelo>]`. Informe o `--model`,
-  porque o modelo padrão do Quebra Galho não existe em outro endereço. A chave é
-  conferida nesse endereço e guardada no cofre de credenciais (não no `config.json`)
-  com o nome do perfil. A URL precisa ser https (http só para localhost e redes
-  privadas) e não pode ter usuário:senha. A chave desse perfil nunca é enviada ao
-  gateway do Quebra Galho, e `qg logout` não a remove.
-- Login OAuth em endpoint próprio:
-  `qg login --oauth <perfil> --base-url <url> [--model <modelo>] [--no-browser]` (PKCE,
-  callback em 127.0.0.1). O cliente vem de `QG_OAUTH_<PERFIL>_CLIENT_ID`,
-  `_AUTHORIZE_URL` e `_TOKEN_URL` (ou `_ISSUER_URL`), só no login. O token é conferido
-  em `<url>/models`, guardado criptografado por padrão e vale só para essa URL: se o perfil passar
-  a apontar para outro endereço (por exemplo por um `.qg/config.json` de projeto), o qg
-  recusa usá-lo e pede novo login. Renova sozinho quando vence, a cada pedido (inclusive
-  no meio de uma sessão longa), sem variáveis de ambiente; se o provedor recusar o token,
-  o qg renova uma vez e repete o pedido.
-  `qg logout` só mexe no perfil do Quebra Galho; `qg auth logout <perfil>` remove o login
-  OAuth. `qg providers remove <perfil>` também apaga o login, e `qg providers rename
-  <antigo> <novo>` leva o login para o nome novo (se já existir um login com esse nome,
-  ele é mantido e o qg avisa).
-
-### Conectar outros provedores
-
-Além do Quebra Galho, o qg conecta vários provedores ao mesmo tempo por chave de API.
+O sakura não tem conta nem servidor próprio: você conecta os provedores que já usa, vários ao mesmo tempo.
 Todos aparecem juntos no `/model`, e você troca de modelo e de provedor quando quiser.
-No TUI, use `/connect`; no terminal, `qg providers connect <catálogo>` (os ids estão em
-`qg providers catalog`). O provedor conectado passa a ficar ativo.
+No TUI, use `/connect`; no terminal, `sakura providers connect <catálogo>` (os ids estão em
+`sakura providers catalog`). O provedor conectado passa a ficar ativo.
 
-- Chave de API: `qg providers connect openai` (ou `anthropic`, `google`, `openrouter`,
+- Chave de API: `sakura providers connect openai` (ou `anthropic`, `google`, `openrouter`,
   `xai`, `groq`, `deepseek`, `mistral`) pede a chave sem mostrá-la; em scripts use
   `--api-key-stdin`. A chave é validada no provedor e guardada só no cofre de
   credenciais, nunca no `config.json`: se o cofre não estiver disponível (ou estiver em
-  texto puro, `QG_CRED_STORAGE=file`), nada é salvo. Para outro endpoint compatível com
-  OpenAI: `qg providers connect custom --base-url <url> --name <perfil> [--model <modelo>]`
+  texto puro, `SAKURA_CRED_STORAGE=file`), nada é salvo. Para outro endpoint compatível com
+  OpenAI: `sakura providers connect custom --base-url <url> --name <perfil> [--model <modelo>]`
   (https, ou http só para localhost e redes privadas).
-- Entrar com a conta (assinatura): o qg não faz o login por você nem se apresenta como o
+- Para automação, não passe a chave como argumento (`--api-key`): ela ficaria no
+  histórico do shell e na lista de processos. Use `--api-key-stdin`.
+- Login OAuth em endpoint próprio:
+  `sakura login --oauth <perfil> --base-url <url> [--model <modelo>] [--no-browser]` (PKCE,
+  callback em 127.0.0.1). O cliente vem de `SAKURA_OAUTH_<PERFIL>_CLIENT_ID`,
+  `_AUTHORIZE_URL` e `_TOKEN_URL` (ou `_ISSUER_URL`), só no login. O token é conferido
+  em `<url>/models`, guardado criptografado por padrão e vale só para essa URL: se o perfil passar
+  a apontar para outro endereço (por exemplo por um `.sakura/config.json` de projeto), o sakura
+  recusa usá-lo e pede novo login. Renova sozinho quando vence, sem variáveis de ambiente.
+  `sakura auth logout <perfil>` remove o login, `sakura providers remove <perfil>` também, e
+  `sakura providers rename <antigo> <novo>` leva o login para o nome novo.
+- Entrar com a conta (assinatura): o sakura não faz o login por você nem se apresenta como o
   app de outra empresa. Ele conversa com o **cliente oficial que você instalou**, que
   faz o login e as chamadas por conta própria, pelo protocolo ACP (Agent Client
   Protocol). O caminho mais simples é o `/connect`: ele mostra Codex, Claude, Grok,
-  Antigravity e Devin com o estado de cada um. Se faltar o cliente, o qg mostra o
+  Antigravity e Devin com o estado de cada um. Se faltar o cliente, o sakura mostra o
   comando oficial de instalação e só o roda com a sua confirmação; depois, abre o login
   do próprio cliente. Pelo terminal, instale o cliente, entre na sua conta e rode
-  `qg providers connect <id>`:
+  `sakura providers connect <id>`:
 
   | Cliente | Instalar | Entrar na conta | Id |
   | --- | --- | --- | --- |
@@ -167,39 +79,39 @@ No TUI, use `/connect`; no terminal, `qg providers connect <catálogo>` (os ids 
   | Antigravity | Antigravity CLI | `agy login` | `antigravity-agent` |
   | Devin | Devin CLI | `devin auth login` | `devin-agent` |
 
-  O comando do cliente é fixo no catálogo e vem do seu `PATH`; um `.qg/config.json` de
-  projeto não pode definir esse tipo de provedor. O qg não guarda nenhuma credencial
+  O comando do cliente é fixo no catálogo e vem do seu `PATH`; um `.sakura/config.json` de
+  projeto não pode definir esse tipo de provedor. O sakura não guarda nenhuma credencial
   desse login, só confere que o cliente abre e está com sessão aberta. Com o cliente
   conectado, o `/model` lista os modelos que ele oferece e o `/effort`, os níveis de
   raciocínio dele.
 
-  O cliente roda as próprias ferramentas na pasta do projeto, fora do isolamento do qg.
-  O que ele faz sem pedir, como ler e buscar arquivos, o qg não controla. O que ele pede
+  O cliente roda as próprias ferramentas na pasta do projeto, fora do isolamento do sakura.
+  O que ele faz sem pedir, como ler e buscar arquivos, o sakura não controla. O que ele pede
   para aprovar segue o seu modo de permissão: no modo aprovação, o pedido aparece para
   você; no modo plano, é recusado; no modo inseguro, é aceito sem perguntar. A exceção é
-  a ferramenta de subagentes, que o qg oferece a ele: fora do modo aprovação, o uso é
+  a ferramenta de subagentes, que o sakura oferece a ele: fora do modo aprovação, o uso é
   aceito sem perguntar, e o subagente segue o mesmo modo de permissão (no modo plano,
   ele só lê). Cada empresa define as regras de uso da própria assinatura; confira as do
   seu plano.
 - Várias contas por cliente oficial (`claude-agent`, `codex-agent` e `antigravity-agent`):
-  `qg providers accounts add claude-agent Trabalho` cria uma conta nomeada e entra nela com
+  `sakura providers accounts add claude-agent Trabalho` cria uma conta nomeada e entra nela com
   o cliente oficial apontado para a pasta dela (`--no-login` só cria a pasta);
-  `qg providers accounts list` mostra a conta `sistema` (login padrão) e as contas salvas,
-  com estado e e-mail quando conhecido; `qg providers accounts use claude-agent trabalho`
+  `sakura providers accounts list` mostra a conta `sistema` (login padrão) e as contas salvas,
+  com estado e e-mail quando conhecido; `sakura providers accounts use claude-agent trabalho`
   faz o perfil passar a usar essa conta (`use ... sistema` volta ao padrão);
-  `qg providers accounts login claude-agent trabalho` entra de novo na conta,
-  `qg providers accounts rename claude-agent trabalho Pessoal` muda só o nome
+  `sakura providers accounts login claude-agent trabalho` entra de novo na conta,
+  `sakura providers accounts rename claude-agent trabalho Pessoal` muda só o nome
   exibido da conta, e
-  `qg providers accounts remove claude-agent trabalho --yes` apaga a pasta da conta
+  `sakura providers accounts remove claude-agent trabalho --yes` apaga a pasta da conta
   (sem `--yes`, mostra o que seria removido). A preferência de usuário
   `accountAutoSwitch` (no seu `config.json`, nunca no config de projeto; escolha em
   `/config` → “Troca automática de conta”: desligada, ao chegar em 98% ou ao chegar em
-  100%) faz o qg trocar sozinho para a próxima conta conectada do mesmo cliente quando
+  100%) faz o sakura trocar sozinho para a próxima conta conectada do mesmo cliente quando
   a cota da conta em uso chega ao limite escolhido, sem sair da sessão. No macOS, o login do Claude também deixa
   uma entrada no Keychain, que a remoção não apaga. Contas múltiplas ainda não são
   suportadas para o Devin.
-- `qg providers list` (ou só `qg providers`) mostra cada perfil com o estado: conectado,
-  expirado, desconectado ou erro de vínculo. `qg providers disconnect <perfil>` apaga as
+- `sakura providers list` (ou só `sakura providers`) mostra cada perfil com o estado: conectado,
+  expirado, desconectado ou erro de vínculo. `sakura providers disconnect <perfil>` apaga as
   credenciais guardadas; o
   perfil continua salvo e pode ser conectado de novo (num cliente oficial remove o perfil
   e não mexe no login do cliente). No TUI, `/providers` mostra o
@@ -210,19 +122,19 @@ No TUI, use `/connect`; no terminal, `qg providers connect <catálogo>` (os ids 
 | Comando | Para quê |
 | --- | --- |
 | `/model` | Escolher outro modelo. |
-| `/connect` | Conectar outro provedor, com a sua conta ou com chave de API. |
+| `/connect` | Conectar um provedor, com a sua conta ou com chave de API. |
 | `/conta` | Trocar a conta do cliente oficial (Claude, Codex, Antigravity) sem sair da sessão. |
 | `/mega-brain` | Ativar o modo experimental que roda a suíte do projeto após cada edição; o resultado é evidência extra e a conferência final continua. Use `/mega-brain off` para desativar. |
 | `/effort` | Ajustar o nível de raciocínio do modelo. |
 | `/roles` | Escolher um modelo para cada papel, como subagentes, planejamento e resumo. |
-| `/usage` | Ver tokens, cache, contexto e custo da sessão, os dados da conta e os limites dos provedores conectados. |
+| `/usage` | Ver tokens, cache, contexto e custo da sessão e os limites dos provedores conectados. |
 | `/memory` | Guardar anotações que o agente recebe em toda conversa nova. |
 | `/plan` | Planejar uma mudança antes de executá-la. |
 | `/resume` | Continuar uma conversa salva. |
 | `/new` | Começar outra conversa, mantendo a anterior salva. |
 | `/fork` | Continuar em uma cópia da conversa, sem mexer na original. |
 | `/voice` | Ditar por voz, com o reconhecimento feito no seu computador. |
-| `/imagem` e `/video` | Gerar imagens e vídeos. Antes de gastar, o qg mostra o preço e pede sua aprovação. |
+| `/imagem` e `/video` | Gerar imagens e vídeos. Antes de gastar, o sakura mostra o preço e pede sua aprovação. |
 | `/permissions` | Conferir as permissões da sessão. |
 | `/config` | Ajustar idioma, permissões, voz e outras preferências. |
 | `/help` | Ver os outros comandos. |
@@ -230,66 +142,66 @@ No TUI, use `/connect`; no terminal, `qg providers connect <catálogo>` (os ids 
 Também dá para anexar imagens, vídeos e documentos com `/image <arquivo>`, arrastando
 o arquivo para o terminal ou colando com `Ctrl+V`. PDF, DOCX e XLSX têm o texto
 extraído e entram como `[Doc #N]` na próxima mensagem. Vídeos e GIFs animados entram
-como quadros e precisam do ffmpeg: `qg ffmpeg` mostra se ele está instalado, e
-`qg ffmpeg baixar` baixa uma versão se faltar.
+como quadros e precisam do ffmpeg: `sakura ffmpeg` mostra se ele está instalado, e
+`sakura ffmpeg baixar` baixa uma versão se faltar.
 
 Enquanto o agente trabalha, você já pode enviar a próxima mensagem: ela entra na fila
 e é lida logo depois da ação atual. `Ctrl+Enter` ou `/agora` manda na hora. `Ctrl+R`
-busca pedidos que você já fez nesta pasta. Quando o agente termina, o qg sugere a
+busca pedidos que você já fez nesta pasta. Quando o agente termina, o sakura sugere a
 próxima mensagem em texto apagado, e `Tab` ou `→` aceita a sugestão.
 
 Para voltar a uma conversa depois de fechar o terminal, anote o id mostrado
-na saída (`Para continuar: qg --continue <id>`):
+na saída (`Para continuar: sakura --continue <id>`):
 
 ```bash
-qg --continue            # sessão mais recente desta pasta
-qg --continue <id>       # aquela sessão (-c é o atalho)
-qg --resume              # escolhe numa lista (igual a /resume sem id)
-qg --resume <id>         # aquela sessão
+sakura --continue            # sessão mais recente desta pasta
+sakura --continue <id>       # aquela sessão (-c é o atalho)
+sakura --resume              # escolhe numa lista (igual a /resume sem id)
+sakura --resume <id>         # aquela sessão
 ```
 
 O retorno volta exatamente aonde estava: a conversa, o modelo e o esforço
 são restaurados e o turno seguinte continua do histórico real, sem resumo.
 
-Para retomar em outro modelo, junte `-m` (`qg -m <modelo> --continue <id>`):
-o modelo pedido vence o gravado na sessão, e o qg avisa da troca ao abrir.
+Para retomar em outro modelo, junte `-m` (`sakura -m <modelo> --continue <id>`):
+o modelo pedido vence o gravado na sessão, e o sakura avisa da troca ao abrir.
 
 Nos painéis de modelo e de nível, Enter aplica a escolha só nesta sessão, `Ctrl+D`
 salva como padrão e Esc fecha. Use Shift+Tab para alternar o modo de permissão e
 Shift+↑/Shift+↓ para subir e descer um nível de raciocínio na sessão, sem perder o
 que você está digitando.
 
-No modo aprovação, o qg também abre páginas no navegador (`/browser-use`) e opera
+No modo aprovação, o sakura também abre páginas no navegador (`/browser-use`) e opera
 janelas de outros programas (`/computer-use`), sempre com o seu aval. Os dois vêm
 ligados; para desligar, use o `/config`. Para trabalhar sem mexer na pasta atual,
-`qg --worktree [nome]` (ou `-w`) abre o qg em uma worktree git separada.
+`sakura --worktree [nome]` (ou `-w`) abre o sakura em uma worktree git separada.
 
 Também dá para fazer um pedido sem abrir a interface:
 
 ```bash
-qg exec "Explique os testes deste projeto"
+sakura exec "Explique os testes deste projeto"
 ```
 
-Para scripts, `qg exec` aceita limites de tempo e de gasto (`--timeout`,
+Para scripts, `sakura exec` aceita limites de tempo e de gasto (`--timeout`,
 `--max-budget-brl`) e entrega a resposta em JSON no formato que você definir
-(`--json-schema`). Veja `qg exec --help`.
+(`--json-schema`). Veja `sakura exec --help`.
 
-`qg models` lista os modelos disponíveis. `qg --help` mostra os comandos do
-terminal, incluindo as opções para usar o QG em scripts.
+`sakura models` lista os modelos disponíveis. `sakura --help` mostra os comandos do
+terminal, incluindo as opções para usar o Sakura em scripts.
 
 ## Subagentes em outros provedores
 
 O modelo principal pode delegar uma tarefa a um subagente rodando em outro
-provedor ou modelo configurado no qg. É só pedir, por exemplo: "use um
-subagente da conta Codex para revisar isto" ou "use subagentes do qg no
+provedor ou modelo configurado no sakura. É só pedir, por exemplo: "use um
+subagente da conta Codex para revisar isto" ou "use subagentes do sakura no
 modelo `glm-5.2`".
 
 Por baixo, a ferramenta `Task` aceita o parâmetro opcional `model` no formato
-`<provedor>/<modelo>` (ex.: `codex-agent/gpt-6.3-astra`, `qg/glm-5.2`,
+`<provedor>/<modelo>` (ex.: `codex-agent/gpt-6.3-astra`, `sakura/glm-5.2`,
 `claude-agent/haiku`). Sem `model`, vale o modelo do manifesto do especialista,
 depois o papel `task` da configuração, depois o modelo da sessão principal.
-Fora do qg, o mesmo subagente fica disponível para clientes oficiais pelo
-servidor MCP `qg serve --mcp --subagents`, que expõe só as ferramentas
+Fora do sakura, o mesmo subagente fica disponível para clientes oficiais pelo
+servidor MCP `sakura serve --mcp --subagents`, que expõe só as ferramentas
 `subagent` e `subagent_wait`. O `--permission-mode` desse servidor define o poder do subagente:
 `plan` e `spec-draft` são só leitura; `ask`, `auto` e `member-auto` rodam como
 no modo automático — o subagente edita arquivos na pasta e roda comandos sob
@@ -299,59 +211,13 @@ do pai.
 
 Recomendação: deixe o sandbox ligado (`sandbox.enabled` na configuração)
 quando usar subagentes. Com ele ligado e o backend disponível (confira com
-`qg doctor`), escrita e comandos do subagente ficam presos à pasta de
+`sakura doctor`), escrita e comandos do subagente ficam presos à pasta de
 trabalho; sem backend, os comandos rodam sem o isolamento nativo. Com o sandbox desligado, um aprovador
 automático libera escrita dentro da pasta e comandos comuns, e nega
 `sudo`/`su`/`doas`, shell aninhado (`bash -c`, `eval`), escrita ou cópia
 para fora da pasta, rede e comandos destrutivos; mas um programa qualquer
 (por exemplo `python3 -c ...`) ainda pode alcançar arquivos fora da
 pasta, porque nada isola o processo.
-
-## Veja funcionando
-
-Capturas do qg 0.0.33 no macOS. Preços, tokens e custos variam conforme o modelo e o pedido.
-
-**Tela inicial**
-
-A entrada do qg na pasta do projeto.
-
-![Tela inicial do Quebra-Galho](docs/assets/demo-inicio.png)
-
-**Uma correção do começo ao fim**
-
-O qg acha o erro, corrige o arquivo, roda os testes e explica o que mudou.
-
-![Correção de um teste, com o trecho alterado, os testes passando e a explicação](docs/assets/demo-sessao.png)
-
-**Pedido de permissão**
-
-No modo aprovação, o qg pergunta antes de acessar a rede.
-
-![Pedido de permissão para acessar a rede](docs/assets/demo-permissao.png)
-
-**Escolha de modelo**
-
-Os modelos de cada provedor, com o preço de entrada por milhão de tokens.
-
-![Painel de modelos do QG com os preços](docs/assets/demo-model.png)
-
-**Nível de raciocínio**
-
-Quanto o modelo pensa antes de responder.
-
-![Painel de nível de raciocínio do QG](docs/assets/demo-effort.png)
-
-**Uso da sessão**
-
-Cache, tokens, contexto e custo da sessão.
-
-![Painel de uso com cache, tokens e custo](docs/assets/demo-usage.png)
-
-**Conectar provedores**
-
-Os clientes oficiais e os provedores por chave de API, com o estado de cada um.
-
-![Painel para conectar provedores](docs/assets/demo-conectar.png)
 
 O recibo de cada chamada mostra o modelo, a velocidade em `tok/s`, quando há medição
 real, e o custo. Clientes oficiais não mostram custo por chamada. Os totais de tokens
@@ -360,40 +226,32 @@ ficam no `/usage`. Os detalhes estão no
 
 ## Segurança
 
-O QG pode alterar arquivos e executar comandos. Revise os pedidos de permissão
+O Sakura pode alterar arquivos e executar comandos. Revise os pedidos de permissão
 e confira as mudanças antes de incorporá-las ao seu projeto.
 
-- No modo aprovação, que é o padrão, o qg edita arquivos da pasta do projeto sem
-  perguntar, menos em `.git`, `.qg` e `.agents`. Com o isolamento do sistema ativo,
+- No modo aprovação, que é o padrão, o sakura edita arquivos da pasta do projeto sem
+  perguntar, menos em `.git`, `.sakura` e `.agents`. Com o isolamento do sistema ativo,
   ele também roda comandos sem perguntar, porque o sistema só deixa que eles gravem
   nessa pasta e em pastas temporárias e bloqueia a rede. Ele pergunta antes de acessar
   a rede, de mexer fora da pasta e de rodar comandos destrutivos. Sem o isolamento,
   pergunta antes de cada comando.
 - Cada sistema isola os comandos do agente: Seatbelt no macOS, bwrap no Linux
-  e o ambiente isolado do Windows. `qg doctor` confere se o isolamento está ativo.
+  e o ambiente isolado do Windows. `sakura doctor` confere se o isolamento está ativo.
 - Use `/permissions` para entender o que a sessão pode fazer.
 - Para permitir escrita em outra pasta, use `--add-dir <pasta>` ou `/add-dir <pasta>`.
-- `--yolo` é um atalho para `--dangerously-skip-permissions` na TUI e no `qg exec`.
+- `--yolo` é um atalho para `--dangerously-skip-permissions` na TUI e no `sakura exec`.
   O modo inseguro dispensa aprovações e pode desativar proteções do ambiente.
   O nome antigo, `--skip-permissions-unsafe`, continua funcionando.
 - Não inclua chaves de API em mensagens, capturas de tela ou arquivos do projeto.
 
 As conversas ficam salvas localmente. O conteúdo necessário para responder ao
-pedido é enviado ao modelo que você escolheu. Para relatar uma falha de
-segurança, siga [SECURITY.md](SECURITY.md).
+pedido é enviado ao modelo que você escolheu.
 
 ## Quer ir além?
 
-- [Instalar e atualizar](docs/INSTALL.md)
-- [O que mudou em cada versão](CHANGELOG.md)
 - [Mudar o tema](docs/THEMES.md)
 - [Adicionar skills, ferramentas e integrações](docs/EXTENDING.md)
-- [Usar o QG no seu código (SDK TypeScript e Python)](sdk/README.md)
-- [Pedir ajuda](SUPPORT.md)
-- [Contribuir com o projeto](CONTRIBUTING.md)
-
-<p align="center">
-  <img src="docs/assets/mascote_qg.png" alt="Mascote do Quebra-Galho" width="130">
-</p>
+- [Usar o Sakura no seu código (SDK TypeScript e Python)](sdk/README.md)
+- [Toda a documentação](docs/README.md)
 
 Distribuído sob a [licença MIT](LICENSE).

@@ -1,6 +1,6 @@
-# QG Stream-JSON Protocol
+# Sakura Stream-JSON Protocol
 
-QG stream-json is a line-delimited protocol for headless clients such as
+Sakura stream-json is a line-delimited protocol for headless clients such as
 editor extensions and automation wrappers.
 
 Every line is one JSON object. Empty input lines are ignored. Output events are
@@ -20,7 +20,7 @@ Output events also include `runId`.
 
 ## Input Events
 
-`qg exec --input-format stream-json` accepts these JSONL events from stdin or
+`sakura exec --input-format stream-json` accepts these JSONL events from stdin or
 `--file`.
 
 ```json
@@ -28,7 +28,7 @@ Output events also include `runId`.
 { "schemaVersion": 2, "type": "prompt", "content": "Return only blockers." }
 ```
 
-QG combines accepted input event content in order, separated by blank lines.
+Sakura combines accepted input event content in order, separated by blank lines.
 Unknown fields are rejected so protocol clients catch drift early.
 
 `message` events may also carry images: an `images` array of
@@ -46,10 +46,10 @@ events when present.
 
 ## Output Events
 
-`qg exec --output-format stream-json` emits schema-versioned JSONL events.
+`sakura exec --output-format stream-json` emits schema-versioned JSONL events.
 
 ```json
-{ "schemaVersion": 2, "type": "run_start", "runId": "run_20260603_abc123", "sessionId": "qg_20260603100000_abc123", "cwd": "/repo", "provider": "openai", "model": "gpt-4.1", "apiModel": "gpt-4.1" }
+{ "schemaVersion": 2, "type": "run_start", "runId": "run_20260603_abc123", "sessionId": "sakura_20260603100000_abc123", "cwd": "/repo", "provider": "openai", "model": "gpt-4.1", "apiModel": "gpt-4.1" }
 { "schemaVersion": 2, "type": "reasoning", "runId": "run_20260603_abc123", "delta": "Thinking..." }
 { "schemaVersion": 2, "type": "text", "runId": "run_20260603_abc123", "delta": "..." }
 { "schemaVersion": 2, "type": "tool_call", "runId": "run_20260603_abc123", "id": "call_1", "name": "read_file", "args": { "path": "README.md" }, "sideEffect": "read" }
@@ -65,8 +65,8 @@ events when present.
 { "schemaVersion": 2, "type": "run_end", "runId": "run_20260603_abc123", "status": "success", "exitCode": 0 }
 ```
 
-`usage` events from the QG provider also carry `costBrl` and `costUsd`: the
-price of that call from the live QG model catalog (the same figure the TUI shows
+`usage` events from the Sakura provider also carry `costBrl` and `costUsd`: the
+price of that call from the live Sakura model catalog (the same figure the TUI shows
 per answer). Each is omitted when the catalog has no price for the model or
 cannot be fetched, so clients must treat them as optional. Other providers never
 send them.
@@ -84,7 +84,7 @@ Permission events may include structured sandbox metadata:
 Errors are part of the protocol and are followed by `run_end`.
 
 Headless `exec` has no interactive permission responder. If a prompt-gated tool
-is not pre-approved, QG may emit `permission_request` followed by a denied
+is not pre-approved, Sakura may emit `permission_request` followed by a denied
 `tool_result`; interactive surfaces emit `permission_decision` when the user
 allows, denies, or always-allows the request.
 

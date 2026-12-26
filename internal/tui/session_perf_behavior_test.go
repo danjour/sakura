@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func appendRawSessionLine(t *testing.T, store *sessions.Store, sessionID string, line string) {
@@ -206,10 +206,10 @@ func TestResumeExactSnapshotIgnoresTornTail(t *testing.T) {
 	snap := sessions.ContinuationSnapshot{
 		SessionID: session.SessionID,
 		EventSeq:  2,
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "system"},
-			{Role: qgruntime.MessageRoleUser, Content: "question"},
-			{Role: qgruntime.MessageRoleAssistant, Content: "answer"},
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "question"},
+			{Role: sakuraruntime.MessageRoleAssistant, Content: "answer"},
 		},
 	}
 	if err := store.WriteContinuation(snap); err != nil {
@@ -242,7 +242,7 @@ func TestResumeInvalidNonTailJSONIsAnError(t *testing.T) {
 	appendRawSessionLine(t, store, session.SessionID, "{\"type\":\n")
 
 	_, notice := newModel(context.Background(), Options{SessionStore: store}).handleResumeCommand(session.SessionID)
-	if !strings.Contains(notice, "invalid json in qg session") {
+	if !strings.Contains(notice, "invalid json in sakura session") {
 		t.Fatalf("resume notice = %q, want invalid json error", notice)
 	}
 }

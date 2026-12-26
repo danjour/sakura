@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 type runOptionsProbeTool struct {

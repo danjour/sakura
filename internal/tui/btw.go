@@ -5,11 +5,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/usage"
 )
 
 const (
@@ -55,7 +55,7 @@ func (m model) handleBTWCommand(question string) (model, tea.Cmd) {
 	sideProviderLabel := m.providerName
 	sideProviderIdentity := m.providerIdentityName()
 	var sideProfile config.ProviderProfile
-	var sideProvider qgruntime.Provider
+	var sideProvider sakuraruntime.Provider
 	btwNotice := ""
 	if ref := strings.TrimSpace(m.roleModel(config.RoleBTW)); ref != "" {
 		if profile, modelID, provider, ok := m.providerForModelRef(ref); ok {
@@ -139,7 +139,7 @@ func (m model) handleBTWCommand(question string) (model, tea.Cmd) {
 	side.postCompactTokens = 0
 	side.hasPostCompactTokens = false
 	side.summarizerRecordedLast = false
-	side.streamUsage = qgruntime.Usage{}
+	side.streamUsage = sakuraruntime.Usage{}
 	side.lastUsageReceipt = transcriptRow{}
 	side.unpricedRequests = 0
 	side.unpricedTokens = 0

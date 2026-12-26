@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	qgSandbox "github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/execution"
+	sakuraSandbox "sakura/internal/sandbox"
 )
 
 const (
@@ -25,7 +25,7 @@ const (
 	defaultMaxOutputTokens           = 10000
 	maxExecOutputTokenRequest        = 200000
 	maxExecOutputBufferBytes         = 2 * 1024 * 1024
-	execOutputBufferTruncatedMessage = "[qg] output buffer truncated: undrained output exceeded 2MiB, oldest output dropped"
+	execOutputBufferTruncatedMessage = "[sakura] output buffer truncated: undrained output exceeded 2MiB, oldest output dropped"
 )
 
 type execSessionManager = execution.ProcessManager
@@ -60,7 +60,7 @@ func (execCommandTool) outputCategory(args map[string]any) outputCategory {
 }
 
 func execCommandArg(args map[string]any) (string, error) {
-	return aliasedStringArg(args, qgSandbox.ShellCommandArgKeys, "", true, false)
+	return aliasedStringArg(args, sakuraSandbox.ShellCommandArgKeys, "", true, false)
 }
 
 func NewExecCommandTool(workspaceRoot string, manager *execSessionManager) Tool {
@@ -71,10 +71,11 @@ func NewScopedExecCommandTool(workspaceRoot string, scope PathScope, manager *ex
 	if manager == nil {
 		manager = defaultExecSessionManager
 	}
+	// Looked up early so the first turn does not wait for it.
+	go detectShellRuntime(runtimeGOOS())
 	return execCommandTool{
 		baseTool: baseTool{
-			name:        ExecCommandToolName,
-			description: execCommandDescription(runtimeGOOS()),
+			name: ExecCommandToolName,
 			parameters: Schema{
 				Type: "object",
 				Properties: map[string]PropertySchema{
@@ -114,7 +115,7 @@ func (tool execCommandTool) Run(ctx context.Context, args map[string]any) Result
 	return tool.run(ctx, args, nil, true)
 }
 
-func (tool execCommandTool) RunWithSandbox(ctx context.Context, args map[string]any, engine *qgSandbox.Engine) Result {
+func (tool execCommandTool) RunWithSandbox(ctx context.Context, args map[string]any, engine *sakuraSandbox.Engine) Result {
 	return tool.run(ctx, args, engine, true)
 }
 
@@ -146,12 +147,12 @@ func (tool execCommandTool) ResizeExecSession(id int, cols, rows int) error {
 	return tool.manager.ResizeInput(id, cols, rows)
 }
 
-func (tool execCommandTool) run(ctx context.Context, args map[string]any, engine *qgSandbox.Engine, directBudget bool) Result {
+func (tool execCommandTool) run(ctx context.Context, args map[string]any, engine *sakuraSandbox.Engine, directBudget bool) Result {
 	commandText, err := execCommandArg(args)
 	if err != nil {
 		return errorResult("Error: Invalid arguments for exec_command: " + err.Error())
 	}
-	workdir, err := aliasedStringArg(args, qgSandbox.ShellWorkdirArgKeys, ".", false, true)
+	workdir, err := aliasedStringArg(args, sakuraSandbox.ShellWorkdirArgKeys, ".", false, true)
 	if err != nil {
 		return errorResult("Error: Invalid arguments for exec_command: " + err.Error())
 	}
@@ -176,7 +177,7 @@ func (tool execCommandTool) run(ctx context.Context, args map[string]any, engine
 		return shellIssueBlockResult(*issue)
 	}
 	if !ttyRequested {
-		if interactive := qgSandbox.DetectInteractiveCommand(commandText, runtimeGOOS()); interactive.Interactive {
+		if interactive := sakuraSandbox.DetectInteractiveCommand(commandText, runtimeGOOS()); interactive.Interactive {
 			result := interactiveBlockResult(interactive)
 			result.Output += "\nRerun with tty:true if the user should interact with it."
 			return result
@@ -231,7 +232,7 @@ func (tool execCommandTool) run(ctx context.Context, args map[string]any, engine
 		return errorResult("Error starting exec_command: " + err.Error())
 	}
 	if processResult.Report.Denial == nil && processResult.Exited && processResult.ExitCode != 0 {
-		if fallback := qgSandbox.NetworkOutputFallbackDenial(processResult.ExitCode, false, plan.Wrapped, plan.TargetBackend, plan.PermissionProfile.Network.Mode, plan.MonitorTag, runtimeGOOS(), processResult.Output); fallback != nil {
+		if fallback := sakuraSandbox.NetworkOutputFallbackDenial(processResult.ExitCode, false, plan.Wrapped, plan.TargetBackend, plan.PermissionProfile.Network.Mode, plan.MonitorTag, runtimeGOOS(), processResult.Output); fallback != nil {
 			processResult.Report.Denial = fallback
 		}
 	}
@@ -246,11 +247,11 @@ func (tool execCommandTool) run(ctx context.Context, args map[string]any, engine
 	}, directBudget)
 }
 
-func executionEnforcement(plan qgSandbox.CommandPlan) execution.Enforcement {
+func executionEnforcement(plan sakuraSandbox.CommandPlan) execution.Enforcement {
 	return execution.Enforcement{
 		Backend:         string(plan.TargetBackend),
 		Level:           string(plan.EnforcementLevel),
-		Degraded:        plan.EnforcementLevel == qgSandbox.EnforcementDegraded,
+		Degraded:        plan.EnforcementLevel == sakuraSandbox.EnforcementDegraded,
 		DowngradeReason: plan.DowngradeReason,
 	}
 }
@@ -482,7 +483,7 @@ func execToolResultWithBudgetForRuntime(input execToolResultInput, directBudget 
 	}
 }
 
-func execExecutionRequest(command *exec.Cmd, plan qgSandbox.CommandPlan, cwd string, tty bool) execution.Request {
+func execExecutionRequest(command *exec.Cmd, plan sakuraSandbox.CommandPlan, cwd string, tty bool) execution.Request {
 	mode := execution.ModeCaptured
 	if tty {
 		mode = execution.ModeInteractive
@@ -493,7 +494,7 @@ func execExecutionRequest(command *exec.Cmd, plan qgSandbox.CommandPlan, cwd str
 	}
 	workspaceRoots := []string{workspaceRoot}
 	capabilities := []execution.Capability{{Kind: execution.CapabilityProcessSpawn}}
-	if plan.PermissionProfile.FileSystem.Kind == qgSandbox.FileSystemUnrestricted {
+	if plan.PermissionProfile.FileSystem.Kind == sakuraSandbox.FileSystemUnrestricted {
 		capabilities = append(capabilities, execution.Capability{Kind: execution.CapabilityUnrestricted, Scope: "host"})
 	}
 	for _, root := range plan.PermissionProfile.FileSystem.ReadRoots {
@@ -502,9 +503,9 @@ func execExecutionRequest(command *exec.Cmd, plan qgSandbox.CommandPlan, cwd str
 	for _, root := range plan.PermissionProfile.FileSystem.WriteRoots {
 		capabilities = append(capabilities, execution.Capability{Kind: execution.CapabilityWorkspaceWrite, Scope: root.Root})
 	}
-	if plan.PermissionProfile.Network.Mode == qgSandbox.NetworkAllow || plan.Policy.Network == qgSandbox.NetworkAllow {
+	if plan.PermissionProfile.Network.Mode == sakuraSandbox.NetworkAllow || plan.Policy.Network == sakuraSandbox.NetworkAllow {
 		capabilities = append(capabilities, execution.Capability{Kind: execution.CapabilityExternalNetwork})
-	} else if plan.TargetBackend == qgSandbox.BackendLinuxBwrap {
+	} else if plan.TargetBackend == sakuraSandbox.BackendLinuxBwrap {
 		capabilities = append(capabilities, execution.Capability{Kind: execution.CapabilityIsolatedLoopback, Scope: "sandbox"})
 	}
 	args := append([]string(nil), command.Args...)
@@ -625,9 +626,9 @@ func truncateExecOutputSpill(output string, maxOutputTokens int, toolName string
 	if len(output) <= maxBytes {
 		return output, false
 	}
-	notice := "\n[qg] output truncated\n"
+	notice := "\n[sakura] output truncated\n"
 	if spillPath := spillTruncatedOutput(toolName, output); spillPath != "" {
-		notice = "\n[qg] output truncated — full output saved to " + spillPath + " (grep or read_file it instead of re-running)\n"
+		notice = "\n[sakura] output truncated — full output saved to " + spillPath + " (grep or read_file it instead of re-running)\n"
 	}
 	head := maxBytes / 2
 	tail := maxBytes - head
@@ -685,6 +686,11 @@ func wrappedFromSandboxMeta(meta map[string]string) bool {
 		return false
 	}
 	return wrapped
+}
+
+// Description is built on demand so startup never waits for the shell lookup.
+func (execCommandTool) Description() string {
+	return execCommandDescription(runtimeGOOS())
 }
 
 func execCommandDescription(goos string) string {

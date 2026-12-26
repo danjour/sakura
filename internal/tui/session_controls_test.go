@@ -2,22 +2,23 @@ package tui
 
 import (
 	"context"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func TestEffortCommandListsAndSetsSupportedEffort(t *testing.T) {
-	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "qg"}})
+	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "sakura"}})
 	m.input.SetValue("/effort list")
 
 	updated, cmd := m.Update(testKey(tea.KeyEnter))
@@ -78,7 +79,7 @@ func TestEffortCommandAcceptsPortugueseLabels(t *testing.T) {
 	} {
 		t.Run(tc.input, func(t *testing.T) {
 			m := batchThreeLiveModel(t)
-			m.modelPickerLiveByProvider["qg"][0].APIModel.Capabilities.Reasoning = true
+			m.modelPickerLiveByProvider["sakura"][0].APIModel.Capabilities.Reasoning = true
 			next, text := m.handleEffortCommand(tc.input)
 			if next.reasoningEffort != tc.want {
 				t.Fatalf("handleEffortCommand(%q) stored = %q, want %q", tc.input, next.reasoningEffort, tc.want)
@@ -91,7 +92,7 @@ func TestEffortCommandAcceptsPortugueseLabels(t *testing.T) {
 	for _, input := range []string{"auto", "automatico", "automático", "AUTOMÁTICO"} {
 		t.Run("auto-"+input, func(t *testing.T) {
 			m := batchThreeLiveModel(t)
-			m.modelPickerLiveByProvider["qg"][0].APIModel.Capabilities.Reasoning = true
+			m.modelPickerLiveByProvider["sakura"][0].APIModel.Capabilities.Reasoning = true
 			m.reasoningEffort = modelregistry.ReasoningEffortHigh
 			next, text := m.handleEffortCommand(input)
 			if next.reasoningEffort != "" {
@@ -106,7 +107,7 @@ func TestEffortCommandAcceptsPortugueseLabels(t *testing.T) {
 
 func TestEffortCommandUnknownShowsCurrentLevel(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	m.modelPickerLiveByProvider["qg"][0].APIModel.Capabilities.Reasoning = true
+	m.modelPickerLiveByProvider["sakura"][0].APIModel.Capabilities.Reasoning = true
 	m.reasoningEffort = modelregistry.ReasoningEffortHigh
 	next, text := m.handleEffortCommand("xyz-bogus")
 	if next.reasoningEffort != modelregistry.ReasoningEffortHigh {
@@ -139,7 +140,7 @@ func TestEffortCommandRejectsUnsupportedActiveModel(t *testing.T) {
 }
 
 func TestCycleReasoningEffortAutoToFirst(t *testing.T) {
-	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "qg"}})
+	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "sakura"}})
 	if m.reasoningEffort != "" {
 		t.Fatalf("expected default effort auto, got %q", m.reasoningEffort)
 	}
@@ -153,7 +154,7 @@ func TestCycleReasoningEffortAutoToFirst(t *testing.T) {
 }
 
 func TestCycleReasoningEffortAdvancesToNext(t *testing.T) {
-	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "qg"}})
+	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "sakura"}})
 	m.reasoningEffort = modelregistry.ReasoningEffortLow
 	next, _ := m.cycleReasoningEffort()
 	if next.reasoningEffort != modelregistry.ReasoningEffortMedium {
@@ -162,7 +163,7 @@ func TestCycleReasoningEffortAdvancesToNext(t *testing.T) {
 }
 
 func TestCycleReasoningEffortWrapsToAuto(t *testing.T) {
-	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "qg"}})
+	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "sakura"}})
 	m.reasoningEffort = modelregistry.ReasoningEffortHigh
 	next, _ := m.cycleReasoningEffort()
 	if next.reasoningEffort != "" {
@@ -171,7 +172,7 @@ func TestCycleReasoningEffortWrapsToAuto(t *testing.T) {
 }
 
 func TestCycleReasoningEffortAdvancesFromTheShownLevel(t *testing.T) {
-	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "qg"}})
+	m := newModel(context.Background(), Options{ModelName: "gpt-5.6-luna", ProviderProfile: config.ProviderProfile{CatalogID: "sakura"}})
 	m.reasoningEffort = modelregistry.ReasoningEffort("__unknown_effort__")
 	if shown := m.effortDisplay(); shown != "minimal" {
 		t.Fatalf("unknown preference shows %q, want the first offered level minimal", shown)
@@ -525,9 +526,9 @@ func TestCompactCommandRecordsSessionCompactionAndShrinksReplayContext(t *testin
 func TestCompactCommandUsesProviderSummaryWhenAvailable(t *testing.T) {
 	store := sessions.NewStore(sessions.StoreOptions{RootDir: t.TempDir()})
 	releaseSessionLocksUnder(t, store.RootDir)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "Provider summary keeps the actual old decisions."},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "Provider summary keeps the actual old decisions."},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ModelName:    "gpt-4.1",
@@ -612,9 +613,9 @@ func TestCompactCommandUsesProviderSummaryWhenAvailable(t *testing.T) {
 func TestManualCompactionPersistsStructuralTruncationMetadata(t *testing.T) {
 	store := sessions.NewStore(sessions.StoreOptions{RootDir: t.TempDir()})
 	releaseSessionLocksUnder(t, store.RootDir)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "Bounded summary."},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "Bounded summary."},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{ModelName: "gpt-4.1", Provider: provider, SessionStore: store})
 	var err error
@@ -713,10 +714,10 @@ func compactStatusText(rows []transcriptRow) string {
 }
 
 func TestUsageEventsUpdateFooterAndContext(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 100, CachedInputTokens: 25, OutputTokens: 20}},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 100, CachedInputTokens: 25, OutputTokens: 20}},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ModelName:    "muse-ember-1.1",
@@ -756,10 +757,10 @@ func TestUsageEventsUpdateFooterAndContext(t *testing.T) {
 }
 
 func TestUsageRuntimeMessageUpdatesFooterBeforeFinalResponse(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 10, OutputTokens: 5, Elapsed: 4 * time.Second}},
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 10, OutputTokens: 5, Elapsed: 4 * time.Second}},
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	runtimeMessages := []tea.Msg{}
 	m := newModel(context.Background(), Options{
@@ -818,12 +819,12 @@ func TestUsageRuntimeMessageUpdatesFooterBeforeFinalResponse(t *testing.T) {
 }
 
 func TestUsageEventsForwardExistingAgentCallback(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 10, OutputTokens: 5}},
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 10, OutputTokens: 5}},
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
-	seen := []qgruntime.Usage{}
+	seen := []sakuraruntime.Usage{}
 	m := newModel(context.Background(), Options{
 		ModelName:    "gpt-4.1",
 		Provider:     provider,
@@ -855,10 +856,10 @@ func TestUsageEventsForwardExistingAgentCallback(t *testing.T) {
 }
 
 func TestUsageEventsForCustomModelUseTokenOnlyFallback(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 100, OutputTokens: 20}},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 100, OutputTokens: 20}},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ModelName:    "custom-coder",
@@ -891,11 +892,11 @@ func TestUnpricedUsageStatusUsesLatestEventNotCumulative(t *testing.T) {
 	m := newModel(context.Background(), Options{ModelName: "custom-coder"})
 
 	var rows []transcriptRow
-	m, rows = m.recordUsageEvent("custom-coder", qgruntime.Usage{InputTokens: 100, OutputTokens: 20}, transcriptRow{})
+	m, rows = m.recordUsageEvent("custom-coder", sakuraruntime.Usage{InputTokens: 100, OutputTokens: 20}, transcriptRow{})
 	if len(rows) != 0 {
 		t.Fatalf("unpriced usage should not append transcript rows, got %#v", rows)
 	}
-	m, rows = m.recordUsageEvent("custom-coder", qgruntime.Usage{InputTokens: 10, OutputTokens: 5}, transcriptRow{})
+	m, rows = m.recordUsageEvent("custom-coder", sakuraruntime.Usage{InputTokens: 10, OutputTokens: 5}, transcriptRow{})
 	if len(rows) != 0 {
 		t.Fatalf("unpriced usage should not append transcript rows, got %#v", rows)
 	}
@@ -910,7 +911,7 @@ func TestUnpricedUsageStatusUsesLatestEventNotCumulative(t *testing.T) {
 
 func TestStatusLineShowsUnknownAPIContextWithoutPersistentRail(t *testing.T) {
 	m := sidebarTestModel()
-	m, _ = m.recordUsageEvent("test-model", qgruntime.Usage{InputTokens: 100, OutputTokens: 20}, transcriptRow{})
+	m, _ = m.recordUsageEvent("test-model", sakuraruntime.Usage{InputTokens: 100, OutputTokens: 20}, transcriptRow{})
 	if got := m.sidebarTokenText(); !strings.Contains(got, "120 tokens") {
 		t.Fatalf("sidebar token text = %q, want it to carry the 120-token figure", got)
 	}
@@ -924,10 +925,10 @@ func TestStatusLineShowsUnknownAPIContextWithoutPersistentRail(t *testing.T) {
 }
 
 func TestInvalidUsageEventsAppendTranscriptError(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: -1, OutputTokens: 20}},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: -1, OutputTokens: 20}},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ModelName:    "gpt-4.1",
@@ -959,7 +960,7 @@ func TestStaleAgentUsageResponseIsIgnored(t *testing.T) {
 	updated, _ := m.Update(agentResponseMsg{
 		runID:        42,
 		usageModelID: "gpt-4.1",
-		usageEvents:  []qgruntime.Usage{{InputTokens: 100, OutputTokens: 20}},
+		usageEvents:  []sakuraruntime.Usage{{InputTokens: 100, OutputTokens: 20}},
 	})
 	next := updated.(model)
 
@@ -977,7 +978,7 @@ func TestModelSwitchClearsUnsupportedEffortPreference(t *testing.T) {
 		ReasoningEffort: modelregistry.ReasoningEffortMinimal,
 		Provider:        &fakeProvider{},
 		ProviderProfile: openAITestProfile("gpt-6-luna"),
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			if profile.Model != "muse-ember-1.1" {
 				t.Fatalf("expected provider rebuild for muse-ember-1.1, got %#v", profile)
 			}
@@ -1006,7 +1007,7 @@ func TestModelSwitchUnknownModelReportsError(t *testing.T) {
 		ModelName:       "gpt-4.1",
 		Provider:        &fakeProvider{},
 		ProviderProfile: openAITestProfile("gpt-4.1"),
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			t.Fatal("provider should not be rebuilt for an unknown model")
 			return nil, nil
 		},
@@ -1019,7 +1020,7 @@ func TestModelSwitchUnknownModelReportsError(t *testing.T) {
 	if next.modelName != "gpt-4.1" {
 		t.Fatalf("expected active model to stay gpt-4.1, got %q", next.modelName)
 	}
-	if !transcriptContains(next.transcript, "modelo QG desconhecido") {
+	if !transcriptContains(next.transcript, "modelo Sakura desconhecido") {
 		t.Fatalf("expected unknown model error, got %#v", next.transcript)
 	}
 }
@@ -1028,7 +1029,7 @@ func openAITestProfile(modelID string) config.ProviderProfile {
 	return config.ProviderProfile{
 		Name:         "openai",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		BaseURL:      "https://api.quebragalho.dev/v1",
+		BaseURL:      gateway.BaseURL,
 		APIKey:       "sk-test",
 		Model:        modelID,
 	}
@@ -1036,7 +1037,7 @@ func openAITestProfile(modelID string) config.ProviderProfile {
 
 func TestEffortCommandUnsupportedShowsCurrentLevel(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	live := m.modelPickerLiveByProvider["qg"]
+	live := m.modelPickerLiveByProvider["sakura"]
 	live[0].APIModel.Capabilities.Reasoning = true
 	live[0].ReasoningEfforts = []string{"low"}
 	live[0].DefaultReasoningEffort = "low"

@@ -7,8 +7,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
+	"sakura/internal/background"
+	"sakura/internal/streamjson"
 )
 
 func NewOutputTool(manager *background.Manager) *OutputTool {

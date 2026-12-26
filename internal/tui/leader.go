@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 const leaderTimeout = 2 * time.Second
@@ -107,20 +107,20 @@ func renderLeaderHelpLines(innerWidth int) []string {
 		if index > 0 {
 			lines = append(lines, "")
 		}
-		lines = append(lines, qgTheme.accent.Render(group.title))
+		lines = append(lines, sakuraTheme.accent.Render(group.title))
 		for _, binding := range group.bindings {
 			lines = append(lines, formatKeybindingLine(binding, keyColumn, innerWidth))
 		}
 	}
 	lines = append(lines, "")
-	lines = append(lines, qgTheme.faint.Render(i18n.T("tui.notice.leader.footer")))
+	lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.notice.leader.footer")))
 	return lines
 }
 
 func (m model) renderLeaderHelpOverlay(width int) string {
 	overlayWidth := keybindingHelpOverlayWidth(width)
 	lines := renderLeaderHelpLines(overlayWidth - 4)
-	block := styledBlockFillTitle(overlayWidth, i18n.T("tui.final.leader.title"), lines, qgTheme.line, lipgloss.NewStyle())
+	block := styledBlockFillTitle(overlayWidth, i18n.T("tui.final.leader.title"), lines, sakuraTheme.line, lipgloss.NewStyle())
 	return centerRenderedBlock(block, width)
 }
 

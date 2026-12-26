@@ -16,8 +16,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
 	"golang.org/x/sys/unix"
+	"sakura/internal/execution"
 )
 
 const protectedCreatePollInterval = 10 * time.Millisecond

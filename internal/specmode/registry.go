@@ -3,7 +3,7 @@ package specmode
 import (
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func RegisterDraftTools(registry *tools.Registry, workspaceRoot string, now func() time.Time) {

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
 )
 
 func canonicalPayloadForTest(t *testing.T, value any) string {
@@ -67,7 +67,7 @@ func TestToolResultPayloadCanForceNullChangedFiles(t *testing.T) {
 }
 
 func TestUsagePayload(t *testing.T) {
-	assertPayloadEqual(t, UsagePayload(qgruntime.Usage{
+	assertPayloadEqual(t, UsagePayload(sakuraruntime.Usage{
 		InputTokens: 11, OutputTokens: 5, CachedInputTokens: 3, CacheWriteTokens: 2, ReasoningTokens: 1,
 	}), map[string]any{
 		"promptTokens": 11, "completionTokens": 5, "totalTokens": 16,

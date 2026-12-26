@@ -22,8 +22,8 @@ import (
 
 	"github.com/ulikunitz/xz"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
 )
 
 const FFmpegVersion = "n8.1.3-27-g8dca1586f4"
@@ -39,7 +39,7 @@ const defaultFFmpegMaxArchiveBytes = 256 << 20
 
 const defaultFFmpegTimeout = 10 * time.Minute
 
-const ffmpegInstalledMarker = ".qg-installed"
+const ffmpegInstalledMarker = ".sakura-installed"
 
 // FFmpegAsset descreve o pacote estático oficial do ffmpeg para um par
 // GOOS/GOARCH. macOS não tem pacote: os builds do evermeet.cx não têm URL
@@ -106,7 +106,7 @@ func DefaultFFmpegRoot() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf(i18n.T(i18n.MediaFFmpegResolveConfigDir), err)
 	}
-	return filepath.Join(userConfigDir, "qg", "tools", "ffmpeg"), nil
+	return filepath.Join(userConfigDir, "sakura", "tools", "ffmpeg"), nil
 }
 
 type FFmpegInstallOptions struct {
@@ -326,7 +326,7 @@ func fetchAndVerify(ctx context.Context, client *http.Client, downloadURL, asset
 	if err != nil {
 		return nil, fmt.Errorf(i18n.T(i18n.MediaFFmpegCreateDownloadRequest), assetName, err)
 	}
-	request.Header.Set("User-Agent", "qg/ffmpeg-installer")
+	request.Header.Set("User-Agent", "sakura/ffmpeg-installer")
 
 	httpClient := client
 	if httpClient == nil {

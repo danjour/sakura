@@ -3,7 +3,7 @@ package provideronboarding
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
+	"sakura/internal/providerhealth"
 )
 
 type SetupProbeClass string

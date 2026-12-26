@@ -7,14 +7,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/doctor"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	zsearch "github.com/quebragalho-dev/quebragalho-cli/internal/search"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/doctor"
+	"sakura/internal/i18n"
+	"sakura/internal/plugins"
+	"sakura/internal/providerhealth"
+	zsearch "sakura/internal/search"
+	"sakura/internal/sessions"
 )
 
 type doctorOptions struct {

@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/execution"
+	"sakura/internal/tools"
 )
 
 const defaultConnectTimeout = 8 * time.Second
@@ -911,9 +911,9 @@ func (tool *registryTool) Run(ctx context.Context, args map[string]any) tools.Re
 	}
 	output := TextContent(result.Content)
 	if dropped := DroppedContentSummary(result.Content); dropped != "" {
-		note := "[qg] this server also returned " + dropped + ", which QG cannot forward yet. Retrying cannot recover this payload."
+		note := "[sakura] this server also returned " + dropped + ", which Sakura cannot forward yet. Retrying cannot recover this payload."
 		if output == "" {
-			note = "[qg] this server returned " + dropped + ", which QG cannot forward yet. Retrying cannot recover this payload."
+			note = "[sakura] this server returned " + dropped + ", which Sakura cannot forward yet. Retrying cannot recover this payload."
 		}
 		output = strings.TrimSpace(output + "\n\n" + note)
 	}

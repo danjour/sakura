@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/oauth"
+	"sakura/internal/sakuraruntime"
 )
 
 type connectValidation struct {
@@ -34,8 +34,8 @@ func (v *connectValidation) validate(_ context.Context, profile config.ProviderP
 func connectTestDeps(t *testing.T, stdin string) (appDeps, *connectValidation) {
 	t.Helper()
 	isolateCLIUserState(t)
-	t.Setenv("QG_OAUTH_STORAGE", "")
-	t.Setenv("QG_OAUTH_TOKENS_PATH", filepath.Join(t.TempDir(), "oauth-tokens.json"))
+	t.Setenv("SAKURA_OAUTH_STORAGE", "")
+	t.Setenv("SAKURA_OAUTH_TOKENS_PATH", filepath.Join(t.TempDir(), "oauth-tokens.json"))
 	validation := &connectValidation{}
 	workspace := t.TempDir()
 	return appDeps{
@@ -69,7 +69,7 @@ func TestProvidersListShowsMethodAndStateAndDisconnectClearsCredentials(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := config.ReplaceProvider(path, config.ProviderProfile{Name: "corp", CatalogID: "qg", BaseURL: "https://corp.example.com/v1", Model: "corp-model"}, true); err != nil {
+	if _, err := config.ReplaceProvider(path, config.ProviderProfile{Name: "corp", CatalogID: "sakura", BaseURL: "https://corp.example.com/v1", Model: "corp-model"}, true); err != nil {
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
@@ -194,13 +194,13 @@ func TestRuntimeOAuthResolverRefreshesPerRequestAndRetriesOnceOn401(t *testing.T
 		t.Fatalf("newProvider: %v", err)
 	}
 	stream := func() string {
-		events, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}}})
+		events, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}}})
 		if err != nil {
 			return err.Error()
 		}
 		failure := ""
 		for event := range events {
-			if event.Type == qgruntime.StreamEventError {
+			if event.Type == sakuraruntime.StreamEventError {
 				failure = event.Error
 			}
 		}

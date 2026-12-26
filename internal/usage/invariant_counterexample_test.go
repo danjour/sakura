@@ -3,12 +3,12 @@ package usage
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestInvariantNormalizeUsageTotalCannotBecomeNegative(t *testing.T) {
 	maxInt := int(^uint(0) >> 1)
-	normalized, _, err := Normalize(qgruntime.Usage{InputTokens: maxInt, OutputTokens: 1})
+	normalized, _, err := Normalize(sakuraruntime.Usage{InputTokens: maxInt, OutputTokens: 1})
 	if err != nil {
 		t.Fatalf("Normalize rejected positive token counts that must saturate: %v", err)
 	}
@@ -21,7 +21,7 @@ func TestInvariantUsageSummaryTotalSaturates(t *testing.T) {
 	maxInt := int(^uint(0) >> 1)
 	tracker := NewTracker(TrackerOptions{})
 	for i := 0; i < 2; i++ {
-		if _, err := tracker.Record(RecordInput{ModelID: "muse-ember-1.1", Usage: qgruntime.Usage{InputTokens: maxInt, OutputTokens: 1}}); err != nil {
+		if _, err := tracker.Record(RecordInput{ModelID: "muse-ember-1.1", Usage: sakuraruntime.Usage{InputTokens: maxInt, OutputTokens: 1}}); err != nil {
 			t.Fatalf("Record %d: %v", i, err)
 		}
 	}

@@ -4,10 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"sakura/internal/gateway"
 	"strings"
 	"unicode"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type Transport string
@@ -19,7 +20,7 @@ const (
 	TransportGoogle           Transport = "google"
 	// TransportACPAgent is an official client the user installed, driven over
 	// the Agent Client Protocol. The client holds the login and makes the model
-	// calls; QG holds no credential for it.
+	// calls; Sakura holds no credential for it.
 	TransportACPAgent Transport = "acp-agent"
 )
 
@@ -65,18 +66,9 @@ const (
 
 var ErrUnknownProvider = errors.New("unknown provider")
 
-const KeyEnvHint = "QG_API_KEY (or QUEBRAGALHO_API_KEY)"
-
-func DisplayKeyEnv(name string) string {
-	switch strings.TrimSpace(name) {
-	case "QG_API_KEY", "QUEBRAGALHO_API_KEY":
-		return KeyEnvHint
-	default:
-		return strings.TrimSpace(name)
-	}
-}
-
-const QGID = "qg"
+// SakuraID is the generic OpenAI-compatible entry behind `sakura login
+// --base-url`. It has no server of its own, so listings leave it out.
+const SakuraID = "sakura"
 
 type Descriptor struct {
 	ID                  string
@@ -125,7 +117,7 @@ const anthropicOAuthUnavailable = "O login com a conta do Claude não está disp
 const xaiOAuthUnavailable = "O login com a conta do xAI ainda não é suportado. Use uma chave de API da xAI."
 
 var descriptors = []Descriptor{
-	recommended(withAPIKey(openAICompat(QGID, "Quebra Galho", "https://api.quebragalho.dev/v1", "muse-ember-1.1", []string{"QUEBRAGALHO_API_KEY"}, "quebragalho", "quebra-galho"))),
+	recommended(withAPIKey(openAICompat(SakuraID, "Sakura", gateway.BaseURL, "muse-ember-1.1", []string{"SAKURA_API_KEY"}))),
 	withAPIKey(openAI("openai", "OpenAI", "https://api.openai.com/v1", "gpt-4.1", []string{"OPENAI_API_KEY"})),
 	withOAuthUnavailableKey(withOAuthUnavailable(withAPIKey(anthropic("anthropic", "Anthropic", "https://api.anthropic.com", "claude-sonnet-4-5", []string{"ANTHROPIC_API_KEY"}, "claude")), anthropicOAuthUnavailable), i18n.ProvidercatalogOAuthUnavailableAnthropic),
 	withAPIKey(google("google", "Google Gemini", "https://generativelanguage.googleapis.com", "gemini-2.5-pro", []string{"GEMINI_API_KEY", "GOOGLE_API_KEY"}, "gemini", "google-gemini")),
@@ -148,7 +140,7 @@ var descriptors = []Descriptor{
 	officialAgent("codex-agent", "Codex", Agent{
 		Command:        "codex-acp",
 		InstallHint:    "npm install -g @agentclientprotocol/codex-acp, e entre pelo /connect",
-		LoginHint:      "entre pelo /connect (abre o navegador) ou rode `qg providers connect codex-agent --auth-method chat-gpt`",
+		LoginHint:      "entre pelo /connect (abre o navegador) ou rode `sakura providers connect codex-agent --auth-method chat-gpt`",
 		InstallHintKey: i18n.FinalACPHintInstallCodex,
 		LoginHintKey:   i18n.FinalACPHintLoginCodex,
 		InstallNPM:     "@agentclientprotocol/codex-acp",
@@ -158,7 +150,7 @@ var descriptors = []Descriptor{
 		Command:        "gemini",
 		Args:           []string{"--acp"},
 		InstallHint:    "npm install -g @google/gemini-cli",
-		LoginHint:      "entre pelo /connect (abre o navegador) ou rode `qg providers connect gemini-agent --auth-method oauth-personal`",
+		LoginHint:      "entre pelo /connect (abre o navegador) ou rode `sakura providers connect gemini-agent --auth-method oauth-personal`",
 		InstallHintKey: i18n.FinalACPHintInstallGemini,
 		LoginHintKey:   i18n.FinalACPHintLoginGemini,
 		InstallNPM:     "@google/gemini-cli",

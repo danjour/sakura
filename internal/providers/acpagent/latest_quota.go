@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerquota"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerquota"
 )
 
 func (p *Provider) LatestQuota(ctx context.Context) (providerquota.Snapshot, bool) {

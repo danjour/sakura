@@ -5,22 +5,22 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/permissionjudge"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/yieldnow"
+	"sakura/internal/execution"
+	"sakura/internal/hooks"
+	"sakura/internal/i18n"
+	"sakura/internal/permissionjudge"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
+	"sakura/internal/trace"
+	"sakura/internal/yieldnow"
 )
 
-type Message = qgruntime.Message
-type Provider = qgruntime.Provider
-type ToolCall = qgruntime.ToolCall
-type Usage = qgruntime.Usage
+type Message = sakuraruntime.Message
+type Provider = sakuraruntime.Provider
+type ToolCall = sakuraruntime.ToolCall
+type Usage = sakuraruntime.Usage
 
 type PermissionMode string
 type PermissionAction string
@@ -112,7 +112,7 @@ type ToolResult struct {
 	Output          string
 	Truncated       bool
 	Meta            map[string]string
-	Images          []qgruntime.ImageBlock
+	Images          []sakuraruntime.ImageBlock
 	Redacted        bool
 	ChangedFiles    []string
 	FileDiffs       []tools.FileDiff
@@ -281,7 +281,7 @@ type Options struct {
 	// block is stripped from assistant messages stored in the turn history —
 	// Result.FinalAnswer keeps the raw text for the caller to split.
 	SuggestNextMessage     bool
-	Images                 []qgruntime.ImageBlock
+	Images                 []sakuraruntime.ImageBlock
 	Continuation           []Message
 	LoadedDeferredTools    []string
 	ExtraUserMessages      []Message
@@ -316,13 +316,13 @@ type Options struct {
 	OnToolResult           func(ToolResult)
 	OnUsage                func(Usage)
 	OnUsageProgress        func(Usage)
-	OnStepMessages         func(messages []qgruntime.Message, loaded []string)
+	OnStepMessages         func(messages []sakuraruntime.Message, loaded []string)
 	OnToolProgress         func(toolCallID string, event streamjson.Event)
 	OnContext              func(ContextBreakdown)
 	OnCompaction           func()
 	ModelSwitcher          func(ctx context.Context, modelID string) (Provider, error)
-	TurnSessionProvider    qgruntime.TurnSessionProvider
-	ModelSessionSwitcher   func(ctx context.Context, modelID string) (qgruntime.TurnSessionProvider, error)
+	TurnSessionProvider    sakuraruntime.TurnSessionProvider
+	ModelSessionSwitcher   func(ctx context.Context, modelID string) (sakuraruntime.TurnSessionProvider, error)
 	Trace                  *trace.Recorder
 	SelfCorrect            *SelfCorrector
 	FileDiagnostics        func(ctx context.Context, absPath string) string
@@ -342,7 +342,7 @@ type Result struct {
 	FinalAnswer         string
 	Turns               int
 	Messages            []Message
-	ClientTools         []qgruntime.ClientToolUse
+	ClientTools         []sakuraruntime.ClientToolUse
 	LoadedDeferredTools []string
 	StopReason          StopReason
 	FinishReason        string
@@ -352,12 +352,12 @@ type Result struct {
 
 func (result Result) TruncationNotice() string {
 	switch result.FinishReason {
-	case qgruntime.FinishReasonLength:
+	case sakuraruntime.FinishReasonLength:
 		return "Response was cut off at the output token limit and may be incomplete. " +
-			"Raise the model's max output tokens or ask qg to continue."
-	case qgruntime.FinishReasonContentFilter:
+			"Raise the model's max output tokens or ask sakura to continue."
+	case sakuraruntime.FinishReasonContentFilter:
 		return "Response was withheld or cut off by the provider's content filter and may be incomplete."
-	case qgruntime.FinishReasonPermissionDenied:
+	case sakuraruntime.FinishReasonPermissionDenied:
 		return "A resposta parou porque uma permissão foi negada e pode estar incompleta."
 	case "":
 		return ""

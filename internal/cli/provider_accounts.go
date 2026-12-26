@@ -9,12 +9,12 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/redaction"
 )
 
 type providersAccountsArgs struct {
@@ -328,7 +328,7 @@ func runProvidersAccountsLogin(args []string, stdout io.Writer, stderr io.Writer
 }
 
 func runAccountLogin(descriptor providercatalog.Descriptor, account agentaccounts.Account, stdout io.Writer, stderr io.Writer, deps appDeps) int {
-	retryHint := fmt.Sprintf("`qg providers accounts login %s %s`", descriptor.ID, account.ID)
+	retryHint := fmt.Sprintf("`sakura providers accounts login %s %s`", descriptor.ID, account.ID)
 	fail := func(message string) int {
 		_, _ = fmt.Fprint(stderr, helpText(i18n.CLIErrorAccountDirKept, message, retryHint))
 		return exitCrash

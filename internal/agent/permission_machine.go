@@ -8,11 +8,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/permissionjudge"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/envstr"
+	"sakura/internal/permissionjudge"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
+	"sakura/internal/trace"
 )
 
 var ErrPermissionApprovalCanceled = errors.New("permission approval cancelled")

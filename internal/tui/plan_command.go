@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/tools"
 )
 
 type currentPlanReader interface {

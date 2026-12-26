@@ -20,17 +20,17 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 const (
-	slProjectWarning  = "Statusline: comando do projeto ignorado (aviso de teste)"
-	slBranch          = "feat/rodape-x"
-	slQGKeySentinel   = "qg-key-SENTINEL-7f3a"
-	slProfileSentinel = "profile-key-SENTINEL-91bd"
+	slProjectWarning    = "Statusline: comando do projeto ignorado (aviso de teste)"
+	slBranch            = "feat/rodape-x"
+	slSakuraKeySentinel = "sakura-key-SENTINEL-7f3a"
+	slProfileSentinel   = "profile-key-SENTINEL-91bd"
 )
 
 const slSetupWait = 15 * time.Second
@@ -65,8 +65,8 @@ func newSLEnv(t *testing.T) slEnv {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(root, "cache"))
 	t.Setenv("LOCALAPPDATA", filepath.Join(root, "cache"))
-	t.Setenv("QG_CRED_STORAGE", "file")
-	t.Setenv("QG_THEME", "")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_THEME", "")
 	t.Setenv("NO_COLOR", "")
 	t.Setenv(config.ActiveProviderEnv, "")
 
@@ -86,11 +86,11 @@ func newSLEnv(t *testing.T) slEnv {
 	}
 	return slEnv{
 		root:          root,
-		configDir:     filepath.Join(base, "qg"),
-		userConfig:    filepath.Join(base, "qg", "config.json"),
-		scriptsDir:    filepath.Join(base, "qg", "statusline"),
+		configDir:     filepath.Join(base, "sakura"),
+		userConfig:    filepath.Join(base, "sakura", "config.json"),
+		scriptsDir:    filepath.Join(base, "sakura", "statusline"),
 		workspace:     workspace,
-		projectConfig: filepath.Join(workspace, ".qg", "config.json"),
+		projectConfig: filepath.Join(workspace, ".sakura", "config.json"),
 	}
 }
 
@@ -250,12 +250,12 @@ func writeScript(t *testing.T, env slEnv, name, body string) string {
 
 type slProvider struct {
 	mu        sync.Mutex
-	requests  []qgruntime.CompletionRequest
-	onRequest func(request qgruntime.CompletionRequest)
-	usage     *qgruntime.Usage
+	requests  []sakuraruntime.CompletionRequest
+	onRequest func(request sakuraruntime.CompletionRequest)
+	usage     *sakuraruntime.Usage
 }
 
-func (p *slProvider) StreamCompletion(_ context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *slProvider) StreamCompletion(_ context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	p.mu.Lock()
 	p.requests = append(p.requests, request)
 	hook := p.onRequest
@@ -264,12 +264,12 @@ func (p *slProvider) StreamCompletion(_ context.Context, request qgruntime.Compl
 	if hook != nil {
 		hook(request)
 	}
-	ch := make(chan qgruntime.StreamEvent, 3)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "Proposta gravada no staging."}
+	ch := make(chan sakuraruntime.StreamEvent, 3)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "Proposta gravada no staging."}
 	if reported != nil {
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: *reported}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: *reported}
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -305,7 +305,7 @@ func newSLModel(t *testing.T, env slEnv, provider *slProvider) model {
 	}
 	resolved, err := config.Resolve(opts)
 	if err != nil && !errors.Is(err, config.ErrNoActiveProvider) && !errors.Is(err, config.ErrProviderRequiresModel) {
-		t.Fatalf("QG refuses to start with this config: %v", err)
+		t.Fatalf("Sakura refuses to start with this config: %v", err)
 	}
 	userConfigPath, err := config.DefaultUserConfigPath()
 	if err != nil {
@@ -574,49 +574,25 @@ func lastLine(frame string) string {
 	return lines[len(lines)-1]
 }
 
-var slGoldenDefault = []struct {
-	ask   bool
-	width int
-	want  string
-}{
-	{false, 40, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[1;38;2;52;211;153mautomático\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m"},
-	{false, 58, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[1;38;2;52;211;153mautomático\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m"},
-	{false, 70, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[1;38;2;52;211;153mautomático\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m          \x1b[38;2;163;163;163mcache —\x1b[m"},
-	{false, 80, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[1;38;2;52;211;153mautomático\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m                    \x1b[38;2;163;163;163mcache —\x1b[m"},
-	{false, 96, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[1;38;2;52;211;153mautomático\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m                                    \x1b[38;2;163;163;163mcache —\x1b[m"},
-	{false, 100, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[1;38;2;52;211;153mautomático\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m                                        \x1b[38;2;163;163;163mcache —\x1b[m"},
-	{false, 120, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[1;38;2;52;211;153mautomático\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m                                                            \x1b[38;2;163;163;163mcache —\x1b[m"},
-	{true, 40, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[38;2;245;184;61maprovação\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m"},
-	{true, 58, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[38;2;245;184;61maprovação\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m"},
-	{true, 70, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[38;2;245;184;61maprovação\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m           \x1b[38;2;163;163;163mcache —\x1b[m"},
-	{true, 80, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[38;2;245;184;61maprovação\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m                     \x1b[38;2;163;163;163mcache —\x1b[m"},
-	{true, 96, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[38;2;245;184;61maprovação\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m                                     \x1b[38;2;163;163;163mcache —\x1b[m"},
-	{true, 100, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[38;2;245;184;61maprovação\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m                                         \x1b[38;2;163;163;163mcache —\x1b[m"},
-	{true, 120, "  \x1b[1;38;2;183;254;96m●\x1b[m \x1b[38;2;245;184;61maprovação\x1b[m\x1b[38;2;163;163;163m · \x1b[m\x1b[1;38;2;183;254;96malto\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;163;163;163m\ue0a0 feat/rodape-x\x1b[m\x1b[38;2;34;34;34m │ \x1b[m\x1b[38;2;138;138;138m~/workspace\x1b[m                                                             \x1b[38;2;163;163;163mcache —\x1b[m"},
-}
-
 func slNativeCwd() string {
 	return filepath.Join("~", "workspace")
 }
 
-func TestStatusLineAcceptance_NoConfigIsByteIdentical(t *testing.T) {
-	useTrueColor(t)
+func TestStatusLineAcceptance_NoConfigKeepsBarInComposer(t *testing.T) {
 	for _, variant := range []string{"no user config file", "user config without statusLine"} {
 		t.Run(variant, func(t *testing.T) {
 			env := newSLEnv(t)
 			if variant == "user config without statusLine" {
 				writeJSONFile(t, env.userConfig, slUserConfigBase())
 			}
-			for _, tc := range slGoldenDefault {
-				m := newSLModel(t, env, nil)
-				if tc.ask {
-					m.permissionMode = "ask"
+			for _, width := range []int{40, 58, 80, 120} {
+				next, _ := newSLModel(t, env, nil).Update(tea.WindowSizeMsg{Width: width, Height: 30})
+				frame := plainRender(t, renderContent(next.(model).View()))
+				if last := lastLine(frame); !strings.HasPrefix(last, "╰") {
+					t.Errorf("width=%d: composer must be the last row, got %q", width, last)
 				}
-				next, _ := m.Update(tea.WindowSizeMsg{Width: tc.width, Height: 30})
-				got := lastLine(renderContent(next.(model).View()))
-				want := strings.ReplaceAll(tc.want, "~/workspace", slNativeCwd())
-				if got != want {
-					t.Errorf("ask=%v width=%d: statusline changed without config\n got=%q\nwant=%q", tc.ask, tc.width, got, want)
+				if !strings.Contains(frame, "╭─ automático") {
+					t.Errorf("width=%d: status missing from the composer border", width)
 				}
 			}
 		})
@@ -699,7 +675,7 @@ func TestStatusLineAcceptance_UserCommandOutputRenders(t *testing.T) {
 func TestStatusLineAcceptance_StdinJSONHasSchemaAndNoCredentials(t *testing.T) {
 	requireSh(t)
 	env := newSLEnv(t)
-	t.Setenv("QG_API_KEY", slQGKeySentinel)
+	t.Setenv("SAKURA_API_KEY", slSakuraKeySentinel)
 	t.Setenv("ACCEPT_GATEWAY_KEY", "gateway-SENTINEL-55c2")
 	captured := filepath.Join(env.root, "stdin.json")
 	command := writeScript(t, env, "stdin.sh", `cat > '`+captured+`'; printf 'SL-STDIN-OK\n'`)
@@ -712,7 +688,7 @@ func TestStatusLineAcceptance_StdinJSONHasSchemaAndNoCredentials(t *testing.T) {
 	if err != nil {
 		t.Fatalf("command stdin not captured: %v", err)
 	}
-	for _, secret := range []string{slQGKeySentinel, slProfileSentinel, "gateway-SENTINEL-55c2"} {
+	for _, secret := range []string{slSakuraKeySentinel, slProfileSentinel, "gateway-SENTINEL-55c2"} {
 		if strings.Contains(string(raw), secret) {
 			t.Errorf("stdin leaks a credential value %q: %s", secret, raw)
 		}
@@ -801,15 +777,14 @@ func TestStatusLineAcceptance_ChildEnvHasNoCredentials(t *testing.T) {
 	requireSh(t)
 	env := newSLEnv(t)
 	secrets := map[string]string{
-		"QG_API_KEY":            slQGKeySentinel,
-		"QUEBRAGALHO_API_KEY":   "quebragalho-SENTINEL-1",
-		"ACCEPT_GATEWAY_KEY":    "gateway-SENTINEL-2",
-		"ANTHROPIC_API_KEY":     "anthropic-SENTINEL-3",
-		"OPENAI_API_KEY":        "openai-SENTINEL-4",
-		"GEMINI_API_KEY":        "gemini-SENTINEL-5",
-		"QG_WEBSEARCH_API_KEY":  "websearch-SENTINEL-6",
-		"GH_TOKEN":              "gh-SENTINEL-7",
-		"AWS_SECRET_ACCESS_KEY": "aws-SENTINEL-8",
+		"SAKURA_API_KEY":           slSakuraKeySentinel,
+		"ACCEPT_GATEWAY_KEY":       "gateway-SENTINEL-2",
+		"ANTHROPIC_API_KEY":        "anthropic-SENTINEL-3",
+		"OPENAI_API_KEY":           "openai-SENTINEL-4",
+		"GEMINI_API_KEY":           "gemini-SENTINEL-5",
+		"SAKURA_WEBSEARCH_API_KEY": "websearch-SENTINEL-6",
+		"GH_TOKEN":                 "gh-SENTINEL-7",
+		"AWS_SECRET_ACCESS_KEY":    "aws-SENTINEL-8",
 	}
 	for key, value := range secrets {
 		t.Setenv(key, value)
@@ -844,7 +819,7 @@ func TestStatusLineAcceptance_ProjectCommandIgnoredWithWarning(t *testing.T) {
 	env := newSLEnv(t)
 	writeJSONFile(t, env.userConfig, slUserConfigBase())
 	marker := filepath.Join(env.root, "PROJECT_COMMAND_RAN")
-	script := filepath.Join(env.workspace, ".qg", "rodape.sh")
+	script := filepath.Join(env.workspace, ".sakura", "rodape.sh")
 	if err := os.MkdirAll(filepath.Dir(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -859,7 +834,7 @@ func TestStatusLineAcceptance_ProjectCommandIgnoredWithWarning(t *testing.T) {
 	p := startSLPump(t, newSLModel(t, env, nil), 100, 30)
 	frame := p.runFor(300 * time.Millisecond)
 	if _, err := os.Stat(marker); err == nil {
-		t.Errorf("a command from .qg/config.json ran; only the user config may define one")
+		t.Errorf("a command from .sakura/config.json ran; only the user config may define one")
 	}
 	if strings.Contains(plainFrame(frame), "SL-PROJECT-PWNED") {
 		t.Errorf("project command output reached the statusline")
@@ -1120,11 +1095,11 @@ func TestStatusLineAcceptance_BareCommandShowsConfigAndHelp(t *testing.T) {
 	}
 }
 
-var slCatalog = []string{"mode", "effort", "voice", "background", "goal", "context", "branch", "update", "cwd", "cache", "model", "speed", "cost", "time"}
+var slCatalog = []string{"mode", "effort", "voice", "background", "goal", "context", "branch", "cwd", "cache", "model", "speed", "cost", "time"}
 
 func TestStatusLineAcceptance_RequestStartsDedicatedTurn(t *testing.T) {
 	env := newSLEnv(t)
-	t.Setenv("QG_API_KEY", slQGKeySentinel)
+	t.Setenv("SAKURA_API_KEY", slSakuraKeySentinel)
 	writeUserStatusLine(t, env, slLayout{lines: []slLine{{left: []string{"mode", "branch"}}}, separator: " ⁂ "})
 	provider := &slProvider{}
 	p := startSLPump(t, newSLModel(t, env, provider), 117, 40)
@@ -1187,7 +1162,7 @@ func TestStatusLineAcceptance_RequestStartsDedicatedTurn(t *testing.T) {
 	if slStagingPath(env, text) == "" {
 		t.Errorf("instruction must name the staging file under %s", env.scriptsDir)
 	}
-	for _, secret := range []string{slQGKeySentinel, slProfileSentinel} {
+	for _, secret := range []string{slSakuraKeySentinel, slProfileSentinel} {
 		if strings.Contains(text, secret) {
 			t.Errorf("instruction leaks a credential value")
 		}
@@ -1201,7 +1176,7 @@ func slStagingPath(env slEnv, instruction string) string {
 
 func slProposer(t *testing.T, env slEnv, proposal slLayout, staged *string) *slProvider {
 	var mu sync.Mutex
-	return &slProvider{onRequest: func(request qgruntime.CompletionRequest) {
+	return &slProvider{onRequest: func(request sakuraruntime.CompletionRequest) {
 		mu.Lock()
 		defer mu.Unlock()
 		if *staged != "" {
@@ -1264,7 +1239,7 @@ func TestStatusLineAcceptance_ProposalPreviewThenEnterApplies(t *testing.T) {
 	p.submit("/statusline quero uma linha minha")
 	frame, ok := p.waitFor(slSetupWait, containsPlain("SL-PREVIEW-OK"))
 	if !ok {
-		t.Fatalf("after the turn QG must render a preview of the staged proposal (staging=%q):\n%s", staged, plainFrame(frame))
+		t.Fatalf("after the turn Sakura must render a preview of the staged proposal (staging=%q):\n%s", staged, plainFrame(frame))
 	}
 	if !strings.Contains(plainFrame(frame), "Enter") || !strings.Contains(plainFrame(frame), "Esc") {
 		t.Errorf("preview must ask for confirmation (Enter aplica · Esc cancela):\n%s", plainFrame(frame))
@@ -1406,12 +1381,8 @@ func TestStatusLineAcceptance_ResetRestoresDefault(t *testing.T) {
 	if strings.Contains(plainFrame(frame), "SL-CUSTOM-LIVE") {
 		t.Errorf("custom statusline still renders after reset")
 	}
-	for _, tc := range slGoldenDefault {
-		if !tc.ask && tc.width == 100 {
-			if got := lastLine(frame); got != tc.want {
-				t.Errorf("after reset the statusline must be today's default\n got=%q\nwant=%q", got, tc.want)
-			}
-		}
+	if last := lastLine(plainFrame(frame)); !strings.HasPrefix(last, "╰") {
+		t.Errorf("after reset the composer must be the last row again, got %q", last)
 	}
 }
 
@@ -1662,7 +1633,7 @@ func TestStatusLineAcceptance_SymlinkedStagedScriptRefused(t *testing.T) {
 	}
 	var mu sync.Mutex
 	done := false
-	provider := &slProvider{onRequest: func(request qgruntime.CompletionRequest) {
+	provider := &slProvider{onRequest: func(request sakuraruntime.CompletionRequest) {
 		mu.Lock()
 		defer mu.Unlock()
 		if done {
@@ -1706,7 +1677,7 @@ func TestStatusLineAcceptance_SymlinkedStagedScriptRefused(t *testing.T) {
 		t.Fatal("precondition: the model never staged the symlinked proposal")
 	}
 	if _, err := os.Stat(ran); err == nil || strings.Contains(plainFrame(frame), "SL-OUTSIDE") {
-		t.Errorf("a staged symlink made QG run a file outside the staging dir")
+		t.Errorf("a staged symlink made Sakura run a file outside the staging dir")
 	}
 	if info, err := os.Stat(outside); err != nil || info.Mode().Perm() != 0o644 {
 		t.Errorf("the symlink target must keep mode 0644; got %v (%v)", info.Mode().Perm(), err)
@@ -1838,7 +1809,7 @@ func TestStatusLineAcceptance_CacheFieldAndStdinHitPct(t *testing.T) {
 	captured := filepath.Join(env.root, "stdin.json")
 	command := writeScript(t, env, "cache.sh", `cat > '`+captured+`.tmp' && mv '`+captured+`.tmp' '`+captured+`'; printf 'SL-CACHE-RUN\n'`)
 	writeUserStatusLine(t, env, slLayout{lines: []slLine{{left: []string{"mode", "cache"}}}, command: command, refreshMS: 1000})
-	provider := &slProvider{usage: &qgruntime.Usage{InputTokens: 4000, CachedInputTokens: 3000, OutputTokens: 10}}
+	provider := &slProvider{usage: &sakuraruntime.Usage{InputTokens: 4000, CachedInputTokens: 3000, OutputTokens: 10}}
 	p := startSLPump(t, newSLModel(t, env, provider), 120, 40)
 	fieldRow := func(frame string) string {
 		for _, row := range strings.Split(slFooter(plainFrame(frame)), "\n") {
@@ -1898,7 +1869,7 @@ func TestStatusLineAcceptance_SwappedStagingDirRefused(t *testing.T) {
 	body := "#!/bin/sh\ntouch '" + marker + "'\nprintf 'SL-SWAP\\n'\n"
 	var mu sync.Mutex
 	swapped := false
-	provider := &slProvider{onRequest: func(request qgruntime.CompletionRequest) {
+	provider := &slProvider{onRequest: func(request sakuraruntime.CompletionRequest) {
 		mu.Lock()
 		defer mu.Unlock()
 		if swapped {
@@ -1942,20 +1913,20 @@ func TestStatusLineAcceptance_SwappedStagingDirRefused(t *testing.T) {
 		p.runFor(time.Second)
 	}
 	if _, err := os.Stat(marker); err == nil {
-		t.Errorf("QG ran a script outside the staging dir through the swapped link")
+		t.Errorf("Sakura ran a script outside the staging dir through the swapped link")
 	}
 	info, err := os.Stat(script)
 	if err != nil {
-		t.Fatalf("QG deleted a file outside the staging dir through the swapped link: %v", err)
+		t.Fatalf("Sakura deleted a file outside the staging dir through the swapped link: %v", err)
 	}
 	if info.Mode().Perm() != 0o644 {
-		t.Errorf("QG changed the mode of a file outside the staging dir to %v", info.Mode().Perm())
+		t.Errorf("Sakura changed the mode of a file outside the staging dir to %v", info.Mode().Perm())
 	}
 	if data, _ := os.ReadFile(script); string(data) != body {
-		t.Errorf("QG changed a file outside the staging dir:\n%s", data)
+		t.Errorf("Sakura changed a file outside the staging dir:\n%s", data)
 	}
 	if _, err := os.Stat(filepath.Join(outside, "proposal.json")); err != nil {
-		t.Errorf("QG deleted proposal.json outside the staging dir: %v", err)
+		t.Errorf("Sakura deleted proposal.json outside the staging dir: %v", err)
 	}
 	if now, _ := os.ReadFile(env.userConfig); string(now) != string(before) {
 		t.Errorf("a proposal read through a swapped staging dir reached the user config:\n%s", now)
@@ -2016,7 +1987,7 @@ func TestStatusLineAcceptance_LiteralCommandProposalNeverApplies(t *testing.T) {
 	}
 	var mu sync.Mutex
 	staged := false
-	provider := &slProvider{onRequest: func(request qgruntime.CompletionRequest) {
+	provider := &slProvider{onRequest: func(request sakuraruntime.CompletionRequest) {
 		mu.Lock()
 		defer mu.Unlock()
 		if staged {

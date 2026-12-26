@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specmode"
+	"sakura/internal/sessions"
+	"sakura/internal/specmode"
 )
 
 func TestRunSpecApproveCreatesImplementationSession(t *testing.T) {
@@ -124,12 +124,12 @@ func TestParseSpecRejectsCommandSpecificFlags(t *testing.T) {
 		{
 			name: "comment on show",
 			args: []string{"show", "draft", "--comment", "ship it"},
-			want: "--comment is only valid for qg spec approve",
+			want: "--comment is only valid for sakura spec approve",
 		},
 		{
 			name: "reason on approve",
 			args: []string{"approve", "draft", "--reason", "too broad"},
-			want: "--reason is only valid for qg spec reject",
+			want: "--reason is only valid for sakura spec reject",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

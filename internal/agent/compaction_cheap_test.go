@@ -6,25 +6,25 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
-func compactableHistory() []qgruntime.Message {
-	return []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: strings.Repeat("u", 4000)},
-		{Role: qgruntime.MessageRoleAssistant, Content: strings.Repeat("a", 4000)},
-		{Role: qgruntime.MessageRoleUser, Content: "u2"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "a2"},
-		{Role: qgruntime.MessageRoleUser, Content: "u3"},
+func compactableHistory() []sakuraruntime.Message {
+	return []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: strings.Repeat("u", 4000)},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: strings.Repeat("a", 4000)},
+		{Role: sakuraruntime.MessageRoleUser, Content: "u2"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "a2"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "u3"},
 	}
 }
 
 func TestMaybeCompactUsesDedicatedSummarizer(t *testing.T) {
-	cheap := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "CHEAP SUMMARY"},
-		{Type: qgruntime.StreamEventDone},
+	cheap := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "CHEAP SUMMARY"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	main := &mockProvider{}
 	factoryCalls := 0
@@ -63,12 +63,12 @@ func TestMaybeCompactUsesDedicatedSummarizer(t *testing.T) {
 }
 
 func TestSummarizerFailureFallsBackToMainAndSticks(t *testing.T) {
-	broken := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventError, Error: "boom: model not found"},
+	broken := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventError, Error: "boom: model not found"},
 	}}}
-	main := &mockProvider{turns: [][]qgruntime.StreamEvent{
-		{{Type: qgruntime.StreamEventText, Content: "MAIN SUMMARY"}, {Type: qgruntime.StreamEventDone}},
-		{{Type: qgruntime.StreamEventText, Content: "MAIN SUMMARY 2"}, {Type: qgruntime.StreamEventDone}},
+	main := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
+		{{Type: sakuraruntime.StreamEventText, Content: "MAIN SUMMARY"}, {Type: sakuraruntime.StreamEventDone}},
+		{{Type: sakuraruntime.StreamEventText, Content: "MAIN SUMMARY 2"}, {Type: sakuraruntime.StreamEventDone}},
 	}}
 	state := newCompactionState(Options{
 		ContextWindow:          1000,
@@ -76,7 +76,7 @@ func TestSummarizerFailureFallsBackToMainAndSticks(t *testing.T) {
 		Summarizer:             func(context.Context, string) (Provider, error) { return broken, nil },
 	}, nil)
 	summarize := state.summarizeClosure(context.Background(), main)
-	input := []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "history"}}
+	input := []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "history"}}
 
 	summary, err := summarize(input)
 	if err != nil {
@@ -104,9 +104,9 @@ func TestSummarizerFailureFallsBackToMainAndSticks(t *testing.T) {
 }
 
 func TestSummarizerFactoryErrorFallsBack(t *testing.T) {
-	main := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "MAIN SUMMARY"},
-		{Type: qgruntime.StreamEventDone},
+	main := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "MAIN SUMMARY"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	factoryCalls := 0
 	state := newCompactionState(Options{
@@ -119,7 +119,7 @@ func TestSummarizerFactoryErrorFallsBack(t *testing.T) {
 	}, nil)
 	summarize := state.summarizeClosure(context.Background(), main)
 
-	summary, err := summarize([]qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "history"}})
+	summary, err := summarize([]sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "history"}})
 	if err != nil || summary != "MAIN SUMMARY" {
 		t.Fatalf("summary = %q, err = %v; want main provider fallback", summary, err)
 	}
@@ -137,12 +137,12 @@ func TestSummarizerFactoryErrorFallsBack(t *testing.T) {
 func TestRenderTranscriptClampsToolPayloads(t *testing.T) {
 	bigResult := strings.Repeat("r", 50_000)
 	bigArgs := strings.Repeat("w", 20_000)
-	transcript := renderTranscript([]qgruntime.Message{
-		{Role: qgruntime.MessageRoleAssistant, Content: "editing", ToolCalls: []qgruntime.ToolCall{
+	transcript := renderTranscript([]sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "editing", ToolCalls: []sakuraruntime.ToolCall{
 			{ID: "c1", Name: "write_file", Arguments: bigArgs},
 		}},
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "c1", Content: bigResult},
-		{Role: qgruntime.MessageRoleUser, Content: "keep going"},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "c1", Content: bigResult},
+		{Role: sakuraruntime.MessageRoleUser, Content: "keep going"},
 	})
 
 	if len(transcript) > summaryToolResultClamp+summaryToolArgsClamp+1024 {
@@ -160,23 +160,23 @@ func TestRenderTranscriptClampsToolPayloads(t *testing.T) {
 	}
 }
 
-func bigToolHistory(n int) []qgruntime.Message {
+func bigToolHistory(n int) []sakuraruntime.Message {
 	bigBody := strings.Repeat("x", 160_000)
-	messages := []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "sys"}}
+	messages := []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "sys"}}
 	for i := 0; i < n; i++ {
 		id := string(rune('a' + i))
 		messages = append(messages,
-			qgruntime.Message{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{{ID: id, Name: "read_file", Arguments: "{\"path\":\"" + id + "\"}"}}},
-			qgruntime.Message{Role: qgruntime.MessageRoleTool, ToolCallID: id, Content: bigBody},
+			sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{{ID: id, Name: "read_file", Arguments: "{\"path\":\"" + id + "\"}"}}},
+			sakuraruntime.Message{Role: sakuraruntime.MessageRoleTool, ToolCallID: id, Content: bigBody},
 		)
 	}
-	return append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "go"})
+	return append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "go"})
 }
 
 func summaryProvider(text string) *mockProvider {
-	return &mockProvider{turns: [][]qgruntime.StreamEvent{
-		{{Type: qgruntime.StreamEventText, Content: text}, {Type: qgruntime.StreamEventDone}},
-		{{Type: qgruntime.StreamEventText, Content: text}, {Type: qgruntime.StreamEventDone}},
+	return &mockProvider{turns: [][]sakuraruntime.StreamEvent{
+		{{Type: sakuraruntime.StreamEventText, Content: text}, {Type: sakuraruntime.StreamEventDone}},
+		{{Type: sakuraruntime.StreamEventText, Content: text}, {Type: sakuraruntime.StreamEventDone}},
 	}}
 }
 
@@ -352,15 +352,15 @@ func TestCompactionUpdateWindow(t *testing.T) {
 func TestRunEscalationRederivesContextWindow(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(escalatingTool{target: "big-model"})
-	switched := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	switched := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "escalate"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "escalate"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 
 	var windows []int
@@ -397,15 +397,15 @@ func TestRunEscalationRederivesContextWindow(t *testing.T) {
 func TestRunEscalationPreservesCompactionOptOut(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(escalatingTool{target: "small-window-model"})
-	switched := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	switched := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "escalate"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "escalate"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 
 	var windows []int
@@ -445,13 +445,13 @@ type nonComparableProvider struct {
 	tags  []string
 }
 
-func (p nonComparableProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p nonComparableProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	return p.inner.StreamCompletion(ctx, request)
 }
 
 func TestSummarizeClosureNeverComparesProviderValues(t *testing.T) {
-	broken := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventError, Error: "boom: model not found"},
+	broken := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventError, Error: "boom: model not found"},
 	}}}
 	main := nonComparableProvider{inner: summaryProvider("MAIN SUMMARY"), tags: []string{"x"}}
 	state := newCompactionState(Options{
@@ -459,12 +459,12 @@ func TestSummarizeClosureNeverComparesProviderValues(t *testing.T) {
 		CompactionPreserveLast: 2,
 		Summarizer:             func(context.Context, string) (Provider, error) { return nonComparableProvider{inner: broken}, nil },
 	}, nil)
-	summary, err := state.summarizeClosure(context.Background(), main)([]qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "history"}})
+	summary, err := state.summarizeClosure(context.Background(), main)([]sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "history"}})
 	if err != nil || summary != "MAIN SUMMARY" {
 		t.Fatalf("fallback with non-comparable providers must not panic and must use main, got %q err=%v", summary, err)
 	}
 	state = newCompactionState(Options{ContextWindow: 1000, CompactionPreserveLast: 2}, nil)
-	if _, err := state.summarizeClosure(context.Background(), main)([]qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "history"}}); err != nil {
+	if _, err := state.summarizeClosure(context.Background(), main)([]sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "history"}}); err != nil {
 		t.Fatal(err)
 	}
 }

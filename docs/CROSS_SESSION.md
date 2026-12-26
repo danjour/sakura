@@ -1,6 +1,6 @@
 # Cross-session messaging
 
-QG sessions running on the same machine and user account can exchange plain-text messages. The agent uses two built-in tools:
+Sakura sessions running on the same machine and user account can exchange plain-text messages. The agent uses two built-in tools:
 
 - `list_sessions` shows the live sessions and the address to use as a recipient.
 - `send_message` sends a one-way message to another session.

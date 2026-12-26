@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediajobs"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/agent"
+	"sakura/internal/mediajobs"
+	"sakura/internal/sessions"
 )
 
 func videoJobsTestModel(t *testing.T, tracker *mediajobs.Tracker) model {
@@ -68,14 +68,14 @@ func TestVideoCompletionMilestoneCaptionAndNote(t *testing.T) {
 		JobID:    "job-9",
 		Kind:     mediajobs.EventCompleted,
 		Progress: 100,
-		Path:     "qg-media/20261204-120301-ondas.mp4",
+		Path:     "sakura-media/20261204-120301-ondas.mp4",
 		Model:    "veo-3",
 		Display:  "Veo 3",
 		CostBRL:  "1.60",
 	}
 	updated, _ := m.handleVideoJobEvent(completed)
 	next := updated
-	want := "Vídeo salvo em qg-media/20261204-120301-ondas.mp4 · modelo Veo 3 · custo R$ 1,60"
+	want := "Vídeo salvo em sakura-media/20261204-120301-ondas.mp4 · modelo Veo 3 · custo R$ 1,60"
 	found := false
 	for i := len(next.transcript) - 1; i >= 0; i-- {
 		if strings.Contains(next.transcript[i].text, want) {
@@ -86,11 +86,11 @@ func TestVideoCompletionMilestoneCaptionAndNote(t *testing.T) {
 		t.Fatalf("transcript lacks caption %q in %#v", want, next.transcript)
 	}
 	logged := sessionContents(t, next.sessionStore, next.activeSession.SessionID)
-	if !strings.Contains(logged, "Vídeo salvo em qg-media/20261204-120301-ondas.mp4") {
+	if !strings.Contains(logged, "Vídeo salvo em sakura-media/20261204-120301-ondas.mp4") {
 		t.Fatalf("session log lacks milestone, got:\n%s", logged)
 	}
 	notes := next.videoNotes.drain()
-	if len(notes) != 1 || !strings.Contains(notes[0], "qg-media/20261204-120301-ondas.mp4") || strings.Contains(notes[0], "veo-3") {
+	if len(notes) != 1 || !strings.Contains(notes[0], "sakura-media/20261204-120301-ondas.mp4") || strings.Contains(notes[0], "veo-3") {
 		t.Fatalf("agent notes = %#v, want one path-only note without model name", notes)
 	}
 	if strings.Contains(notes[0], "Veo 3") {
@@ -143,10 +143,10 @@ func TestWireVideoNotesIntoOptions(t *testing.T) {
 	tracker.SetNotify(func(mediajobs.Event) {})
 	defer tracker.Close()
 	m := videoJobsTestModel(t, tracker)
-	m.videoNotes.push("O vídeo terminou e foi salvo em qg-media/x.mp4 (job a).")
+	m.videoNotes.push("O vídeo terminou e foi salvo em sakura-media/x.mp4 (job a).")
 	var options agent.Options
 	wireVideoNotesIntoOptions(&m, &options)
-	if len(options.ExtraUserMessages) != 1 || !strings.Contains(options.ExtraUserMessages[0].Content, "qg-media/x.mp4") {
+	if len(options.ExtraUserMessages) != 1 || !strings.Contains(options.ExtraUserMessages[0].Content, "sakura-media/x.mp4") {
 		t.Fatalf("ExtraUserMessages = %#v", options.ExtraUserMessages)
 	}
 	if options.SystemInterleave == nil {
@@ -268,8 +268,8 @@ func TestQuitCancelsActiveVideos(t *testing.T) {
 }
 
 func TestVideoCompletionCaptionOmitsBadCost(t *testing.T) {
-	event := mediajobs.Event{JobID: "j", Kind: mediajobs.EventCompleted, Path: "qg-media/a.mp4", Model: "veo-3", Display: "Veo 3", CostBRL: "xx"}
-	if got := videoCompletionCaption(event); got != "Vídeo salvo em qg-media/a.mp4 · modelo Veo 3" {
+	event := mediajobs.Event{JobID: "j", Kind: mediajobs.EventCompleted, Path: "sakura-media/a.mp4", Model: "veo-3", Display: "Veo 3", CostBRL: "xx"}
+	if got := videoCompletionCaption(event); got != "Vídeo salvo em sakura-media/a.mp4 · modelo Veo 3" {
 		t.Fatalf("caption = %q", got)
 	}
 }

@@ -7,7 +7,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func formatContextTokens(n int) string {
@@ -56,11 +56,11 @@ func contextFillLevel(pct int) contextLevel {
 func (level contextLevel) style() lipgloss.Style {
 	switch level {
 	case contextLevelHigh:
-		return qgTheme.red
+		return sakuraTheme.red
 	case contextLevelMid:
-		return qgTheme.amber
+		return sakuraTheme.amber
 	default:
-		return qgTheme.accent
+		return sakuraTheme.accent
 	}
 }
 
@@ -95,7 +95,7 @@ func (m model) composerMeterLine(width int) string {
 	used, ok := m.contextMeterUse()
 	window := m.apiContextWindow()
 	if !ok || window <= 0 {
-		return qgTheme.lineStrong.Render("╰" + strings.Repeat("─", inner) + "╯")
+		return sakuraTheme.lineStrong.Render("╰" + strings.Repeat("─", inner) + "╯")
 	}
 	pct := contextMeterFill(used, window)
 	level := contextFillLevel(pct).style()
@@ -108,19 +108,15 @@ func (m model) composerMeterLine(width int) string {
 		k = inner
 	}
 	cornerL := level.Render("╰")
-	cornerR := qgTheme.lineStrong.Render("╯")
+	cornerR := sakuraTheme.lineStrong.Render("╯")
 	if full {
 		cornerR = level.Render("╯")
 	}
-	return cornerL + level.Render(strings.Repeat("━", k)) + qgTheme.lineStrong.Render(strings.Repeat("─", inner-k)) + cornerR
+	return cornerL + level.Render(strings.Repeat("━", k)) + sakuraTheme.lineStrong.Render(strings.Repeat("─", inner-k)) + cornerR
 }
 
 func (m model) contextStatusText(width int) string {
 	return m.contextStatusTextFull(width < 58)
-}
-
-func (m model) contextStatusFull() string {
-	return m.contextStatusTextFull(false)
 }
 
 func (m model) contextStatusTextFull(short bool) string {
@@ -134,13 +130,13 @@ func (m model) contextStatusTextFull(short bool) string {
 		}
 		label := strconv.Itoa(pct) + "% · " + formatContextTokens(used) + "/" + formatContextTokens(window)
 		at := strings.Index(label, " · ")
-		return styled.Render(label[:at]) + qgTheme.faint.Render(label[at:])
+		return styled.Render(label[:at]) + sakuraTheme.faint.Render(label[at:])
 	}
 	if ok {
-		return qgTheme.faint.Render(formatContextTokens(used))
+		return sakuraTheme.faint.Render(formatContextTokens(used))
 	}
 	if window > 0 {
-		return qgTheme.faint.Render(i18n.T("tui.notice.footer.window", formatContextTokens(window)))
+		return sakuraTheme.faint.Render(i18n.T("tui.notice.footer.window", formatContextTokens(window)))
 	}
 	return ""
 }

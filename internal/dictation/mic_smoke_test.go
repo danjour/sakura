@@ -7,10 +7,10 @@ import (
 	"time"
 )
 
-// Opt-in: QG_MIC_SMOKE=1 go test ./internal/dictation/ -run NativeMicSmoke -v
+// Opt-in: SAKURA_MIC_SMOKE=1 go test ./internal/dictation/ -run NativeMicSmoke -v
 func TestNativeMicSmoke(t *testing.T) {
-	if os.Getenv("QG_MIC_SMOKE") != "1" {
-		t.Skip("set QG_MIC_SMOKE=1 to open the real microphone")
+	if os.Getenv("SAKURA_MIC_SMOKE") != "1" {
+		t.Skip("set SAKURA_MIC_SMOKE=1 to open the real microphone")
 	}
 	if runtime.GOOS != "darwin" && runtime.GOOS != "windows" {
 		t.Skip("native capture only exists on darwin and windows")

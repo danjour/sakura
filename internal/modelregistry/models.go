@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type ProviderKind string
@@ -16,7 +16,7 @@ const (
 	ProviderAnthropic        ProviderKind = "anthropic"
 	ProviderGoogle           ProviderKind = "google"
 	ProviderOpenAICompatible ProviderKind = "openai-compatible"
-	ProviderQG               ProviderKind = "qg"
+	ProviderSakura           ProviderKind = "sakura"
 )
 
 type ReasoningEffort string
@@ -417,7 +417,7 @@ func normalizePattern(pattern string) string {
 
 func ValidPrimaryProviderKind(provider ProviderKind) bool {
 	switch provider {
-	case ProviderOpenAI, ProviderAnthropic, ProviderGoogle, ProviderQG:
+	case ProviderOpenAI, ProviderAnthropic, ProviderGoogle, ProviderSakura:
 		return true
 	default:
 		return false

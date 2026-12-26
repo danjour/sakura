@@ -5,22 +5,22 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  QG,
-  QGAbortError,
-  QGBinaryNotFoundError,
-  QGProtocolError,
-  QGRunError,
+  Sakura,
+  SakuraAbortError,
+  SakuraBinaryNotFoundError,
+  SakuraProtocolError,
+  SakuraRunError,
   buildArgs,
-  type QGEvent,
+  type SakuraEvent,
 } from "../src/index.ts";
 import { mcpEnv } from "../src/args.ts";
 
-const fake = fileURLToPath(new URL("./fixtures/fake-qg.mjs", import.meta.url));
-const qg = (mode: string, extra: Record<string, string> = {}) =>
-  new QG({ binary: fake, env: { FAKE_MODE: mode, ...extra } });
+const fake = fileURLToPath(new URL("./fixtures/fake-sakura.mjs", import.meta.url));
+const sakura = (mode: string, extra: Record<string, string> = {}) =>
+  new Sakura({ binary: fake, env: { FAKE_MODE: mode, ...extra } });
 
 test("run aggregates text, usage, changed files and warnings", async () => {
-  const result = await qg("ok").run("hi");
+  const result = await sakura("ok").run("hi");
   assert.equal(result.text, "hello");
   assert.equal(result.status, "success");
   assert.equal(result.exitCode, 0);
@@ -43,7 +43,7 @@ test("run aggregates text, usage, changed files and warnings", async () => {
 test("stream yields typed events in order", async () => {
   const types: string[] = [];
   const deltas: string[] = [];
-  const run = qg("ok").stream("hi");
+  const run = sakura("ok").stream("hi");
   for await (const event of run) {
     types.push(event.type);
     if (event.type === "text") deltas.push(event.delta);
@@ -55,7 +55,7 @@ test("stream yields typed events in order", async () => {
 });
 
 test("prompt goes on stdin, key in env, flags on argv", async () => {
-  const result = await qg("echo-args").run("segredo? não", {
+  const result = await sakura("echo-args").run("segredo? não", {
     model: "kimi-k3",
     plan: true,
     enabledTools: ["read_file", "grep"],
@@ -71,28 +71,28 @@ test("prompt goes on stdin, key in env, flags on argv", async () => {
   assert.equal(seen.argv[seen.argv.indexOf("--enabled-tools") + 1], "read_file,grep");
   assert.equal(seen.key, null);
 
-  const keyed = await new QG({ binary: fake, apiKey: "qg-sk-test", env: { FAKE_MODE: "echo-args" } }).run("x");
-  assert.equal(JSON.parse(keyed.text).key, "qg-sk-test");
-  assert.ok(!JSON.parse(keyed.text).argv.includes("qg-sk-test"));
+  const keyed = await new Sakura({ binary: fake, apiKey: "sakura-sk-test", env: { FAKE_MODE: "echo-args" } }).run("x");
+  assert.equal(JSON.parse(keyed.text).key, "sakura-sk-test");
+  assert.ok(!JSON.parse(keyed.text).argv.includes("sakura-sk-test"));
 
-  const env = { FAKE_MODE: "echo-args", QG_MCP_SERVERS: "-mcp.json" };
-  const mcp = await new QG({ binary: fake, env }).run("x", { mcpConfig: '{"mcpServers": {}}', extraArgs: ["--"] });
+  const env = { FAKE_MODE: "echo-args", SAKURA_MCP_SERVERS: "-mcp.json" };
+  const mcp = await new Sakura({ binary: fake, env }).run("x", { mcpConfig: '{"mcpServers": {}}', extraArgs: ["--"] });
   const argv = JSON.parse(mcp.text).argv;
   assert.deepEqual(argv.slice(0, 2), ["exec", "--mcp-config=-mcp.json"]);
   assert.equal(argv.at(-1), "--");
 });
 
 test("images are base64-encoded", async () => {
-  const result = await qg("echo-args").run({
+  const result = await sakura("echo-args").run({
     text: "see",
     images: [{ mediaType: "image/png", data: new Uint8Array([1, 2, 3]) }],
   });
   assert.deepEqual(JSON.parse(result.text).prompt.images, [{ mediaType: "image/png", data: "AQID" }]);
 });
 
-test("non-success status rejects with QGRunError carrying detail", async () => {
-  await assert.rejects(qg("provider-error").run("x"), (err: unknown) => {
-    assert.ok(err instanceof QGRunError);
+test("non-success status rejects with SakuraRunError carrying detail", async () => {
+  await assert.rejects(sakura("provider-error").run("x"), (err: unknown) => {
+    assert.ok(err instanceof SakuraRunError);
     assert.equal(err.exitCode, 3);
     assert.equal(err.code, "provider_error");
     assert.equal(err.message, "boom");
@@ -102,53 +102,53 @@ test("non-success status rejects with QGRunError carrying detail", async () => {
 });
 
 test("missing run_end is a protocol error with stderr", async () => {
-  await assert.rejects(qg("no-run-end").run("x"), (err: unknown) => {
-    assert.ok(err instanceof QGProtocolError);
+  await assert.rejects(sakura("no-run-end").run("x"), (err: unknown) => {
+    assert.ok(err instanceof SakuraProtocolError);
     assert.match(err.message, /crashed/);
     return true;
   });
 });
 
 test("garbage and future schema versions are rejected", async () => {
-  await assert.rejects(qg("garbage").run("x"), QGProtocolError);
-  await assert.rejects(qg("future-schema").run("x"), /unsupported schemaVersion 3/);
+  await assert.rejects(sakura("garbage").run("x"), SakuraProtocolError);
+  await assert.rejects(sakura("future-schema").run("x"), /unsupported schemaVersion 3/);
 });
 
 test("missing binary gives an actionable error", async () => {
-  await assert.rejects(new QG({ binary: "/nonexistent/qg" }).run("x"), QGBinaryNotFoundError);
+  await assert.rejects(new Sakura({ binary: "/nonexistent/sakura" }).run("x"), SakuraBinaryNotFoundError);
 });
 
 test("AbortSignal stops a hung run", async () => {
   const controller = new AbortController();
-  const run = qg("hang").stream("x", { signal: controller.signal });
-  const seen: QGEvent[] = [];
+  const run = sakura("hang").stream("x", { signal: controller.signal });
+  const seen: SakuraEvent[] = [];
   const done = (async () => {
     for await (const event of run) {
       seen.push(event);
       controller.abort();
     }
   })();
-  await assert.rejects(done, QGAbortError);
+  await assert.rejects(done, SakuraAbortError);
   assert.equal(seen[0]?.type, "run_start");
 });
 
 test("breaking out of the stream kills the process", async () => {
-  const run = qg("hang").stream("x");
+  const run = sakura("hang").stream("x");
   for await (const event of run) {
     assert.equal(event.type, "run_start");
     break;
   }
-  await assert.rejects(run.result(), QGAbortError);
+  await assert.rejects(run.result(), SakuraAbortError);
 });
 
 
-test("real qg binary emits the stream-json error contract", async (t) => {
-  const binary = process.env.QG_BINARY;
+test("real sakura binary emits the stream-json error contract", async (t) => {
+  const binary = process.env.SAKURA_BINARY;
   if (!binary) {
-    t.skip("set QG_BINARY to a real qg binary to run the stream-json contract smoke");
+    t.skip("set SAKURA_BINARY to a real sakura binary to run the stream-json contract smoke");
     return;
   }
-  const home = mkdtempSync(join(tmpdir(), "qg-contract-"));
+  const home = mkdtempSync(join(tmpdir(), "sakura-contract-"));
   const cleanEnv = {
     HOME: home,
     USERPROFILE: home,
@@ -158,18 +158,18 @@ test("real qg binary emits the stream-json error contract", async (t) => {
     XDG_CACHE_HOME: join(home, "cache"),
     APPDATA: join(home, "appdata"),
     LOCALAPPDATA: join(home, "local-appdata"),
-    QG_CRED_STORAGE: "file",
-    QG_API_KEY: "",
-    QUEBRAGALHO_API_KEY: "",
+    SAKURA_CRED_STORAGE: "file",
+    SAKURA_API_KEY: "",
+    SAKURA_API_KEY: "",
     OPENAI_API_KEY: "",
     ANTHROPIC_API_KEY: "",
     GEMINI_API_KEY: "",
     GOOGLE_API_KEY: "",
-    QG_PROVIDER: "",
-    QG_PROVIDER_COMMAND: "",
+    SAKURA_PROVIDER: "",
+    SAKURA_PROVIDER_COMMAND: "",
   };
-  await assert.rejects(new QG({ binary, env: cleanEnv }).run("hi"), (err: unknown) => {
-    assert.ok(err instanceof QGRunError);
+  await assert.rejects(new Sakura({ binary, env: cleanEnv }).run("hi"), (err: unknown) => {
+    assert.ok(err instanceof SakuraRunError);
     assert.equal(err.exitCode, 3);
     assert.equal(err.code, "provider_error");
     assert.equal(err.result.status, "error");
@@ -203,19 +203,19 @@ test("buildArgs maps each parity exec flag on its own", () => {
   assert.equal(args[args.indexOf("--mcp-config") + 1], "mcp.json");
 });
 
-test("inline mcpConfig travels in QG_MCP_SERVERS, never argv", () => {
+test("inline mcpConfig travels in SAKURA_MCP_SERVERS, never argv", () => {
   const inline = '{"mcpServers": {"gh": {"headers": {"Authorization": "Bearer s3cret"}}}}';
   assert.ok(!buildArgs({ mcpConfig: inline }).join(" ").includes("s3cret"));
   let env: NodeJS.ProcessEnv = {};
   assert.deepEqual(mcpEnv(inline, env), []);
-  assert.equal(env.QG_MCP_SERVERS, inline);
-  env = { QG_MCP_SERVERS: "/etc/mcp.json" };
+  assert.equal(env.SAKURA_MCP_SERVERS, inline);
+  env = { SAKURA_MCP_SERVERS: "/etc/mcp.json" };
   assert.deepEqual(mcpEnv(inline, env), ["--mcp-config=/etc/mcp.json"]);
-  assert.equal(env.QG_MCP_SERVERS, inline);
-  env = { QG_MCP_SERVERS: '{"mcpServers": {"fs": {}}}' };
+  assert.equal(env.SAKURA_MCP_SERVERS, inline);
+  env = { SAKURA_MCP_SERVERS: '{"mcpServers": {"fs": {}}}' };
   mcpEnv(inline, env);
-  assert.deepEqual(Object.keys(JSON.parse(env.QG_MCP_SERVERS!).mcpServers).sort(), ["fs", "gh"]);
-  assert.throws(() => mcpEnv(inline, { QG_MCP_SERVERS: '{"mcpServers": {"gh": {}}}' }));
+  assert.deepEqual(Object.keys(JSON.parse(env.SAKURA_MCP_SERVERS!).mcpServers).sort(), ["fs", "gh"]);
+  assert.throws(() => mcpEnv(inline, { SAKURA_MCP_SERVERS: '{"mcpServers": {"gh": {}}}' }));
   env = { A: "1" };
   assert.deepEqual(mcpEnv("mcp.json", env), []);
   assert.deepEqual(env, { A: "1" });
@@ -232,8 +232,8 @@ test("mcpEnv validates both documents and never leaks their content", () => {
     "{}",
   ];
   for (const doc of bad) {
-    for (const [config, existing, source] of [[doc, ok, "mcpConfig"], [ok, doc, "QG_MCP_SERVERS"]] as const) {
-      assert.throws(() => mcpEnv(config, { QG_MCP_SERVERS: existing }), (error: Error) => {
+    for (const [config, existing, source] of [[doc, ok, "mcpConfig"], [ok, doc, "SAKURA_MCP_SERVERS"]] as const) {
+      assert.throws(() => mcpEnv(config, { SAKURA_MCP_SERVERS: existing }), (error: Error) => {
         assert.ok(error.message.startsWith(`${source} `), error.message);
         assert.ok(!error.message.includes("s3cret"), error.message);
         assert.equal(error.cause, undefined);
@@ -244,17 +244,17 @@ test("mcpEnv validates both documents and never leaks their content", () => {
 });
 
 test("mcpEnv compares own server names only", () => {
-  const env: NodeJS.ProcessEnv = { QG_MCP_SERVERS: '{"mcpServers": {"fs": {}}}' };
+  const env: NodeJS.ProcessEnv = { SAKURA_MCP_SERVERS: '{"mcpServers": {"fs": {}}}' };
   mcpEnv('{"mcpServers": {"toString": {}, "__proto__": {}}}', env);
-  assert.deepEqual(Object.keys(JSON.parse(env.QG_MCP_SERVERS!).mcpServers).sort(), ["__proto__", "fs", "toString"]);
+  assert.deepEqual(Object.keys(JSON.parse(env.SAKURA_MCP_SERVERS!).mcpServers).sort(), ["__proto__", "fs", "toString"]);
 });
 
 test("inline JSON after U+0085 stays out of argv and merges", () => {
   const inline = '\u0085{"mcpServers": {"gh": {"env": {"T": "s3cret"}}}}\u0085';
   assert.ok(!buildArgs({ mcpConfig: inline }).join(" ").includes("s3cret"));
-  const env: NodeJS.ProcessEnv = { QG_MCP_SERVERS: inline };
+  const env: NodeJS.ProcessEnv = { SAKURA_MCP_SERVERS: inline };
   assert.deepEqual(mcpEnv('{"mcpServers": {"fs": {}}}', env), []);
-  assert.deepEqual(Object.keys(JSON.parse(env.QG_MCP_SERVERS!).mcpServers).sort(), ["fs", "gh"]);
+  assert.deepEqual(Object.keys(JSON.parse(env.SAKURA_MCP_SERVERS!).mcpServers).sort(), ["fs", "gh"]);
 });
 
 test("buildArgs omits falsy parity exec flags", () => {

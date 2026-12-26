@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 type acpVideoGateway struct {
@@ -30,7 +30,7 @@ func (fake *acpVideoGateway) handler() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"data":[{
 			"id": "minimax-h3",
-			"owned_by": "qg",
+			"owned_by": "sakura",
 			"display_name": "Minimax H3",
 			"type": "video",
 			"video_pricing": [{"resolution": "768p", "price_per_second": "0.10"}],
@@ -55,14 +55,14 @@ func TestACPMediaVideoRefusedWithoutTracker(t *testing.T) {
 	gateway := &acpVideoGateway{modelsHits: &modelsHits, generationsHits: &generationsHits}
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tool := tools.NewGenerateVideoTool(account, root, nil)
 	catalog := agent.NewMediaCatalog()
 	catalog.Publish([]agent.MediaModel{{ID: "minimax-h3", DisplayNames: []string{"Minimax H3"}, Kind: agent.MediaKindVideo}})
 	var providerCalls int32
 	deps := testDeps(t)
-	deps.NewProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.NewProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 		return acpToolCallProvider{toolName: tools.GenerateVideoToolName, calls: &providerCalls, args: `{"model":"minimax-h3","prompt":"um farol","seconds":6}`}, nil
 	}
 	engine := sandbox.NewEngine(sandbox.EngineOptions{WorkspaceRoot: root})

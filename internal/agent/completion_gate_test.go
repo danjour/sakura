@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
-func someRequestContains(requests []qgruntime.CompletionRequest, substr string) bool {
+func someRequestContains(requests []sakuraruntime.CompletionRequest, substr string) bool {
 	for _, req := range requests {
 		for _, msg := range req.Messages {
 			if strings.Contains(msg.Content, substr) {
@@ -20,7 +20,7 @@ func someRequestContains(requests []qgruntime.CompletionRequest, substr string) 
 	return false
 }
 
-func planTurn(statuses ...string) []qgruntime.StreamEvent {
+func planTurn(statuses ...string) []sakuraruntime.StreamEvent {
 	items := make([]string, len(statuses))
 	for i, s := range statuses {
 		items[i] = `{"content":"step ` + s + `","status":"` + s + `"}`
@@ -33,7 +33,7 @@ func TestCompletionGatePendingPlanContinuesThenIncomplete(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewUpdatePlanTool())
 
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		planTurn("completed", "pending", "pending"),
 		textTurn(cue), textTurn(cue), textTurn(cue), textTurn(cue), textTurn(cue),
 	}}
@@ -59,7 +59,7 @@ func TestCompletionGatePendingPlanContinuesThenIncomplete(t *testing.T) {
 }
 
 func TestCompletionGateAcceptsGenuineCompletion(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn("The file contains 42 lines."),
 	}}
 
@@ -83,7 +83,7 @@ func TestCompletionGateAcceptsGenuineCompletion(t *testing.T) {
 }
 
 func TestCompletionGateContinuesOnCueThenSucceeds(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn("Let me read the file:"),
 		textTurn("Done. The file has 42 lines."),
 	}}
@@ -112,7 +112,7 @@ func TestCompletionGateContinuesOnCueThenSucceeds(t *testing.T) {
 
 func TestCompletionGateOffPreservesLegacyBehavior(t *testing.T) {
 	cue := "Let me check the config:"
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn(cue),
 	}}
 
@@ -175,7 +175,7 @@ func TestMaxTurnsCutoffIsIncompleteUnderGate(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewUpdatePlanTool())
 	toolEvery := toolTurn("c", "update_plan", `{"plan":[{"content":"step","status":"in_progress"}]}`)
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		toolEvery, toolEvery, toolEvery, toolEvery,
 	}}
 

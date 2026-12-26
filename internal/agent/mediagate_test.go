@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 type fakeMediaTool struct {
@@ -228,7 +228,7 @@ func TestBalanceSpenderRefusedHeadless(t *testing.T) {
 	if result.Status != tools.StatusError {
 		t.Fatal("sem aprovador, want recusa")
 	}
-	if !strings.Contains(result.Output, "aprovação humana") || !strings.Contains(result.Output, "qg exec") {
+	if !strings.Contains(result.Output, "aprovação humana") || !strings.Contains(result.Output, "sakura exec") {
 		t.Fatalf("output = %q, want recusa específica em português", result.Output)
 	}
 	if strings.Contains(result.Output, "requires approval") {
@@ -371,22 +371,22 @@ func TestBalanceSpenderNeverOfferedAlwaysAllow(t *testing.T) {
 
 func providerCallingReadThenMedia(readArgs, mediaArgs, answer string) *mockProvider {
 	return &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-read", ToolName: "read_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-read", ArgumentsFragment: readArgs},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-read"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-read", ToolName: "read_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-read", ArgumentsFragment: readArgs},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-read"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-media", ToolName: "generate_image"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-media", ArgumentsFragment: mediaArgs},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-media"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-media", ToolName: "generate_image"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-media", ArgumentsFragment: mediaArgs},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-media"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: answer},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: answer},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -438,16 +438,16 @@ func TestExplicitModelGateIgnoresPreviousTurn(t *testing.T) {
 	mediaTool := &fakeMediaTool{reason: "nunca usado"}
 	registry := mediaTestRegistry(mediaTool)
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "generate_image"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"model":"gpt-image-2.6"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "generate_image"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"model":"gpt-image-2.6"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "ok"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "ok"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -458,9 +458,9 @@ func TestExplicitModelGateIgnoresPreviousTurn(t *testing.T) {
 		HumanPrompt: "gere outra",
 		MediaModels: testMediaCatalog(),
 		Continuation: []Message{
-			{Role: qgruntime.MessageRoleSystem, Content: frozen},
-			{Role: qgruntime.MessageRoleUser, Content: "use o gpt-image-2.6 e gere um cavalo"},
-			{Role: qgruntime.MessageRoleAssistant, Content: "gerado"},
+			{Role: sakuraruntime.MessageRoleSystem, Content: frozen},
+			{Role: sakuraruntime.MessageRoleUser, Content: "use o gpt-image-2.6 e gere um cavalo"},
+			{Role: sakuraruntime.MessageRoleAssistant, Content: "gerado"},
 		},
 		OnToolResult: func(r ToolResult) { toolResults = append(toolResults, r) },
 	})
@@ -495,7 +495,7 @@ func TestExplicitModelGateUnlockedByInterleaveViaRun(t *testing.T) {
 				return nil
 			}
 			interleaved = true
-			return []Message{{Role: qgruntime.MessageRoleUser, Content: "use o gpt-image-2.6"}}
+			return []Message{{Role: sakuraruntime.MessageRoleUser, Content: "use o gpt-image-2.6"}}
 		},
 		OnPermissionRequest: func(_ context.Context, request PermissionRequest) (PermissionDecision, error) {
 			approved = &request

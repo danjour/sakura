@@ -6,8 +6,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/i18n"
+	"sakura/internal/tools"
 )
 
 const bashEscapeTimeout = 30 * time.Second

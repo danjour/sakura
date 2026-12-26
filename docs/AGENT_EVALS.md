@@ -1,6 +1,6 @@
 # Offline Agent Evals
 
-QG agent evals are maintainer fixtures for checking coding-agent behavior
+Sakura agent evals are maintainer fixtures for checking coding-agent behavior
 without calling a live model. They describe a task, the files the agent is
 expected to change, the commands that should verify the result, and the scoring
 rules an offline harness can apply to a captured run.
@@ -52,24 +52,24 @@ Example richer task rubric:
 
 ### Validate Mode
 
-`qg eval` defaults to `validate` mode. In validate mode, the command performs
+`sakura eval` defaults to `validate` mode. In validate mode, the command performs
 schema and contract checks only: it parses the suite, rejects invalid task
 definitions, and reports the number of tasks and checks. It does not copy
 fixtures, invoke an agent, score a workspace, or execute verification commands.
 
 ```bash
-go run ./cmd/qg eval --suite internal/agenteval/testdata/sample_suite.json
+go run ./cmd/sakura eval --suite internal/agenteval/testdata/sample_suite.json
 ```
 
 Use JSON output when another local tool needs the validation summary:
 
 ```bash
-go run ./cmd/qg eval --suite internal/agenteval/testdata/sample_suite.json --json
+go run ./cmd/sakura eval --suite internal/agenteval/testdata/sample_suite.json --json
 ```
 
 ### Run Mode
 
-`qg eval run` scores one already-mutated Git workspace. It does not copy
+`sakura eval run` scores one already-mutated Git workspace. It does not copy
 fixtures or invoke an agent; point it at a Git worktree where a fixture has
 already been copied, initialized, and attempted by an agent or deterministic
 local script. The runner executes each `verificationCommands` entry, collects
@@ -79,26 +79,26 @@ worktree, never the current directory, so the suite's verification commands
 (`go test`, `git`, ...) don't run against your real repo.
 
 ```bash
-go run ./cmd/qg eval run \
+go run ./cmd/sakura eval run \
   --suite internal/agenteval/testdata/sample_suite.json \
   --task document-stream-json-verify-events \
-  --workspace /tmp/qg-eval-workspace
+  --workspace /tmp/sakura-eval-workspace
 ```
 
 Persist the report for comparison between prompt or model changes:
 
 ```bash
-go run ./cmd/qg eval run \
+go run ./cmd/sakura eval run \
   --suite internal/agenteval/testdata/sample_suite.json \
   --task document-stream-json-verify-events \
-  --workspace /tmp/qg-eval-workspace \
-  --report-dir /tmp/qg-eval-report \
+  --workspace /tmp/sakura-eval-workspace \
+  --report-dir /tmp/sakura-eval-report \
   --json
 ```
 
 ### Bench Mode
 
-`qg eval bench` runs the full benchmark harness for one task or a suite. Bench
+`sakura eval bench` runs the full benchmark harness for one task or a suite. Bench
 mode copies each task fixture into `--work-root`, initializes a clean Git
 baseline, runs the supplied `--agent-command` in that workspace, then scores the
 result with the same scorer used by run mode.
@@ -114,14 +114,14 @@ the previous single-run behavior and `{model}` expands to an empty string.
 Example using a real local agent command:
 
 ```bash
-go run ./cmd/qg eval bench \
+go run ./cmd/sakura eval bench \
   --suite internal/agenteval/testdata/sample_suite.json \
   --task document-stream-json-verify-events \
-  --work-root /tmp/qg-evals \
-  --agent-command qg exec --cwd {workspace} {prompt}
+  --work-root /tmp/sakura-evals \
+  --agent-command sakura exec --cwd {workspace} {prompt}
 ```
 
-The benchmark scores the resulting workspace when `qg exec` ends incomplete.
+The benchmark scores the resulting workspace when `sakura exec` ends incomplete.
 Its report retains the exit code and sets `agent.incomplete` on that run. A
 wrapper can forward the `stream-json` `run_end` event and exit code to preserve
 this behavior. Timeouts and other agent errors can still block scoring.
@@ -132,8 +132,8 @@ The experimental `/mega-brain` mode runs the project checks after each edit and
 reports successful checks in the next agent turn as supporting evidence. They do
 not replace the final acceptance verification: the agent still has to confirm the
 requested behavior before completion. In the TUI, `/mega-brain status` shows the
-state and `/mega-brain off` disables the mode for the current QG process. For
-headless runs, use `qg exec --mode mega-brain`.
+state and `/mega-brain off` disables the mode for the current Sakura process. For
+headless runs, use `sakura exec --mode mega-brain`.
 The coding-agent experiment used medium autonomy and member permissions in all
 arms. Set those with `--auto medium` and `--permission-mode member` on the agent
 command to reproduce that setup.
@@ -141,22 +141,22 @@ command to reproduce that setup.
 Example with model selection:
 
 ```bash
-go run ./cmd/qg eval bench \
+go run ./cmd/sakura eval bench \
   --suite internal/agenteval/testdata/sample_suite.json \
   --task document-stream-json-verify-events \
-  --work-root /tmp/qg-evals \
+  --work-root /tmp/sakura-evals \
   --model gpt-5 \
-  --agent-command qg exec --model {model} --cwd {workspace} {prompt}
+  --agent-command sakura exec --model {model} --cwd {workspace} {prompt}
 ```
 
 Include `{task_id}` when the agent wrapper needs stable per-task logging,
 branching, or fixture-specific behavior:
 
 ```bash
-go run ./cmd/qg eval bench \
+go run ./cmd/sakura eval bench \
   --suite internal/agenteval/testdata/sample_suite.json \
-  --work-root /tmp/qg-evals \
-  --agent-command qg-agent-wrapper --task {task_id} --workspace {workspace} --prompt {prompt}
+  --work-root /tmp/sakura-evals \
+  --agent-command sakura-agent-wrapper --task {task_id} --workspace {workspace} --prompt {prompt}
 ```
 
 The same wrapper can emit JSONL trace events to stdout for future trace scoring:
@@ -175,10 +175,10 @@ below is a placeholder name, not a shipped script — write your own stub that
 follows the same `--workspace/--task/--prompt` calling convention:
 
 ```bash
-go run ./cmd/qg eval bench \
+go run ./cmd/sakura eval bench \
   --suite internal/agenteval/testdata/sample_suite.json \
   --task document-stream-json-verify-events \
-  --work-root /tmp/qg-evals \
+  --work-root /tmp/sakura-evals \
   --agent-command ./my-agent-stub --workspace {workspace} --task {task_id} --prompt {prompt}
 ```
 
@@ -187,10 +187,10 @@ interactive agent cannot block the harness forever. The timeout applies per
 task and cancels materialization, the agent process, and scoring:
 
 ```bash
-go run ./cmd/qg eval bench \
+go run ./cmd/sakura eval bench \
   --suite internal/agenteval/testdata/sample_suite.json \
   --task document-stream-json-verify-events \
-  --work-root /tmp/qg-evals \
+  --work-root /tmp/sakura-evals \
   --timeout 5m \
   --agent-command ./my-agent-stub --workspace {workspace} --prompt {prompt}
 ```
@@ -202,12 +202,12 @@ task/model run. Use `--keep-workspaces` when you also need to inspect the
 materialized workspaces after the run:
 
 ```bash
-go run ./cmd/qg eval bench \
+go run ./cmd/sakura eval bench \
   --suite internal/agenteval/testdata/sample_suite.json \
   --task add-npm-wrapper-argv-helper \
-  --work-root /tmp/qg-evals \
+  --work-root /tmp/sakura-evals \
   --keep-workspaces \
-  --report-dir /tmp/qg-eval-report \
+  --report-dir /tmp/sakura-eval-report \
   --json \
   --agent-command ./my-agent-stub --workspace {workspace} --task {task_id} --prompt {prompt}
 ```
@@ -242,7 +242,7 @@ commands, and malformed changed-file expectations.
 
 ## Report JSON
 
-Scored reports use contract `qg.agenteval.report.v1` (`suiteId`/`taskId`,
+Scored reports use contract `sakura.agenteval.report.v1` (`suiteId`/`taskId`,
 `pass`/`fail`/`blocked`/`error`, changed files, per-command/file/trace
 results). See `internal/agenteval` for the schema.
 

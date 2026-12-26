@@ -3,23 +3,7 @@ package tui
 import (
 	"fmt"
 	"strings"
-
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelcatalog"
 )
-
-func providerWizardModelOptions(provider providercatalog.Descriptor) []providerWizardModel {
-	catalogModels := providermodelcatalog.Models(provider)
-	models := make([]providerWizardModel, 0, len(catalogModels))
-	for _, model := range catalogModels {
-		models = append(models, providerWizardModel{
-			ID:          model.ID,
-			Description: model.Description,
-			Meta:        providerWizardModelMeta(model.ContextWindow, model.ToolCall, model.Reasoning, model.InputCost, model.OutputCost, model.Tags),
-		})
-	}
-	return models
-}
 
 func providerWizardModelMeta(contextWindow int, toolCall bool, reasoning bool, inputCost float64, outputCost float64, tags []string) string {
 	parts := []string{}

@@ -9,14 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/providerhealth"
+	"sakura/internal/tui"
 )
 
 func TestFormatSetupCompleteIncludesTryThisExample(t *testing.T) {
 	out := formatSetupComplete(tui.SetupResult{
-		ConfigPath: "/home/u/.config/qg/config.json",
+		ConfigPath: "/home/u/.config/sakura/config.json",
 		Provider: config.ProviderProfile{
 			Name:         "openai",
 			ProviderKind: config.ProviderKindOpenAI,
@@ -24,10 +24,10 @@ func TestFormatSetupCompleteIncludesTryThisExample(t *testing.T) {
 			Model:        "gpt-4.1",
 		},
 	})
-	if !strings.Contains(out, "QG setup complete") {
+	if !strings.Contains(out, "Sakura setup complete") {
 		t.Fatalf("missing completion header: %q", out)
 	}
-	if !strings.Contains(out, `qg exec "`) || !strings.Contains(out, "--model gpt-4.1") {
+	if !strings.Contains(out, `sakura exec "`) || !strings.Contains(out, "--model gpt-4.1") {
 		t.Fatalf("missing try-this exec example: %q", out)
 	}
 }
@@ -37,13 +37,13 @@ func TestSetupTryThisExampleOmitsUnsafeModel(t *testing.T) {
 	if strings.Contains(example, "$(touch pwned)") || strings.Contains(example, "--model") {
 		t.Fatalf("unsafe model rendered in try-this example: %q", example)
 	}
-	if example != `qg exec "say hello in one short sentence"` {
+	if example != `sakura exec "say hello in one short sentence"` {
 		t.Fatalf("try-this fallback = %q, want the valueless exec example", example)
 	}
 }
 
 func TestRunSetupVerifyReportsClassifiedProbeFailure(t *testing.T) {
-	t.Setenv("QUEBRAGALHO_API_KEY", "sk-test")
+	t.Setenv("SAKURA_API_KEY", "sk-test")
 	var stdout, stderr bytes.Buffer
 	configPath := filepath.Join(t.TempDir(), "config.json")
 	probed := false
@@ -63,7 +63,7 @@ func TestRunSetupVerifyReportsClassifiedProbeFailure(t *testing.T) {
 		},
 	}
 
-	exitCode := runWithDeps([]string{"setup", "qg", "--api-key-env", "QUEBRAGALHO_API_KEY", "--verify"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"setup", "openai", "--api-key-env", "SAKURA_API_KEY", "--verify"}, &stdout, &stderr, deps)
 
 	if !probed {
 		t.Fatalf("expected setup --verify to run a probe")
@@ -78,7 +78,7 @@ func TestRunSetupVerifyReportsClassifiedProbeFailure(t *testing.T) {
 }
 
 func TestRunSetupVerifySucceedsAndConfirmsWorking(t *testing.T) {
-	t.Setenv("QUEBRAGALHO_API_KEY", "sk-test")
+	t.Setenv("SAKURA_API_KEY", "sk-test")
 	var stdout, stderr bytes.Buffer
 	configPath := filepath.Join(t.TempDir(), "config.json")
 	deps := appDeps{
@@ -93,13 +93,13 @@ func TestRunSetupVerifySucceedsAndConfirmsWorking(t *testing.T) {
 		},
 	}
 
-	exitCode := runWithDeps([]string{"setup", "qg", "--api-key-env", "QUEBRAGALHO_API_KEY", "--verify"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"setup", "openai", "--api-key-env", "SAKURA_API_KEY", "--verify"}, &stdout, &stderr, deps)
 
 	if exitCode != exitSuccess {
 		t.Fatalf("exit code = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
 	out := stdout.String()
-	if !strings.Contains(out, "QG setup complete") {
+	if !strings.Contains(out, "Sakura setup complete") {
 		t.Fatalf("missing completion header: %q", out)
 	}
 	if !strings.Contains(strings.ToLower(out), "verified") && !strings.Contains(strings.ToLower(out), "reachable") {
@@ -143,7 +143,7 @@ func TestRunSetupWithoutVerifyDoesNotProbe(t *testing.T) {
 		},
 	}
 
-	exitCode := runWithDeps([]string{"setup", "qg"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"setup", "openai"}, &stdout, &stderr, deps)
 	if exitCode != exitSuccess {
 		t.Fatalf("exit code = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
@@ -170,7 +170,7 @@ func TestRunSetupVerifyUsesAPIKeyFromNamedEnv(t *testing.T) {
 
 	configPath := filepath.Join(t.TempDir(), "config.json")
 	runSetup := func(key string) (int, string, string) {
-		t.Setenv("QG_API_KEY", key)
+		t.Setenv("SAKURA_API_KEY", key)
 		var stdout, stderr bytes.Buffer
 		deps := appDeps{
 			userConfigPath: func() (string, error) { return configPath, nil },
@@ -179,7 +179,7 @@ func TestRunSetupVerifyUsesAPIKeyFromNamedEnv(t *testing.T) {
 				return providerhealth.Probe(ctx, options)
 			},
 		}
-		code := runWithDeps([]string{"setup", "qg", "--api-key-env", "QG_API_KEY", "--base-url", server.URL + "/v1", "--verify"}, &stdout, &stderr, deps)
+		code := runWithDeps([]string{"setup", "sakura", "--api-key-env", "SAKURA_API_KEY", "--base-url", server.URL + "/v1", "--verify"}, &stdout, &stderr, deps)
 		return code, stdout.String(), stderr.String()
 	}
 

@@ -4,18 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"os"
+	"sakura/internal/i18n"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerconnect"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/config"
+	"sakura/internal/oauth"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerconnect"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/providers"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/redaction"
 )
 
 type providerOAuthLogin struct {
@@ -41,7 +41,7 @@ func resolveProviderOAuth(profile config.ProviderProfile, deps appDeps) (*provid
 		return nil, oauthDeprecatedError(profile)
 	}
 	name := strings.TrimSpace(profile.Name)
-	if name == "" || isQGGatewayName(name) || len(profile.OAuthLoginCandidates()) == 0 || oauth.ValidateProviderName(name) != nil {
+	if name == "" || isSakuraGatewayName(name) || len(profile.OAuthLoginCandidates()) == 0 || oauth.ValidateProviderName(name) != nil {
 		if profile.UsesOAuth() {
 			return nil, oauthNotConnectedError(profile)
 		}
@@ -135,7 +135,7 @@ func oauthStoreError(profile config.ProviderProfile, err error) error {
 
 func oauthReloginCommand(profile config.ProviderProfile) string {
 	name := strings.ToLower(strings.TrimSpace(profile.Name))
-	return fmt.Sprintf("`qg login --oauth %s --base-url <url>`", name)
+	return fmt.Sprintf("`sakura login --oauth %s --base-url <url>`", name)
 }
 
 func runtimeCredentialProfile(profile config.ProviderProfile, deps appDeps) config.ProviderProfile {

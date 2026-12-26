@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
+	"sakura/internal/config"
+	"sakura/internal/oauth"
 )
 
 func TestStatusReportsDeprecatedLoginAsDisconnectedWithReconnectHint(t *testing.T) {
@@ -15,7 +15,7 @@ func TestStatusReportsDeprecatedLoginAsDisconnectedWithReconnectHint(t *testing.
 	seed.Binding.TokenEndpoint = "https://auth.openai.com/oauth/token"
 	seed.Binding.BaseURL = "https://api.openai.com/v1"
 	h.seedAccountLogin("chatgpt", seed)
-	if _, err := config.ReplaceProvider(h.configPath, config.ProviderProfile{Name: "chatgpt", CatalogID: "qg", BaseURL: "https://api.openai.com/v1", Model: "gpt-5-codex"}, false); err != nil {
+	if _, err := config.ReplaceProvider(h.configPath, config.ProviderProfile{Name: "chatgpt", CatalogID: "sakura", BaseURL: "https://api.openai.com/v1", Model: "gpt-5-codex"}, false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -35,26 +35,26 @@ func TestStatusReportsDeprecatedLoginAsDisconnectedWithReconnectHint(t *testing.
 	if row.Method != MethodOAuth || row.State != StateMissing {
 		t.Fatalf("status = %+v, want oauth/missing", row)
 	}
-	if !strings.Contains(row.Detail, "qg providers connect openai") {
+	if !strings.Contains(row.Detail, "sakura providers connect openai") {
 		t.Fatalf("detail = %q, want a reconnect hint for openai", row.Detail)
 	}
 	if profiles, err := h.service().Profiles(); err != nil || len(profiles) != 0 {
 		t.Fatalf("Profiles = (%+v, %v), want the legacy login unusable", profiles, err)
 	}
-	if cmd := ReconnectCommand(config.ProviderProfile{Name: "chatgpt", CatalogID: "chatgpt"}); cmd != "qg providers connect openai --name chatgpt" {
+	if cmd := ReconnectCommand(config.ProviderProfile{Name: "chatgpt", CatalogID: "chatgpt"}); cmd != "sakura providers connect openai --name chatgpt" {
 		t.Fatalf("ReconnectCommand(chatgpt) = %q", cmd)
 	}
-	if cmd := ReconnectCommand(config.ProviderProfile{Name: "xai", CatalogID: "qg"}); cmd != "qg providers connect xai" {
+	if cmd := ReconnectCommand(config.ProviderProfile{Name: "xai", CatalogID: "sakura"}); cmd != "sakura providers connect xai" {
 		t.Fatalf("ReconnectCommand(xai) = %q", cmd)
 	}
-	if cmd := ReconnectCommand(config.ProviderProfile{Name: "meu-gw", CatalogID: "custom", BaseURL: "https://gw.example.com/v1"}); cmd != "qg providers connect custom --base-url <url> --name meu-gw" {
+	if cmd := ReconnectCommand(config.ProviderProfile{Name: "meu-gw", CatalogID: "custom", BaseURL: "https://gw.example.com/v1"}); cmd != "sakura providers connect custom --base-url <url> --name meu-gw" {
 		t.Fatalf("ReconnectCommand(custom) = %q", cmd)
 	}
 }
 
 func TestDisconnectHintsCustomReconnectForUnknownCatalog(t *testing.T) {
 	h := newConnectHarness(t)
-	profile := config.ProviderProfile{Name: "legado", CatalogID: "qg", BaseURL: "http://127.0.0.1:11434/v1", Model: "m1"}
+	profile := config.ProviderProfile{Name: "legado", CatalogID: "sakura", BaseURL: "http://127.0.0.1:11434/v1", Model: "m1"}
 	if _, err := config.ReplaceProvider(h.configPath, profile, false); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestDisconnectHintsCustomReconnectForUnknownCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Disconnect: %v", err)
 	}
-	if cmd := ReconnectCommand(config.ProviderProfile{Name: result.Name, CatalogID: result.CatalogID}); cmd != "qg providers connect custom --base-url <url> --name legado" {
+	if cmd := ReconnectCommand(config.ProviderProfile{Name: result.Name, CatalogID: result.CatalogID}); cmd != "sakura providers connect custom --base-url <url> --name legado" {
 		t.Fatalf("reconnect command = %q", cmd)
 	}
 	resolved, err := config.Resolve(config.ResolveOptions{UserConfigPath: h.configPath, Env: map[string]string{}})

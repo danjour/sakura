@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/termimage"
 )
 
-func previewImageBlock(t *testing.T) qgruntime.ImageBlock {
+func previewImageBlock(t *testing.T) sakuraruntime.ImageBlock {
 	t.Helper()
 	frame := image.NewNRGBA(image.Rect(0, 0, 8, 6))
 	for y := 0; y < 6; y++ {
@@ -27,7 +27,7 @@ func previewImageBlock(t *testing.T) qgruntime.ImageBlock {
 	if err := png.Encode(&encoded, frame); err != nil {
 		t.Fatal(err)
 	}
-	return qgruntime.ImageBlock{MediaType: "image/png", Data: encoded.Bytes()}
+	return sakuraruntime.ImageBlock{MediaType: "image/png", Data: encoded.Bytes()}
 }
 
 func TestAttachmentThumbnailRendersInsideComposerWhenSupported(t *testing.T) {
@@ -36,7 +36,7 @@ func TestAttachmentThumbnailRendersInsideComposerWhenSupported(t *testing.T) {
 	m.altScreen = true
 	m.headerPrinted = true
 	m.attachmentRenderers = []*termimage.ImageRenderer{termimage.NewImageRenderer(termimage.ImageSupport{Protocol: termimage.ImageProtocolKitty})}
-	m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t)}
+	m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t)}
 	m.pendingImageLabels = []string{"diagram.png"}
 	cmd := m.refreshPendingImageThumbnail()
 	m = settleThumbnails(t, m, cmd)
@@ -70,7 +70,7 @@ func TestAttachmentThumbnailKeepsAdditionalImagesVisibleWhenSupported(t *testing
 		termimage.NewImageRenderer(termimage.ImageSupport{Protocol: termimage.ImageProtocolKitty}),
 		termimage.NewImageRenderer(termimage.ImageSupport{Protocol: termimage.ImageProtocolKitty}),
 	}
-	m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t), previewImageBlock(t)}
+	m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t), previewImageBlock(t)}
 	m.pendingImageLabels = []string{"first.png", "second.png"}
 	cmd := m.refreshPendingImageThumbnail()
 	m = settleThumbnails(t, m, cmd)
@@ -96,7 +96,7 @@ func TestAttachmentThumbnailFallsBackToChipsWithoutTerminalGraphics(t *testing.T
 	m := newModel(context.Background(), Options{})
 	m.width, m.height = 100, 30
 	m.altScreen = true
-	m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t)}
+	m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t)}
 	m.pendingImageLabels = []string{"diagram.png"}
 	cmd := m.refreshPendingImageThumbnail()
 	m = settleThumbnails(t, m, cmd)
@@ -116,7 +116,7 @@ func TestAttachmentThumbnailClearsWithPendingImage(t *testing.T) {
 	m.altScreen = true
 	m.headerPrinted = true
 	m.attachmentRenderers = []*termimage.ImageRenderer{termimage.NewImageRenderer(termimage.ImageSupport{Protocol: termimage.ImageProtocolKitty})}
-	m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t)}
+	m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t)}
 	m.pendingImageLabels = []string{"diagram.png"}
 	cmd := m.refreshPendingImageThumbnail()
 	m = settleThumbnails(t, m, cmd)

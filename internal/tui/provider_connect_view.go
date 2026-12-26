@@ -6,8 +6,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerconnect"
+	"sakura/internal/i18n"
+	"sakura/internal/providerconnect"
 )
 
 const (
@@ -48,20 +48,20 @@ func (m model) providerPanelOverlay(width int) string {
 			detail = i18n.T("tui.final.providerView.checkingClient")
 		}
 		lines = []string{
-			qgTheme.ink.Bold(true).Render(i18n.T("tui.final.providerView.connecting", state.option.Name)),
-			qgTheme.faint.Render(detail),
+			sakuraTheme.ink.Bold(true).Render(i18n.T("tui.final.providerView.connecting", state.option.Name)),
+			sakuraTheme.faint.Render(detail),
 		}
 		footer = i18n.T("tui.final.providerView.cancel")
 	}
 	if state.err != "" {
 		lines = append(lines, "")
-		lines = append(lines, providerWrappedLines(state.err, inner, qgTheme.red)...)
+		lines = append(lines, providerWrappedLines(state.err, inner, sakuraTheme.red)...)
 	}
 	lines = append(lines,
-		qgTheme.line.Render(strings.Repeat("─", inner)),
-		fillPaletteLine(qgTheme.faint.Render(footer), inner, transparentSurface),
+		sakuraTheme.line.Render(strings.Repeat("─", inner)),
+		fillPaletteLine(sakuraTheme.faint.Render(footer), inner, transparentSurface),
 	)
-	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 }
 
 func providerWrappedLines(text string, width int, style lipgloss.Style) []string {
@@ -75,20 +75,20 @@ func providerWrappedLines(text string, width int, style lipgloss.Style) []string
 
 func renderProviderPanelRow(width int, selected bool, label string, badge string, right string) string {
 	surface := transparentSurface
-	marker := surface(qgTheme.faintest).Render("  ")
+	marker := surface(sakuraTheme.faintest).Render("  ")
 	if selected {
-		surface = qgTheme.onSel
-		marker = surface(qgTheme.accent).Render("› ")
+		surface = sakuraTheme.onSel
+		marker = surface(sakuraTheme.accent).Render("› ")
 	}
-	left := marker + surface(qgTheme.ink).Render(label)
+	left := marker + surface(sakuraTheme.ink).Render(label)
 	if badge != "" {
-		left += surface(qgTheme.accent).Render(" · " + badge)
+		left += surface(sakuraTheme.accent).Render(" · " + badge)
 	}
 	line := left
 	if right != "" {
-		rendered := surface(qgTheme.faint).Render(right)
+		rendered := surface(sakuraTheme.faint).Render(right)
 		gap := width - lipgloss.Width(left) - lipgloss.Width(rendered)
-		line += surface(qgTheme.ink).Render(strings.Repeat(" ", maxInt(1, gap))) + rendered
+		line += surface(sakuraTheme.ink).Render(strings.Repeat(" ", maxInt(1, gap))) + rendered
 	}
 	return fillPaletteLine(line, width, surface)
 }
@@ -108,25 +108,25 @@ func providerOptionMethods(option providerconnect.Option) string {
 }
 
 func providerOptionDetail(option providerconnect.Option) (string, lipgloss.Style) {
-	return "", qgTheme.faint
+	return "", sakuraTheme.faint
 }
 
 func renderProviderSearchLine(query string, width int) string {
-	prompt := qgTheme.userPrompt.Render(i18n.T("tui.final.providerView.searchPrompt"))
+	prompt := sakuraTheme.userPrompt.Render(i18n.T("tui.final.providerView.searchPrompt"))
 	if strings.TrimSpace(query) == "" {
-		return fitStyledLine(prompt+qgTheme.faint.Render(i18n.T("tui.final.providerView.searchPlaceholder")), width)
+		return fitStyledLine(prompt+sakuraTheme.faint.Render(i18n.T("tui.final.providerView.searchPlaceholder")), width)
 	}
-	return fitStyledLine(prompt+qgTheme.ink.Render(query), width)
+	return fitStyledLine(prompt+sakuraTheme.ink.Render(query), width)
 }
 
 func (state *providerPanelState) chooseLines(inner int) ([]string, string) {
 	options := state.filteredOptions()
 	lines := []string{
-		qgTheme.ink.Bold(true).Render(i18n.T("tui.final.providerView.choose")),
+		sakuraTheme.ink.Bold(true).Render(i18n.T("tui.final.providerView.choose")),
 		renderProviderSearchLine(state.query, inner),
 	}
 	if len(options) == 0 {
-		lines = append(lines, qgTheme.faint.Render(i18n.T("tui.final.providerView.noneFound")))
+		lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.final.providerView.noneFound")))
 	} else {
 		state.choice = clampInt(state.choice, 0, len(options)-1)
 		visible := minInt(providerPanelMaxVisible, len(options))
@@ -150,7 +150,7 @@ func (state *providerPanelState) chooseLines(inner int) ([]string, string) {
 			lines = append(lines, renderProviderPanelRow(inner, index == state.choice, option.Name, badge, right))
 		}
 		if more := len(options) - (start + visible); more > 0 {
-			lines = append(lines, qgTheme.faint.Render(i18n.T("tui.final.providerView.more", strconv.Itoa(more))))
+			lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.final.providerView.more", strconv.Itoa(more))))
 		}
 		if detail, style := providerOptionDetail(options[state.choice]); detail != "" {
 			lines = append(lines, "")
@@ -166,12 +166,12 @@ func (state *providerPanelState) chooseLines(inner int) ([]string, string) {
 
 func (state *providerPanelState) installConfirmLines(inner int) ([]string, string) {
 	lines := []string{
-		qgTheme.ink.Bold(true).Render(i18n.T("tui.final.providerView.installQuestion", state.installOption.Name)),
+		sakuraTheme.ink.Bold(true).Render(i18n.T("tui.final.providerView.installQuestion", state.installOption.Name)),
 	}
-	lines = append(lines, providerWrappedLines(i18n.T("tui.final.providerView.willRun"), inner, qgTheme.faint)...)
-	lines = append(lines, providerWrappedLines(state.installCommand, inner, qgTheme.ink)...)
+	lines = append(lines, providerWrappedLines(i18n.T("tui.final.providerView.willRun"), inner, sakuraTheme.faint)...)
+	lines = append(lines, providerWrappedLines(state.installCommand, inner, sakuraTheme.ink)...)
 	lines = append(lines, "")
-	lines = append(lines, providerWrappedLines(i18n.T("tui.final.providerView.outputTerminal"), inner, qgTheme.faint)...)
+	lines = append(lines, providerWrappedLines(i18n.T("tui.final.providerView.outputTerminal"), inner, sakuraTheme.faint)...)
 	return lines, i18n.T("tui.final.providerView.footerInstall")
 }
 
@@ -189,7 +189,7 @@ func providerInputTail(value string, width int) string {
 func (state *providerPanelState) inputLines(inner int) ([]string, string) {
 	lines := []string{}
 	if state.fallback != "" {
-		lines = append(lines, providerWrappedLines(state.fallback, inner, qgTheme.amber)...)
+		lines = append(lines, providerWrappedLines(state.fallback, inner, sakuraTheme.amber)...)
 		lines = append(lines, "")
 	}
 	var intro, prompt, value, placeholder, note string
@@ -211,17 +211,17 @@ func (state *providerPanelState) inputLines(inner int) ([]string, string) {
 		placeholder = i18n.T("tui.final.providerView.keyPlaceholder")
 		note = i18n.T("tui.final.providerView.keyNote")
 	}
-	lines = append(lines, providerWrappedLines(intro, inner, qgTheme.ink)...)
-	promptText := qgTheme.userPrompt.Render(prompt)
+	lines = append(lines, providerWrappedLines(intro, inner, sakuraTheme.ink)...)
+	promptText := sakuraTheme.userPrompt.Render(prompt)
 	available := maxInt(1, inner-lipgloss.Width(promptText)-1)
-	input := promptText + qgTheme.accent.Render("▌") + qgTheme.faint.Render(placeholder)
+	input := promptText + sakuraTheme.accent.Render("▌") + sakuraTheme.faint.Render(placeholder)
 	if value != "" {
-		input = promptText + qgTheme.ink.Render(providerInputTail(value, available)) + qgTheme.accent.Render("▌")
+		input = promptText + sakuraTheme.ink.Render(providerInputTail(value, available)) + sakuraTheme.accent.Render("▌")
 	}
 	lines = append(lines, "", fitStyledLine(input, inner))
 	if note != "" {
 		lines = append(lines, "")
-		lines = append(lines, providerWrappedLines(note, inner, qgTheme.faint)...)
+		lines = append(lines, providerWrappedLines(note, inner, sakuraTheme.faint)...)
 	}
 	footer := i18n.T("tui.final.providerView.footerConnect")
 	if state.step == providerStepBaseURL && state.option.APIKey {
@@ -240,15 +240,15 @@ func padProviderCell(value string, width int) string {
 func providerStateStyle(state providerconnect.State) lipgloss.Style {
 	switch state {
 	case providerconnect.StateConnected:
-		return qgTheme.green
+		return sakuraTheme.green
 	case providerconnect.StateInstalled:
-		return qgTheme.amber
+		return sakuraTheme.amber
 	case providerconnect.StateExpired:
-		return qgTheme.amber
+		return sakuraTheme.amber
 	case providerconnect.StateBindingError:
-		return qgTheme.red
+		return sakuraTheme.red
 	default:
-		return qgTheme.faint
+		return sakuraTheme.faint
 	}
 }
 
@@ -258,10 +258,10 @@ func (m model) providerManageLines(inner int) ([]string, string) {
 	footer := i18n.T("tui.final.providerView.footerManage")
 	switch {
 	case state.loading:
-		lines = append(lines, qgTheme.faint.Render(i18n.T("tui.final.providerView.loading")))
+		lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.final.providerView.loading")))
 		footer = i18n.T("tui.final.providerView.footerConnectClose")
 	case len(state.rows) == 0:
-		lines = append(lines, providerWrappedLines(i18n.T("tui.final.providerView.noneConnected"), inner, qgTheme.faint)...)
+		lines = append(lines, providerWrappedLines(i18n.T("tui.final.providerView.noneConnected"), inner, sakuraTheme.faint)...)
 		footer = i18n.T("tui.final.providerView.footerConnectClose")
 	default:
 		state.rowIndex = clampInt(state.rowIndex, 0, len(state.rows)-1)
@@ -276,45 +276,45 @@ func (m model) providerManageLines(inner int) ([]string, string) {
 			lines = append(lines, m.renderProviderStatusRow(inner, index == state.rowIndex, state.rows[index], nameWidth))
 		}
 		if more := len(state.rows) - (start + visible); more > 0 {
-			lines = append(lines, qgTheme.faint.Render(i18n.T("tui.final.providerView.more", strconv.Itoa(more))))
+			lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.final.providerView.more", strconv.Itoa(more))))
 		}
 		if row, ok := state.currentRow(); ok && strings.TrimSpace(row.Detail) != "" {
 			lines = append(lines, "")
-			lines = append(lines, providerWrappedLines(row.Detail, inner, qgTheme.faint)...)
+			lines = append(lines, providerWrappedLines(row.Detail, inner, sakuraTheme.faint)...)
 		}
 	}
 	if state.confirming {
 		if row, ok := state.currentRow(); ok {
 			lines = append(lines, "")
-			lines = append(lines, providerWrappedLines(i18n.T("tui.final.providerView.disconnectQuestion", providerStatusLabel(row)), inner, qgTheme.red)...)
+			lines = append(lines, providerWrappedLines(i18n.T("tui.final.providerView.disconnectQuestion", providerStatusLabel(row)), inner, sakuraTheme.red)...)
 		}
 		footer = i18n.T("tui.final.providerView.footerDisconnect")
 	}
 	if state.status != "" {
 		lines = append(lines, "")
-		lines = append(lines, providerWrappedLines(state.status, inner, qgTheme.accent)...)
+		lines = append(lines, providerWrappedLines(state.status, inner, sakuraTheme.accent)...)
 	}
 	return lines, footer
 }
 
 func (m model) renderProviderStatusRow(width int, selected bool, row providerconnect.ProviderStatus, nameWidth int) string {
 	surface := transparentSurface
-	marker := surface(qgTheme.faintest).Render("  ")
+	marker := surface(sakuraTheme.faintest).Render("  ")
 	if selected {
-		surface = qgTheme.onSel
-		marker = surface(qgTheme.accent).Render("› ")
+		surface = sakuraTheme.onSel
+		marker = surface(sakuraTheme.accent).Render("› ")
 	}
-	separator := surface(qgTheme.faint).Render(" · ")
+	separator := surface(sakuraTheme.faint).Render(" · ")
 	segments := []string{
-		surface(qgTheme.faint).Render(providerMethodLabel(row.Method)),
+		surface(sakuraTheme.faint).Render(providerMethodLabel(row.Method)),
 		surface(providerStateStyle(row.State)).Render(providerStateLabel(row.State)),
 	}
 	if model := strings.TrimSpace(row.Model); model != "" {
-		segments = append(segments, surface(qgTheme.faint).Render(model))
+		segments = append(segments, surface(sakuraTheme.faint).Render(model))
 	}
-	line := marker + surface(qgTheme.ink).Render(padProviderCell(providerStatusLabel(row), nameWidth)) + surface(qgTheme.ink).Render("  ") + strings.Join(segments, separator)
+	line := marker + surface(sakuraTheme.ink).Render(padProviderCell(providerStatusLabel(row), nameWidth)) + surface(sakuraTheme.ink).Render("  ") + strings.Join(segments, separator)
 	if m.isActiveProfileName(row.Name) && !m.activeProviderDisconnected {
-		line += surface(qgTheme.accent).Render(i18n.T("tui.final.providerView.active"))
+		line += surface(sakuraTheme.accent).Render(i18n.T("tui.final.providerView.active"))
 	}
 	return fillPaletteLine(line, width, surface)
 }

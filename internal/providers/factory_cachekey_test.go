@@ -6,17 +6,17 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
-func TestFactorySendsPromptCacheKeyForQGOnly(t *testing.T) {
+func TestFactorySendsPromptCacheKeyForSakuraOnly(t *testing.T) {
 	transport := &captureTransport{responseBody: "data: [DONE]\n\n"}
-	provider, err := New(qgProfile(), Options{HTTPClient: &http.Client{Transport: transport}})
+	provider, err := New(sakuraProfile(), Options{HTTPClient: &http.Client{Transport: transport}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages:       []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages:       []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
 		PromptCacheKey: testConversationSession,
 	})
 	if err != nil {
@@ -29,10 +29,10 @@ func TestFactorySendsPromptCacheKeyForQGOnly(t *testing.T) {
 		t.Fatalf("decode body: %v", err)
 	}
 	if body["prompt_cache_key"] != testConversationSession {
-		t.Fatalf("QG prompt_cache_key = %#v, want %q", body["prompt_cache_key"], testConversationSession)
+		t.Fatalf("Sakura prompt_cache_key = %#v, want %q", body["prompt_cache_key"], testConversationSession)
 	}
 
-	custom := qgProfile()
+	custom := sakuraProfile()
 	custom.BaseURL = "https://gateway.example.com/v1/"
 	custom.CatalogID = ""
 	transport2 := &captureTransport{responseBody: "data: [DONE]\n\n"}
@@ -40,8 +40,8 @@ func TestFactorySendsPromptCacheKeyForQGOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stream2, err := provider2.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages:       []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
+	stream2, err := provider2.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages:       []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
 		PromptCacheKey: testConversationSession,
 	})
 	if err != nil {

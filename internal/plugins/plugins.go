@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/i18n"
+	"sakura/internal/userdirs"
 )
 
 type Source string
@@ -180,8 +180,8 @@ func ResolveRoots(options ResolveRootOptions) ([]Root, error) {
 	}
 
 	return []Root{
-		{Source: SourceUser, Path: filepath.Join(configHome, "qg", "plugins")},
-		{Source: SourceProject, Path: filepath.Join(cwd, ".qg", "plugins")},
+		{Source: SourceUser, Path: filepath.Join(configHome, "sakura", "plugins")},
+		{Source: SourceProject, Path: filepath.Join(cwd, ".sakura", "plugins")},
 	}, nil
 }
 

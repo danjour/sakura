@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/lockutil"
 )
 
 var ErrAlreadyRunning = errors.New("daemon: já há outra instância em execução")

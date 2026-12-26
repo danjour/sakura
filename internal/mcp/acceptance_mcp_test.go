@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 const acceptanceTimeoutBound = 5 * time.Second
@@ -252,7 +252,7 @@ func TestAcceptanceMCPHTTPAnnouncesNewestKnownProtocolVersion(t *testing.T) {
 	}
 	announced := server.announcedVersion()
 	if !slices.Contains(acceptanceNewerKnownProtocolVersions, announced) {
-		t.Fatalf("initialize announced protocolVersion %q, want the newest qg implements (one of %v)", announced, acceptanceNewerKnownProtocolVersions)
+		t.Fatalf("initialize announced protocolVersion %q, want the newest sakura implements (one of %v)", announced, acceptanceNewerKnownProtocolVersions)
 	}
 	// MCP Streamable HTTP, 2025-06-18+: every request after initialize carries
 	// the negotiated version in MCP-Protocol-Version.
@@ -303,7 +303,7 @@ func TestAcceptanceMCPRefusesUnknownNewerServerVersionWithReason(t *testing.T) {
 	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"future":{"type":"http","url":"`+server.URL+`"}}`))
 	reason, skipped := acceptanceSkippedReason(runtime, "future")
 	if !skipped {
-		t.Fatal("server demanding protocol 2099-01-01 was connected silently; qg must warn and not pretend to speak it")
+		t.Fatal("server demanding protocol 2099-01-01 was connected silently; sakura must warn and not pretend to speak it")
 	}
 	if !strings.Contains(reason, "2099-01-01") {
 		t.Fatalf("visible reason %q does not name the unsupported protocol version", reason)
@@ -475,24 +475,24 @@ func TestAcceptanceMCPOutputAboveDefaultCapSpillsWithoutLoss(t *testing.T) {
 func TestAcceptanceMCPExpandsVarsForStdio(t *testing.T) {
 	acceptanceHermeticEnv(t)
 	helper := newAcceptanceStdio(t, "basic")
-	t.Setenv("QG_ACCEPT_BIN", helper.binary)
-	t.Setenv("QG_ACCEPT_TOKEN", "from-process-env")
-	_ = os.Unsetenv("QG_ACCEPT_MISSING")
+	t.Setenv("SAKURA_ACCEPT_BIN", helper.binary)
+	t.Setenv("SAKURA_ACCEPT_TOKEN", "from-process-env")
+	_ = os.Unsetenv("SAKURA_ACCEPT_MISSING")
 	stateJSON, err := json.Marshal(helper.state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	entry := `{"type":"stdio","command":"${QG_ACCEPT_BIN}",` +
-		`"args":["-test.run=^TestAcceptanceStdioHelperProcess$","--","tok=${QG_ACCEPT_TOKEN}"],` +
+	entry := `{"type":"stdio","command":"${SAKURA_ACCEPT_BIN}",` +
+		`"args":["-test.run=^TestAcceptanceStdioHelperProcess$","--","tok=${SAKURA_ACCEPT_TOKEN}"],` +
 		`"env":{"` + acceptanceHelperModeEnv + `":"basic","` + acceptanceHelperStateEnv + `":` + string(stateJSON) + `,` +
-		`"ACCEPT_A":"${QG_ACCEPT_TOKEN}","ACCEPT_B":"${QG_ACCEPT_MISSING:-fallback-value}"}}`
+		`"ACCEPT_A":"${SAKURA_ACCEPT_TOKEN}","ACCEPT_B":"${SAKURA_ACCEPT_MISSING:-fallback-value}"}}`
 	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"expand":`+entry+`}`))
 	if reason, skipped := acceptanceSkippedReason(runtime, "expand"); skipped {
-		t.Fatalf("command ${QG_ACCEPT_BIN} was not expanded, server skipped: %s", reason)
+		t.Fatalf("command ${SAKURA_ACCEPT_BIN} was not expanded, server skipped: %s", reason)
 	}
 	args, env := helper.observed(t)
 	if !slices.Contains(args, "tok=from-process-env") {
-		t.Fatalf("args = %q, want ${QG_ACCEPT_TOKEN} expanded", args)
+		t.Fatalf("args = %q, want ${SAKURA_ACCEPT_TOKEN} expanded", args)
 	}
 	if env["ACCEPT_A"] != "from-process-env" || env["ACCEPT_B"] != "fallback-value" {
 		t.Fatalf("env = %#v, want ${VAR} and ${VAR:-default} expanded", env)
@@ -501,8 +501,8 @@ func TestAcceptanceMCPExpandsVarsForStdio(t *testing.T) {
 
 func TestAcceptanceMCPExpandsVarsForHTTPURLAndHeaders(t *testing.T) {
 	acceptanceHermeticEnv(t)
-	t.Setenv("QG_ACCEPT_TOKEN", "from-process-env")
-	_ = os.Unsetenv("QG_ACCEPT_MISSING")
+	t.Setenv("SAKURA_ACCEPT_TOKEN", "from-process-env")
+	_ = os.Unsetenv("SAKURA_ACCEPT_MISSING")
 	var mu sync.Mutex
 	var query, header, fallback string
 	server := newAcceptanceHTTPServer(t, func(s *acceptanceHTTPServer, message rpcMessage, w http.ResponseWriter, r *http.Request) bool {
@@ -513,8 +513,8 @@ func TestAcceptanceMCPExpandsVarsForHTTPURLAndHeaders(t *testing.T) {
 		}
 		return false
 	})
-	acceptanceRegister(t, acceptanceConfig(t, `{"remote":{"type":"http","url":"`+server.URL+`/mcp?k=${QG_ACCEPT_TOKEN}",`+
-		`"headers":{"X-Accept-Token":"${QG_ACCEPT_TOKEN}","X-Accept-Default":"${QG_ACCEPT_MISSING:-fallback-value}"}}}`))
+	acceptanceRegister(t, acceptanceConfig(t, `{"remote":{"type":"http","url":"`+server.URL+`/mcp?k=${SAKURA_ACCEPT_TOKEN}",`+
+		`"headers":{"X-Accept-Token":"${SAKURA_ACCEPT_TOKEN}","X-Accept-Default":"${SAKURA_ACCEPT_MISSING:-fallback-value}"}}}`))
 	mu.Lock()
 	defer mu.Unlock()
 	if query != "from-process-env" || header != "from-process-env" || fallback != "fallback-value" {
@@ -540,7 +540,7 @@ func TestAcceptanceMCPExpansionIgnoresSiblingConfigValues(t *testing.T) {
 	acceptanceRegister(t, acceptanceConfig(t, `{"sibling":`+entry+`}`))
 	_, env := helper.observed(t)
 	if env["ACCEPT_C"] == "sibling-literal" {
-		t.Fatal("${ACCEPT_A} resolved from a sibling config value; only the qg process env may be used")
+		t.Fatal("${ACCEPT_A} resolved from a sibling config value; only the sakura process env may be used")
 	}
 }
 
@@ -587,7 +587,7 @@ func TestAcceptanceMCPDisabledToolsWinsOverEnabledTools(t *testing.T) {
 
 func TestAcceptanceMCPExpandedSecretNotEchoedToModelOnTransportError(t *testing.T) {
 	acceptanceHermeticEnv(t)
-	t.Setenv("QG_ACCEPT_SECRET", "ambient-secret-value")
+	t.Setenv("SAKURA_ACCEPT_SECRET", "ambient-secret-value")
 	var dead atomic.Bool
 	server := newAcceptanceHTTPServer(t, func(s *acceptanceHTTPServer, message rpcMessage, w http.ResponseWriter, r *http.Request) bool {
 		if dead.Load() {
@@ -596,7 +596,7 @@ func TestAcceptanceMCPExpandedSecretNotEchoedToModelOnTransportError(t *testing.
 		}
 		return false
 	})
-	registry, _ := acceptanceRegister(t, acceptanceConfig(t, `{"leaky":{"type":"http","url":"`+server.URL+`/mcp?k=${QG_ACCEPT_SECRET}"}}`))
+	registry, _ := acceptanceRegister(t, acceptanceConfig(t, `{"leaky":{"type":"http","url":"`+server.URL+`/mcp?k=${SAKURA_ACCEPT_SECRET}"}}`))
 	dead.Store(true)
 	result, ok := acceptanceRun(t, registry, "mcp_leaky_lookup", 40*time.Second)
 	if !ok {

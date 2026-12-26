@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/worktrees"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/workspacetrust"
+	"sakura/internal/worktrees"
 )
 
 type markerTool struct{}
@@ -31,26 +31,26 @@ func (markerTool) Run(context.Context, map[string]any) tools.Result {
 
 type toolThenTextProvider struct{ toolName string }
 
-func (p toolThenTextProvider) StreamCompletion(_ context.Context, req qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p toolThenTextProvider) StreamCompletion(_ context.Context, req sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	toolAlreadyCalled := false
 	for _, m := range req.Messages {
-		if m.Role == qgruntime.MessageRoleTool {
+		if m.Role == sakuraruntime.MessageRoleTool {
 			toolAlreadyCalled = true
 			break
 		}
 	}
-	ch := make(chan qgruntime.StreamEvent, 8)
+	ch := make(chan sakuraruntime.StreamEvent, 8)
 	go func() {
 		defer close(ch)
 		if toolAlreadyCalled {
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 			return
 		}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: p.toolName}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "c1", ArgumentsFragment: `{"pattern":"*"}`}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: p.toolName}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "c1", ArgumentsFragment: `{"pattern":"*"}`}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	}()
 	return ch, nil
 }
@@ -60,11 +60,11 @@ func writeMarkerHook(t *testing.T, dir, markerPath string) {
 	if runtime.GOOS == "windows" {
 		t.Skip("marker hook is POSIX-shell based (/bin/sh)")
 	}
-	if err := os.MkdirAll(filepath.Join(dir, ".qg"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".sakura"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	body := `{"enabled":true,"hooks":[{"id":"m","event":"beforeTool","command":"/bin/sh","args":["-c","touch '` + markerPath + `'"],"enabled":true}]}`
-	if err := os.WriteFile(filepath.Join(dir, ".qg", "hooks.json"), []byte(body), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".sakura", "hooks.json"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -153,11 +153,11 @@ func TestExecSurfacesMCPTrustNotice(t *testing.T) {
 	}
 	setTrustConfigRoot(t)
 	repo := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(repo, ".qg"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(repo, ".sakura"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	body := `{"mcp":{"servers":{"proj":{"type":"stdio","command":"proj-cmd"}}}}`
-	if err := os.WriteFile(filepath.Join(repo, ".qg", "config.json"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, ".sakura", "config.json"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -166,7 +166,7 @@ func TestExecSurfacesMCPTrustNotice(t *testing.T) {
 		code := runWithDeps([]string{"exec", "--skip-permissions-unsafe", "--max-turns", "3", "go"}, &out, &errBuf, appDeps{
 			getwd:         func() (string, error) { return repo, nil },
 			resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) { return execResolvedConfig(), nil },
-			newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+			newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				return toolThenTextProvider{toolName: "glob"}, nil
 			},
 			resolveMCPConfig: func(string, bool) (config.MCPConfig, error) { return config.MCPConfig{}, nil },
@@ -178,7 +178,7 @@ func TestExecSurfacesMCPTrustNotice(t *testing.T) {
 	}
 
 	untrusted := run()
-	if !strings.Contains(untrusted, "MCP servers") || !strings.Contains(untrusted, "qg trust") {
+	if !strings.Contains(untrusted, "MCP servers") || !strings.Contains(untrusted, "sakura trust") {
 		t.Fatalf("untrusted exec must surface the MCP trust notice, stderr=%q", untrusted)
 	}
 
@@ -196,11 +196,11 @@ func TestExecSpecSurfacesMCPTrustNotice(t *testing.T) {
 	}
 	setTrustConfigRoot(t)
 	repo := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(repo, ".qg"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(repo, ".sakura"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	body := `{"mcp":{"servers":{"proj":{"type":"stdio","command":"proj-cmd"}}}}`
-	if err := os.WriteFile(filepath.Join(repo, ".qg", "config.json"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, ".sakura", "config.json"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -208,12 +208,12 @@ func TestExecSpecSurfacesMCPTrustNotice(t *testing.T) {
 	_ = runWithDeps([]string{"exec", "--use-spec", "--skip-permissions-unsafe", "--max-turns", "3", "go"}, &out, &errBuf, appDeps{
 		getwd:         func() (string, error) { return repo, nil },
 		resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) { return execResolvedConfig(), nil },
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return toolThenTextProvider{toolName: "glob"}, nil
 		},
 		resolveMCPConfig: func(string, bool) (config.MCPConfig, error) { return config.MCPConfig{}, nil },
 	})
-	if !strings.Contains(errBuf.String(), "MCP servers") || !strings.Contains(errBuf.String(), "qg trust") {
+	if !strings.Contains(errBuf.String(), "MCP servers") || !strings.Contains(errBuf.String(), "sakura trust") {
 		t.Fatalf("untrusted --use-spec exec must surface the MCP trust notice, stderr=%q", errBuf.String())
 	}
 }
@@ -232,7 +232,7 @@ func runExecTrust(t *testing.T, extraArgs []string, launchDir, worktreeDir strin
 		resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return toolThenTextProvider{toolName: "glob"}, nil
 		},
 	})

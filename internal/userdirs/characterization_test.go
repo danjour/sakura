@@ -13,17 +13,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/cron"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/worktrees"
+	"sakura/internal/background"
+	"sakura/internal/config"
+	"sakura/internal/cron"
+	"sakura/internal/hooks"
+	"sakura/internal/mcp"
+	"sakura/internal/oauth"
+	"sakura/internal/plugins"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/skills"
+	"sakura/internal/worktrees"
 )
 
 type pathMatrixResult struct {
@@ -103,31 +103,31 @@ func (fixture pathMatrixFixture) cases() map[string]map[string]string {
 			"LOCALAPPDATA": fixture.localAppData,
 		},
 		"overridesAbsolute": {
-			"HOME":                       fixture.home,
-			"XDG_CONFIG_HOME":            fixture.xdgConfig,
-			"XDG_DATA_HOME":              fixture.xdgData,
-			"XDG_STATE_HOME":             fixture.xdgState,
-			"QG_SKILLS_DIR":              filepath.Join(fixture.root, "custom-skills"),
-			"QG_MCP_PERMISSIONS_PATH":    filepath.Join(fixture.root, "custom-mcp.json"),
-			"QG_MCP_OAUTH_TOKENS_PATH":   filepath.Join(fixture.root, "custom-mcp-oauth.json"),
-			"QG_OAUTH_TOKENS_PATH":       filepath.Join(fixture.root, "custom-oauth.json"),
-			"QG_OAUTH_KEYRING_LOCK_PATH": filepath.Join(fixture.root, "custom-keyring.lock"),
-			"QG_SANDBOX_GRANTS_PATH":     filepath.Join(fixture.root, "custom-grants.json"),
+			"HOME":                           fixture.home,
+			"XDG_CONFIG_HOME":                fixture.xdgConfig,
+			"XDG_DATA_HOME":                  fixture.xdgData,
+			"XDG_STATE_HOME":                 fixture.xdgState,
+			"SAKURA_SKILLS_DIR":              filepath.Join(fixture.root, "custom-skills"),
+			"SAKURA_MCP_PERMISSIONS_PATH":    filepath.Join(fixture.root, "custom-mcp.json"),
+			"SAKURA_MCP_OAUTH_TOKENS_PATH":   filepath.Join(fixture.root, "custom-mcp-oauth.json"),
+			"SAKURA_OAUTH_TOKENS_PATH":       filepath.Join(fixture.root, "custom-oauth.json"),
+			"SAKURA_OAUTH_KEYRING_LOCK_PATH": filepath.Join(fixture.root, "custom-keyring.lock"),
+			"SAKURA_SANDBOX_GRANTS_PATH":     filepath.Join(fixture.root, "custom-grants.json"),
 		},
 		"overridesRelative": {
-			"HOME":                       fixture.home,
-			"QG_SKILLS_DIR":              "relative-skills",
-			"QG_MCP_PERMISSIONS_PATH":    "relative-mcp.json",
-			"QG_MCP_OAUTH_TOKENS_PATH":   "relative-mcp-oauth.json",
-			"QG_OAUTH_TOKENS_PATH":       "relative-oauth.json",
-			"QG_OAUTH_KEYRING_LOCK_PATH": "relative-keyring.lock",
-			"QG_SANDBOX_GRANTS_PATH":     "relative-grants.json",
+			"HOME":                           fixture.home,
+			"SAKURA_SKILLS_DIR":              "relative-skills",
+			"SAKURA_MCP_PERMISSIONS_PATH":    "relative-mcp.json",
+			"SAKURA_MCP_OAUTH_TOKENS_PATH":   "relative-mcp-oauth.json",
+			"SAKURA_OAUTH_TOKENS_PATH":       "relative-oauth.json",
+			"SAKURA_OAUTH_KEYRING_LOCK_PATH": "relative-keyring.lock",
+			"SAKURA_SANDBOX_GRANTS_PATH":     "relative-grants.json",
 		},
 	}
 }
 
 func TestUserdirsHelperProcess(t *testing.T) {
-	if os.Getenv("QG_USERDIRS_MATRIX_HELPER") != "1" {
+	if os.Getenv("SAKURA_USERDIRS_MATRIX_HELPER") != "1" {
 		return
 	}
 	env := environmentMap(os.Environ())
@@ -209,11 +209,11 @@ func resolvePathMatrixValue(resolver string, env map[string]string, cwd string) 
 }
 
 func openApprovalsPathForMatrix(cwd string) (string, error) {
-	root := os.Getenv("QG_USERDIRS_MATRIX_ROOT")
+	root := os.Getenv("SAKURA_USERDIRS_MATRIX_ROOT")
 	if root == "" {
 		root = filepath.Dir(cwd)
 	}
-	nonce := os.Getenv("QG_USERDIRS_MATRIX_NONCE")
+	nonce := os.Getenv("SAKURA_USERDIRS_MATRIX_NONCE")
 	if nonce == "" {
 		nonce = fmt.Sprintf("pid-%d", os.Getpid())
 	}
@@ -318,9 +318,9 @@ func runPathMatrixResolvers(t *testing.T, fixture pathMatrixFixture, caseName st
 	cmd := exec.Command(executable, "-test.run=^TestUserdirsHelperProcess$")
 	cmd.Dir = fixture.cwd
 	cmd.Env = []string{
-		"QG_USERDIRS_MATRIX_HELPER=1",
-		"QG_USERDIRS_MATRIX_ROOT=" + fixture.root,
-		"QG_USERDIRS_MATRIX_NONCE=" + caseName,
+		"SAKURA_USERDIRS_MATRIX_HELPER=1",
+		"SAKURA_USERDIRS_MATRIX_ROOT=" + fixture.root,
+		"SAKURA_USERDIRS_MATRIX_NONCE=" + caseName,
 	}
 	for key, value := range env {
 		cmd.Env = append(cmd.Env, key+"="+value)
@@ -447,15 +447,15 @@ func TestPathMatrix(t *testing.T) {
 }
 
 func dataHomeMatrixExpectations(fixture pathMatrixFixture, suffix string, emptyWhenNoHome bool) map[string]pathMatrixResult {
-	xdgAbs := pathResult(filepath.Join(fixture.xdgData, "qg", suffix))
-	xdgRel := pathResult(filepath.Join("relative-data", "qg", suffix))
-	unresolved := pathResult(filepath.Join(".local", "share", "qg", suffix))
+	xdgAbs := pathResult(filepath.Join(fixture.xdgData, "sakura", suffix))
+	xdgRel := pathResult(filepath.Join("relative-data", "sakura", suffix))
+	unresolved := pathResult(filepath.Join(".local", "share", "sakura", suffix))
 	if emptyWhenNoHome {
 		unresolved = pathResult("")
 	}
 	windowsVars := unresolved
 	if runtime.GOOS == "windows" {
-		windowsVars = pathResult(filepath.Join(fixture.profile, ".local", "share", "qg", suffix))
+		windowsVars = pathResult(filepath.Join(fixture.profile, ".local", "share", "sakura", suffix))
 	}
 	return map[string]pathMatrixResult{
 		"empty":             unresolved,
@@ -465,7 +465,7 @@ func dataHomeMatrixExpectations(fixture pathMatrixFixture, suffix string, emptyW
 		"xdgRelative":       xdgRel,
 		"windowsVars":       windowsVars,
 		"overridesAbsolute": xdgAbs,
-		"overridesRelative": pathResult(filepath.Join(fixture.home, ".local", "share", "qg", suffix)),
+		"overridesRelative": pathResult(filepath.Join(fixture.home, ".local", "share", "sakura", suffix)),
 	}
 }
 
@@ -509,7 +509,7 @@ func assertSkillsAgentsPathMatrix(t *testing.T, fixture pathMatrixFixture, resul
 
 func manualConfigMatrixExpectations(fixture pathMatrixFixture, fileParts []string, errorPrefix string) map[string]pathMatrixResult {
 	configPath := func(base string) string {
-		parts := append([]string{base, "qg"}, fileParts...)
+		parts := append([]string{base, "sakura"}, fileParts...)
 		return filepath.Join(parts...)
 	}
 	homeConfig := configPath(filepath.Join(fixture.home, ".config"))
@@ -557,8 +557,8 @@ func assertSandboxGrantsPathMatrix(t *testing.T, fixture pathMatrixFixture, resu
 func assertPluginsPathMatrix(t *testing.T, fixture pathMatrixFixture, results map[string]map[string]pathMatrixResult) {
 	roots := func(configBase string) []plugins.Root {
 		return []plugins.Root{
-			{Source: plugins.SourceUser, Path: filepath.Join(configBase, "qg", "plugins")},
-			{Source: plugins.SourceProject, Path: filepath.Join(fixture.subprocessCwd, ".qg", "plugins")},
+			{Source: plugins.SourceUser, Path: filepath.Join(configBase, "sakura", "plugins")},
+			{Source: plugins.SourceProject, Path: filepath.Join(fixture.subprocessCwd, ".sakura", "plugins")},
 		}
 	}
 	errorValue := nullErrorResult(resolveHomeError("resolve user home: "))
@@ -578,9 +578,9 @@ func assertPluginsPathMatrix(t *testing.T, fixture pathMatrixFixture, results ma
 func assertHooksPathMatrix(t *testing.T, fixture pathMatrixFixture, results map[string]map[string]pathMatrixResult) {
 	paths := func(configBase, dataBase string) hooks.Paths {
 		return hooks.Paths{
-			UserConfigPath:    filepath.Join(configBase, "qg", "hooks.json"),
-			ProjectConfigPath: filepath.Join(fixture.subprocessCwd, ".qg", "hooks.json"),
-			AuditPath:         filepath.Join(dataBase, "qg", "hooks", "audit.jsonl"),
+			UserConfigPath:    filepath.Join(configBase, "sakura", "hooks.json"),
+			ProjectConfigPath: filepath.Join(fixture.subprocessCwd, ".sakura", "hooks.json"),
+			AuditPath:         filepath.Join(dataBase, "sakura", "hooks", "audit.jsonl"),
 		}
 	}
 	errorValue := pathMatrixResult{Value: hooks.Paths{}, Error: resolveHomeError("resolve user home: ")}
@@ -598,7 +598,7 @@ func assertHooksPathMatrix(t *testing.T, fixture pathMatrixFixture, results map[
 }
 
 func assertWorktreesPathMatrix(t *testing.T, fixture pathMatrixFixture, results map[string]map[string]pathMatrixResult) {
-	base := func(root string) string { return filepath.Join(root, "qg", "worktrees") }
+	base := func(root string) string { return filepath.Join(root, "sakura", "worktrees") }
 	errorValue := errorResult(resolveHomeError("resolve user home: "))
 	windowsVars := pathResult(base(filepath.Join(fixture.profile, ".local", "state")))
 	if runtime.GOOS == "windows" {
@@ -618,7 +618,7 @@ func assertWorktreesPathMatrix(t *testing.T, fixture pathMatrixFixture, results 
 }
 
 func assertMCPApprovalsPathMatrix(t *testing.T, fixture pathMatrixFixture, results map[string]map[string]pathMatrixResult) {
-	base := func(root string) string { return filepath.Join(root, "qg", "mcp_approvals.json") }
+	base := func(root string) string { return filepath.Join(root, "sakura", "mcp_approvals.json") }
 	errorValue := errorResult("resolve user state directory: set XDG_STATE_HOME or HOME")
 	windowsVars := errorValue
 	xdgState := pathResult(base(fixture.xdgState))
@@ -645,13 +645,13 @@ func assertMCPApprovalsPathMatrix(t *testing.T, fixture pathMatrixFixture, resul
 }
 
 func assertOAuthKeyringPathMatrix(t *testing.T, fixture pathMatrixFixture, results map[string]map[string]pathMatrixResult) {
-	homeLock := pathResult(filepath.Join(canonicalHomeForMatrix(fixture.home), ".qg", "oauth-keyring.lockfile"))
+	homeLock := pathResult(filepath.Join(canonicalHomeForMatrix(fixture.home), ".sakura", "oauth-keyring.lockfile"))
 	errorValue := errorResult("oauth: resolve user home for keyring lock: " + homeUndefinedError())
 	xdgLock := homeLock
 	windowsVars := errorValue
 	if runtime.GOOS == "windows" {
 		xdgLock = errorValue
-		windowsVars = pathResult(filepath.Join(canonicalHomeForMatrix(fixture.profile), ".qg", "oauth-keyring.lockfile"))
+		windowsVars = pathResult(filepath.Join(canonicalHomeForMatrix(fixture.profile), ".sakura", "oauth-keyring.lockfile"))
 	}
 	expectations := map[string]pathMatrixResult{
 		"empty":             errorValue,

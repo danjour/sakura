@@ -5,7 +5,7 @@ import (
 	"sort"
 )
 
-const ReportContractVersion = "qg.agenteval.report.v1"
+const ReportContractVersion = "sakura.agenteval.report.v1"
 
 type Status string
 

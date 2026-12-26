@@ -9,25 +9,25 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 type acceptRoutingProvider struct {
-	main           [][]qgruntime.StreamEvent
-	summary        []qgruntime.StreamEvent
+	main           [][]sakuraruntime.StreamEvent
+	summary        []sakuraruntime.StreamEvent
 	mainCalls      int
 	summarizeCalls int
-	requests       []qgruntime.CompletionRequest
+	requests       []sakuraruntime.CompletionRequest
 }
 
-func (p *acceptRoutingProvider) StreamCompletion(_ context.Context, req qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *acceptRoutingProvider) StreamCompletion(_ context.Context, req sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	p.requests = append(p.requests, req)
-	var events []qgruntime.StreamEvent
+	var events []sakuraruntime.StreamEvent
 	if len(req.Tools) == 0 && p.summary != nil {
 		p.summarizeCalls++
 		events = p.summary
@@ -35,7 +35,7 @@ func (p *acceptRoutingProvider) StreamCompletion(_ context.Context, req qgruntim
 		events = p.main[min(p.mainCalls, len(p.main)-1)]
 		p.mainCalls++
 	}
-	ch := make(chan qgruntime.StreamEvent, len(events))
+	ch := make(chan sakuraruntime.StreamEvent, len(events))
 	for _, event := range events {
 		ch <- event
 	}
@@ -43,24 +43,24 @@ func (p *acceptRoutingProvider) StreamCompletion(_ context.Context, req qgruntim
 	return ch, nil
 }
 
-func acceptAttrUsage(modelID string, input, cached, output int) qgruntime.StreamEvent {
-	return qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{
+func acceptAttrUsage(modelID string, input, cached, output int) sakuraruntime.StreamEvent {
+	return sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{
 		ModelID: modelID, InputTokens: input, CachedInputTokens: cached, OutputTokens: output,
 	}}
 }
 
-func acceptAttrToolCall(tool string, usage qgruntime.StreamEvent) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: tool},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+func acceptAttrToolCall(tool string, usage sakuraruntime.StreamEvent) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: tool},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
 		usage,
-		{Type: qgruntime.StreamEventDone},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
-func acceptAttrText(text string, usage qgruntime.StreamEvent) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{{Type: qgruntime.StreamEventText, Content: text}, usage, {Type: qgruntime.StreamEventDone}}
+func acceptAttrText(text string, usage sakuraruntime.StreamEvent) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventText, Content: text}, usage, {Type: sakuraruntime.StreamEventDone}}
 }
 
 type acceptLoaderTool struct{}
@@ -97,32 +97,32 @@ func (acceptDeferredTool) Deferred() bool { return true }
 
 const acceptAttrModel = "accept-attr-model"
 
-func acceptAttrLiveModel(t *testing.T, p qgruntime.Provider, registry *tools.Registry, window int, agentOptions agent.Options, compactionModel string) model {
+func acceptAttrLiveModel(t *testing.T, p sakuraruntime.Provider, registry *tools.Registry, window int, agentOptions agent.Options, compactionModel string) model {
 	t.Helper()
 	return acceptAttrLiveModelWithLimit(t, p, registry, window, agentOptions, compactionModel, 0)
 }
 
-func acceptAttrLiveModelWithLimit(t *testing.T, p qgruntime.Provider, registry *tools.Registry, window int, agentOptions agent.Options, compactionModel string, autoCompactLimit int) model {
+func acceptAttrLiveModelWithLimit(t *testing.T, p sakuraruntime.Provider, registry *tools.Registry, window int, agentOptions agent.Options, compactionModel string, autoCompactLimit int) model {
 	t.Helper()
 	acceptCacheHermeticTUI(t)
 	m := newModel(context.Background(), Options{
 		Cwd:              t.TempDir(),
-		ProviderName:     "qg",
+		ProviderName:     "sakura",
 		ModelName:        acceptAttrModel,
-		ProviderProfile:  config.ProviderProfile{Name: "qg", CatalogID: "qg", Model: acceptAttrModel},
+		ProviderProfile:  config.ProviderProfile{Name: "sakura", CatalogID: "sakura", Model: acceptAttrModel},
 		Provider:         p,
 		Registry:         registry,
 		SessionStore:     testSessionStore(t),
 		AgentOptions:     agentOptions,
 		CompactionModel:  compactionModel,
 		AutoCompactLimit: autoCompactLimit,
-		NewProvider:      func(config.ProviderProfile) (qgruntime.Provider, error) { return p, nil },
+		NewProvider:      func(config.ProviderProfile) (sakuraruntime.Provider, error) { return p, nil },
 	})
 	contextLength := int64(window)
-	pricing := qgaccount.ModelPricing{Currency: "BRL", Input: "1.648", Output: "4.9955", CachedInput: "0.1648"}
-	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"qg": {{
+	pricing := sakuraaccount.ModelPricing{Currency: "BRL", Input: "1.648", Output: "4.9955", CachedInput: "0.1648"}
+	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"sakura": {{
 		ID: acceptAttrModel, Source: "live", ContextWindow: window,
-		APIModel: &qgaccount.ModelInfo{ID: acceptAttrModel, ContextLength: &contextLength, PricingBRL: pricing},
+		APIModel: &sakuraaccount.ModelInfo{ID: acceptAttrModel, ContextLength: &contextLength, PricingBRL: pricing},
 	}}}
 	writer := m.snapshotWriter
 	t.Cleanup(func() {
@@ -154,7 +154,7 @@ func TestAcceptCacheToolsChangedReason(t *testing.T) {
 			registry.Register(acceptDeferredTool{name: "mcp__srv__alpha"})
 			registry.Register(acceptDeferredTool{name: "mcp__srv__beta"})
 			registry.Register(tools.NewToolSearchTool(registry))
-			p := &acceptRoutingProvider{main: [][]qgruntime.StreamEvent{
+			p := &acceptRoutingProvider{main: [][]sakuraruntime.StreamEvent{
 				acceptAttrToolCall(tc.firstTool, acceptAttrUsage("", 10_000, 9_700, 50)),
 				acceptAttrText("ok", acceptAttrUsage("", 10_400, 600, 20)),
 			}}
@@ -163,7 +163,7 @@ func TestAcceptCacheToolsChangedReason(t *testing.T) {
 			if len(p.requests) != 2 || p.requests[0].Messages[0].Content != p.requests[1].Messages[0].Content {
 				t.Fatalf("pré-condição: 2 requests com o mesmo system, veio %d", len(p.requests))
 			}
-			loaded := slices.ContainsFunc(p.requests[1].Tools, func(d qgruntime.ToolDefinition) bool { return d.Name == "mcp__srv__alpha" })
+			loaded := slices.ContainsFunc(p.requests[1].Tools, func(d sakuraruntime.ToolDefinition) bool { return d.Name == "mcp__srv__alpha" })
 			if loaded != (tc.firstTool == "accept_loader") {
 				t.Fatalf("pré-condição: tool carregada no 2º request = %v", loaded)
 			}
@@ -188,10 +188,10 @@ func TestAcceptCacheSummarizerOutsideStats(t *testing.T) {
 			registry := tools.NewRegistry()
 			registry.Register(continuationEchoTool{})
 			big := strings.Repeat("x", 120_000)
-			first := append([]qgruntime.StreamEvent{{Type: qgruntime.StreamEventText, Content: big}},
+			first := append([]sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventText, Content: big}},
 				acceptAttrToolCall("read_it", acceptAttrUsage("", 40_000, 39_000, 100))...)
 			p := &acceptRoutingProvider{
-				main:    [][]qgruntime.StreamEvent{first, acceptAttrText("feito", acceptAttrUsage("", 9_000, 300, 20))},
+				main:    [][]sakuraruntime.StreamEvent{first, acceptAttrText("feito", acceptAttrUsage("", 9_000, 300, 20))},
 				summary: acceptAttrText("RESUMO", acceptAttrUsage(tc.summaryModel, 30_000, 0, 300)),
 			}
 			m := acceptAttrLiveModel(t, p, registry, 24_000, agent.Options{CompactionPreserveLast: 2}, tc.summaryModel)
@@ -230,14 +230,14 @@ func TestAcceptCacheColorMatchesShownPercent(t *testing.T) {
 			t.Fatalf("statusline sem porcentagem de cache: %q", raw)
 		}
 		shown, _ := strconv.Atoi(match[1])
-		want, band := []string{"242;155;78"}, "laranja"
+		want, band := []string{acceptRGB(cacheOrange.GetForeground())}, "laranja"
 		switch {
 		case shown >= 95:
 			want, band = acceptGreen(), "verde"
 		case shown >= 80:
 			want, band = acceptAmber(), "âmbar"
 		}
-		if fg := acceptFG(raw, "cache"); !slices.Contains(want, fg) {
+		if fg := acceptFG(raw, "cache "); !slices.Contains(want, fg) {
 			t.Fatalf("hit %d/10000 mostra %d%% e deveria estar em %s; cor = %q", cached, shown, band, fg)
 		}
 	}
@@ -254,18 +254,16 @@ func TestAcceptCacheZeroInputIsNotADrop(t *testing.T) {
 }
 
 func acceptStatusLevels(status string) map[string]int {
-	levels := map[string]int{"cache": 0, "branch": 0, "cwd": 0, "contexto": 0, "aviso": 0}
+	levels := map[string]int{"cache": 0, "branch": 0, "cwd": 0, "contexto": 0}
 	if strings.Contains(status, "cache ") {
 		levels["cache"] = 1
 	}
 	switch {
-	case strings.Contains(status, "\ue0a0 "+acceptCacheBranch):
+	case strings.Contains(status, statusSeparator+acceptCacheBranch):
 		levels["branch"] = 2
-	case strings.Contains(status, "\ue0a0 "):
-		levels["branch"] = 1
 	}
 	switch {
-	case strings.Contains(status, "/workspace/qg"):
+	case strings.Contains(status, "/workspace/sakura"):
 		levels["cwd"] = 2
 	case strings.Contains(status, "/wo"):
 		levels["cwd"] = 1
@@ -276,26 +274,16 @@ func acceptStatusLevels(status string) map[string]int {
 	case strings.Contains(status, "34%"):
 		levels["contexto"] = 1
 	}
-	switch {
-	case strings.Contains(status, "nova versão 0.0.11 · reinicie para instalar"):
-		levels["aviso"] = 3
-	case strings.Contains(status, "nova 0.0.11 · reinicie"):
-		levels["aviso"] = 2
-	case strings.Contains(status, "nova 0.0.11"):
-		levels["aviso"] = 1
-	}
 	return levels
 }
 
 func TestAcceptCacheYieldsFirstAndNothingReappears(t *testing.T) {
 	for _, tc := range []struct {
-		name         string
-		notice, drop bool
+		name string
+		drop bool
 	}{
-		{"sem aviso", false, false},
-		{"com aviso", true, false},
-		{"sem aviso, com queda", false, true},
-		{"com aviso e queda", true, true},
+		{"sem queda", false},
+		{"com queda", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := acceptCacheTUIModel(t, "0.16995")
@@ -303,13 +291,10 @@ func TestAcceptCacheYieldsFirstAndNothingReappears(t *testing.T) {
 			if tc.drop {
 				m = acceptCacheCall(m, acceptT0.Add(time.Minute), acceptCacheModelID, 340_000, 1_000, 10)
 			}
-			if tc.notice {
-				m.updateAvailable = "0.0.11"
-			}
 			prevStatus := plainRender(t, m.statusLine(260))
 			full := acceptStatusLevels(prevStatus)
 			for name, level := range full {
-				if level == 0 && (name != "aviso" || tc.notice) {
+				if level == 0 {
 					t.Fatalf("pré-condição: na largura 260 tudo cabe, faltou %s: %q", name, prevStatus)
 				}
 			}
@@ -336,32 +321,26 @@ func TestAcceptCacheYieldsFirstAndNothingReappears(t *testing.T) {
 }
 
 func TestAcceptCacheHiddenCacheHoldsNoSpace(t *testing.T) {
-	for _, notice := range []bool{false, true} {
-		quiet := acceptCacheTUIModel(t, "0.16995")
-		quiet = acceptCacheCall(quiet, acceptT0, acceptCacheModelID, 340_000, 329_800, 10)
-		quiet = acceptCacheCall(quiet, acceptT0.Add(time.Minute), acceptCacheModelID, 340_000, 329_800, 10)
-		noisy := acceptCacheTUIModel(t, "0.16995")
-		noisy = acceptCacheCall(noisy, acceptT0, acceptCacheModelID, 340_000, 329_800, 10)
-		noisy = acceptCacheCall(noisy, acceptT0.Add(time.Minute), acceptCacheModelID, 340_000, 1_000, 10)
-		if notice {
-			quiet.updateAvailable = "0.0.11"
-			noisy.updateAvailable = "0.0.11"
+	quiet := acceptCacheTUIModel(t, "0.16995")
+	quiet = acceptCacheCall(quiet, acceptT0, acceptCacheModelID, 340_000, 329_800, 10)
+	quiet = acceptCacheCall(quiet, acceptT0.Add(time.Minute), acceptCacheModelID, 340_000, 329_800, 10)
+	noisy := acceptCacheTUIModel(t, "0.16995")
+	noisy = acceptCacheCall(noisy, acceptT0, acceptCacheModelID, 340_000, 329_800, 10)
+	noisy = acceptCacheCall(noisy, acceptT0.Add(time.Minute), acceptCacheModelID, 340_000, 1_000, 10)
+	compared := 0
+	for width := 220; width >= 20; width-- {
+		withoutDrop := plainRender(t, quiet.statusLine(width))
+		withDrop := plainRender(t, noisy.statusLine(width))
+		if strings.Contains(withoutDrop, "cache ") || strings.Contains(withDrop, "cache ") {
+			continue
 		}
-		compared := 0
-		for width := 220; width >= 20; width-- {
-			withoutDrop := plainRender(t, quiet.statusLine(width))
-			withDrop := plainRender(t, noisy.statusLine(width))
-			if strings.Contains(withoutDrop, "cache ") || strings.Contains(withDrop, "cache ") {
-				continue
-			}
-			compared++
-			if withoutDrop != withDrop {
-				t.Fatalf("na largura %d o cache está fora das duas linhas, mas o motivo de queda escondido mudou o resto:\nsem queda: %q\ncom queda: %q", width, withoutDrop, withDrop)
-			}
+		compared++
+		if withoutDrop != withDrop {
+			t.Fatalf("na largura %d o cache está fora das duas linhas, mas o motivo de queda escondido mudou o resto:\nsem queda: %q\ncom queda: %q", width, withoutDrop, withDrop)
 		}
-		if compared == 0 {
-			t.Fatal("pré-condição: deveria haver larguras com o cache oculto nas duas linhas")
-		}
+	}
+	if compared == 0 {
+		t.Fatal("pré-condição: deveria haver larguras com o cache oculto nas duas linhas")
 	}
 }
 
@@ -371,7 +350,7 @@ func TestAcceptCacheKeepsShortBranch(t *testing.T) {
 		m.gitBranch = branch
 		m = acceptCacheCall(m, acceptT0, acceptCacheModelID, 340_000, 329_800, 10)
 		status := plainRender(t, m.statusLine(220))
-		if !strings.Contains(status, "cache 97%") || !strings.Contains(status, "\ue0a0 "+branch) {
+		if !strings.Contains(status, "cache 97%") || !strings.Contains(status, statusSeparator+branch) {
 			t.Fatalf("com o cache visível, o branch %q deveria aparecer inteiro: %q", branch, status)
 		}
 	}
@@ -386,10 +365,10 @@ func TestAcceptCacheResumeKeepsSummarizerOutsideStats(t *testing.T) {
 			registry := tools.NewRegistry()
 			registry.Register(continuationEchoTool{})
 			big := strings.Repeat("x", 120_000)
-			first := append([]qgruntime.StreamEvent{{Type: qgruntime.StreamEventText, Content: big}},
+			first := append([]sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventText, Content: big}},
 				acceptAttrToolCall("read_it", acceptAttrUsage("", 40_000, 39_000, 100))...)
 			p := &acceptRoutingProvider{
-				main:    [][]qgruntime.StreamEvent{first, acceptAttrText("feito", acceptAttrUsage("", 9_000, 300, 20))},
+				main:    [][]sakuraruntime.StreamEvent{first, acceptAttrText("feito", acceptAttrUsage("", 9_000, 300, 20))},
 				summary: acceptAttrText("RESUMO", acceptAttrUsage(tc.summaryModel, 30_000, 0, 300)),
 			}
 			live := acceptAttrLiveModel(t, p, registry, 24_000, agent.Options{CompactionPreserveLast: 2}, tc.summaryModel)
@@ -397,7 +376,7 @@ func TestAcceptCacheResumeKeepsSummarizerOutsideStats(t *testing.T) {
 			if status := acceptAttrStatus(t, live); p.summarizeCalls != 1 || !strings.Contains(status, "cache 80%") {
 				t.Fatalf("pré-condição: ao vivo, 1 chamada do sumarizador e hit de 80%%; statusline = %q", status)
 			}
-			idle := &acceptRoutingProvider{main: [][]qgruntime.StreamEvent{acceptAttrText("ok", acceptAttrUsage("", 1, 1, 1))}}
+			idle := &acceptRoutingProvider{main: [][]sakuraruntime.StreamEvent{acceptAttrText("ok", acceptAttrUsage("", 1, 1, 1))}}
 			fresh := acceptAttrLiveModel(t, idle, registry, 24_000, agent.Options{}, tc.summaryModel)
 			fresh.sessionStore = live.sessionStore
 			resumed, notice := fresh.handleResumeCommand(live.activeSession.SessionID)

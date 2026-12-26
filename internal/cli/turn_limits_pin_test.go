@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestTurnBudgetsPinnedValues(t *testing.T) {
@@ -29,7 +29,7 @@ func TestTurnBudgetsPinnedValues(t *testing.T) {
 		t.Fatalf("unconfigured resolve = (%d, set=%v), want (400, false)", resolved.MaxTurns, resolved.MaxTurnsSet)
 	}
 
-	file := filepath.Join(t.TempDir(), "qg.json")
+	file := filepath.Join(t.TempDir(), "sakura.json")
 	if err := os.WriteFile(file, []byte(`{"maxTurns":40}`), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
@@ -85,17 +85,17 @@ func TestTurnBudgetsPinnedValues(t *testing.T) {
 }
 
 type pinStubProvider struct {
-	turns    [][]qgruntime.StreamEvent
+	turns    [][]sakuraruntime.StreamEvent
 	requests int
 }
 
-func (p *pinStubProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *pinStubProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	p.requests++
-	events := []qgruntime.StreamEvent{{Type: qgruntime.StreamEventDone}}
+	events := []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventDone}}
 	if p.requests <= len(p.turns) {
 		events = p.turns[p.requests-1]
 	}
-	ch := make(chan qgruntime.StreamEvent, len(events))
+	ch := make(chan sakuraruntime.StreamEvent, len(events))
 	for _, event := range events {
 		ch <- event
 	}
@@ -103,13 +103,13 @@ func (p *pinStubProvider) StreamCompletion(ctx context.Context, request qgruntim
 	return ch, nil
 }
 
-func pinReadTurn(t *testing.T, id string) []qgruntime.StreamEvent {
+func pinReadTurn(t *testing.T, id string) []sakuraruntime.StreamEvent {
 	t.Helper()
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: id, ToolName: "read_file"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: id, ArgumentsFragment: `{"path":"notes.txt"}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: id},
-		{Type: qgruntime.StreamEventDone},
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: id, ToolName: "read_file"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: id, ArgumentsFragment: `{"path":"notes.txt"}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: id},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
@@ -124,7 +124,7 @@ func TestTurnFallbackBeatsNothing(t *testing.T) {
 		return registry
 	}
 	newProvider := func() *pinStubProvider {
-		turns := make([][]qgruntime.StreamEvent, 12)
+		turns := make([][]sakuraruntime.StreamEvent, 12)
 		for i := range turns {
 			turns[i] = pinReadTurn(t, fmt.Sprintf("call-%d", i+1))
 		}

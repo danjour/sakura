@@ -5,8 +5,8 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraruntime"
 )
 
 const queuedEditHint = "Pressione ↑ para editar a última da fila"
@@ -109,15 +109,15 @@ func (b *interleaveBuffer) snapshot() []string {
 	return append([]string(nil), b.texts...)
 }
 
-func (b *interleaveBuffer) drain() []qgruntime.Message {
+func (b *interleaveBuffer) drain() []sakuraruntime.Message {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if len(b.texts) == 0 {
 		return nil
 	}
-	out := make([]qgruntime.Message, len(b.texts))
+	out := make([]sakuraruntime.Message, len(b.texts))
 	for i, text := range b.texts {
-		out[i] = qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: text}
+		out[i] = sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: text}
 	}
 	b.texts = nil
 	return out
@@ -281,15 +281,15 @@ func flattenQueueText(text string, width int) string {
 }
 
 func renderSussurroRows(text string, wrapWidth int) []string {
-	glyph := qgTheme.ink.Render("❯")
+	glyph := sakuraTheme.ink.Render("❯")
 	wrapped := wrapPlainText(text, maxInt(1, wrapWidth))
 	lines := make([]string, 0, len(wrapped))
 	for index, line := range wrapped {
 		if index == 0 {
-			lines = append(lines, " "+glyph+" "+qgTheme.muted.Render(line))
+			lines = append(lines, " "+glyph+" "+sakuraTheme.muted.Render(line))
 			continue
 		}
-		lines = append(lines, "   "+qgTheme.muted.Render(line))
+		lines = append(lines, "   "+sakuraTheme.muted.Render(line))
 	}
 	return lines
 }
@@ -324,6 +324,6 @@ func (m model) renderQueuedTranscriptBlock(width int) string {
 	for _, text := range queued {
 		lines = append(lines, renderSussurroRows(text, wrapWidth)...)
 	}
-	lines = append(lines, "   "+qgTheme.faint.Render(i18n.T(i18n.KeyTUIQueueLine, len(queued), m.queuedSendHint())))
+	lines = append(lines, "   "+sakuraTheme.faint.Render(i18n.T(i18n.KeyTUIQueueLine, len(queued), m.queuedSendHint())))
 	return strings.Join(lines, "\n")
 }

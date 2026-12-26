@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/errhint"
+	"sakura/internal/errhint"
 )
 
 func TestRenderErrorRowShowsHint(t *testing.T) {

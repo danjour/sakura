@@ -8,27 +8,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
-
-func TestHeaderOmitsContextCapacity(t *testing.T) {
-	for _, key := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "APPDATA", "LOCALAPPDATA"} {
-		t.Setenv(key, t.TempDir())
-	}
-	m := newModel(context.Background(), Options{Cwd: "/workspace/qg", ModelName: "muse-ember-1.1"})
-	if m.modelContextWindow(m.modelName) != 1000000 {
-		t.Fatal("fixture must exercise the 1M context header")
-	}
-	for _, width := range []int{40, 57, 58, 79, 80, 99, 100, 120} {
-		header := plainRender(t, m.titleBar(width))
-		assertNotContains(t, header, "1M")
-		assertNotContains(t, header, "/workspace/qg")
-		assertRenderedLineWidths(t, header, width)
-		if got, want := len(strings.Split(header, "\n")), m.titleBarRows(width); got != want {
-			t.Fatalf("header rows = %d, want %d: %q", got, want, header)
-		}
-	}
-}
 
 func TestComposerModelUsesPaddingBeforeTruncating(t *testing.T) {
 	m := mouseTestModel()
@@ -46,37 +27,21 @@ func TestComposerModelUsesPaddingBeforeTruncating(t *testing.T) {
 	}
 }
 
-func TestWordmarkRowsFillTheirCells(t *testing.T) {
-	word := brandWordmarkSmall
-	rows := word.rows()
-	if len(rows) != word.cellRows {
-		t.Fatalf("rows = %d, want %d", len(rows), word.cellRows)
-	}
-	for i, row := range rows {
-		if got := lipgloss.Width(row); got != word.width {
-			t.Fatalf("row %d is %d cells, want %d", i+1, got, word.width)
-		}
-	}
-	assertNotContains(t, Wordmark(), "\x1b")
-}
-
 func TestWorkspaceIsInTheStatusAndOnlyTheCard(t *testing.T) {
 	for _, key := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "APPDATA", "LOCALAPPDATA"} {
 		t.Setenv(key, t.TempDir())
 	}
-	m := newModel(context.Background(), Options{Cwd: "/workspace/qg", Version: "1.2.3"})
+	m := newModel(context.Background(), Options{Cwd: "/workspace/sakura", Version: "1.2.3"})
 	for _, mode := range []agent.PermissionMode{agent.PermissionModeAsk, agent.PermissionModeAuto} {
 		m.permissionMode = mode
 		for _, width := range []int{40, 57, 58, 79, 80, 99, 100, 120} {
-			if m.emptyStateTier(width) == brandTierCard {
-				assertContains(t, plainRender(t, m.emptyState(width)), "/workspace/qg")
-			} else {
-				assertNotContains(t, plainRender(t, m.emptyState(width)), "/workspace/qg")
-			}
+			assertNotContains(t, plainRender(t, m.emptyState(width)), "/workspace/sakura")
 			status := plainRender(t, m.statusLine(width))
 			label, _ := m.modeLabel()
-			assertContains(t, status, label+" · n/d")
-			assertContains(t, status, "/w")
+			assertContains(t, status, label)
+			if width >= 57 {
+				assertContains(t, status, "/workspace/sakura")
+			}
 			if got := lipgloss.Width(status); got > width {
 				t.Fatalf("status width = %d, want <= %d: %q", got, width, status)
 			}
@@ -93,11 +58,9 @@ func TestWorkspaceIsInTheStatusAndOnlyTheCard(t *testing.T) {
 	assertNotContains(t, status, "/workspace")
 }
 
-func TestStatusWorkspaceTruncatesToReserveBudget(t *testing.T) {
-	m := model{permissionMode: agent.PermissionModeAsk, cwd: "/" + strings.Repeat("a", 47)}
-	status := plainRender(t, m.statusLine(58))
-	assertContains(t, status, "/aaa")
-	assertContains(t, status, "…")
-	assertNotContains(t, status, m.cwd)
-	assertRenderedLineWidths(t, status, 56)
+func TestStatusWorkspaceKeepsLastFolders(t *testing.T) {
+	m := model{permissionMode: agent.PermissionModeAsk, cwd: "/srv/code/team/sakura"}
+	status := plainRender(t, m.statusLine(80))
+	assertContains(t, status, "team/sakura")
+	assertNotContains(t, status, "code")
 }

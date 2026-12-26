@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 const (
@@ -20,7 +20,7 @@ func prunedPlaceholder(toolName string, originalTokens int) string {
 	return fmt.Sprintf("[pruned %s output (~%d tokens) to reclaim context — re-run the tool if you need it again]", toolName, originalTokens)
 }
 
-func pruneStaleToolOutput(messages []qgruntime.Message, preserveLast int) ([]qgruntime.Message, int) {
+func pruneStaleToolOutput(messages []sakuraruntime.Message, preserveLast int) ([]sakuraruntime.Message, int) {
 	if len(messages) == 0 {
 		return messages, 0
 	}
@@ -39,7 +39,7 @@ func pruneStaleToolOutput(messages []qgruntime.Message, preserveLast int) ([]qgr
 
 	for i := len(messages) - 1; i >= 0; i-- {
 		msg := messages[i]
-		if msg.Role != qgruntime.MessageRoleTool {
+		if msg.Role != sakuraruntime.MessageRoleTool {
 			continue
 		}
 		bodyTokens := ApproxTextTokens(msg.Content)
@@ -62,7 +62,7 @@ func pruneStaleToolOutput(messages []qgruntime.Message, preserveLast int) ([]qgr
 		return messages, 0
 	}
 
-	out := make([]qgruntime.Message, len(messages))
+	out := make([]sakuraruntime.Message, len(messages))
 	copy(out, messages)
 	reclaimed := 0
 	for _, c := range candidates {
@@ -74,7 +74,7 @@ func pruneStaleToolOutput(messages []qgruntime.Message, preserveLast int) ([]qgr
 	return out, reclaimed
 }
 
-func toolNameForResult(messages []qgruntime.Message, index int) string {
+func toolNameForResult(messages []sakuraruntime.Message, index int) string {
 	id := messages[index].ToolCallID
 	if id == "" {
 		return ""
@@ -101,7 +101,7 @@ var supersedableReadTools = map[string]bool{
 	"list_directory":     true,
 }
 
-func pruneSupersededReadResults(messages []qgruntime.Message) ([]qgruntime.Message, int) {
+func pruneSupersededReadResults(messages []sakuraruntime.Message) ([]sakuraruntime.Message, int) {
 	type seenResultKey struct {
 		call    string
 		content string
@@ -113,7 +113,7 @@ func pruneSupersededReadResults(messages []qgruntime.Message) ([]qgruntime.Messa
 
 	for index := len(messages) - 1; index >= 0; index-- {
 		message := messages[index]
-		if message.Role != qgruntime.MessageRoleTool || isPrunedPlaceholder(message.Content) {
+		if message.Role != sakuraruntime.MessageRoleTool || isPrunedPlaceholder(message.Content) {
 			continue
 		}
 		call, ok := toolCallForResult(messages, index)
@@ -127,7 +127,7 @@ func pruneSupersededReadResults(messages []qgruntime.Message) ([]qgruntime.Messa
 		if _, exists := seen[key]; exists {
 			placeholder := fmt.Sprintf("[superseded identical %s result — the newer result remains in context]", call.Name)
 			if !copied {
-				out = append([]qgruntime.Message(nil), messages...)
+				out = append([]sakuraruntime.Message(nil), messages...)
 				copied = true
 			}
 			out[index].Content = placeholder
@@ -139,10 +139,10 @@ func pruneSupersededReadResults(messages []qgruntime.Message) ([]qgruntime.Messa
 	return out, reclaimed
 }
 
-func toolCallForResult(messages []qgruntime.Message, resultIndex int) (qgruntime.ToolCall, bool) {
+func toolCallForResult(messages []sakuraruntime.Message, resultIndex int) (sakuraruntime.ToolCall, bool) {
 	id := messages[resultIndex].ToolCallID
 	if id == "" {
-		return qgruntime.ToolCall{}, false
+		return sakuraruntime.ToolCall{}, false
 	}
 	for index := resultIndex - 1; index >= 0; index-- {
 		for _, call := range messages[index].ToolCalls {
@@ -151,5 +151,5 @@ func toolCallForResult(messages []qgruntime.Message, resultIndex int) (qgruntime
 			}
 		}
 	}
-	return qgruntime.ToolCall{}, false
+	return sakuraruntime.ToolCall{}, false
 }

@@ -204,7 +204,7 @@ func TestWorkingWordAsciiDropsEmoji(t *testing.T) {
 func TestWorkingStatusLineWidths(t *testing.T) {
 	fixedProfile(t)
 	base := time.Date(2026, 6, 14, 10, 0, 0, 0, time.UTC)
-	longest := "Quebrando o Galho"
+	longest := "Dando um jeito"
 	for _, width := range []int{50, 80, 120} {
 		m := newModel(t.Context(), Options{})
 		m.width = width
@@ -257,9 +257,9 @@ func TestWorkingLabelCacheHitMatchesMiss(t *testing.T) {
 	if len(workingLabelCache) == 0 {
 		t.Fatalf("expected a populated label cache before the theme swap")
 	}
-	previous := qgTheme
+	previous := sakuraTheme
 	defer func() {
-		qgTheme = previous
+		sakuraTheme = previous
 		rebuildStreamingFadePalette()
 		clearWorkingLabelCache()
 	}()

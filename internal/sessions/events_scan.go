@@ -17,14 +17,14 @@ type EventRecord struct {
 
 func (store *Store) ScanEventsUntil(sessionID string, stop func(Event) bool) (bool, error) {
 	if !ValidSessionID(sessionID) {
-		return false, fmt.Errorf("invalid qg session id %q", sessionID)
+		return false, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	file, err := os.Open(store.eventsPath(sessionID))
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return false, nil
 		}
-		return false, fmt.Errorf("read qg session events: %w", err)
+		return false, fmt.Errorf("read sakura session events: %w", err)
 	}
 	defer file.Close()
 
@@ -35,22 +35,22 @@ func (store *Store) ScanEventsUntil(sessionID string, stop func(Event) bool) (bo
 
 func (store *Store) ReadEventRecords(sessionID string, startOffset int64) ([]EventRecord, error) {
 	if !ValidSessionID(sessionID) {
-		return nil, fmt.Errorf("invalid qg session id %q", sessionID)
+		return nil, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	if startOffset < 0 {
-		return nil, fmt.Errorf("invalid qg session event offset %d", startOffset)
+		return nil, fmt.Errorf("invalid sakura session event offset %d", startOffset)
 	}
 	file, err := os.Open(store.eventsPath(sessionID))
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return []EventRecord{}, nil
 		}
-		return nil, fmt.Errorf("read qg session events: %w", err)
+		return nil, fmt.Errorf("read sakura session events: %w", err)
 	}
 	defer file.Close()
 	if startOffset > 0 {
 		if _, err := file.Seek(startOffset, io.SeekStart); err != nil {
-			return nil, fmt.Errorf("seek qg session events: %w", err)
+			return nil, fmt.Errorf("seek sakura session events: %w", err)
 		}
 	}
 	records := []EventRecord{}
@@ -70,7 +70,7 @@ func scanEventStream(reader *bufio.Reader, sessionID string, startOffset int64, 
 	for {
 		line, readErr := reader.ReadBytes('\n')
 		if readErr != nil && !errors.Is(readErr, io.EOF) {
-			return false, fmt.Errorf("read qg session events: %w", readErr)
+			return false, fmt.Errorf("read sakura session events: %w", readErr)
 		}
 		if len(line) > 0 {
 			lineNumber++
@@ -81,12 +81,12 @@ func scanEventStream(reader *bufio.Reader, sessionID string, startOffset int64, 
 				if err := json.Unmarshal(line, &event); err != nil {
 					torn, tailErr := invalidEventLineIsTornTail(reader, readErr)
 					if tailErr != nil {
-						return false, fmt.Errorf("read qg session events: %w", tailErr)
+						return false, fmt.Errorf("read sakura session events: %w", tailErr)
 					}
 					if torn {
 						return false, nil
 					}
-					return false, fmt.Errorf("invalid json in qg session %s %s at line %d: %w", sessionID, EventsFile, lineNumber, err)
+					return false, fmt.Errorf("invalid json in sakura session %s %s at line %d: %w", sessionID, EventsFile, lineNumber, err)
 				}
 				if visit != nil && visit(event, position) {
 					return true, nil

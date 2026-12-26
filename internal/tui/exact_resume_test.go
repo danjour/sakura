@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func flushSnapshot(t *testing.T, m model) {
@@ -24,11 +24,11 @@ func TestExactResumeSendsIdenticalWire(t *testing.T) {
 	store := testSessionStore(t)
 	registry := tools.NewRegistry()
 	registry.Register(continuationEchoTool{})
-	scripts := append([][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_it"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-		{Type: qgruntime.StreamEventDone},
+	scripts := append([][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_it"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}, textScripts("Should I continue?", "Yes, go on.", "third answer", "third answer")...)
 	provider := &scriptedProvider{scripts: scripts}
 	m := continuationHarness(t, store, provider, registry)
@@ -126,7 +126,7 @@ func TestOldSessionResumeWarnsAndReconstructs(t *testing.T) {
 		t.Fatalf("resumed requests = %d, want 1", len(freshProvider.requests))
 	}
 	req := freshProvider.requests[0]
-	if requestContains(req, "Previous session context") || requestContains(req, "Continuing QG session") {
+	if requestContains(req, "Previous session context") || requestContains(req, "Continuing Sakura session") {
 		t.Fatal("reconstructed turn must not use the textual summary")
 	}
 	if !requestContains(req, "first answer") {

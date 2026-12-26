@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/sandbox"
 )
 
 type commandContext struct {
@@ -94,7 +94,7 @@ func IsProtectedWorkspacePath(rel string) bool {
 		first = first[:index]
 	}
 	loweredFirst := strings.ToLower(first)
-	for _, protected := range []string{".git", ".qg", ".agents"} {
+	for _, protected := range []string{".git", ".sakura", ".agents"} {
 		if loweredFirst == protected {
 			return true
 		}

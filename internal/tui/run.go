@@ -14,11 +14,11 @@ import (
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/term"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
+	"sakura/internal/i18n"
+	"sakura/internal/peermsg"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/termimage"
 )
 
 func Run(ctx context.Context, options Options) int {
@@ -127,7 +127,7 @@ func Run(ctx context.Context, options Options) int {
 
 // closeModelProvider ends a provider that owns a process (an ACP official
 // client). Providers without a Close are left alone.
-func closeModelProvider(provider qgruntime.Provider) {
+func closeModelProvider(provider sakuraruntime.Provider) {
 	if provider == nil {
 		return
 	}
@@ -189,9 +189,6 @@ func writeFarewell(w io.Writer, final tea.Model) {
 		}
 	}
 	m.releaseSessionLock()
-	if m.farewell != "" {
-		fmt.Fprintln(w, m.farewell)
-	}
 	if strings.TrimSpace(m.videoQuitNotice) != "" {
 		fmt.Fprintln(w, m.videoQuitNotice)
 	}
@@ -212,13 +209,13 @@ func terminalImageFrameCacheWith(options Options, userConfigDir, userCacheDir fu
 	if root == "" {
 		configDir, err := userConfigDir()
 		if err == nil && strings.TrimSpace(configDir) != "" {
-			root = filepath.Join(configDir, "qg")
+			root = filepath.Join(configDir, "sakura")
 		}
 	}
 	if root == "" {
 		cacheDir, err := userCacheDir()
 		if err == nil && strings.TrimSpace(cacheDir) != "" {
-			root = filepath.Join(cacheDir, "qg")
+			root = filepath.Join(cacheDir, "sakura")
 		}
 	}
 	if root == "" {

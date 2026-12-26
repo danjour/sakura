@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestTrackerNormalizesUsageAndComputesModelCost(t *testing.T) {
@@ -13,7 +13,7 @@ func TestTrackerNormalizesUsageAndComputesModelCost(t *testing.T) {
 	record, err := tracker.Record(RecordInput{
 		ModelID: "muse-ember-1.1",
 		Source:  "exec",
-		Usage: qgruntime.Usage{
+		Usage: sakuraruntime.Usage{
 			PromptTokens:      1_000,
 			CompletionTokens:  250,
 			CachedInputTokens: 200,
@@ -22,7 +22,7 @@ func TestTrackerNormalizesUsageAndComputesModelCost(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Record returned error: %v", err)
 	}
-	if record.Sequence != 1 || record.ID != "qg_usage_1" || record.CreatedAt != "2026-06-04T13:00:00Z" {
+	if record.Sequence != 1 || record.ID != "sakura_usage_1" || record.CreatedAt != "2026-06-04T13:00:00Z" {
 		t.Fatalf("unexpected record identity: %#v", record)
 	}
 	if record.Usage.InputTokens != 1_000 || record.Usage.OutputTokens != 250 || record.Usage.TotalTokens != 1_250 {
@@ -43,7 +43,7 @@ func TestTrackerNormalizesUsageAndComputesModelCost(t *testing.T) {
 
 func TestTrackerRejectsInvalidUsageAndUnknownModels(t *testing.T) {
 	tracker := NewTracker(TrackerOptions{})
-	if _, err := tracker.Record(RecordInput{ModelID: "muse-ember-1.1", Usage: qgruntime.Usage{InputTokens: -1}}); err == nil {
+	if _, err := tracker.Record(RecordInput{ModelID: "muse-ember-1.1", Usage: sakuraruntime.Usage{InputTokens: -1}}); err == nil {
 		t.Fatal("expected invalid usage error")
 	}
 }
@@ -53,7 +53,7 @@ func TestTrackerRecordsUnknownModelWithUnknownCost(t *testing.T) {
 	record, err := tracker.Record(RecordInput{
 		ModelID: "future-model-9",
 		Source:  "exec",
-		Usage:   qgruntime.Usage{InputTokens: 500, OutputTokens: 100},
+		Usage:   sakuraruntime.Usage{InputTokens: 500, OutputTokens: 100},
 	})
 	if err != nil {
 		t.Fatalf("Record returned error for uncatalogued model: %v", err)
@@ -80,7 +80,7 @@ func TestTrackerTreatsReasoningAsOutputBreakdown(t *testing.T) {
 	tracker := NewTracker(TrackerOptions{})
 	record, err := tracker.Record(RecordInput{
 		ModelID: "muse-ember-1.1",
-		Usage: qgruntime.Usage{
+		Usage: sakuraruntime.Usage{
 			InputTokens:     100,
 			OutputTokens:    40,
 			ReasoningTokens: 10,
@@ -96,7 +96,7 @@ func TestTrackerTreatsReasoningAsOutputBreakdown(t *testing.T) {
 
 func TestTrackerResetClearsRecords(t *testing.T) {
 	tracker := NewTracker(TrackerOptions{})
-	if _, err := tracker.Record(RecordInput{ModelID: "muse-ember-1.1", Usage: qgruntime.Usage{InputTokens: 1, OutputTokens: 1}}); err != nil {
+	if _, err := tracker.Record(RecordInput{ModelID: "muse-ember-1.1", Usage: sakuraruntime.Usage{InputTokens: 1, OutputTokens: 1}}); err != nil {
 		t.Fatalf("Record returned error: %v", err)
 	}
 	tracker.Reset()

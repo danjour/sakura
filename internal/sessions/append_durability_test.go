@@ -12,7 +12,7 @@ import (
 
 func TestAppendEventLeavesMetadataFileUntouched(t *testing.T) {
 	store := seqTestStore(t)
-	session, err := store.Create(CreateInput{SessionID: "qg_fsync_1", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	session, err := store.Create(CreateInput{SessionID: "sakura_fsync_1", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestAppendEventLeavesMetadataFileUntouched(t *testing.T) {
 
 func TestFirstAppendPersistsPopulatedMarkerToDisk(t *testing.T) {
 	store := seqTestStore(t)
-	session, err := store.Create(CreateInput{SessionID: "qg_fsync_5", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	session, err := store.Create(CreateInput{SessionID: "sakura_fsync_5", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestFirstAppendPersistsPopulatedMarkerToDisk(t *testing.T) {
 
 func TestGetReconcilesDerivedCountersFromLog(t *testing.T) {
 	store := seqTestStore(t)
-	session, err := store.Create(CreateInput{SessionID: "qg_fsync_2", Title: "titulo", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	session, err := store.Create(CreateInput{SessionID: "sakura_fsync_2", Title: "titulo", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,11 +139,11 @@ func TestListReflectsDerivedActivity(t *testing.T) {
 			return current
 		},
 	})
-	old, err := store.Create(CreateInput{SessionID: "qg_fsync_old", Title: "antiga", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	old, err := store.Create(CreateInput{SessionID: "sakura_fsync_old", Title: "antiga", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Create(CreateInput{SessionID: "qg_fsync_new", Title: "nova", Cwd: "/repo", ModelID: "m", Provider: "p"}); err != nil {
+	if _, err := store.Create(CreateInput{SessionID: "sakura_fsync_new", Title: "nova", Cwd: "/repo", ModelID: "m", Provider: "p"}); err != nil {
 		t.Fatal(err)
 	}
 	appendN(t, store, old.SessionID, 5)
@@ -165,7 +165,7 @@ func TestListReflectsDerivedActivity(t *testing.T) {
 
 func TestSessionDirLayoutStableAfterAppends(t *testing.T) {
 	store := seqTestStore(t)
-	session, err := store.Create(CreateInput{SessionID: "qg_fsync_3", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	session, err := store.Create(CreateInput{SessionID: "sakura_fsync_3", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestSessionDirLayoutStableAfterAppends(t *testing.T) {
 
 func TestSessionFileFormatUnchanged(t *testing.T) {
 	store := seqTestStore(t)
-	session, err := store.Create(CreateInput{SessionID: "qg_fsync_4", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	session, err := store.Create(CreateInput{SessionID: "sakura_fsync_4", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if err != nil {
 		t.Fatal(err)
 	}

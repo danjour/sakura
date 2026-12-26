@@ -7,14 +7,14 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/i18n"
+	"sakura/internal/mcp"
+	"sakura/internal/redaction"
 )
 
 func runMCPOAuth(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
 	if len(args) == 0 {
-		return writeExecUsageError(stderr, "mcp oauth subcommand required. Use `qg mcp oauth status`.")
+		return writeExecUsageError(stderr, "mcp oauth subcommand required. Use `sakura mcp oauth status`.")
 	}
 	if args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
 		if err := writeMCPOAuthHelp(stdout); err != nil {
@@ -47,10 +47,10 @@ func runMCPOAuthLogin(args []string, stdout io.Writer, stderr io.Writer, deps ap
 		return exitSuccess
 	}
 	if opts.json {
-		return writeExecUsageError(stderr, "qg mcp oauth login does not support --json")
+		return writeExecUsageError(stderr, "sakura mcp oauth login does not support --json")
 	}
 	if len(positional) != 1 {
-		return writeExecUsageError(stderr, "usage: qg mcp oauth login <server>")
+		return writeExecUsageError(stderr, "usage: sakura mcp oauth login <server>")
 	}
 	serverName := positional[0]
 
@@ -102,7 +102,7 @@ func runMCPOAuthLogout(args []string, stdout io.Writer, stderr io.Writer, deps a
 		return exitSuccess
 	}
 	if len(positional) != 1 {
-		return writeExecUsageError(stderr, "usage: qg mcp oauth logout <server>")
+		return writeExecUsageError(stderr, "usage: sakura mcp oauth logout <server>")
 	}
 	serverName := positional[0]
 
@@ -146,7 +146,7 @@ func runMCPOAuthStatus(args []string, stdout io.Writer, stderr io.Writer, deps a
 		return exitSuccess
 	}
 	if len(positional) > 1 {
-		return writeExecUsageError(stderr, "usage: qg mcp oauth status [server]")
+		return writeExecUsageError(stderr, "usage: sakura mcp oauth status [server]")
 	}
 
 	store, err := deps.newMCPTokenStore()

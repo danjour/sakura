@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestRolesCLISetListAndUnset(t *testing.T) {
@@ -137,7 +137,7 @@ func TestRoleCompletionsIncludeAliases(t *testing.T) {
 		}
 		for _, alias := range []string{"ls", "rm", "remove", "reset"} {
 			if !slices.Contains(contexts[i].candidates, alias) {
-				t.Errorf("qg %s does not suggest %q", path, alias)
+				t.Errorf("sakura %s does not suggest %q", path, alias)
 			}
 		}
 	}

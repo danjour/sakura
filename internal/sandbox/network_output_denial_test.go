@@ -3,7 +3,7 @@ package sandbox
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 func TestOutputIndicatesBlockedNetworkPositives(t *testing.T) {
@@ -71,7 +71,7 @@ func TestOutputIndicatesBlockedNetworkNegatives(t *testing.T) {
 		{"lookup without no-such-host stays raw", "go: proxy.golang.org: dial tcp: lookup proxy.golang.org: connection refused"},
 		{"no-such-host without lookup stays raw", "Error: no such host"},
 		{"python KeyError through client.connect", "Traceback (most recent call last):\n  File \"db_app.py\", line 10, in <module>\n    client.connect()\n  File \"db_app.py\", line 6, in connect\n    return self.cfg[\"filePermission\"]\nKeyError: 'filePermission'"},
-		{"python file write inside connect method", "    Client().connect()\n  File \"lock_app.py\", line 3, in connect\n    with open(\"/Users/Shared/qg-crivo-db.lock\", \"w\") as fh:\nPermissionError: [Errno 1] Operation not permitted: '/Users/Shared/qg-crivo-db.lock'"},
+		{"python file write inside connect method", "    Client().connect()\n  File \"lock_app.py\", line 3, in connect\n    with open(\"/Users/Shared/sakura-crivo-db.lock\", \"w\") as fh:\nPermissionError: [Errno 1] Operation not permitted: '/Users/Shared/sakura-crivo-db.lock'"},
 		{"go test lookup and no such host on unrelated lines", "--- FAIL: TestLookup (0.00s)\n    lk_test.go:6: resolver stub: no such host alias configured\n    lk_test.go:7: want 2 records, got 0"},
 		{"getaddrinfo without code", "getaddrinfo failed for example.com"},
 		{"ENOTFOUND without getaddrinfo", "Error: ENOTFOUND example.com"},
@@ -95,7 +95,7 @@ func TestOutputIndicatesBlockedNetworkNegatives(t *testing.T) {
 func TestNetworkOutputFallbackDenial(t *testing.T) {
 	signature := "urllib.error.URLError: <urlopen error [Errno 8] nodename nor servname provided, or not known>"
 	eligible := func() (bool, BackendName, NetworkMode, string, string) {
-		return true, BackendMacOSSeatbelt, NetworkDeny, "qg-sandbox-denied-v1-1-1", "darwin"
+		return true, BackendMacOSSeatbelt, NetworkDeny, "sakura-sandbox-denied-v1-1-1", "darwin"
 	}
 	t.Run("signature without tag offers denial", func(t *testing.T) {
 		wrapped, backend, mode, tag, goos := eligible()

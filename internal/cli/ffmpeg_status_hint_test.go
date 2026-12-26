@@ -23,7 +23,7 @@ func TestFFmpegStatusHintMatchesPlatform(t *testing.T) {
 			t.Fatalf("stderr deveria conter %q, foi: %q", want, got)
 		}
 	}
-	for _, unexpected := range []string{"qg ffmpeg baixar", "winget", "apt install"} {
+	for _, unexpected := range []string{"sakura ffmpeg baixar", "winget", "apt install"} {
 		if strings.Contains(got, unexpected) {
 			t.Fatalf("stderr no macOS não deveria citar %q, foi: %q", unexpected, got)
 		}

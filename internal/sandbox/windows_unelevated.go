@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/fsutil"
+	"sakura/internal/lockutil"
 )
 
 const windowsUnelevatedSetupMarkerSchemaVersion = 2

@@ -169,7 +169,7 @@ func snapshotWorkspace(root string) (map[string]fileFingerprint, bool, string) {
 
 func protectedObservationDirectory(name string) bool {
 	switch name {
-	case ".git", ".qg", ".agents":
+	case ".git", ".sakura", ".agents":
 		return true
 	default:
 		return false

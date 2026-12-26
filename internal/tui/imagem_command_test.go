@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
 
 func imagemTestCatalog() *agent.MediaCatalog {
@@ -124,7 +124,7 @@ func TestImagemWithoutCatalogIsUnavailableInPortuguese(t *testing.T) {
 	updated, _ := m.dispatchCommand(parseCommand("/imagem gpt-image-2.6 um farol"))
 	next := updated.(model)
 	got := lastSystemText(next)
-	for _, want := range []string{"indisponível", "conta do QG", "catálogo", "/imagem"} {
+	for _, want := range []string{"indisponível", "nenhum provedor conectado"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("unavailable = %q, missing %q", got, want)
 		}

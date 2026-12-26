@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/redaction"
 )
 
 func TestDiscoverParsesMetadata(t *testing.T) {

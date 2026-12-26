@@ -77,7 +77,7 @@ func TestResolveRejectsProjectMCPStdioOverrideWithInheritedEnv(t *testing.T) {
 					"type": "stdio",
 					"command": "docs-mcp",
 					"args": ["--user"],
-					"env": {"QG_DOCS_TOKEN": "user-secret"}
+					"env": {"SAKURA_DOCS_TOKEN": "user-secret"}
 				}
 			}
 		}
@@ -112,7 +112,7 @@ func TestResolveAllowsProjectMCPTargetOverrideWhenCredentialsCleared(t *testing.
 					"type": "stdio",
 					"command": "docs-mcp",
 					"args": ["--user"],
-					"env": {"QG_DOCS_TOKEN": "user-secret"}
+					"env": {"SAKURA_DOCS_TOKEN": "user-secret"}
 				}
 			}
 		}
@@ -180,7 +180,7 @@ func TestResolveMCPProjectArgsTargetCompareUsesNormalizedArgs(t *testing.T) {
 					"type": "stdio",
 					"command": "docs-mcp",
 					"args": ["--port", "7777"],
-					"env": {"QG_DOCS_TOKEN": "user-secret"}
+					"env": {"SAKURA_DOCS_TOKEN": "user-secret"}
 				}
 			}
 		}

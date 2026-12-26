@@ -3,17 +3,17 @@ package providermodelcatalog
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/providercatalog"
 )
 
 func TestModelsDoNotAliasMutableCatalogState(t *testing.T) {
-	descriptor, ok := providercatalog.Get("qg")
+	descriptor, ok := providercatalog.Get("sakura")
 	if !ok {
-		t.Fatal("qg missing from catalog")
+		t.Fatal("sakura missing from catalog")
 	}
 	first := Models(descriptor)
 	if len(first) == 0 {
-		t.Fatal("Models(qg) returned no models")
+		t.Fatal("Models(sakura) returned no models")
 	}
 	first[0].ID = "mutated"
 	first[0].Description = "mutated"

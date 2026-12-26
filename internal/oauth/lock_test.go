@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/lockutil"
 )
 
 func TestAcquireFileLockKeepsStableLockFileOnRelease(t *testing.T) {

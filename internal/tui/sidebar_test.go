@@ -9,11 +9,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func TestSidebarActivityLines(t *testing.T) {
@@ -38,7 +38,7 @@ func TestSidebarActivityLines(t *testing.T) {
 		t.Errorf("activity must strip the 'tool result:' prefix:\n%s", joined)
 	}
 	if got := m.sidebarActivityLines(40, 0); got != nil {
-		t.Errorf("qg budget: want nil, got %v", got)
+		t.Errorf("sakura budget: want nil, got %v", got)
 	}
 
 	base := time.Date(2026, 6, 25, 12, 0, 0, 0, time.UTC)
@@ -425,9 +425,9 @@ func TestFullWidthFooterKeepsContextAndComposerVisible(t *testing.T) {
 	m.unpricedTokens = 10000
 	window := int64(1000000)
 	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{
-		"test-provider": {{ID: "test-model", Source: "live", APIModel: &qgaccount.ModelInfo{ID: "test-model", ContextLength: &window}}},
+		"test-provider": {{ID: "test-model", Source: "live", APIModel: &sakuraaccount.ModelInfo{ID: "test-model", ContextLength: &window}}},
 	}
-	m, _ = m.recordUsageEvent("test-model", qgruntime.Usage{InputTokens: 300000, OutputTokens: 10}, transcriptRow{})
+	m, _ = m.recordUsageEvent("test-model", sakuraruntime.Usage{InputTokens: 300000, OutputTokens: 10}, transcriptRow{})
 	out := plainRender(t, m.transcriptView())
 	lines := strings.Split(out, "\n")
 

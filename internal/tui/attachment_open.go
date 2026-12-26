@@ -7,9 +7,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/media"
+	"sakura/internal/media"
 )
 
 func (m model) attachmentChipAtMouse(msg tea.MouseMsg) (attachmentChip, bool) {

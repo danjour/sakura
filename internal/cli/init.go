@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentinit"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/agentinit"
+	"sakura/internal/i18n"
 )
 
 func runInit(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {

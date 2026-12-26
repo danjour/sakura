@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestBuildArgsCreatesFreshSpecialistExecInvocation(t *testing.T) {
@@ -337,12 +337,12 @@ func TestBuildArgsModelProviderFollowsTheModelThatIsChosen(t *testing.T) {
 }
 
 // A specialist that pins a bare model must not inherit the parent session's
-// provider through QG_PROVIDER: the parent runs on an override provider
+// provider through SAKURA_PROVIDER: the parent runs on an override provider
 // (alpha, via --model alpha/gpt-5), the pinned model resolves against the
 // user's configured default (beta). The child args carry only the bare
-// model, and the child process env must not carry QG_PROVIDER at all.
+// model, and the child process env must not carry SAKURA_PROVIDER at all.
 func TestChildEnvNeverCarriesTheParentSessionProvider(t *testing.T) {
-	t.Setenv("QG_PROVIDER", "alpha")
+	t.Setenv("SAKURA_PROVIDER", "alpha")
 	executor := Executor{NewSessionID: func() (string, error) { return "child", nil }}
 	result, err := executor.BuildArgs(BuildArgsInput{
 		Manifest:    pinnedManifest("muse-spark", ""),
@@ -356,13 +356,13 @@ func TestChildEnvNeverCarriesTheParentSessionProvider(t *testing.T) {
 		t.Fatalf("--model = %q, want the pinned bare model without the parent provider", got)
 	}
 	for _, entry := range config.SpecialistEnv() {
-		if strings.HasPrefix(entry, "QG_PROVIDER=") {
+		if strings.HasPrefix(entry, "SAKURA_PROVIDER=") {
 			t.Fatalf("child env carries %q: a pinned bare model would resolve against the parent session provider", entry)
 		}
 	}
 	// The process env itself is untouched: stripping happens only for the child.
-	if got := os.Getenv("QG_PROVIDER"); got != "alpha" {
-		t.Fatalf("QG_PROVIDER = %q, want the parent env left alone", got)
+	if got := os.Getenv("SAKURA_PROVIDER"); got != "alpha" {
+		t.Fatalf("SAKURA_PROVIDER = %q, want the parent env left alone", got)
 	}
 }
 

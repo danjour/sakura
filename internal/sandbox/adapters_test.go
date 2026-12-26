@@ -14,7 +14,7 @@ func TestSelectBackendChoosesPlatformAdapterWithFallback(t *testing.T) {
 			GOOS: "linux",
 			LookupExecutable: func(name string) (string, error) {
 				if name == LinuxSandboxHelperName {
-					return "/usr/bin/qg-linux-sandbox", nil
+					return "/usr/bin/sakura-linux-sandbox", nil
 				}
 				if name == "bwrap" {
 					return "/usr/bin/bwrap", nil
@@ -22,7 +22,7 @@ func TestSelectBackendChoosesPlatformAdapterWithFallback(t *testing.T) {
 				return "", errors.New("missing")
 			},
 		})
-		if backend.Name != BackendLinuxBwrap || !backend.Available || backend.Executable != "/usr/bin/qg-linux-sandbox" {
+		if backend.Name != BackendLinuxBwrap || !backend.Available || backend.Executable != "/usr/bin/sakura-linux-sandbox" {
 			t.Fatalf("linux backend = %#v, want available Linux helper", backend)
 		}
 		if backend.Platform != "linux" || backend.Fallback || !backend.CommandWrapping || !backend.NativeIsolation {
@@ -93,15 +93,15 @@ func TestSelectBackendChoosesPlatformAdapterWithFallback(t *testing.T) {
 			GOOS: "windows",
 			LookupExecutable: func(name string) (string, error) {
 				if name == WindowsSandboxCommandRunnerName {
-					return `C:\qg\qg-windows-command-runner.exe`, nil
+					return `C:\sakura\sakura-windows-command-runner.exe`, nil
 				}
 				if name == WindowsSandboxSetupName {
-					return `C:\qg\qg-windows-sandbox-setup.exe`, nil
+					return `C:\sakura\sakura-windows-sandbox-setup.exe`, nil
 				}
 				return "", errors.New("missing")
 			},
 		})
-		if backend.Name != BackendWindowsRestrictedToken || !backend.Available || backend.Executable != `C:\qg\qg-windows-command-runner.exe` {
+		if backend.Name != BackendWindowsRestrictedToken || !backend.Available || backend.Executable != `C:\sakura\sakura-windows-command-runner.exe` {
 			t.Fatalf("windows backend = %#v, want available restricted-token runner", backend)
 		}
 		if backend.Platform != "windows" || backend.Fallback || !backend.CommandWrapping || !backend.NativeIsolation {
@@ -121,7 +121,7 @@ func TestSelectBackendChoosesPlatformAdapterWithFallback(t *testing.T) {
 
 	t.Run("windows missing helper exes self-dispatch", func(t *testing.T) {
 		restore := osExecutable
-		osExecutable = func() (string, error) { return `C:\qg\qg.exe`, nil }
+		osExecutable = func() (string, error) { return `C:\sakura\sakura.exe`, nil }
 		defer func() { osExecutable = restore }()
 		backend := SelectBackend(BackendOptions{
 			GOOS:             "windows",
@@ -130,7 +130,7 @@ func TestSelectBackendChoosesPlatformAdapterWithFallback(t *testing.T) {
 		if backend.Name != BackendWindowsRestrictedToken || !backend.Available || backend.Platform != "windows" {
 			t.Fatalf("windows backend = %#v, want available via self-dispatch", backend)
 		}
-		if backend.Executable != `C:\qg\qg.exe` {
+		if backend.Executable != `C:\sakura\sakura.exe` {
 			t.Fatalf("self-dispatch executable = %q, want the running binary", backend.Executable)
 		}
 		if len(backend.ExecutableArgsPrefix) != 1 || backend.ExecutableArgsPrefix[0] != WindowsCommandRunnerSubcommand {

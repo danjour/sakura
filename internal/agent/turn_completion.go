@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/jsonschema"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/jsonschema"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/trace"
 )
 
 const defaultMaxSchemaRetries = 2
@@ -25,8 +25,8 @@ type turnCompletionStage struct {
 	schemaValidated bool
 }
 
-func (s *turnCompletionStage) finishWithoutToolCalls(ctx context.Context, collected qgruntime.CollectedStream, result *Result) bool {
-	if collected.FinishReason == qgruntime.FinishReasonPermissionDenied && len(collected.ToolCalls) == 0 {
+func (s *turnCompletionStage) finishWithoutToolCalls(ctx context.Context, collected sakuraruntime.CollectedStream, result *Result) bool {
+	if collected.FinishReason == sakuraruntime.FinishReasonPermissionDenied && len(collected.ToolCalls) == 0 {
 		result.FinishReason = collected.FinishReason
 		result.FinalAnswer = collected.Text
 		result.Incomplete = true

@@ -8,17 +8,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
 )
 
 type execPricing struct {
 	done             chan struct{}
-	models           map[string]qgaccount.ModelInfo
+	models           map[string]sakuraaccount.ModelInfo
 	registry         *modelregistry.Registry
 	allowAllRegistry bool
 }
@@ -85,7 +85,7 @@ func startExecPricing(ctx context.Context, profile config.ProviderProfile, disco
 }
 
 func startExecBudgetPricing(ctx context.Context, profile config.ProviderProfile, discovery *execModelDiscovery) *execPricing {
-	if strings.TrimSpace(profile.CatalogID) == providercatalog.QGID {
+	if strings.TrimSpace(profile.CatalogID) == providercatalog.SakuraID {
 		if pricing := startExecPricingWithMode(ctx, profile, discovery, true); pricing != nil {
 			return pricing
 		}
@@ -98,7 +98,7 @@ func newStaticExecPricing() *execPricing {
 	close(done)
 	pricing := &execPricing{
 		done:             done,
-		models:           map[string]qgaccount.ModelInfo{},
+		models:           map[string]sakuraaccount.ModelInfo{},
 		allowAllRegistry: true,
 	}
 	if registry, err := modelregistry.DefaultRegistry(); err == nil {
@@ -108,16 +108,16 @@ func newStaticExecPricing() *execPricing {
 }
 
 func startExecPricingWithMode(ctx context.Context, profile config.ProviderProfile, discovery *execModelDiscovery, allowAllRegistry bool) *execPricing {
-	if strings.TrimSpace(profile.CatalogID) != providercatalog.QGID {
+	if strings.TrimSpace(profile.CatalogID) != providercatalog.SakuraID {
 		return nil
 	}
-	descriptor, ok := providercatalog.Get(providercatalog.QGID)
+	descriptor, ok := providercatalog.Get(providercatalog.SakuraID)
 	if !ok {
 		return nil
 	}
 	pricing := &execPricing{
 		done:             make(chan struct{}),
-		models:           map[string]qgaccount.ModelInfo{},
+		models:           map[string]sakuraaccount.ModelInfo{},
 		allowAllRegistry: allowAllRegistry,
 	}
 	if registry, err := modelregistry.DefaultRegistry(); err == nil {
@@ -157,7 +157,7 @@ func (pricing *execPricing) cost(modelID string, usage agent.Usage) (brl *float6
 	if !ok {
 		return pricing.staticCost(modelID, usage)
 	}
-	for _, rates := range []qgaccount.ModelPricing{info.PricingBRL, info.Pricing} {
+	for _, rates := range []sakuraaccount.ModelPricing{info.PricingBRL, info.Pricing} {
 		amount, err := rates.Cost(usage)
 		if err != nil {
 			continue

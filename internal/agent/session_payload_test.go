@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
 )
 
 func decodeSessionPayloadTestJSON(t *testing.T, value any) any {

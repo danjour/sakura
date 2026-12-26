@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/testutil"
+	"sakura/internal/tools"
 )
 
 func TestRunAddDirDispatchForwardsGrantIntoExecScope(t *testing.T) {
@@ -97,7 +97,7 @@ func runExecAddDirWriteProbe(t *testing.T, cwd string, args []string, target str
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return toolCallingExecProvider{
 				toolCallID: "call_write_extra",
 				toolName:   "write_file",

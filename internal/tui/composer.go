@@ -279,7 +279,7 @@ func (m model) composerPositionAtMouse(msg tea.MouseMsg) (int, bool) {
 }
 
 func (m model) composerMouseSelectionBlocked() bool {
-	return m.transcriptDetailed || m.setup.visible || m.mcpAddWizard != nil ||
+	return m.transcriptDetailed || m.mcpAddWizard != nil ||
 		m.mcpManager != nil || m.picker != nil || m.providerPanel != nil || m.renamePrompt != nil || m.suggestionsActive()
 }
 

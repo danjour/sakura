@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 type imageTool struct {
@@ -27,7 +27,7 @@ func (t imageTool) Run(context.Context, map[string]any) tools.Result {
 	return tools.Result{
 		Status: tools.StatusOK,
 		Output: "Captured a screenshot.",
-		Images: []qgruntime.ImageBlock{{MediaType: t.media, Data: t.data}},
+		Images: []sakuraruntime.ImageBlock{{MediaType: t.media, Data: t.data}},
 	}
 }
 
@@ -36,16 +36,16 @@ func TestRunDeliversToolResultImagesToTheModel(t *testing.T) {
 	registry.Register(imageTool{media: "image/png", data: []byte("\x89PNG\r\n\x1a\nfake")})
 
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_1", ToolName: "capture"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_1", ArgumentsFragment: `{}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_1", ToolName: "capture"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_1", ArgumentsFragment: `{}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "I can see it."},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "I can see it."},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -58,7 +58,7 @@ func TestRunDeliversToolResultImagesToTheModel(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 
-	var carrier *qgruntime.Message
+	var carrier *sakuraruntime.Message
 	for index := range result.Messages {
 		if len(result.Messages[index].Images) > 0 {
 			carrier = &result.Messages[index]
@@ -68,7 +68,7 @@ func TestRunDeliversToolResultImagesToTheModel(t *testing.T) {
 	if carrier == nil {
 		t.Fatal("no message carried the tool's image; the model never saw it")
 	}
-	if carrier.Role != qgruntime.MessageRoleUser {
+	if carrier.Role != sakuraruntime.MessageRoleUser {
 		t.Errorf("image rode a %q message; every provider only serializes images on the user role", carrier.Role)
 	}
 	if got := carrier.Images[0].MediaType; got != "image/png" {
@@ -77,7 +77,7 @@ func TestRunDeliversToolResultImagesToTheModel(t *testing.T) {
 
 	toolResults := 0
 	for _, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			toolResults++
 		}
 	}
@@ -103,17 +103,17 @@ func TestRunKeepsToolResultsContiguousWhenAToolReturnsAnImage(t *testing.T) {
 	registry.Register(imageTool{media: "image/png", data: []byte("\x89PNG\r\n\x1a\nfake")})
 	registry.Register(textTool{})
 
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "capture"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "c1", ArgumentsFragment: `{}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c2", ToolName: "note"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "c2", ArgumentsFragment: `{}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c2"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "capture"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "c1", ArgumentsFragment: `{}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c2", ToolName: "note"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "c2", ArgumentsFragment: `{}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c2"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
-		{{Type: qgruntime.StreamEventText, Content: "done"}, {Type: qgruntime.StreamEventDone}},
+		{{Type: sakuraruntime.StreamEventText, Content: "done"}, {Type: sakuraruntime.StreamEventDone}},
 	}}
 
 	result, err := Run(context.Background(), "two calls", provider, Options{Registry: registry, MaxTurns: 2})
@@ -128,7 +128,7 @@ func TestRunKeepsToolResultsContiguousWhenAToolReturnsAnImage(t *testing.T) {
 	var toolResults []toolResult
 	imageIndex := -1
 	for index, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			toolResults = append(toolResults, toolResult{index: index, id: message.ToolCallID})
 		}
 		if len(message.Images) > 0 {
@@ -158,7 +158,7 @@ func TestRunKeepsToolResultsContiguousWhenAToolReturnsAnImage(t *testing.T) {
 	}
 }
 
-func messageShape(messages []qgruntime.Message) string {
+func messageShape(messages []sakuraruntime.Message) string {
 	parts := make([]string, 0, len(messages))
 	for index, message := range messages {
 		part := fmt.Sprintf("%d:%s", index, message.Role)

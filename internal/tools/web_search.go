@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	qgSandbox "github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/redaction"
+	sakuraSandbox "sakura/internal/sandbox"
 )
 
 const (
@@ -87,7 +87,7 @@ func newWebSearchToolWithBackend(backend searchBackend) Tool {
 	}
 }
 
-func (tool webSearchTool) RunWithSandbox(ctx context.Context, args map[string]any, engine *qgSandbox.Engine) Result {
+func (tool webSearchTool) RunWithSandbox(ctx context.Context, args map[string]any, engine *sakuraSandbox.Engine) Result {
 	return tool.Run(ctx, args)
 }
 
@@ -112,7 +112,7 @@ func (tool webSearchTool) Run(ctx context.Context, args map[string]any) Result {
 	}
 
 	if tool.backend == nil {
-		return errorResult("Error: no search backend configured. Set QG_WEBSEARCH_BASE_URL (and QG_WEBSEARCH_API_KEY) to enable web_search.")
+		return errorResult("Error: no search backend configured. Set SAKURA_WEBSEARCH_BASE_URL (and SAKURA_WEBSEARCH_API_KEY) to enable web_search.")
 	}
 
 	runCtx, cancel := context.WithTimeout(ctx, webSearchTimeout)
@@ -158,7 +158,7 @@ func formatSearchResults(results []searchResult) string {
 }
 
 func defaultSearchBackend() searchBackend {
-	baseURL := strings.TrimSpace(os.Getenv("QG_WEBSEARCH_BASE_URL"))
+	baseURL := strings.TrimSpace(os.Getenv("SAKURA_WEBSEARCH_BASE_URL"))
 	if baseURL == "" {
 		return nil
 	}
@@ -168,8 +168,8 @@ func defaultSearchBackend() searchBackend {
 			CheckRedirect: sameHostRedirectPolicy,
 		},
 		baseURL:  baseURL,
-		apiKey:   strings.TrimSpace(os.Getenv("QG_WEBSEARCH_API_KEY")),
-		provider: strings.TrimSpace(os.Getenv("QG_WEBSEARCH_PROVIDER")),
+		apiKey:   strings.TrimSpace(os.Getenv("SAKURA_WEBSEARCH_API_KEY")),
+		provider: strings.TrimSpace(os.Getenv("SAKURA_WEBSEARCH_PROVIDER")),
 	}
 }
 
@@ -212,7 +212,7 @@ func (backend *httpSearchBackend) Search(ctx context.Context, query string, limi
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Accept", "application/json")
-	request.Header.Set("User-Agent", "qg-web-search/0.1")
+	request.Header.Set("User-Agent", "sakura-web-search/0.1")
 	if backend.apiKey != "" {
 		request.Header.Set("Authorization", "Bearer "+backend.apiKey)
 	}
@@ -248,7 +248,7 @@ func (backend *httpSearchBackend) searchSearxng(ctx context.Context, query strin
 		return nil, fmt.Errorf("build searxng request: %w", err)
 	}
 	request.Header.Set("Accept", "application/json")
-	request.Header.Set("User-Agent", "qg-web-search/0.1")
+	request.Header.Set("User-Agent", "sakura-web-search/0.1")
 	if backend.apiKey != "" { // optional, e.g. a reverse-proxy in front of SearXNG
 		request.Header.Set("Authorization", "Bearer "+backend.apiKey)
 	}

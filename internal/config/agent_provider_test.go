@@ -56,7 +56,7 @@ func TestTheAgentKindNeedsAnOfficialClientFromTheCatalog(t *testing.T) {
 }
 
 func TestAProjectConfigCannotDefineAnOfficialClientProvider(t *testing.T) {
-	userPath := writeConfig(t, `{"activeProvider":"qg","providers":[{"name":"qg","catalogID":"qg","apiKey":"k"}]}`)
+	userPath := writeConfig(t, `{"activeProvider":"sakura","providers":[{"name":"sakura","catalogID":"sakura","apiKey":"k"}]}`)
 	for _, project := range []string{
 		`{"providers":[{"name":"p","catalogID":"codex-agent"}]}`,
 		`{"providers":[{"name":"p","provider_kind":"acp-agent","model":"m"}]}`,

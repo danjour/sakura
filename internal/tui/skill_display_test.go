@@ -8,18 +8,18 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/skills"
+	"sakura/internal/tools"
 )
 
 func prepareSkillWireModel(t *testing.T, m model) (model, *fakeProvider) {
 	t.Helper()
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m.provider = provider
 	if m.providerName == "" {
@@ -71,7 +71,7 @@ func lastWireUserPrompt(t *testing.T, provider *fakeProvider) string {
 	}
 	messages := provider.requests[len(provider.requests)-1].Messages
 	for index := len(messages) - 1; index >= 0; index-- {
-		if messages[index].Role == qgruntime.MessageRoleUser {
+		if messages[index].Role == sakuraruntime.MessageRoleUser {
 			return messages[index].Content
 		}
 	}
@@ -188,9 +188,9 @@ func TestSkillInvocationSessionTitleUsesTypedLine(t *testing.T) {
 func TestSkillInvocationWireAndResumeKeepExpandedContentSeparate(t *testing.T) {
 	isolateSkillTestEnv(t)
 	store := testSessionStore(t)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	body := "Use desktop_snapshot e desktop_action. Regras: SKILL-BODY-SENTINEL."
 	installed := []skills.Skill{{Name: "computer-use", Content: body}}

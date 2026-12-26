@@ -5,8 +5,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/dictation"
+	"sakura/internal/i18n"
 )
 
 func (m model) handleKeyboardEnhancements(msg tea.KeyboardEnhancementsMsg) model {

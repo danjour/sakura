@@ -4,12 +4,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/agent"
+	"sakura/internal/config"
 )
 
 func TestRunReportRedactsProviderSecretsAndWarnsWithoutConnectivity(t *testing.T) {
@@ -18,10 +19,10 @@ func TestRunReportRedactsProviderSecretsAndWarnsWithoutConnectivity(t *testing.T
 		Runtime:    "go",
 		UserConfig: "missing",
 		Provider: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			APIKey:       "sk-proj-secret1234567890",
 			Model:        "muse-spark-1.3-contributor",
 		},
@@ -54,18 +55,18 @@ func TestRunReportFailsInvalidModelAndMissingProvider(t *testing.T) {
 		Now:     fixedDoctorClock("2026-06-04T15:30:00Z"),
 		Runtime: "go",
 		Provider: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			Model:        "muse-spark-1.3-contributor",
 		},
 	})
 	if check := keyless.Check("provider.config"); check == nil || check.Status != StatusFail {
 		t.Fatalf("keyless provider should fail provider config: %#v", keyless.Checks)
-	} else if !strings.Contains(check.Message, "QG_API_KEY") || !strings.Contains(check.Message, "QUEBRAGALHO_API_KEY") || !strings.Contains(check.Message, "qg setup qg") {
-		t.Fatalf("missing-key advice must cite QG_API_KEY, QUEBRAGALHO_API_KEY and qg setup qg, got %q", check.Message)
-	} else if strings.Contains(check.Message, "qg auth") {
+	} else if !strings.Contains(check.Message, "/connect") || !strings.Contains(check.Message, "sakura providers connect") {
+		t.Fatalf("missing-key advice must cite /connect and sakura providers connect, got %q", check.Message)
+	} else if strings.Contains(check.Message, "sakura auth") {
 		t.Fatalf("missing-key advice must not cite the removed auth commands, got %q", check.Message)
 	}
 
@@ -75,15 +76,15 @@ func TestRunReportFailsInvalidModelAndMissingProvider(t *testing.T) {
 		Provider: config.ProviderProfile{
 			Name:         "gateway",
 			ProviderKind: config.ProviderKindOpenAI,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			APIKey:       "sk-test",
-			Model:        "not-a-qg-model",
+			Model:        "not-a-sakura-model",
 		},
 	})
 	if invalid.OK {
 		t.Fatalf("invalid model should fail: %#v", invalid)
 	}
-	if check := invalid.Check("provider.model"); check == nil || check.Status != StatusFail || !strings.Contains(check.Message, "unknown QG model") {
+	if check := invalid.Check("provider.model"); check == nil || check.Status != StatusFail || !strings.Contains(check.Message, "unknown Sakura model") {
 		t.Fatalf("expected model failure: %#v", invalid.Checks)
 	}
 }
@@ -157,7 +158,7 @@ func TestProviderModelMissingModelFails(t *testing.T) {
 	}
 }
 
-func TestProviderModelOtherProvidersAreNotCheckedAgainstTheQGRegistry(t *testing.T) {
+func TestProviderModelOtherProvidersAreNotCheckedAgainstTheSakuraRegistry(t *testing.T) {
 	cases := []struct {
 		name    string
 		profile config.ProviderProfile
@@ -165,7 +166,7 @@ func TestProviderModelOtherProvidersAreNotCheckedAgainstTheQGRegistry(t *testing
 	}{
 		{"listed catalog model", config.ProviderProfile{Name: "openai", CatalogID: "openai", ProviderKind: config.ProviderKindOpenAI, BaseURL: config.OpenAIBaseURL, APIKey: "sk-test", Model: "gpt-4.1"}, StatusPass},
 		{"unknown model", config.ProviderProfile{Name: "openai", ProviderKind: config.ProviderKindOpenAI, BaseURL: config.OpenAIBaseURL, APIKey: "sk-test", Model: "vendor/new-dynamic-model"}, StatusWarn},
-		{"qg model on another provider", config.ProviderProfile{Name: "openai", ProviderKind: config.ProviderKindOpenAI, BaseURL: config.OpenAIBaseURL, APIKey: "sk-test", Model: "muse-spark-1.3-contributor"}, StatusWarn},
+		{"sakura model on another provider", config.ProviderProfile{Name: "openai", ProviderKind: config.ProviderKindOpenAI, BaseURL: config.OpenAIBaseURL, APIKey: "sk-test", Model: "muse-spark-1.3-contributor"}, StatusWarn},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -181,15 +182,15 @@ func TestProviderModelOtherProvidersAreNotCheckedAgainstTheQGRegistry(t *testing
 }
 
 func TestProviderConfigCheckPointsAccountLoginsAtConnect(t *testing.T) {
-	t.Setenv("QG_OAUTH_STORAGE", "file")
-	t.Setenv("QG_OAUTH_TOKENS_PATH", filepath.Join(t.TempDir(), "oauth-tokens.json"))
+	t.Setenv("SAKURA_OAUTH_STORAGE", "file")
+	t.Setenv("SAKURA_OAUTH_TOKENS_PATH", filepath.Join(t.TempDir(), "oauth-tokens.json"))
 	profile := config.ProviderProfile{Name: "work-gw", AuthMethod: config.AuthMethodOAuth, Model: "gpt-5.5"}
 	check := providerConfigCheck(profile)
-	if check.Status != StatusFail || !strings.Contains(check.Message, "qg login --oauth work-gw --base-url <url>") {
+	if check.Status != StatusFail || !strings.Contains(check.Message, "sakura login --oauth work-gw --base-url <url>") {
 		t.Fatalf("provider.config = %#v, want a reconnect hint for the account login", check)
 	}
 	keyless := providerConfigCheck(config.ProviderProfile{Name: "anthropic", CatalogID: "anthropic", ProviderKind: config.ProviderKindAnthropic, APIKeyEnv: "ANTHROPIC_API_KEY", Model: "claude-sonnet-4-5"})
-	if keyless.Status != StatusFail || !strings.Contains(keyless.Message, "qg providers connect anthropic") || !strings.Contains(keyless.Message, "ANTHROPIC_API_KEY") {
+	if keyless.Status != StatusFail || !strings.Contains(keyless.Message, "sakura providers connect anthropic") || !strings.Contains(keyless.Message, "ANTHROPIC_API_KEY") {
 		t.Fatalf("provider.config = %#v, want the connect command and the env var for a catalog provider", keyless)
 	}
 }

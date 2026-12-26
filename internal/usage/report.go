@@ -5,9 +5,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 type usageEventPayload struct {
@@ -20,7 +20,7 @@ type usageEventPayload struct {
 	Model             string `json:"model,omitempty"`
 }
 
-func EventUsagePayload(u qgruntime.Usage) map[string]any {
+func EventUsagePayload(u sakuraruntime.Usage) map[string]any {
 	return sessions.UsagePayload(u)
 }
 
@@ -104,7 +104,7 @@ func BuildReport(events []sessions.Event, meta []sessions.Metadata, registry *mo
 		if err != nil {
 			continue
 		}
-		cost, err := modelregistry.CalculateCost(model, qgruntime.Usage{
+		cost, err := modelregistry.CalculateCost(model, sakuraruntime.Usage{
 			InputTokens:       payload.PromptTokens,
 			OutputTokens:      payload.CompletionTokens,
 			CachedInputTokens: payload.CachedInputTokens,

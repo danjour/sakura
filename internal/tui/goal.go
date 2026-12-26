@@ -9,11 +9,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/errhint"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/errhint"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 const goalContinuationPrompt = "Continue the active goal from where you stopped. Your earlier work and tool results are in the context above: do not re-read files or re-run checks you already did unless something changed since. If the objective is already achieved and verified, call update_goal with complete now. Otherwise make concrete progress and call update_goal when the objective is complete or genuinely blocked."
@@ -367,7 +367,7 @@ func (m model) launchGoalContinuationIfReady() (model, tea.Cmd) {
 	return m, tea.Batch(m.runAgentWithOptions(m.activeRunID, runCtx, prompt, nil, tuiAgentRunOptions{goalContinuation: true}), m.spinner.Tick)
 }
 
-func (m model) reconcileGoalAfterRun(usageEvents []qgruntime.Usage, runErr error) model {
+func (m model) reconcileGoalAfterRun(usageEvents []sakuraruntime.Usage, runErr error) model {
 	if m.sessionStore == nil || m.activeSession.SessionID == "" {
 		return m
 	}

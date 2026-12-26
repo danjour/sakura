@@ -12,13 +12,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func slStageOnce(env slEnv, stage func(staging string) bool) (*slProvider, func() string) {
 	var mu sync.Mutex
 	staged := ""
-	provider := &slProvider{onRequest: func(request qgruntime.CompletionRequest) {
+	provider := &slProvider{onRequest: func(request sakuraruntime.CompletionRequest) {
 		mu.Lock()
 		defer mu.Unlock()
 		if staged != "" {
@@ -147,9 +147,9 @@ func TestStatusLineAcceptance_SwapAfterPreviewKeepsOutsideFiles(t *testing.T) {
 			for _, name := range []string{"proposal.json", "x.sh"} {
 				data, err := os.ReadFile(filepath.Join(outside, name))
 				if err != nil {
-					t.Errorf("QG deleted %s outside the staging dir: %v", name, err)
+					t.Errorf("Sakura deleted %s outside the staging dir: %v", name, err)
 				} else if string(data) != "OUTSIDE" {
-					t.Errorf("QG changed %s outside the staging dir: %q", name, data)
+					t.Errorf("Sakura changed %s outside the staging dir: %q", name, data)
 				}
 			}
 		})
@@ -187,14 +187,14 @@ func TestStatusLineAcceptance_StagingReplacedByAnotherDirRefused(t *testing.T) {
 		t.Errorf("the preview ran the replacement directory's script")
 	}
 	if _, err := os.Stat(marker); err == nil {
-		t.Errorf("QG ran a script from the replacement directory")
+		t.Errorf("Sakura ran a script from the replacement directory")
 	}
 	staging := filepath.Join(env.scriptsDir, "staging")
 	for _, name := range []string{"proposal.json", "x.sh"} {
 		if data, err := os.ReadFile(filepath.Join(staging, name)); err != nil {
-			t.Errorf("QG deleted %s from the replacement directory: %v", name, err)
+			t.Errorf("Sakura deleted %s from the replacement directory: %v", name, err)
 		} else if name == "x.sh" && string(data) != body {
-			t.Errorf("QG changed x.sh in the replacement directory: %q", data)
+			t.Errorf("Sakura changed x.sh in the replacement directory: %q", data)
 		}
 	}
 	if now, _ := os.ReadFile(env.userConfig); string(now) != string(before) {
@@ -231,7 +231,7 @@ func TestStatusLineAcceptance_DryRunCopyNeverLeftBehind(t *testing.T) {
 					t.Errorf("staging holds %v at the preview, want only the model's files", got)
 				}
 				if info, err := os.Stat(filepath.Join(staged(), "x.sh")); err != nil || info.Mode().Perm() != 0o600 {
-					t.Errorf("QG changed the staged script at the preview: %v %v", info, err)
+					t.Errorf("Sakura changed the staged script at the preview: %v %v", info, err)
 				}
 				if tc.key == "esc" {
 					p.key(tea.KeyEscape)
@@ -264,7 +264,7 @@ func TestStatusLineAcceptance_StdinHitPctIsTheFooterInteger(t *testing.T) {
 	captured := filepath.Join(env.root, "stdin.json")
 	command := writeScript(t, env, "cache.sh", `cat > '`+captured+`.tmp' && mv '`+captured+`.tmp' '`+captured+`'; printf 'SL-CACHE-RUN\n'`)
 	writeUserStatusLine(t, env, slLayout{lines: []slLine{{left: []string{"mode", "cache"}}}, command: command, refreshMS: 1000})
-	provider := &slProvider{usage: &qgruntime.Usage{InputTokens: 100, CachedInputTokens: 29, OutputTokens: 1}}
+	provider := &slProvider{usage: &sakuraruntime.Usage{InputTokens: 100, CachedInputTokens: 29, OutputTokens: 1}}
 	p := startSLPump(t, newSLModel(t, env, provider), 120, 40)
 	if frame, ok := p.waitFor(4*time.Second, containsPlain("SL-CACHE-RUN")); !ok {
 		t.Fatalf("statusline command never ran:\n%s", plainFrame(frame))

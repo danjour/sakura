@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
+	"sakura/internal/config"
+	"sakura/internal/dictation"
 )
 
 func TestDictationTranscribedInsertsIntoComposer(t *testing.T) {
@@ -326,7 +326,7 @@ func TestCurrentModelLabel(t *testing.T) {
 		t.Errorf("openai default label = %q", got)
 	}
 	kroko := dictation.ModelVariants()[0] // Kroko streaming
-	d = dictationController{cfg: config.STTConfig{Provider: config.STTProviderLocal, LocalModelPath: "/home/x/.config/qg/stt/" + kroko.DirName + "/sherpa-onnx-...-kroko"}}
+	d = dictationController{cfg: config.STTConfig{Provider: config.STTProviderLocal, LocalModelPath: "/home/x/.config/sakura/stt/" + kroko.DirName + "/sherpa-onnx-...-kroko"}}
 	if got := d.currentModelLabel(); got != "Local · "+kroko.Label {
 		t.Errorf("local kroko label = %q, want %q", got, "Local · "+kroko.Label)
 	}

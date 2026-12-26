@@ -13,85 +13,14 @@ func TestEmptyStateShowsBrandAndTaglineOnly(t *testing.T) {
 	m.width, m.height = 100, 30
 
 	view := plainRender(t, m.View())
-	assertContains(t, view, "quebragalho"+brandDomain)
-	assertContains(t, view, emptyStateTagline+" "+emptyStateHeart)
-	assertNotContains(t, view, "QUEBRA-GALHO")
+	assertContains(t, view, brandTitleGlyph+" sakura")
+	assertContains(t, view, brandTitleGlyph)
+	assertNotContains(t, view, "BEM-VINDO")
 	assertNotContains(t, view, "Any model. Every tool.")
-	assertNotContains(t, view, "running qg against ")
+	assertNotContains(t, view, "running sakura against ")
 	assertNotContains(t, view, "add a --version flag")
 	assertNotContains(t, view, "explain internal/agent/loop.go")
 	assertNotContains(t, view, "fix the failing test in internal/tools")
-}
-
-var wantBrandWordmark = []string{
-	"                  ▄▄                           ▄▄ ▄▄",
-	" ▄▄▄▄ ▄▄ ▄▄  ▄▄▄  ██▄▄  ▄▄ ▄ ▄▄▄▄   ▄▄▄▄ ▄▄▄▄  ██ ██▄▄   ▄▄▄",
-	"██ ██ ██ ██ ██▄██ ██ ██ ██▀   ▄▄██ ██ ██  ▄▄██ ██ ██ ██ ██ ██",
-	"▀█▄██ ▀█▄██ ▀█▄▄▄ ██▄█▀ ██   ▀█▄██ ▀█▄██ ▀█▄██ ██ ██ ██ ▀█▄█▀",
-	"   ██                              ▄▄▄█▀",
-}
-
-func TestWordmarkLockupIsTheBrand(t *testing.T) {
-	wordmark := Wordmark()
-	if strings.Contains(wordmark, "\x1b") {
-		t.Fatalf("expected uncolored wordmark, got %q", wordmark)
-	}
-	if strings.Contains(wordmark, "ZER") || strings.Contains(wordmark, "Any model. Every tool.") || strings.Contains(wordmark, "QUEBRA-GALHO") {
-		t.Fatalf("old lockup leaked into the brand: %q", wordmark)
-	}
-	lines := strings.Split(wordmark, "\n")
-	if len(lines) != len(wantBrandWordmark)+2 {
-		t.Fatalf("lockup lines = %d, want wordmark %d + blank + tagline", len(lines), len(wantBrandWordmark))
-	}
-	for index, want := range wantBrandWordmark {
-		if lines[index] != want {
-			t.Fatalf("wordmark row %d:\n got %q\nwant %q", index+1, lines[index], want)
-		}
-	}
-	if got, want := lines[len(lines)-1], "democratizando a ia. ♥"; got != want {
-		t.Fatalf("tagline = %q, want %q", got, want)
-	}
-}
-
-func TestBrandFontGlyphsShareTheGrid(t *testing.T) {
-	for _, tc := range []struct {
-		name          string
-		font          brandFont
-		word          *brandWordmark
-		width, height int
-	}{
-		{"small", brandFontSmall, brandWordmarkSmall, 61, 5},
-	} {
-		rows := len(tc.font.glyphs['q'])
-		for _, word := range brandWords {
-			for _, letter := range word {
-				glyph, ok := tc.font.glyphs[letter]
-				if !ok {
-					t.Fatalf("%s font has no %q", tc.name, letter)
-				}
-				if len(glyph) != rows {
-					t.Fatalf("%s %q has %d rows, want %d", tc.name, letter, len(glyph), rows)
-				}
-				for row, pixels := range glyph {
-					if len(pixels) != len(glyph[0]) {
-						t.Fatalf("%s %q row %d is %d pixels wide, want %d", tc.name, letter, row+1, len(pixels), len(glyph[0]))
-					}
-					if strings.Trim(pixels, "#.") != "" {
-						t.Fatalf("%s %q row %d = %q, want only # and .", tc.name, letter, row+1, pixels)
-					}
-				}
-			}
-		}
-		for _, letter := range "eo" {
-			glyph := tc.font.glyphs[letter]
-			if !strings.Contains(glyph[tc.font.baseline], "#") || strings.Contains(glyph[tc.font.baseline+1], "#") {
-				t.Fatalf("%s %q does not sit on baseline row %d", tc.name, letter, tc.font.baseline+1)
-			}
-		}
-		if tc.word.width != tc.width || tc.word.cellRows != tc.height {
-			t.Fatalf("%s wordmark = %d×%d cells, want %d×%d", tc.name, tc.word.width, tc.word.cellRows, tc.width, tc.height)
-		}
-	}
 }
 
 func TestSystemThemeAccentFollowsTerminalPalette(t *testing.T) {
@@ -105,15 +34,12 @@ func TestSystemThemeAccentFollowsTerminalPalette(t *testing.T) {
 	}
 }
 
-func TestDarkPaletteAccentIsQGBrand(t *testing.T) {
-	if !strings.EqualFold(darkPalette.accent, "#b7fe60") {
-		t.Fatalf("darkPalette.accent = %q, want #b7fe60", darkPalette.accent)
+func TestDarkPaletteAccentIsSakuraBrand(t *testing.T) {
+	if !strings.EqualFold(darkPalette.accent, "#e8a0b4") {
+		t.Fatalf("darkPalette.accent = %q, want #e8a0b4", darkPalette.accent)
 	}
 	if !strings.EqualFold(darkPalette.ink, "#fafafa") {
 		t.Fatalf("darkPalette.ink = %q, want #fafafa", darkPalette.ink)
-	}
-	if !strings.EqualFold(brandMascotColors['L'], darkPalette.accent) {
-		t.Fatalf("mascot lime = %q, want the brand accent %q", brandMascotColors['L'], darkPalette.accent)
 	}
 }
 
@@ -146,7 +72,7 @@ func TestEmptyStateDisappearsAfterFirstRow(t *testing.T) {
 	m.transcript = reduceTranscript(m.transcript, transcriptAction{kind: actionAppendUser, text: "hello"})
 
 	view := viewString(m.View())
-	if strings.Contains(view, emptyStateTagline) {
+	if strings.Count(view, brandTitleGlyph) > 1 {
 		t.Fatal("empty state must disappear once the transcript has content")
 	}
 	assertContains(t, view, "hello")
@@ -186,7 +112,7 @@ func TestBorderedBlockFitsLongPlainLines(t *testing.T) {
 
 func TestBorderedBlockFitsLongStyledLines(t *testing.T) {
 	block := borderedBlock(26, []string{
-		qgTheme.accent.Render("styled line should truncate inside the border"),
+		sakuraTheme.accent.Render("styled line should truncate inside the border"),
 	})
 
 	assertContains(t, block, "\u2026")

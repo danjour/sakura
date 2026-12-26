@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specialist"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/specialist"
+	"sakura/internal/tools"
 )
 
 func NewSpecialistLauncher(executor specialist.Executor) MemberLauncher {

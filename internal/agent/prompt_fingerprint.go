@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 type promptSubstrings struct {
@@ -21,7 +21,7 @@ type promptSubstrings struct {
 	schema             string
 }
 
-func buildPromptSubstringsFromParts(parts systemPromptParts, exposed []qgruntime.ToolDefinition) promptSubstrings {
+func buildPromptSubstringsFromParts(parts systemPromptParts, exposed []sakuraruntime.ToolDefinition) promptSubstrings {
 	toolsSubstr, schemaSubstr := toolSubstrings(exposed)
 
 	return promptSubstrings{
@@ -35,7 +35,7 @@ func buildPromptSubstringsFromParts(parts systemPromptParts, exposed []qgruntime
 	}
 }
 
-func toolSubstrings(exposed []qgruntime.ToolDefinition) (toolsSubstr, schemaSubstr string) {
+func toolSubstrings(exposed []sakuraruntime.ToolDefinition) (toolsSubstr, schemaSubstr string) {
 	if len(exposed) == 0 {
 		return "", ""
 	}

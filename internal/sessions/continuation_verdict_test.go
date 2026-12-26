@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 var errTestInvalid = errors.New("invalid continuation")
@@ -83,9 +83,9 @@ func TestContinuationVerdictTable(t *testing.T) {
 
 func TestDecideResumeVerdictMirrorsTUI(t *testing.T) {
 	mkSnap := func(n int) *ContinuationSnapshot {
-		msgs := make([]qgruntime.Message, n)
+		msgs := make([]sakuraruntime.Message, n)
 		for i := range msgs {
-			msgs[i] = qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "x"}
+			msgs[i] = sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "x"}
 		}
 		return &ContinuationSnapshot{SessionID: "s", Messages: msgs}
 	}

@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
 
 func typeRunes(t *testing.T, m model, s string) model {
@@ -261,7 +261,7 @@ func TestEscWithoutSuggestionsClearsInputAsBefore(t *testing.T) {
 
 func TestEnterWithNoSuggestionStillSubmits(t *testing.T) {
 	m := newModel(context.Background(), Options{})
-	m.input.SetValue("hello qg") // plain prompt, no suggestions
+	m.input.SetValue("hello sakura") // plain prompt, no suggestions
 
 	updated, _ := m.Update(testKey(tea.KeyEnter))
 	next := updated.(model)
@@ -269,7 +269,7 @@ func TestEnterWithNoSuggestionStillSubmits(t *testing.T) {
 	if next.input.Value() != "" {
 		t.Fatal("Enter should submit (and clear) a plain prompt")
 	}
-	if !transcriptContains(next.transcript, "hello qg") {
+	if !transcriptContains(next.transcript, "hello sakura") {
 		t.Fatal("submitted prompt should appear in the transcript")
 	}
 }
@@ -291,7 +291,7 @@ func TestSuggestionsSuppressedDuringModals(t *testing.T) {
 func TestSuggestionsSuppressedDuringSpecReview(t *testing.T) {
 	m := newModel(context.Background(), Options{})
 	m.suggestions = []commandSuggestion{{Name: "/model", Desc: "Pick a model."}}
-	m.pendingSpecReview = &pendingSpecReviewPrompt{SpecID: "spec-1", SpecFilePath: ".qg/specs/spec-1.md"}
+	m.pendingSpecReview = &pendingSpecReviewPrompt{SpecID: "spec-1", SpecFilePath: ".sakura/specs/spec-1.md"}
 
 	if m.suggestionsActive() {
 		t.Fatal("stale suggestions must stay suppressed while spec review is active")

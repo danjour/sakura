@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraruntime"
 )
 
 const defaultClipboardTimeout = 5 * time.Second
@@ -50,7 +50,7 @@ func ReadClipboardImage() ([]byte, string, error) {
 	if sniffLen > 512 {
 		sniffLen = 512
 	}
-	mediaType := qgruntime.NormalizeImageMediaType(http.DetectContentType(data[:sniffLen]))
+	mediaType := sakuraruntime.NormalizeImageMediaType(http.DetectContentType(data[:sniffLen]))
 	if mediaType == "" {
 		return nil, "", fmt.Errorf("clipboard image is not a supported type (allowed: png, jpeg, gif, webp)")
 	}
@@ -87,7 +87,7 @@ func readClipboardImageWindows() ([]byte, error) {
 	if err != nil {
 		return nil, nil
 	}
-	tmpFile, err := os.CreateTemp(dir, "qg-clipboard-*.png")
+	tmpFile, err := os.CreateTemp(dir, "sakura-clipboard-*.png")
 	if err != nil {
 		return nil, nil
 	}
@@ -225,7 +225,7 @@ func imageContentFromBytes(data []byte) (ClipboardContent, error) {
 	if len(data) == 0 {
 		return ClipboardContent{}, ErrClipboardImageUnreadable
 	}
-	mediaType := qgruntime.NormalizeImageMediaType(http.DetectContentType(data))
+	mediaType := sakuraruntime.NormalizeImageMediaType(http.DetectContentType(data))
 	if mediaType == "" {
 		return ClipboardContent{}, ErrClipboardImageUnreadable
 	}

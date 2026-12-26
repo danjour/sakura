@@ -22,8 +22,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/config"
+	"sakura/internal/lockutil"
 )
 
 const (
@@ -36,7 +36,7 @@ const (
 
 	agentDesktopLockFileName = ".agent-desktop.lock"
 	toolInstallLockPoll      = 20 * time.Millisecond
-	toolInstalledMarker      = ".qg-complete"
+	toolInstalledMarker      = ".sakura-complete"
 )
 
 type AgentDesktopAsset struct {
@@ -73,15 +73,15 @@ func AgentDesktopAssetFor(goos, goarch string) (AgentDesktopAsset, bool) {
 }
 
 func DefaultAgentDesktopRoot() (string, error) {
-	return defaultQGToolRoot("agent-desktop")
+	return defaultSakuraToolRoot("agent-desktop")
 }
 
-func defaultQGToolRoot(toolDir string) (string, error) {
+func defaultSakuraToolRoot(toolDir string) (string, error) {
 	userConfigDir, err := config.UserConfigDir()
 	if err != nil {
-		return "", fmt.Errorf("resolver pasta de configuração do QG: %w", err)
+		return "", fmt.Errorf("resolver pasta de configuração do Sakura: %w", err)
 	}
-	return filepath.Join(userConfigDir, "qg", "tools", toolDir), nil
+	return filepath.Join(userConfigDir, "sakura", "tools", toolDir), nil
 }
 
 func EnsureAgentDesktop(ctx context.Context, opts AgentDesktopInstallOptions) (string, error) {
@@ -245,7 +245,7 @@ func fetchAndVerifyReleaseAsset(ctx context.Context, baseClient *http.Client, do
 	if err != nil {
 		return nil, fmt.Errorf("criar requisição de download do %s: %w", assetName, err)
 	}
-	req.Header.Set("User-Agent", "qg/"+toolName+"-installer")
+	req.Header.Set("User-Agent", "sakura/"+toolName+"-installer")
 
 	resp, err := secureReleaseHTTPClient(baseClient, toolName).Do(req)
 	if err != nil {

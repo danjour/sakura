@@ -142,8 +142,8 @@ func TestTrackVideoFullFlow(t *testing.T) {
 	if completed.Path == "" || !strings.HasSuffix(completed.Path, ".mp4") {
 		t.Fatalf("completed event = %#v, want saved .mp4 path", completed)
 	}
-	if !strings.HasPrefix(completed.Path, "qg-media"+string(filepath.Separator)) {
-		t.Fatalf("completed path = %q, want workspace-relative qg-media/", completed.Path)
+	if !strings.HasPrefix(completed.Path, "sakura-media"+string(filepath.Separator)) {
+		t.Fatalf("completed path = %q, want workspace-relative sakura-media/", completed.Path)
 	}
 	if completed.Display != "Nano Banana Pro" || completed.CostBRL != "1.20" {
 		t.Fatalf("completed event = %#v, want model display and cost", completed)
@@ -356,12 +356,12 @@ func TestTrackVideoDownloadErrorDeletesPartial(t *testing.T) {
 	if !strings.Contains(failed.Message, "download") {
 		t.Fatalf("failed = %#v, want download failure in Portuguese", failed)
 	}
-	entries, err := os.ReadDir(filepath.Join(tracker.root, "qg-media"))
+	entries, err := os.ReadDir(filepath.Join(tracker.root, "sakura-media"))
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatalf("ReadDir: %v", err)
 	}
 	if len(entries) != 0 {
-		t.Fatalf("qg-media holds %#v, want no partial file", entries)
+		t.Fatalf("sakura-media holds %#v, want no partial file", entries)
 	}
 }
 
@@ -370,11 +370,11 @@ func TestTrackVideoNeverOverwrites(t *testing.T) {
 	gateway.statuses["job-9"] = []statusAnswer{{status: "completed", progress: 100}}
 	gateway.download["job-9"] = []byte("new-bytes")
 	tracker, collector := testTracker(t, gateway)
-	if err := os.MkdirAll(filepath.Join(tracker.root, "qg-media"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(tracker.root, "sakura-media"), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
 	stem := time.Now().Format("2006-01-02") + "-um-farol"
-	occupied := filepath.Join(tracker.root, "qg-media", stem+".mp4")
+	occupied := filepath.Join(tracker.root, "sakura-media", stem+".mp4")
 	if err := os.WriteFile(occupied, []byte("old-bytes"), 0o600); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
@@ -382,7 +382,7 @@ func TestTrackVideoNeverOverwrites(t *testing.T) {
 		t.Fatalf("TrackVideo: %v", err)
 	}
 	completed := collector.waitKind(t, EventCompleted)
-	if completed.Path == filepath.Join("qg-media", stem+".mp4") {
+	if completed.Path == filepath.Join("sakura-media", stem+".mp4") {
 		t.Fatalf("completed reused the occupied name: %q", completed.Path)
 	}
 	kept, err := os.ReadFile(occupied)
@@ -629,7 +629,7 @@ func TestTrackVideoCloseRemovesTempAndPartial(t *testing.T) {
 func TestTrackVideoCloseSweepsStalePaths(t *testing.T) {
 	tracker := New(newFakeGateway(), t.TempDir())
 	tracker.SetNotify(newEventCollector().sink)
-	staged, err := os.CreateTemp("", "qg-video-*.mp4")
+	staged, err := os.CreateTemp("", "sakura-video-*.mp4")
 	if err != nil {
 		t.Fatalf("CreateTemp: %v", err)
 	}
@@ -637,8 +637,8 @@ func TestTrackVideoCloseSweepsStalePaths(t *testing.T) {
 	if err := staged.Close(); err != nil {
 		t.Fatalf("Close temp: %v", err)
 	}
-	partial := filepath.Join("qg-media", "20261204-stale.mp4")
-	if err := os.MkdirAll(filepath.Join(tracker.root, "qg-media"), 0o755); err != nil {
+	partial := filepath.Join("sakura-media", "20261204-stale.mp4")
+	if err := os.MkdirAll(filepath.Join(tracker.root, "sakura-media"), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(tracker.root, partial), []byte("half-bytes"), 0o600); err != nil {

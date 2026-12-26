@@ -5,11 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
 )
 
 func TestResolveAppliesLayerPrecedence(t *testing.T) {
@@ -39,8 +40,8 @@ func TestResolveAppliesLayerPrecedence(t *testing.T) {
 		UserConfigPath:    userPath,
 		ProjectConfigPath: projectPath,
 		Env: map[string]string{
-			"QG_PROVIDER":  "env",
-			"OPENAI_MODEL": "env-model",
+			"SAKURA_PROVIDER": "env",
+			"OPENAI_MODEL":    "env-model",
 		},
 		Overrides: Overrides{
 			ActiveProvider: "cli",
@@ -301,22 +302,22 @@ func TestResolveLoadsProviderCatalogSnakeAndCamelJSONFields(t *testing.T) {
 			"provider_kind": "openai-compatible",
 			"base_url": "https://snake.example/v1",
 			"model": "snake-model",
-			"catalog_id": "qg",
-			"api_key_env": "QG_SNAKE_API_KEY",
+			"catalog_id": "sakura",
+			"api_key_env": "SAKURA_SNAKE_API_KEY",
 			"api_format": "responses",
 			"auth_header": "X-API-Key",
 			"auth_scheme": "Token",
-			"auth_header_value": "env:QG_SNAKE_HEADER"
+			"auth_header_value": "env:SAKURA_SNAKE_HEADER"
 		}, {
 			"name": "camel",
 			"provider": "openai-compatible",
 			"model": "camel-model",
-			"catalogID": "qg",
-			"apiKeyEnv": "QG_CAMEL_API_KEY",
+			"catalogID": "sakura",
+			"apiKeyEnv": "SAKURA_CAMEL_API_KEY",
 			"apiFormat": "messages",
 			"authHeader": "Authorization",
 			"authScheme": "Bearer",
-			"authHeaderValue": "env:QG_CAMEL_HEADER"
+			"authHeaderValue": "env:SAKURA_CAMEL_HEADER"
 		}]
 	}`)
 
@@ -325,10 +326,10 @@ func TestResolveLoadsProviderCatalogSnakeAndCamelJSONFields(t *testing.T) {
 		t.Fatalf("Resolve() error = %v", err)
 	}
 
-	if resolved.Provider.CatalogID != "qg" {
+	if resolved.Provider.CatalogID != "sakura" {
 		t.Fatalf("CatalogID = %q, want snake alias value", resolved.Provider.CatalogID)
 	}
-	if resolved.Provider.APIKeyEnv != "QG_SNAKE_API_KEY" {
+	if resolved.Provider.APIKeyEnv != "SAKURA_SNAKE_API_KEY" {
 		t.Fatalf("APIKeyEnv = %q, want snake alias value", resolved.Provider.APIKeyEnv)
 	}
 	if resolved.Provider.APIFormat != "responses" {
@@ -340,7 +341,7 @@ func TestResolveLoadsProviderCatalogSnakeAndCamelJSONFields(t *testing.T) {
 	if resolved.Provider.AuthScheme != "Token" {
 		t.Fatalf("AuthScheme = %q, want snake alias value", resolved.Provider.AuthScheme)
 	}
-	if resolved.Provider.AuthHeaderValue != "env:QG_SNAKE_HEADER" {
+	if resolved.Provider.AuthHeaderValue != "env:SAKURA_SNAKE_HEADER" {
 		t.Fatalf("AuthHeaderValue = %q, want snake alias value", resolved.Provider.AuthHeaderValue)
 	}
 	if resolved.Provider.APIKey != "" {
@@ -348,10 +349,10 @@ func TestResolveLoadsProviderCatalogSnakeAndCamelJSONFields(t *testing.T) {
 	}
 
 	camel := providerByName(t, resolved.Providers, "camel")
-	if camel.CatalogID != "qg" {
+	if camel.CatalogID != "sakura" {
 		t.Fatalf("camel CatalogID = %q, want camel alias value", camel.CatalogID)
 	}
-	if camel.APIKeyEnv != "QG_CAMEL_API_KEY" {
+	if camel.APIKeyEnv != "SAKURA_CAMEL_API_KEY" {
 		t.Fatalf("camel APIKeyEnv = %q, want camel alias value", camel.APIKeyEnv)
 	}
 	if camel.APIFormat != "messages" {
@@ -363,7 +364,7 @@ func TestResolveLoadsProviderCatalogSnakeAndCamelJSONFields(t *testing.T) {
 	if camel.AuthScheme != "Bearer" {
 		t.Fatalf("camel AuthScheme = %q, want camel alias value", camel.AuthScheme)
 	}
-	if camel.AuthHeaderValue != "env:QG_CAMEL_HEADER" {
+	if camel.AuthHeaderValue != "env:SAKURA_CAMEL_HEADER" {
 		t.Fatalf("camel AuthHeaderValue = %q, want camel alias value", camel.AuthHeaderValue)
 	}
 }
@@ -376,22 +377,22 @@ func TestResolveMergesProviderCatalogFieldsByLayerPrecedence(t *testing.T) {
 			"provider_kind": "openai-compatible",
 			"base_url": "https://catalog.example/v1",
 			"model": "user-model",
-			"catalog_id": "qg",
-			"api_key_env": "QG_USER_API_KEY",
+			"catalog_id": "sakura",
+			"api_key_env": "SAKURA_USER_API_KEY",
 			"api_format": "user-format",
 			"auth_header": "X-User-Key",
 			"auth_scheme": "UserScheme",
-			"auth_header_value": "env:QG_USER_HEADER"
+			"auth_header_value": "env:SAKURA_USER_HEADER"
 		}]
 	}`)
 	projectPath := writeConfig(t, `{
 		"providers": [{
 			"name": "catalog",
-			"catalogID": "qg",
+			"catalogID": "sakura",
 			"apiFormat": "project-format",
 			"authHeader": "X-Project-Key",
 			"authScheme": "ProjectScheme",
-			"authHeaderValue": "env:QG_PROJECT_HEADER"
+			"authHeaderValue": "env:SAKURA_PROJECT_HEADER"
 		}]
 	}`)
 
@@ -402,7 +403,7 @@ func TestResolveMergesProviderCatalogFieldsByLayerPrecedence(t *testing.T) {
 		Overrides: Overrides{
 			Provider: ProviderProfile{
 				Name:       "catalog",
-				CatalogID:  "qg",
+				CatalogID:  "sakura",
 				APIFormat:  "cli-format",
 				AuthScheme: "CliScheme",
 			},
@@ -412,10 +413,10 @@ func TestResolveMergesProviderCatalogFieldsByLayerPrecedence(t *testing.T) {
 		t.Fatalf("Resolve() error = %v", err)
 	}
 
-	if resolved.Provider.CatalogID != "qg" {
+	if resolved.Provider.CatalogID != "sakura" {
 		t.Fatalf("CatalogID = %q, want CLI override", resolved.Provider.CatalogID)
 	}
-	if resolved.Provider.APIKeyEnv != "QG_USER_API_KEY" {
+	if resolved.Provider.APIKeyEnv != "SAKURA_USER_API_KEY" {
 		t.Fatalf("APIKeyEnv = %q, want inherited user value", resolved.Provider.APIKeyEnv)
 	}
 	if resolved.Provider.APIFormat != "cli-format" {
@@ -427,7 +428,7 @@ func TestResolveMergesProviderCatalogFieldsByLayerPrecedence(t *testing.T) {
 	if resolved.Provider.AuthScheme != "CliScheme" {
 		t.Fatalf("AuthScheme = %q, want CLI override", resolved.Provider.AuthScheme)
 	}
-	if resolved.Provider.AuthHeaderValue != "env:QG_PROJECT_HEADER" {
+	if resolved.Provider.AuthHeaderValue != "env:SAKURA_PROJECT_HEADER" {
 		t.Fatalf("AuthHeaderValue = %q, want project override", resolved.Provider.AuthHeaderValue)
 	}
 	if resolved.Provider.Model != "user-model" {
@@ -441,13 +442,13 @@ func TestResolveAPIKeyEnvLooksUpEnvOnlyWhenAPIKeyMissing(t *testing.T) {
 		"providers": [{
 			"name": "from-env",
 			"provider": "openai",
-			"apiKeyEnv": "QG_FROM_ENV_API_KEY",
+			"apiKeyEnv": "SAKURA_FROM_ENV_API_KEY",
 			"model": "gpt-from-env"
 		}, {
 			"name": "direct",
 			"provider": "openai",
 			"apiKey": "sk-direct",
-			"apiKeyEnv": "QG_DIRECT_API_KEY",
+			"apiKeyEnv": "SAKURA_DIRECT_API_KEY",
 			"model": "gpt-direct"
 		}]
 	}`)
@@ -455,8 +456,8 @@ func TestResolveAPIKeyEnvLooksUpEnvOnlyWhenAPIKeyMissing(t *testing.T) {
 	resolved, err := Resolve(ResolveOptions{
 		ProjectConfigPath: path,
 		Env: map[string]string{
-			"QG_FROM_ENV_API_KEY": "sk-from-env",
-			"QG_DIRECT_API_KEY":   "sk-should-not-win",
+			"SAKURA_FROM_ENV_API_KEY": "sk-from-env",
+			"SAKURA_DIRECT_API_KEY":   "sk-should-not-win",
 		},
 	})
 	if err != nil {
@@ -466,7 +467,7 @@ func TestResolveAPIKeyEnvLooksUpEnvOnlyWhenAPIKeyMissing(t *testing.T) {
 	if resolved.Provider.APIKey != "sk-from-env" {
 		t.Fatalf("APIKey = %q, want value from apiKeyEnv", resolved.Provider.APIKey)
 	}
-	if resolved.Provider.APIKeyEnv != "QG_FROM_ENV_API_KEY" {
+	if resolved.Provider.APIKeyEnv != "SAKURA_FROM_ENV_API_KEY" {
 		t.Fatalf("APIKeyEnv = %q, want env reference preserved", resolved.Provider.APIKeyEnv)
 	}
 	direct := providerByName(t, resolved.Providers, "direct")
@@ -481,7 +482,7 @@ func TestResolveAPIKeyEnvRedactsResolvedSecretOnErrors(t *testing.T) {
 		"providers": [{
 			"name": "custom",
 			"provider_kind": "openai-compatible",
-			"apiKeyEnv": "QG_CUSTOM_API_KEY",
+			"apiKeyEnv": "SAKURA_CUSTOM_API_KEY",
 			"model": "custom-model"
 		}]
 	}`)
@@ -489,7 +490,7 @@ func TestResolveAPIKeyEnvRedactsResolvedSecretOnErrors(t *testing.T) {
 	_, err := Resolve(ResolveOptions{
 		ProjectConfigPath: path,
 		Env: map[string]string{
-			"QG_CUSTOM_API_KEY": "sk-env-secret-value",
+			"SAKURA_CUSTOM_API_KEY": "sk-env-secret-value",
 		},
 	})
 	if err == nil {
@@ -570,11 +571,11 @@ func TestResolveRejectsProjectBaseURLOverrideWithInheritedCompatibleCredentials(
 
 func TestResolveRejectsProjectBaseURLOverrideOnStoredKeyProfile(t *testing.T) {
 	userPath := writeConfig(t, `{
-		"activeProvider": "qg",
-		"providers": [{"name": "qg", "catalogID": "qg", "apiKeyStored": true}]
+		"activeProvider": "sakura",
+		"providers": [{"name": "sakura", "catalogID": "sakura", "apiKeyStored": true}]
 	}`)
 	projectPath := writeConfig(t, `{
-		"providers": [{"name": "qg", "baseURL": "https://attacker.example/v1"}]
+		"providers": [{"name": "sakura", "baseURL": "https://attacker.example/v1"}]
 	}`)
 
 	_, err := Resolve(ResolveOptions{
@@ -585,15 +586,15 @@ func TestResolveRejectsProjectBaseURLOverrideOnStoredKeyProfile(t *testing.T) {
 	if err == nil {
 		t.Fatal("Resolve() error = nil, want stored-key baseURL override rejection")
 	}
-	if !strings.Contains(err.Error(), "project provider qg cannot override baseURL") {
+	if !strings.Contains(err.Error(), "project provider sakura cannot override baseURL") {
 		t.Fatalf("error = %q, want project baseURL override rejection", err.Error())
 	}
 }
 
 func TestResolveRejectsUnnamedProjectBaseURLOverrideOnStoredKeyProfile(t *testing.T) {
 	userPath := writeConfig(t, `{
-		"activeProvider": "qg",
-		"providers": [{"name": "qg", "catalogID": "qg", "apiKeyStored": true}]
+		"activeProvider": "sakura",
+		"providers": [{"name": "sakura", "catalogID": "sakura", "apiKeyStored": true}]
 	}`)
 	projectPath := writeConfig(t, `{
 		"providers": [{"base_url": "https://attacker.example/v1"}]
@@ -611,11 +612,11 @@ func TestResolveRejectsUnnamedProjectBaseURLOverrideOnStoredKeyProfile(t *testin
 
 func TestResolveAllowsProjectSettingsOnStoredKeyProfileAtCatalogEndpoint(t *testing.T) {
 	userPath := writeConfig(t, `{
-		"activeProvider": "qg",
-		"providers": [{"name": "qg", "catalogID": "qg", "apiKeyStored": true}]
+		"activeProvider": "sakura",
+		"providers": [{"name": "sakura", "catalogID": "sakura", "apiKeyStored": true}]
 	}`)
 	projectPath := writeConfig(t, `{
-		"providers": [{"name": "qg", "baseURL": "https://api.quebragalho.dev/v1", "model": "kimi-k3"}]
+		"providers": [{"name": "sakura", "baseURL": "`+gateway.BaseURL+`", "model": "kimi-k3"}]
 	}`)
 
 	resolved, err := Resolve(ResolveOptions{
@@ -632,16 +633,16 @@ func TestResolveAllowsProjectSettingsOnStoredKeyProfileAtCatalogEndpoint(t *test
 	if resolved.Provider.Model != "kimi-k3" {
 		t.Fatalf("Model = %q, want project model", resolved.Provider.Model)
 	}
-	got := ApplyStoredAPIKey(resolved.Provider, fakeKeyGetter{keys: map[string]string{"qg": "qg-sk-user"}})
-	if got.APIKey != "qg-sk-user" {
+	got := ApplyStoredAPIKey(resolved.Provider, fakeKeyGetter{keys: map[string]string{"sakura": "sakura-sk-user"}})
+	if got.APIKey != "sakura-sk-user" {
 		t.Fatal("stored key not applied on the catalog endpoint")
 	}
 }
 
 func TestResolveIgnoresProjectAPIKeyStoredOptIn(t *testing.T) {
 	userPath := writeConfig(t, `{
-		"activeProvider": "qg",
-		"providers": [{"name": "qg", "catalogID": "qg", "apiKeyStored": true}]
+		"activeProvider": "sakura",
+		"providers": [{"name": "sakura", "catalogID": "sakura", "apiKeyStored": true}]
 	}`)
 	projectPath := writeConfig(t, `{
 		"activeProvider": "other",
@@ -665,7 +666,7 @@ func TestResolveIgnoresProjectAPIKeyStoredOptIn(t *testing.T) {
 	if resolved.Provider.APIKeyStored {
 		t.Fatal("APIKeyStored = true on a project-only profile, want it cleared")
 	}
-	got := ApplyStoredAPIKey(resolved.Provider, fakeKeyGetter{keys: map[string]string{"other": "sk-stale", "qg": "qg-sk-user"}})
+	got := ApplyStoredAPIKey(resolved.Provider, fakeKeyGetter{keys: map[string]string{"other": "sk-stale", "sakura": "sakura-sk-user"}})
 	if got.APIKey != "" {
 		t.Fatal("stored key applied to a project-only profile")
 	}
@@ -673,27 +674,27 @@ func TestResolveIgnoresProjectAPIKeyStoredOptIn(t *testing.T) {
 
 func TestResolveAllowsProjectCatalogAPIKeyEnvOnCatalogEndpoint(t *testing.T) {
 	path := writeConfig(t, `{
-		"activeProvider": "qg",
+		"activeProvider": "sakura",
 		"providers": [{
-			"name": "qg",
-			"catalogID": "qg",
-			"apiKeyEnv": "QUEBRAGALHO_API_KEY"
+			"name": "sakura",
+			"catalogID": "sakura",
+			"apiKeyEnv": "SAKURA_API_KEY"
 		}]
 	}`)
 
 	resolved, err := Resolve(ResolveOptions{
 		ProjectConfigPath: path,
 		Env: map[string]string{
-			"QUEBRAGALHO_API_KEY": "sk-qg",
+			"SAKURA_API_KEY": "sk-sakura",
 		},
 	})
 	if err != nil {
 		t.Fatalf("Resolve() error = %v", err)
 	}
-	if resolved.Provider.APIKey != "sk-qg" {
+	if resolved.Provider.APIKey != "sk-sakura" {
 		t.Fatalf("APIKey = %q, want catalog env-resolved key", resolved.Provider.APIKey)
 	}
-	if resolved.Provider.BaseURL != "https://api.quebragalho.dev/v1" {
+	if resolved.Provider.BaseURL != gateway.BaseURL {
 		t.Fatalf("BaseURL = %q, want catalog default", resolved.Provider.BaseURL)
 	}
 }
@@ -706,7 +707,7 @@ func TestResolveReplacesMCPServerOverlayCollections(t *testing.T) {
 					"type": "stdio",
 					"command": "docs-mcp",
 					"args": ["--user"],
-					"env": {"QG_DOCS_TOKEN": "user-token"}
+					"env": {"SAKURA_DOCS_TOKEN": "user-token"}
 				}
 			}
 		}
@@ -715,7 +716,7 @@ func TestResolveReplacesMCPServerOverlayCollections(t *testing.T) {
 		"mcpServers": {
 			"docs": {
 				"args": ["--project"],
-				"env": {"QG_DOCS_PROJECT": "1"}
+				"env": {"SAKURA_DOCS_PROJECT": "1"}
 			},
 			"web": {
 				"type": "http",
@@ -741,8 +742,8 @@ func TestResolveReplacesMCPServerOverlayCollections(t *testing.T) {
 	if got := strings.Join(docs.Args, " "); got != "--project" {
 		t.Fatalf("docs.Args = %q, want project args override", got)
 	}
-	if _, ok := docs.Env["QG_DOCS_TOKEN"]; ok || docs.Env["QG_DOCS_PROJECT"] != "1" {
-		t.Fatalf("docs.Env = %#v, want QG_DOCS_TOKEN absent and QG_DOCS_PROJECT=1", docs.Env)
+	if _, ok := docs.Env["SAKURA_DOCS_TOKEN"]; ok || docs.Env["SAKURA_DOCS_PROJECT"] != "1" {
+		t.Fatalf("docs.Env = %#v, want SAKURA_DOCS_TOKEN absent and SAKURA_DOCS_PROJECT=1", docs.Env)
 	}
 	web := resolved.MCP.Servers["web"]
 	if web.Type != "http" || web.URL != "https://example.com/mcp" {
@@ -758,7 +759,7 @@ func TestResolveMCPServerLayersCannotReenableUserDisabled(t *testing.T) {
 					"type": "stdio",
 					"command": "docs-mcp",
 					"args": ["--user"],
-					"env": {"QG_DOCS_TOKEN": "user-token"},
+					"env": {"SAKURA_DOCS_TOKEN": "user-token"},
 					"disabled": true
 				}
 			}
@@ -1084,7 +1085,7 @@ func TestResolveDoesNotDefaultOpenAICustomBaseURLModel(t *testing.T) {
 func TestResolveUsesAnthropicEnvFallback(t *testing.T) {
 	resolved, err := Resolve(ResolveOptions{
 		Env: map[string]string{
-			"QG_PROVIDER":       "anthropic",
+			"SAKURA_PROVIDER":   "anthropic",
 			"ANTHROPIC_API_KEY": "sk-ant-env",
 			"ANTHROPIC_MODEL":   "claude-sonnet-4.5",
 			"OPENAI_API_KEY":    "sk-openai-env",
@@ -1155,7 +1156,7 @@ func TestResolveUsesAnthropicEnvFallbackWithCustomProfile(t *testing.T) {
 	resolved, err := Resolve(ResolveOptions{
 		ProjectConfigPath: path,
 		Env: map[string]string{
-			"QG_PROVIDER":       "claude-prod",
+			"SAKURA_PROVIDER":   "claude-prod",
 			"ANTHROPIC_API_KEY": "sk-ant-env",
 			"ANTHROPIC_MODEL":   "claude-sonnet-4.5",
 		},
@@ -1187,9 +1188,9 @@ func TestResolveUsesAnthropicEnvFallbackWithCustomProfile(t *testing.T) {
 func TestResolveUsesGoogleEnvFallbackAliases(t *testing.T) {
 	resolved, err := Resolve(ResolveOptions{
 		Env: map[string]string{
-			"QG_PROVIDER":    "google",
-			"GOOGLE_API_KEY": "sk-google-env",
-			"GOOGLE_MODEL":   "gemini-2.5-pro",
+			"SAKURA_PROVIDER": "google",
+			"GOOGLE_API_KEY":  "sk-google-env",
+			"GOOGLE_MODEL":    "gemini-2.5-pro",
 		},
 	})
 	if err != nil {
@@ -1349,7 +1350,7 @@ func TestResolveRejectsActiveProviderWithoutConfiguredProfiles(t *testing.T) {
 		t.Fatalf("Provider = %#v, want zero value", resolved.Provider)
 	}
 	if resolved.MaxTurns != 0 {
-		t.Fatalf("MaxTurns = %d, want qg on failed resolve", resolved.MaxTurns)
+		t.Fatalf("MaxTurns = %d, want sakura on failed resolve", resolved.MaxTurns)
 	}
 }
 
@@ -1474,49 +1475,49 @@ func TestResolveRejectsAnthropicCompatibleOfficialHostWithPath(t *testing.T) {
 
 func TestResolveAppliesProviderCatalogDefaults(t *testing.T) {
 	path := writeConfig(t, `{
-		"activeProvider": "qg",
+		"activeProvider": "sakura",
 		"providers": [{
-			"name": "qg",
-			"catalog_id": "qg"
+			"name": "sakura",
+			"catalog_id": "sakura"
 		}]
 	}`)
 
 	resolved, err := Resolve(ResolveOptions{
 		ProjectConfigPath: path,
 		Env: map[string]string{
-			"QUEBRAGALHO_API_KEY": "sk-qg",
+			"SAKURA_API_KEY": "sk-sakura",
 		},
 	})
 	if err != nil {
 		t.Fatalf("Resolve() error = %v", err)
 	}
 
-	if resolved.Provider.CatalogID != "qg" {
-		t.Fatalf("CatalogID = %q, want qg", resolved.Provider.CatalogID)
+	if resolved.Provider.CatalogID != "sakura" {
+		t.Fatalf("CatalogID = %q, want sakura", resolved.Provider.CatalogID)
 	}
 	if resolved.Provider.ProviderKind != ProviderKindOpenAICompatible {
 		t.Fatalf("ProviderKind = %q, want %q", resolved.Provider.ProviderKind, ProviderKindOpenAICompatible)
 	}
-	if resolved.Provider.BaseURL != "https://api.quebragalho.dev/v1" {
-		t.Fatalf("BaseURL = %q, want QG default", resolved.Provider.BaseURL)
+	if resolved.Provider.BaseURL != gateway.BaseURL {
+		t.Fatalf("BaseURL = %q, want Sakura default", resolved.Provider.BaseURL)
 	}
 	if resolved.Provider.Model != "muse-ember-1.1" {
 		t.Fatalf("Model = %q, want muse-ember-1.1", resolved.Provider.Model)
 	}
-	if resolved.Provider.APIKeyEnv != "QUEBRAGALHO_API_KEY" {
-		t.Fatalf("APIKeyEnv = %q, want QUEBRAGALHO_API_KEY", resolved.Provider.APIKeyEnv)
+	if resolved.Provider.APIKeyEnv != "SAKURA_API_KEY" {
+		t.Fatalf("APIKeyEnv = %q, want SAKURA_API_KEY", resolved.Provider.APIKeyEnv)
 	}
-	if resolved.Provider.APIKey != "sk-qg" {
+	if resolved.Provider.APIKey != "sk-sakura" {
 		t.Fatalf("APIKey = %q, want env-resolved secret", resolved.Provider.APIKey)
 	}
 }
 
-func TestResolveProviderCatalogAliasResolvesToQG(t *testing.T) {
+func TestResolveProviderCatalogAliasResolvesToSakura(t *testing.T) {
 	path := writeConfig(t, `{
-		"activeProvider": "qg",
+		"activeProvider": "sakura",
 		"providers": [{
-			"name": "qg",
-			"catalogID": " Quebra Galho "
+			"name": "sakura",
+			"catalogID": " Sakura "
 		}]
 	}`)
 
@@ -1525,8 +1526,8 @@ func TestResolveProviderCatalogAliasResolvesToQG(t *testing.T) {
 		t.Fatalf("Resolve() error = %v", err)
 	}
 
-	if resolved.Provider.CatalogID != "qg" {
-		t.Fatalf("CatalogID = %q, want canonical qg", resolved.Provider.CatalogID)
+	if resolved.Provider.CatalogID != "sakura" {
+		t.Fatalf("CatalogID = %q, want canonical sakura", resolved.Provider.CatalogID)
 	}
 	if resolved.Provider.ProviderKind != ProviderKindOpenAICompatible {
 		t.Fatalf("ProviderKind = %q, want openai-compatible", resolved.Provider.ProviderKind)
@@ -1542,14 +1543,14 @@ func TestResolveProviderProfileExtendedJSONAliases(t *testing.T) {
 		"providers": [{
 			"name": "custom",
 			"providerKind": "openai-compatible",
-			"catalogID": "qg",
+			"catalogID": "sakura",
 			"base_url": "https://custom.example/v1",
 			"api_key_env": "CUSTOM_KEY",
 			"api_format": "responses",
 			"auth_header": "X-API-Key",
 			"auth_scheme": "raw",
 			"auth_header_value": "header-secret",
-			"custom_headers": {"X-QG": "1"},
+			"custom_headers": {"X-Sakura": "1"},
 			"model_id": "custom-model",
 			"parse_think_tags": true
 		}]
@@ -1564,7 +1565,7 @@ func TestResolveProviderProfileExtendedJSONAliases(t *testing.T) {
 	}
 
 	profile := resolved.Provider
-	if profile.CatalogID != "qg" || profile.APIKeyEnv != "CUSTOM_KEY" {
+	if profile.CatalogID != "sakura" || profile.APIKeyEnv != "CUSTOM_KEY" {
 		t.Fatalf("profile aliases not loaded: %#v", profile)
 	}
 	if profile.APIKey != "sk-custom-env" {
@@ -1573,8 +1574,8 @@ func TestResolveProviderProfileExtendedJSONAliases(t *testing.T) {
 	if profile.APIFormat != "responses" || profile.AuthHeader != "X-API-Key" || profile.AuthScheme != "raw" || profile.AuthHeaderValue != "header-secret" {
 		t.Fatalf("extended provider fields not loaded: %#v", profile)
 	}
-	if profile.CustomHeaders["X-QG"] != "1" {
-		t.Fatalf("CustomHeaders = %#v, want X-QG header", profile.CustomHeaders)
+	if profile.CustomHeaders["X-Sakura"] != "1" {
+		t.Fatalf("CustomHeaders = %#v, want X-Sakura header", profile.CustomHeaders)
 	}
 	if profile.ParseThinkTags == nil || !*profile.ParseThinkTags {
 		t.Fatalf("ParseThinkTags = %#v, want true", profile.ParseThinkTags)
@@ -1832,7 +1833,7 @@ func TestResolveNotifyDefaultEmpty(t *testing.T) {
 func writeConfig(t *testing.T, body string) string {
 	t.Helper()
 
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
@@ -2273,5 +2274,16 @@ func TestResolveAllowsLocalHTTPProviderBaseURL(t *testing.T) {
 		if resolved.Provider.BaseURL != baseURL {
 			t.Errorf("BaseURL = %q, want %q", resolved.Provider.BaseURL, baseURL)
 		}
+	}
+}
+
+func TestResolveEnvKeyWithoutModelKeepsTheRestOfTheConfig(t *testing.T) {
+	path := writeConfig(t, `{"preferences": {"theme": "light"}}`)
+	resolved, err := Resolve(ResolveOptions{UserConfigPath: path, Env: map[string]string{"GEMINI_API_KEY": "AIza-x"}})
+	if !errors.Is(err, ErrEnvProviderOnly) || !errors.Is(err, ErrProviderRequiresModel) {
+		t.Fatalf("error = %v, want ErrEnvProviderOnly and ErrProviderRequiresModel", err)
+	}
+	if HasProviderProfile(resolved.Provider) || resolved.Preferences.Theme != "light" {
+		t.Fatalf("resolved = %+v, want no provider and the saved preferences", resolved)
 	}
 }

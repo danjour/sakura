@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/privatedir"
+	"sakura/internal/privatedir"
 )
 
 // sun_path ceiling: macOS allows 104 bytes incl. NUL (103 chars); Linux allows 108.

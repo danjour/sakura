@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 const ContinuationFile = "continuation.json"
@@ -13,60 +13,60 @@ const ContinuationFile = "continuation.json"
 const continuationVersion = 1
 
 type ContinuationSnapshot struct {
-	Version         int                 `json:"v"`
-	SessionID       string              `json:"sessionId"`
-	ModelID         string              `json:"modelId"`
-	Provider        string              `json:"provider,omitempty"`
-	ReasoningEffort string              `json:"reasoningEffort,omitempty"`
-	GoalKey         string              `json:"goalKey,omitempty"`
-	EventSeq        int                 `json:"eventSeq"`
-	RunID           int64               `json:"runId,omitempty"`
-	Messages        []qgruntime.Message `json:"messages"`
-	LoadedTools     []string            `json:"loadedTools,omitempty"`
-	SavedAt         string              `json:"savedAt"`
+	Version         int                     `json:"v"`
+	SessionID       string                  `json:"sessionId"`
+	ModelID         string                  `json:"modelId"`
+	Provider        string                  `json:"provider,omitempty"`
+	ReasoningEffort string                  `json:"reasoningEffort,omitempty"`
+	GoalKey         string                  `json:"goalKey,omitempty"`
+	EventSeq        int                     `json:"eventSeq"`
+	RunID           int64                   `json:"runId,omitempty"`
+	Messages        []sakuraruntime.Message `json:"messages"`
+	LoadedTools     []string                `json:"loadedTools,omitempty"`
+	SavedAt         string                  `json:"savedAt"`
 }
 
 func ValidateContinuationSnapshot(sessionID string, snap *ContinuationSnapshot) error {
 	if snap == nil {
-		return fmt.Errorf("invalid qg continuation %s: empty snapshot", sessionID)
+		return fmt.Errorf("invalid sakura continuation %s: empty snapshot", sessionID)
 	}
 	if snap.Version != continuationVersion {
-		return fmt.Errorf("invalid qg continuation %s: unsupported version %d", sessionID, snap.Version)
+		return fmt.Errorf("invalid sakura continuation %s: unsupported version %d", sessionID, snap.Version)
 	}
 	if strings.TrimSpace(snap.SessionID) == "" || snap.SessionID != sessionID {
-		return fmt.Errorf("invalid qg continuation %s: session mismatch %q", sessionID, snap.SessionID)
+		return fmt.Errorf("invalid sakura continuation %s: session mismatch %q", sessionID, snap.SessionID)
 	}
 	if len(snap.Messages) == 0 {
-		return fmt.Errorf("invalid qg continuation %s: no messages", sessionID)
+		return fmt.Errorf("invalid sakura continuation %s: no messages", sessionID)
 	}
-	if first := snap.Messages[0].Role; first != qgruntime.MessageRoleSystem && first != qgruntime.MessageRoleUser {
-		return fmt.Errorf("invalid qg continuation %s: first message is %q, want system or user", sessionID, first)
+	if first := snap.Messages[0].Role; first != sakuraruntime.MessageRoleSystem && first != sakuraruntime.MessageRoleUser {
+		return fmt.Errorf("invalid sakura continuation %s: first message is %q, want system or user", sessionID, first)
 	}
 	calls := map[string]bool{}
 	for index, message := range snap.Messages {
 		switch message.Role {
-		case qgruntime.MessageRoleSystem, qgruntime.MessageRoleUser, qgruntime.MessageRoleAssistant, qgruntime.MessageRoleTool:
+		case sakuraruntime.MessageRoleSystem, sakuraruntime.MessageRoleUser, sakuraruntime.MessageRoleAssistant, sakuraruntime.MessageRoleTool:
 		default:
-			return fmt.Errorf("invalid qg continuation %s: message %d has unknown role %q", sessionID, index, message.Role)
+			return fmt.Errorf("invalid sakura continuation %s: message %d has unknown role %q", sessionID, index, message.Role)
 		}
-		if message.Role == qgruntime.MessageRoleAssistant {
+		if message.Role == sakuraruntime.MessageRoleAssistant {
 			for _, call := range message.ToolCalls {
 				if strings.TrimSpace(call.ID) == "" {
-					return fmt.Errorf("invalid qg continuation %s: message %d has a nameless tool call", sessionID, index)
+					return fmt.Errorf("invalid sakura continuation %s: message %d has a nameless tool call", sessionID, index)
 				}
 				calls[call.ID] = false
 			}
 		}
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			if strings.TrimSpace(message.ToolCallID) == "" {
-				return fmt.Errorf("invalid qg continuation %s: message %d is a tool result without a call id", sessionID, index)
+				return fmt.Errorf("invalid sakura continuation %s: message %d is a tool result without a call id", sessionID, index)
 			}
 			calls[message.ToolCallID] = true
 		}
 	}
 	for id, answered := range calls {
 		if !answered {
-			return fmt.Errorf("invalid qg continuation %s: tool call %q has no result", sessionID, id)
+			return fmt.Errorf("invalid sakura continuation %s: tool call %q has no result", sessionID, id)
 		}
 	}
 	return nil
@@ -111,7 +111,7 @@ func CheckContinuationFreshness(events []Event, snap *ContinuationSnapshot) (boo
 				covered[call.ID] = true
 			}
 		}
-		if message.Role == qgruntime.MessageRoleTool && strings.TrimSpace(message.ToolCallID) != "" {
+		if message.Role == sakuraruntime.MessageRoleTool && strings.TrimSpace(message.ToolCallID) != "" {
 			covered[message.ToolCallID] = true
 		}
 	}
@@ -134,36 +134,36 @@ func CheckContinuationFreshness(events []Event, snap *ContinuationSnapshot) (boo
 
 const interruptedToolResultNotice = "interrupted: run halted before the tool result was recorded"
 
-func ConfirmedContinuationPrefix(messages []qgruntime.Message) []qgruntime.Message {
+func ConfirmedContinuationPrefix(messages []sakuraruntime.Message) []sakuraruntime.Message {
 	answered := map[string]bool{}
 	for _, message := range messages {
-		if message.Role == qgruntime.MessageRoleTool && message.ToolCallID != "" {
+		if message.Role == sakuraruntime.MessageRoleTool && message.ToolCallID != "" {
 			answered[message.ToolCallID] = true
 		}
 	}
 	for index, message := range messages {
-		if message.Role != qgruntime.MessageRoleAssistant {
+		if message.Role != sakuraruntime.MessageRoleAssistant {
 			continue
 		}
 		for _, call := range message.ToolCalls {
 			if call.ID != "" && !answered[call.ID] {
-				return append([]qgruntime.Message(nil), messages[:index]...)
+				return append([]sakuraruntime.Message(nil), messages[:index]...)
 			}
 		}
 	}
 	return messages
 }
 
-func RepairOrphanToolCalls(messages []qgruntime.Message) []qgruntime.Message {
+func RepairOrphanToolCalls(messages []sakuraruntime.Message) []sakuraruntime.Message {
 	answered := map[string]bool{}
 	for _, message := range messages {
-		if message.Role == qgruntime.MessageRoleTool && message.ToolCallID != "" {
+		if message.Role == sakuraruntime.MessageRoleTool && message.ToolCallID != "" {
 			answered[message.ToolCallID] = true
 		}
 	}
 	needsRepair := false
 	for _, message := range messages {
-		if message.Role != qgruntime.MessageRoleAssistant {
+		if message.Role != sakuraruntime.MessageRoleAssistant {
 			continue
 		}
 		for _, call := range message.ToolCalls {
@@ -178,20 +178,20 @@ func RepairOrphanToolCalls(messages []qgruntime.Message) []qgruntime.Message {
 	return spliceOrphanResults(messages, answered)
 }
 
-func spliceOrphanResults(messages []qgruntime.Message, answered map[string]bool) []qgruntime.Message {
-	orphanOf := func(call qgruntime.ToolCall) bool {
+func spliceOrphanResults(messages []sakuraruntime.Message, answered map[string]bool) []sakuraruntime.Message {
+	orphanOf := func(call sakuraruntime.ToolCall) bool {
 		return call.ID != "" && !answered[call.ID]
 	}
-	out := make([]qgruntime.Message, 0, len(messages)+1)
+	out := make([]sakuraruntime.Message, 0, len(messages)+1)
 	index := 0
 	for index < len(messages) {
 		message := messages[index]
 		out = append(out, message)
 		index++
-		if message.Role != qgruntime.MessageRoleAssistant || len(message.ToolCalls) == 0 {
+		if message.Role != sakuraruntime.MessageRoleAssistant || len(message.ToolCalls) == 0 {
 			continue
 		}
-		for index < len(messages) && messages[index].Role == qgruntime.MessageRoleTool {
+		for index < len(messages) && messages[index].Role == sakuraruntime.MessageRoleTool {
 			out = append(out, messages[index])
 			index++
 		}
@@ -200,8 +200,8 @@ func spliceOrphanResults(messages []qgruntime.Message, answered map[string]bool)
 				continue
 			}
 			answered[call.ID] = true
-			out = append(out, qgruntime.Message{
-				Role:               qgruntime.MessageRoleTool,
+			out = append(out, sakuraruntime.Message{
+				Role:               sakuraruntime.MessageRoleTool,
 				Content:            interruptedToolResultNotice,
 				ToolCallID:         call.ID,
 				ToolCallProviderID: call.ProviderCallID,
@@ -212,16 +212,16 @@ func spliceOrphanResults(messages []qgruntime.Message, answered map[string]bool)
 	return out
 }
 
-func FilterContinuationForModel(messages []qgruntime.Message, fromModel, toModel string) []qgruntime.Message {
+func FilterContinuationForModel(messages []sakuraruntime.Message, fromModel, toModel string) []sakuraruntime.Message {
 	if strings.TrimSpace(fromModel) == strings.TrimSpace(toModel) {
 		return deepCopyMessages(messages)
 	}
 	return FilterContinuationForProviderSwitch(messages)
 }
 
-func FilterContinuationForProviderSwitch(messages []qgruntime.Message) []qgruntime.Message {
+func FilterContinuationForProviderSwitch(messages []sakuraruntime.Message) []sakuraruntime.Message {
 	out := deepCopyMessages(messages)
-	if len(out) > 0 && out[0].Role == qgruntime.MessageRoleSystem {
+	if len(out) > 0 && out[0].Role == sakuraruntime.MessageRoleSystem {
 		out = out[1:]
 	}
 	for i := range out {
@@ -230,35 +230,35 @@ func FilterContinuationForProviderSwitch(messages []qgruntime.Message) []qgrunti
 			out[i].ToolCalls[j].ProviderCallID = ""
 			out[i].ToolCalls[j].Signature = ""
 		}
-		if out[i].Role == qgruntime.MessageRoleTool {
+		if out[i].Role == sakuraruntime.MessageRoleTool {
 			out[i].ToolCallProviderID = ""
 		}
 	}
 	return out
 }
 
-func deepCopyMessages(messages []qgruntime.Message) []qgruntime.Message {
-	out := make([]qgruntime.Message, len(messages))
+func deepCopyMessages(messages []sakuraruntime.Message) []sakuraruntime.Message {
+	out := make([]sakuraruntime.Message, len(messages))
 	for i, message := range messages {
 		out[i] = message
 		if message.ToolCalls != nil {
-			out[i].ToolCalls = append([]qgruntime.ToolCall(nil), message.ToolCalls...)
+			out[i].ToolCalls = append([]sakuraruntime.ToolCall(nil), message.ToolCalls...)
 		}
 		if message.Reasoning != nil {
-			out[i].Reasoning = append([]qgruntime.ReasoningBlock(nil), message.Reasoning...)
+			out[i].Reasoning = append([]sakuraruntime.ReasoningBlock(nil), message.Reasoning...)
 		}
 		if message.ChangedFiles != nil {
 			out[i].ChangedFiles = append([]string(nil), message.ChangedFiles...)
 		}
 		if message.ClientTools != nil {
-			out[i].ClientTools = append([]qgruntime.ClientToolUse(nil), message.ClientTools...)
+			out[i].ClientTools = append([]sakuraruntime.ClientToolUse(nil), message.ClientTools...)
 		}
-		out[i].Images = qgruntime.CloneImageBlocks(message.Images)
+		out[i].Images = sakuraruntime.CloneImageBlocks(message.Images)
 	}
 	return out
 }
 
-func ReconstructContinuationMessages(events []Event) []qgruntime.Message {
+func ReconstructContinuationMessages(events []Event) []sakuraruntime.Message {
 	filtered := make([]Event, 0, len(events))
 	seenCalls := map[string]bool{}
 	for _, event := range events {
@@ -279,7 +279,7 @@ func ReconstructContinuationMessages(events []Event) []qgruntime.Message {
 	return mergeToolCallAssistants(CompactionMessages(filtered))
 }
 
-func LoadResumeContinuation(prepared PreparedExec, effectiveModel, effectiveProvider, goalKey string) (messages []qgruntime.Message, loadedTools []string, exact bool) {
+func LoadResumeContinuation(prepared PreparedExec, effectiveModel, effectiveProvider, goalKey string) (messages []sakuraruntime.Message, loadedTools []string, exact bool) {
 	if prepared.Mode != ModeResume || prepared.Store == nil || strings.TrimSpace(prepared.Session.SessionID) == "" {
 		return nil, nil, false
 	}
@@ -312,35 +312,35 @@ func LoadResumeContinuation(prepared PreparedExec, effectiveModel, effectiveProv
 	return rebuilt, nil, false
 }
 
-func mergeToolCallAssistants(messages []qgruntime.Message) []qgruntime.Message {
-	out := make([]qgruntime.Message, 0, len(messages))
+func mergeToolCallAssistants(messages []sakuraruntime.Message) []sakuraruntime.Message {
+	out := make([]sakuraruntime.Message, 0, len(messages))
 	index := 0
 	for index < len(messages) {
 		message := messages[index]
-		if message.Role != qgruntime.MessageRoleAssistant || len(message.ToolCalls) == 0 || strings.TrimSpace(message.Content) != "" {
+		if message.Role != sakuraruntime.MessageRoleAssistant || len(message.ToolCalls) == 0 || strings.TrimSpace(message.Content) != "" {
 			out = append(out, message)
 			index++
 			continue
 		}
-		var calls []qgruntime.ToolCall
-		var clientTools []qgruntime.ClientToolUse
-		var results []qgruntime.Message
+		var calls []sakuraruntime.ToolCall
+		var clientTools []sakuraruntime.ClientToolUse
+		var results []sakuraruntime.Message
 		for index < len(messages) {
 			current := messages[index]
-			if current.Role == qgruntime.MessageRoleAssistant && len(current.ToolCalls) > 0 && strings.TrimSpace(current.Content) == "" && current.Reasoning == nil && len(current.Images) == 0 {
+			if current.Role == sakuraruntime.MessageRoleAssistant && len(current.ToolCalls) > 0 && strings.TrimSpace(current.Content) == "" && current.Reasoning == nil && len(current.Images) == 0 {
 				calls = append(calls, current.ToolCalls...)
 				clientTools = append(clientTools, current.ClientTools...)
 				index++
 				continue
 			}
-			if current.Role == qgruntime.MessageRoleTool && strings.TrimSpace(current.ToolCallID) != "" {
+			if current.Role == sakuraruntime.MessageRoleTool && strings.TrimSpace(current.ToolCallID) != "" {
 				results = append(results, current)
 				index++
 				continue
 			}
 			break
 		}
-		merged := qgruntime.Message{Role: qgruntime.MessageRoleAssistant, ToolCalls: calls, ClientTools: qgruntime.NormalizeClientToolUses(clientTools)}
+		merged := sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: calls, ClientTools: sakuraruntime.NormalizeClientToolUses(clientTools)}
 		out = append(out, merged)
 		out = append(out, results...)
 	}
@@ -360,7 +360,7 @@ func (store *Store) BackfillOrphanResults(sessionID string, snap *ContinuationSn
 
 func (store *Store) BackfillOrphanResultsWithEvents(sessionID string, events []Event, snap *ContinuationSnapshot) (int, error) {
 	if !ValidSessionID(sessionID) {
-		return 0, fmt.Errorf("invalid qg session id %q", sessionID)
+		return 0, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	if snap == nil || len(snap.Messages) == 0 {
 		return 0, nil
@@ -382,7 +382,7 @@ func (store *Store) BackfillOrphanResultsWithEvents(sessionID string, events []E
 	inputs := []AppendEventInput{}
 	seen := map[string]bool{}
 	for _, message := range snap.Messages {
-		if message.Role != qgruntime.MessageRoleAssistant {
+		if message.Role != sakuraruntime.MessageRoleAssistant {
 			continue
 		}
 		for _, call := range message.ToolCalls {

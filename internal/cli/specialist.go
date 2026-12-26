@@ -8,8 +8,8 @@ import (
 	osexec "os/exec"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specialist"
+	"sakura/internal/i18n"
+	"sakura/internal/specialist"
 )
 
 type specialistOptions struct {
@@ -258,7 +258,7 @@ func runSpecialistShow(paths specialist.Paths, name string, options specialistOp
 	}
 	manifest, ok := specialist.Find(result, name)
 	if !ok {
-		return writeExecUsageError(stderr, helpText(i18n.CLIErrorSpecialistQGNotFound, name))
+		return writeExecUsageError(stderr, helpText(i18n.CLIErrorSpecialistSakuraNotFound, name))
 	}
 	if options.json {
 		if err := writePrettyJSON(stdout, manifest); err != nil {

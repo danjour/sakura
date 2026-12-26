@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/execution"
+	"sakura/internal/providercatalog"
 )
 
 const defaultHookTimeout = 30 * time.Second
@@ -174,7 +174,7 @@ func (dispatcher *Dispatcher) Dispatch(ctx context.Context, input DispatchInput)
 func (dispatcher *Dispatcher) runWithTimeout(ctx context.Context, hook Definition, stdin []byte) commandResult {
 	runCtx, cancel := context.WithTimeout(ctx, dispatcher.timeout)
 	defer cancel()
-	env := providercatalog.WithoutQGCredentials(os.Environ())
+	env := providercatalog.WithoutSakuraCredentials(os.Environ())
 	if len(dispatcher.env) > 0 {
 		env = append(env, dispatcher.env...)
 	}

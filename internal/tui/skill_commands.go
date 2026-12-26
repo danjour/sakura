@@ -5,8 +5,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
+	"sakura/internal/i18n"
+	"sakura/internal/skills"
 )
 
 func (m model) handleSkillCommand(raw string) (model, tea.Cmd, bool) {

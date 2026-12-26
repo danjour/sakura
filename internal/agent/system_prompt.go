@@ -9,13 +9,13 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/memory"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/repomap"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspaceindex"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspaceseed"
+	"sakura/internal/config"
+	"sakura/internal/memory"
+	"sakura/internal/repomap"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/workspaceindex"
+	"sakura/internal/workspaceseed"
 )
 
 //go:embed system_prompt.md
@@ -24,11 +24,11 @@ var coreSystemPrompt string
 //go:embed confirmation_policy.md
 var confirmationPolicy string
 
-const fallbackSystemPrompt = "You are QG, a terminal coding agent. Help with the current workspace and use tools when needed."
+const fallbackSystemPrompt = "You are Sakura, a terminal coding agent. Help with the current workspace and use tools when needed."
 
-var ProjectContextFiles = []string{"AGENTS.md", "QG.md", ".qg/AGENTS.md"}
+var ProjectContextFiles = []string{"AGENTS.md", "SAKURA.md", ".sakura/AGENTS.md"}
 
-const userContextFile = "QG.md"
+const userContextFile = "SAKURA.md"
 
 var userConfigDirForPrompt = config.UserConfigDir
 
@@ -145,12 +145,12 @@ func buildSystemPromptParts(options Options) systemPromptParts {
 	}
 }
 
-func continuationUserMessage(promptParts systemPromptParts, options Options, prompt string) qgruntime.Message {
+func continuationUserMessage(promptParts systemPromptParts, options Options, prompt string) sakuraruntime.Message {
 	content := prompt
 	if note := contextUpdateNote(promptParts.sections, options.Continuation[0].Content); note != "" {
 		content = note + "\n\n" + prompt
 	}
-	return qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: content, Images: qgruntime.CloneImageBlocks(options.Images)}
+	return sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: content, Images: sakuraruntime.CloneImageBlocks(options.Images)}
 }
 
 func contextUpdateNote(sections []string, frozen string) string {
@@ -350,7 +350,7 @@ func modelRolesContext(options Options) string {
 	b.WriteString("Model roles are supported in this CLI, and the \"task\" role is currently active with model `")
 	b.WriteString(taskModel)
 	b.WriteString("`.\n")
-	b.WriteString("When you delegate tasks via the Task tool or swarm_spawn, QG automatically selects this \"task\" role model (`")
+	b.WriteString("When you delegate tasks via the Task tool or swarm_spawn, Sakura automatically selects this \"task\" role model (`")
 	b.WriteString(taskModel)
 	b.WriteString("`) unless a specialist manifest explicitly pins its own model. ")
 	b.WriteString("Prefer delegating suitable focused or parallel subtasks so the active \"task\" role model is used for tasks.\n")
@@ -538,7 +538,7 @@ func userGuidelines() string {
 	if configDir == "" {
 		return ""
 	}
-	match := findCaseInsensitiveFile(filepath.Join(configDir, "qg"), userContextFile)
+	match := findCaseInsensitiveFile(filepath.Join(configDir, "sakura"), userContextFile)
 	if match == "" {
 		return ""
 	}
@@ -553,7 +553,7 @@ func userGuidelines() string {
 	content = truncateGuidelineContent(content, maxProjectContextBytes)
 	return "## User guidelines (" + filepath.Base(match) + ")\n\n" +
 		"These are the operator's personal preferences, not project policy. " +
-		"Where they conflict with a repository's project guidelines below (AGENTS.md/QG.md), the project guidelines take precedence.\n\n" +
+		"Where they conflict with a repository's project guidelines below (AGENTS.md/SAKURA.md), the project guidelines take precedence.\n\n" +
 		content
 }
 

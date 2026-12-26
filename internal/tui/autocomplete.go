@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspaceindex"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/workspaceindex"
 )
 
 type commandSuggestion struct {
@@ -102,12 +102,6 @@ func (m *model) recomputeSuggestions() {
 	m.suggestionsAreFiles = false
 
 	matchToken := trailingSlashToken(value)
-	if matchToken != "" {
-		switch parseCommand(value).kind {
-		case commandGatos:
-			matchToken = ""
-		}
-	}
 	if matchToken == "" {
 		m.suggestions = nil
 		m.suggestionIdx = 0

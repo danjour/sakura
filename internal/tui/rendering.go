@@ -14,9 +14,9 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/tools"
 )
 
 func displayValue(value string, fallback string) string {
@@ -117,6 +117,9 @@ func toolCallCardSuppressedInTranscript(name string) bool {
 
 func (rc rowContext) skip(row transcriptRow) bool {
 	switch row.kind {
+	case rowSystem:
+		// Without a cost the row only repeats what the status bar shows.
+		return row.tool == "model-usage" && row.meta["amount"] == ""
 	case rowToolCall:
 		if toolCallCardSuppressedInTranscript(row.tool) {
 			return true
@@ -257,7 +260,7 @@ func (m model) renderRowModeUncached(row transcriptRow, width int, rc rowContext
 }
 
 func renderRecapRow(row transcriptRow, width int) string {
-	return fitStyledLine(qgTheme.faint.Render("※ recap: "+strings.TrimSpace(row.text)), width)
+	return fitStyledLine(sakuraTheme.faint.Render("※ recap: "+strings.TrimSpace(row.text)), width)
 }
 
 func isInternalToolArgumentError(row transcriptRow) bool {
@@ -438,10 +441,10 @@ func renderUserRow(row transcriptRow, width int) string {
 	lines := make([]string, 0, len(wrapped)+2)
 	lines = append(lines, "")
 	if attachment := renderUserAttachmentSummary(row.attachments); attachment != "" {
-		lines = append(lines, renderUserPromptStyledLine(qgTheme.muted.Render(attachment), contentWidth))
+		lines = append(lines, renderUserPromptStyledLine(sakuraTheme.muted.Render(attachment), contentWidth))
 	}
 	for _, line := range wrapped {
-		lines = append(lines, renderUserPromptStyledLine(qgTheme.ink.Bold(true).Render(line), contentWidth))
+		lines = append(lines, renderUserPromptStyledLine(sakuraTheme.ink.Bold(true).Render(line), contentWidth))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -486,10 +489,10 @@ func userPromptContentWidth(width int) int {
 
 func renderUserPromptStyledLine(styledText string, contentWidth int) string {
 	if contentWidth <= 0 {
-		return qgTheme.userPrompt.Render("▌")
+		return sakuraTheme.userPrompt.Render("▌")
 	}
 	fitted := fitStyledLine(styledText, contentWidth)
-	return qgTheme.userPrompt.Render("▌") + "  " + fitted
+	return sakuraTheme.userPrompt.Render("▌") + "  " + fitted
 }
 
 func renderAssistantRow(row transcriptRow, width int) string {
@@ -498,14 +501,14 @@ func renderAssistantRow(row transcriptRow, width int) string {
 		narr := renderAssistantMarkdownText(row.text, assistantMeasure(width), tableMeasure, true)
 		out := make([]string, 0, len(narr))
 		for _, line := range narr {
-			styled := styleAssistantMarkdownLine(line, qgTheme.ink)
+			styled := styleAssistantMarkdownLine(line, sakuraTheme.ink)
 			out = append(out, fitStyledLine(styled, width))
 		}
 		return strings.Join(out, "\n")
 	}
 	lines := renderAssistantMarkdownText(row.text, assistantMeasure(width), tableMeasure, true)
 	for index := range lines {
-		lines[index] = styleAssistantMarkdownLine(lines[index], qgTheme.ink)
+		lines[index] = styleAssistantMarkdownLine(lines[index], sakuraTheme.ink)
 	}
 	if row.turnElapsed >= longTurnBookend {
 		lines = append(lines, doneLine(row))
@@ -534,13 +537,13 @@ func renderReasoningBlock(text string, expanded bool, width int, running bool, e
 		body = body[hidden:]
 	}
 	for _, line := range body {
-		lines = append(lines, fitStyledLine("  "+styleAssistantMarkdownLine(line, qgTheme.sayText), width))
+		lines = append(lines, fitStyledLine("  "+styleAssistantMarkdownLine(line, sakuraTheme.sayText), width))
 	}
 	return strings.Join(lines, "\n")
 }
 
 func reasoningHiddenMarker(hidden int) string {
-	return qgTheme.faint.Render(i18n.T("tui.final.render.hiddenLines", hidden))
+	return sakuraTheme.faint.Render(i18n.T("tui.final.render.hiddenLines", hidden))
 }
 
 func renderReasoningBodyLines(text string, width int) []string {
@@ -549,7 +552,7 @@ func renderReasoningBodyLines(text string, width int) []string {
 }
 
 func reasoningHeaderLine(text string, expanded bool, running bool, elapsed time.Duration) string {
-	return qgTheme.faint.Render(reasoningHeaderText(text, expanded, running, elapsed))
+	return sakuraTheme.faint.Render(reasoningHeaderText(text, expanded, running, elapsed))
 }
 
 func reasoningHeaderText(text string, expanded bool, running bool, elapsed time.Duration) string {
@@ -582,7 +585,7 @@ func formatElapsedSeconds(elapsed time.Duration) string {
 const longTurnBookend = 60 * time.Second
 
 func doneLine(row transcriptRow) string {
-	return qgTheme.faint.Render(i18n.T("tui.final.reasoning.took", formatElapsedSeconds(row.turnElapsed)))
+	return sakuraTheme.faint.Render(i18n.T("tui.final.reasoning.took", formatElapsedSeconds(row.turnElapsed)))
 }
 
 func renderSystemNote(text string, width int) string {
@@ -591,9 +594,9 @@ func renderSystemNote(text string, width int) string {
 
 func renderSystemNoteStyled(text string, width int, cancelled bool) string {
 	trimmed := strings.TrimSpace(text)
-	marker, style := qgTheme.faint.Render("·"), qgTheme.muted
+	marker, style := sakuraTheme.faint.Render("·"), sakuraTheme.muted
 	if cancelled {
-		marker, style = qgTheme.amber.Render("⊘"), qgTheme.amber
+		marker, style = sakuraTheme.amber.Render("⊘"), sakuraTheme.amber
 	}
 	srcLines := strings.Split(trimmed, "\n")
 	out := make([]string, 0, len(srcLines))
@@ -609,12 +612,12 @@ func renderSystemNoteStyled(text string, width int, cancelled bool) string {
 
 func renderPeerMessageRow(text string, width int) string {
 	header, body, _ := strings.Cut(strings.TrimSpace(text), "\n")
-	lines := []string{fitStyledLine(qgTheme.faint.Render("› "+header), width)}
+	lines := []string{fitStyledLine(sakuraTheme.faint.Render("› "+header), width)}
 	if body == "" {
 		return strings.Join(lines, "\n")
 	}
 	for _, line := range wrapPlainText(body, maxInt(16, width-2)) {
-		lines = append(lines, fitStyledLine("  "+qgTheme.ink.Render(line), width))
+		lines = append(lines, fitStyledLine("  "+sakuraTheme.ink.Render(line), width))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -637,16 +640,16 @@ func renderCommandCardRow(text string, width int) string {
 				lines = append(lines, styled)
 			}
 		case isCommandCardActionsLine(trimmed):
-			lines = append(lines, qgTheme.accent.Render(i18n.T(i18n.KeyTUICommandActionsPrefix)+" ")+qgTheme.ink.Render(strings.TrimSpace(commandCardActionsContent(trimmed))))
+			lines = append(lines, sakuraTheme.accent.Render(i18n.T(i18n.KeyTUICommandActionsPrefix)+" ")+sakuraTheme.ink.Render(strings.TrimSpace(commandCardActionsContent(trimmed))))
 		case isCommandCardHintLine(trimmed):
-			lines = append(lines, qgTheme.faint.Render(line))
+			lines = append(lines, sakuraTheme.faint.Render(line))
 		case isIndentedCommandCardRow(line):
 			lines = append(lines, styleCommandCardContentRow(line))
 		default:
-			lines = append(lines, qgTheme.accent.Bold(true).Render(line))
+			lines = append(lines, sakuraTheme.accent.Bold(true).Render(line))
 		}
 	}
-	return styledBlockFillTitle(width, title, lines, qgTheme.accent, lipgloss.NewStyle())
+	return styledBlockFillTitle(width, title, lines, sakuraTheme.accent, lipgloss.NewStyle())
 }
 
 func renderPlanCardRow(text string, width int) string {
@@ -664,26 +667,26 @@ func renderPlanCardRow(text string, width int) string {
 			lines = append(lines, "")
 		case isCommandCardStatusLine(trimmed):
 		case isCommandCardHintLine(trimmed):
-			lines = append(lines, qgTheme.faint.Render(line))
+			lines = append(lines, sakuraTheme.faint.Render(line))
 		case isIndentedCommandCardRow(line):
 			lines = append(lines, styleCommandCardContentRow(line))
 		default:
-			lines = append(lines, qgTheme.muted.Bold(true).Render(line))
+			lines = append(lines, sakuraTheme.muted.Bold(true).Render(line))
 		}
 	}
-	return styledBlockFillTitleStyled(width, title, lines, qgTheme.faintest, lipgloss.NewStyle(), planCardTitleStyle(title))
+	return styledBlockFillTitleStyled(width, title, lines, sakuraTheme.faintest, lipgloss.NewStyle(), planCardTitleStyle(title))
 }
 
 func planCardTitleStyle(title string) lipgloss.Style {
 	switch {
 	case strings.HasSuffix(title, "· done"):
-		return qgTheme.green
+		return sakuraTheme.green
 	case strings.HasSuffix(title, "· failed"):
-		return qgTheme.red
+		return sakuraTheme.red
 	case strings.HasSuffix(title, "· in progress"):
-		return qgTheme.ink
+		return sakuraTheme.ink
 	default:
-		return qgTheme.faint
+		return sakuraTheme.faint
 	}
 }
 
@@ -697,14 +700,14 @@ func styleCommandCardContentRow(line string) string {
 
 	if strings.HasPrefix(body, "/") {
 		if name, desc, ok := strings.Cut(body, " - "); ok {
-			return indent + qgTheme.ink.Bold(true).Render(name) + qgTheme.muted.Render(" — "+desc)
+			return indent + sakuraTheme.ink.Bold(true).Render(name) + sakuraTheme.muted.Render(" — "+desc)
 		}
-		return indent + qgTheme.ink.Bold(true).Render(body)
+		return indent + sakuraTheme.ink.Bold(true).Render(body)
 	}
 	if strings.HasPrefix(body, "- ") {
-		return indent + qgTheme.ink.Render(body)
+		return indent + sakuraTheme.ink.Render(body)
 	}
-	return indent + qgTheme.ink.Render(body)
+	return indent + sakuraTheme.ink.Render(body)
 }
 
 func isCommandCardStatusLine(trimmed string) bool {
@@ -715,9 +718,9 @@ func styledCommandCardStatus(trimmed string) string {
 	state := strings.TrimSpace(strings.TrimPrefix(trimmed, "status:"))
 	switch state {
 	case "warning":
-		return qgTheme.amber.Render(trimmed)
+		return sakuraTheme.amber.Render(trimmed)
 	case "blocked":
-		return qgTheme.red.Render(trimmed)
+		return sakuraTheme.red.Render(trimmed)
 	default:
 		return ""
 	}
@@ -747,20 +750,20 @@ func renderMCPManagerCard(text string, width int) string {
 		case trimmed == "":
 			lines = append(lines, "")
 		case index == 0:
-			lines = append(lines, qgTheme.accent.Bold(true).Render(line))
+			lines = append(lines, sakuraTheme.accent.Bold(true).Render(line))
 		case index == 1:
-			lines = append(lines, qgTheme.ink.Bold(true).Render(line))
+			lines = append(lines, sakuraTheme.ink.Bold(true).Render(line))
 		case isMCPManagerHeading(trimmed):
-			lines = append(lines, qgTheme.accent.Bold(true).Render(line))
-		case strings.Contains(trimmed, "qg mcp "):
-			lines = append(lines, qgTheme.ink.Render(line))
+			lines = append(lines, sakuraTheme.accent.Bold(true).Render(line))
+		case strings.Contains(trimmed, "sakura mcp "):
+			lines = append(lines, sakuraTheme.ink.Render(line))
 		case strings.HasPrefix(trimmed, "›") || strings.HasPrefix(trimmed, "- "):
-			lines = append(lines, qgTheme.ink.Render(line))
+			lines = append(lines, sakuraTheme.ink.Render(line))
 		default:
-			lines = append(lines, qgTheme.muted.Render(line))
+			lines = append(lines, sakuraTheme.muted.Render(line))
 		}
 	}
-	return styledBlock(width, lines, qgTheme.accent)
+	return styledBlock(width, lines, sakuraTheme.accent)
 }
 
 func isMCPManagerHeading(value string) bool {
@@ -778,19 +781,19 @@ func renderCompactRunningCard(text string, width int) string {
 	for index, line := range raw {
 		switch index {
 		case 0:
-			lines = append(lines, qgTheme.amber.Bold(true).Render(line))
+			lines = append(lines, sakuraTheme.amber.Bold(true).Render(line))
 		case 1:
-			lines = append(lines, qgTheme.muted.Render(line))
+			lines = append(lines, sakuraTheme.muted.Render(line))
 		case 2:
-			lines = append(lines, qgTheme.amber.Bold(true).Render(line))
+			lines = append(lines, sakuraTheme.amber.Bold(true).Render(line))
 		default:
-			lines = append(lines, qgTheme.faint.Render(line))
+			lines = append(lines, sakuraTheme.faint.Render(line))
 		}
 		if index == 0 {
 			lines = append(lines, "")
 		}
 	}
-	return styledBlock(width, lines, qgTheme.amber)
+	return styledBlock(width, lines, sakuraTheme.amber)
 }
 
 func renderCompactCompleteCard(text string, width int) string {
@@ -799,17 +802,17 @@ func renderCompactCompleteCard(text string, width int) string {
 	for index, line := range raw {
 		switch index {
 		case 0:
-			lines = append(lines, qgTheme.green.Bold(true).Render(line))
+			lines = append(lines, sakuraTheme.green.Bold(true).Render(line))
 		case 1:
-			lines = append(lines, qgTheme.ink.Render(line))
+			lines = append(lines, sakuraTheme.ink.Render(line))
 		default:
-			lines = append(lines, qgTheme.muted.Render(line))
+			lines = append(lines, sakuraTheme.muted.Render(line))
 		}
 		if index == 0 {
 			lines = append(lines, "")
 		}
 	}
-	return styledBlock(width, lines, qgTheme.green)
+	return styledBlock(width, lines, sakuraTheme.green)
 }
 
 func renderDoctorRunningCard(text string, width int) string {
@@ -818,19 +821,19 @@ func renderDoctorRunningCard(text string, width int) string {
 	for index, line := range raw {
 		switch index {
 		case 0:
-			lines = append(lines, qgTheme.accent.Bold(true).Render(line))
+			lines = append(lines, sakuraTheme.accent.Bold(true).Render(line))
 		case 1:
-			lines = append(lines, qgTheme.muted.Render(line))
+			lines = append(lines, sakuraTheme.muted.Render(line))
 		case 2:
-			lines = append(lines, qgTheme.accent.Bold(true).Render(line))
+			lines = append(lines, sakuraTheme.accent.Bold(true).Render(line))
 		default:
-			lines = append(lines, qgTheme.faint.Render(line))
+			lines = append(lines, sakuraTheme.faint.Render(line))
 		}
 		if index == 0 {
 			lines = append(lines, "")
 		}
 	}
-	return styledBlock(width, lines, qgTheme.accent)
+	return styledBlock(width, lines, sakuraTheme.accent)
 }
 
 func renderDoctorResultCard(text string, width int) string {
@@ -845,21 +848,21 @@ func renderDoctorResultCard(text string, width int) string {
 		case strings.HasPrefix(trimmed, "status:"):
 			lines = append(lines, border.Render(line))
 		case isDoctorResultHeading(trimmed):
-			lines = append(lines, qgTheme.accent.Bold(true).Render(line))
+			lines = append(lines, sakuraTheme.accent.Bold(true).Render(line))
 		case strings.HasPrefix(trimmed, "- [pass]"):
-			lines = append(lines, qgTheme.green.Render(line))
+			lines = append(lines, sakuraTheme.green.Render(line))
 		case strings.HasPrefix(trimmed, "- [warn]"):
-			lines = append(lines, qgTheme.amber.Render(line))
+			lines = append(lines, sakuraTheme.amber.Render(line))
 		case strings.HasPrefix(trimmed, "- [fail]"):
-			lines = append(lines, qgTheme.red.Render(line))
+			lines = append(lines, sakuraTheme.red.Render(line))
 		case strings.HasPrefix(trimmed, "dica:") || strings.HasPrefix(trimmed, i18n.T(i18n.KeyTUICommandHintPrefix)):
-			lines = append(lines, qgTheme.faint.Render(line))
+			lines = append(lines, sakuraTheme.faint.Render(line))
 		case strings.HasPrefix(trimmed, "/") ||
 			strings.HasPrefix(trimmed, "WSL2") ||
 			strings.HasPrefix(trimmed, "install "):
-			lines = append(lines, qgTheme.ink.Render(line))
+			lines = append(lines, sakuraTheme.ink.Render(line))
 		default:
-			lines = append(lines, qgTheme.muted.Render(line))
+			lines = append(lines, sakuraTheme.muted.Render(line))
 		}
 		if index == 0 {
 			lines = append(lines, "")
@@ -872,14 +875,14 @@ func doctorResultBorderStyle(text string) lipgloss.Style {
 	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
 		switch strings.TrimSpace(line) {
 		case "status: ok":
-			return qgTheme.green
+			return sakuraTheme.green
 		case "status: blocked":
-			return qgTheme.red
+			return sakuraTheme.red
 		case "status: warning":
-			return qgTheme.amber
+			return sakuraTheme.amber
 		}
 	}
-	return qgTheme.accent
+	return sakuraTheme.accent
 }
 
 func isDoctorResultHeading(value string) bool {
@@ -892,10 +895,10 @@ func isDoctorResultHeading(value string) bool {
 }
 
 func renderErrorRow(row transcriptRow, width int) string {
-	note := noteBox(row.text, width, qgTheme.cardErr, qgTheme.red)
+	note := noteBox(row.text, width, sakuraTheme.cardErr, sakuraTheme.red)
 	if hint := strings.TrimSpace(row.hint); hint != "" {
 		for _, line := range wrapPlainText("→ "+hint, maxInt(1, width)) {
-			note += "\n" + qgTheme.faint.Render(line)
+			note += "\n" + sakuraTheme.faint.Render(line)
 		}
 	}
 	return note
@@ -924,7 +927,7 @@ func noteInnerWidth(width int) int {
 }
 
 func renderAskUserRow(row transcriptRow, width int) string {
-	line := fitStyledLine(qgTheme.accent.Render("ask qg")+"  "+qgTheme.ink.Render(strings.TrimPrefix(row.text, "ask_user: ")), width)
+	line := fitStyledLine(sakuraTheme.accent.Render("ask sakura")+"  "+sakuraTheme.ink.Render(strings.TrimPrefix(row.text, "ask_user: ")), width)
 	if detail := strings.TrimSpace(row.detail); detail != "" {
 		line += "\n" + wrapDetailBlock(detail, width)
 	}
@@ -934,7 +937,7 @@ func renderAskUserRow(row transcriptRow, width int) string {
 func renderPermissionRow(row transcriptRow, width int) string {
 	event := row.permission
 	if event == nil {
-		return qgTheme.amber.Render(i18n.T("tui.final.permRow.permission")) + "  " + qgTheme.ink.Render(row.text)
+		return sakuraTheme.amber.Render(i18n.T("tui.final.permRow.permission")) + "  " + sakuraTheme.ink.Render(row.text)
 	}
 
 	name := event.ToolName
@@ -942,7 +945,7 @@ func renderPermissionRow(row transcriptRow, width int) string {
 		name = row.tool
 	}
 	displayName := permissionToolDisplayName(name)
-	dot := qgTheme.faintest.Render(" · ")
+	dot := sakuraTheme.faintest.Render(" · ")
 
 	switch event.Action {
 	case agent.PermissionActionAllow:
@@ -960,21 +963,21 @@ func renderPermissionRow(row transcriptRow, width int) string {
 			event.Grant != nil || event.GrantMatched {
 			label = i18n.T("tui.final.permRow.always")
 		}
-		line := qgTheme.green.Render(label) + dot + qgTheme.green.Render(displayName)
+		line := sakuraTheme.faint.Render(label) + dot + sakuraTheme.muted.Render(displayName)
 		if scope := strings.TrimSpace(event.Scope); scope != "" {
-			line += dot + qgTheme.muted.Render(permissionEventScopeLabel(event)+":"+scope)
+			line += dot + sakuraTheme.muted.Render(permissionEventScopeLabel(event)+":"+scope)
 		}
 		return fitStyledLine(line, width)
 	case agent.PermissionActionDeny:
-		line := qgTheme.red.Render(i18n.T("tui.final.permRow.denied")) + dot + qgTheme.red.Render(displayName)
+		line := sakuraTheme.red.Render(i18n.T("tui.final.permRow.denied")) + dot + sakuraTheme.red.Render(displayName)
 		if note := strings.TrimSpace(event.JudgeNote); note != "" {
-			line += dot + qgTheme.muted.Render(note)
+			line += dot + sakuraTheme.muted.Render(note)
 		}
 		if scope := strings.TrimSpace(event.Scope); scope != "" {
-			line += dot + qgTheme.muted.Render(permissionEventScopeLabel(event)+":"+scope)
+			line += dot + sakuraTheme.muted.Render(permissionEventScopeLabel(event)+":"+scope)
 		}
 		if reason := permissionDisplayReason(event.Reason); reason != "" {
-			line += qgTheme.faint.Render(" — " + truncateRunes(reason, maxInt(16, width-lipgloss.Width(displayName)-16)))
+			line += sakuraTheme.faint.Render(" — " + truncateRunes(reason, maxInt(16, width-lipgloss.Width(displayName)-16)))
 		}
 		out := fitStyledLine(line, width)
 		if detail := strings.TrimSpace(row.detail); detail != "" {
@@ -982,15 +985,15 @@ func renderPermissionRow(row transcriptRow, width int) string {
 		}
 		return out
 	case agent.PermissionActionCancel:
-		line := qgTheme.red.Render(i18n.T("tui.final.permRow.canceled")) + dot + qgTheme.red.Render(displayName)
+		line := sakuraTheme.red.Render(i18n.T("tui.final.permRow.canceled")) + dot + sakuraTheme.red.Render(displayName)
 		if note := strings.TrimSpace(event.JudgeNote); note != "" {
-			line += dot + qgTheme.muted.Render(note)
+			line += dot + sakuraTheme.muted.Render(note)
 		}
 		if scope := strings.TrimSpace(event.Scope); scope != "" {
-			line += dot + qgTheme.muted.Render(permissionEventScopeLabel(event)+":"+scope)
+			line += dot + sakuraTheme.muted.Render(permissionEventScopeLabel(event)+":"+scope)
 		}
 		if reason := permissionDisplayReason(event.Reason); reason != "" {
-			line += qgTheme.faint.Render(" — " + truncateRunes(reason, maxInt(16, width-lipgloss.Width(displayName)-16)))
+			line += sakuraTheme.faint.Render(" — " + truncateRunes(reason, maxInt(16, width-lipgloss.Width(displayName)-16)))
 		}
 		out := fitStyledLine(line, width)
 		if detail := strings.TrimSpace(row.detail); detail != "" {
@@ -998,15 +1001,15 @@ func renderPermissionRow(row transcriptRow, width int) string {
 		}
 		return out
 	default:
-		head := qgTheme.amber.Render(i18n.T("tui.final.permRow.permission")) + "  " + qgTheme.ink.Render(displayName) + "  " + qgTheme.amber.Render(i18n.T("tui.final.permRow.pending"))
+		head := sakuraTheme.amber.Render(i18n.T("tui.final.permRow.permission")) + "  " + sakuraTheme.ink.Render(displayName) + "  " + sakuraTheme.amber.Render(i18n.T("tui.final.permRow.pending"))
 		lines := []string{head}
 		if scope := strings.TrimSpace(event.Scope); scope != "" {
 			scopeText := permissionEventScopeLabel(event) + ":" + scope
 			if lipgloss.Width(head+"  "+scopeText) <= width {
-				lines[0] += "  " + qgTheme.muted.Render(scopeText)
+				lines[0] += "  " + sakuraTheme.muted.Render(scopeText)
 			} else {
 				for _, wrapped := range wrapPlainText(scopeText, maxInt(1, width-2)) {
-					lines = append(lines, "  "+qgTheme.muted.Render(wrapped))
+					lines = append(lines, "  "+sakuraTheme.muted.Render(wrapped))
 				}
 			}
 		}
@@ -1024,7 +1027,7 @@ func renderPermissionRow(row transcriptRow, width int) string {
 func wrapDetailBlock(detail string, width int) string {
 	lines := wrapPlainText(detail, maxInt(16, width-2))
 	for index := range lines {
-		lines[index] = "  " + qgTheme.muted.Render(lines[index])
+		lines[index] = "  " + sakuraTheme.muted.Render(lines[index])
 	}
 	return strings.Join(lines, "\n")
 }
@@ -1036,16 +1039,16 @@ func renderFocusedPermissionPrompt(request agent.PermissionRequest, cursor int, 
 	}
 	fill := func(style lipgloss.Style) lipgloss.Style { return style }
 
-	top := qgTheme.permBadge.Render(i18n.T("tui.final.permPrompt.badge"))
+	top := sakuraTheme.permBadge.Render(i18n.T("tui.final.permPrompt.badge"))
 
-	body := fill(qgTheme.amber).Bold(true).Render(name)
+	body := fill(sakuraTheme.amber).Bold(true).Render(name)
 	if request.ToolName == peerPermissionToolName {
-		top = qgTheme.permBadge.Render(i18n.T("tui.final.permPrompt.agentBadge"))
-		body = fill(qgTheme.amber).Bold(true).Render(i18n.T("tui.final.permPrompt.held"))
+		top = sakuraTheme.permBadge.Render(i18n.T("tui.final.permPrompt.agentBadge"))
+		body = fill(sakuraTheme.amber).Bold(true).Render(i18n.T("tui.final.permPrompt.held"))
 	} else if request.ToolName == tools.RequestPermissionsToolName {
-		body = fill(qgTheme.amber).Bold(true).Render(i18n.T("tui.final.permPrompt.grantQuestion"))
+		body = fill(sakuraTheme.amber).Bold(true).Render(i18n.T("tui.final.permPrompt.grantQuestion"))
 	} else if request.SideEffect != "" {
-		body += fill(qgTheme.ink).Render("  " + request.SideEffect)
+		body += fill(sakuraTheme.ink).Render("  " + request.SideEffect)
 	}
 	lines := []string{top, body}
 	if reason := permissionDisplayReason(request.Reason); reason != "" {
@@ -1054,7 +1057,7 @@ func renderFocusedPermissionPrompt(request agent.PermissionRequest, cursor int, 
 			reasonWidth = maxInt(1, width-4)
 		}
 		for _, line := range wrapPlainText(reason, reasonWidth) {
-			lines = append(lines, fill(qgTheme.muted).Render(line))
+			lines = append(lines, fill(sakuraTheme.muted).Render(line))
 		}
 	}
 	if note := strings.TrimSpace(request.JudgeNote); note != "" {
@@ -1063,11 +1066,11 @@ func renderFocusedPermissionPrompt(request agent.PermissionRequest, cursor int, 
 			noteWidth = maxInt(1, width-4)
 		}
 		for _, line := range wrapPlainText(note, noteWidth) {
-			lines = append(lines, fill(qgTheme.faint).Render(line))
+			lines = append(lines, fill(sakuraTheme.faint).Render(line))
 		}
 	}
 	if scope := strings.TrimSpace(request.Scope); scope != "" {
-		lines = append(lines, fill(qgTheme.muted).Render(permissionScopeLine(request, scope)))
+		lines = append(lines, fill(sakuraTheme.muted).Render(permissionScopeLine(request, scope)))
 	}
 
 	lines = append(lines, "")
@@ -1077,11 +1080,11 @@ func renderFocusedPermissionPrompt(request agent.PermissionRequest, cursor int, 
 	}
 
 	if typing {
-		lines = append(lines, fill(qgTheme.muted).Render(i18n.T("tui.final.permPrompt.tellHow")))
-		lines = append(lines, qgTheme.userPrompt.Render("❯ ")+fill(qgTheme.ink).Render(feedback)+fill(qgTheme.accent).Render("▌"))
+		lines = append(lines, fill(sakuraTheme.muted).Render(i18n.T("tui.final.permPrompt.tellHow")))
+		lines = append(lines, sakuraTheme.userPrompt.Render("❯ ")+fill(sakuraTheme.ink).Render(feedback)+fill(sakuraTheme.accent).Render("▌"))
 		lines = append(lines, "")
-		lines = append(lines, fill(qgTheme.faint).Render(i18n.T("tui.final.permPrompt.typingFooter")))
-		return styledBlockFill(width, lines, qgTheme.permBorder, qgTheme.permBg), nil
+		lines = append(lines, fill(sakuraTheme.faint).Render(i18n.T("tui.final.permPrompt.typingFooter")))
+		return styledBlockFill(width, lines, sakuraTheme.permBorder, sakuraTheme.permBg), nil
 	}
 
 	options := permissionOptions(request)
@@ -1089,14 +1092,14 @@ func renderFocusedPermissionPrompt(request agent.PermissionRequest, cursor int, 
 	offsets := make([]int, len(options))
 	for index, option := range options {
 		offsets[index] = 1 + len(lines)
-		hotkey := fill(qgTheme.faint).Render(" [" + option.hotkey + "]")
+		hotkey := fill(sakuraTheme.faint).Render(" [" + option.hotkey + "]")
 		optionLabel := permissionOptionLabel(option, request)
 		if index == cursor {
-			marker := fill(qgTheme.accent).Render("▸ ")
-			label := qgTheme.onSel(qgTheme.ink).Bold(true).Render(" " + optionLabel + " ")
+			marker := fill(sakuraTheme.accent).Render("▸ ")
+			label := sakuraTheme.onSel(sakuraTheme.ink).Bold(true).Render(" " + optionLabel + " ")
 			lines = append(lines, marker+label+hotkey)
 		} else {
-			label := fill(qgTheme.ink).Render(optionLabel)
+			label := fill(sakuraTheme.ink).Render(optionLabel)
 			lines = append(lines, "  "+label+hotkey)
 		}
 	}
@@ -1109,9 +1112,9 @@ func renderFocusedPermissionPrompt(request agent.PermissionRequest, cursor int, 
 	case peerPermissionToolName:
 		footer = i18n.T("tui.final.permPrompt.footerDeny")
 	}
-	lines = append(lines, fill(qgTheme.faint).Render(footer))
+	lines = append(lines, fill(sakuraTheme.faint).Render(footer))
 
-	return styledBlockFill(width, lines, qgTheme.permBorder, lipgloss.NewStyle()), offsets
+	return styledBlockFill(width, lines, sakuraTheme.permBorder, lipgloss.NewStyle()), offsets
 }
 
 func permissionScopeLine(request agent.PermissionRequest, scope string) string {
@@ -1209,11 +1212,11 @@ func prefixAvailWidth(width int) int {
 func prefixCommandLines(request agent.PermissionRequest, avail int) []string {
 	cmd := "`" + strings.Join(request.CommandPrefix, " ") + "`"
 	if lipgloss.Width(i18n.T("tui.final.permPrompt.cmdPrefix")+cmd) <= avail {
-		return []string{qgTheme.muted.Render(i18n.T("tui.final.permPrompt.cmdPrefix")) + qgTheme.ink.Render(cmd)}
+		return []string{sakuraTheme.muted.Render(i18n.T("tui.final.permPrompt.cmdPrefix")) + sakuraTheme.ink.Render(cmd)}
 	}
-	lines := []string{qgTheme.muted.Render(strings.TrimSuffix(i18n.T("tui.final.permPrompt.cmdPrefix"), " "))}
+	lines := []string{sakuraTheme.muted.Render(strings.TrimSuffix(i18n.T("tui.final.permPrompt.cmdPrefix"), " "))}
 	for _, wrapped := range wrapPlainText(cmd, maxInt(1, avail-2)) {
-		lines = append(lines, qgTheme.ink.Render("  "+wrapped))
+		lines = append(lines, sakuraTheme.ink.Render("  "+wrapped))
 	}
 	return lines
 }
@@ -1228,7 +1231,7 @@ func permissionEventScopeLabel(event *agent.PermissionEvent) string {
 func renderAskUserQuestionnaire(prompt pendingAskUserPrompt, input string, width int) string {
 	questions := prompt.request.Questions
 	if len(questions) == 0 {
-		return styledBlockFill(width, []string{qgTheme.badge.Render(" ASK ")}, qgTheme.lineStrong, lipgloss.NewStyle())
+		return styledBlockFill(width, []string{sakuraTheme.badge.Render(" ASK ")}, sakuraTheme.lineStrong, lipgloss.NewStyle())
 	}
 	fill := func(style lipgloss.Style) lipgloss.Style { return style }
 	confirm := len(questions)
@@ -1250,41 +1253,41 @@ func renderAskUserQuestionnaire(prompt pendingAskUserPrompt, input string, width
 			title := askUserTabTitle(question, index)
 			switch {
 			case index == active:
-				tabs = append(tabs, qgTheme.badge.Render(" "+title+" "))
+				tabs = append(tabs, sakuraTheme.badge.Render(" "+title+" "))
 			case prompt.states[index].answered:
-				tabs = append(tabs, fill(qgTheme.muted).Render(" ✓ "+title+" "))
+				tabs = append(tabs, fill(sakuraTheme.muted).Render(" ✓ "+title+" "))
 			default:
-				tabs = append(tabs, fill(qgTheme.faint).Render(" "+title+" "))
+				tabs = append(tabs, fill(sakuraTheme.faint).Render(" "+title+" "))
 			}
 		}
 		if active == confirm {
-			tabs = append(tabs, qgTheme.badge.Render(i18n.T("tui.final.ask.confirmTab")))
+			tabs = append(tabs, sakuraTheme.badge.Render(i18n.T("tui.final.ask.confirmTab")))
 		} else {
-			tabs = append(tabs, fill(qgTheme.faint).Render(i18n.T("tui.final.ask.confirmTab")))
+			tabs = append(tabs, fill(sakuraTheme.faint).Render(i18n.T("tui.final.ask.confirmTab")))
 		}
 		lines = append(lines, strings.Join(tabs, " "))
 	}
 
 	if active == confirm {
 		lines = append(lines, "")
-		lines = append(lines, fill(qgTheme.ink).Render(i18n.T("tui.final.ask.review")))
+		lines = append(lines, fill(sakuraTheme.ink).Render(i18n.T("tui.final.ask.review")))
 		for index, question := range questions {
 			answer := strings.TrimSpace(prompt.states[index].answer)
-			rendered := fill(qgTheme.ink).Render(answer)
+			rendered := fill(sakuraTheme.ink).Render(answer)
 			if answer == "" {
-				rendered = fill(qgTheme.faint).Render(i18n.T("tui.final.ask.noAnswer"))
+				rendered = fill(sakuraTheme.faint).Render(i18n.T("tui.final.ask.noAnswer"))
 			}
-			lines = append(lines, "  "+fill(qgTheme.muted).Render(askUserTabTitle(question, index)+": ")+rendered)
+			lines = append(lines, "  "+fill(sakuraTheme.muted).Render(askUserTabTitle(question, index)+": ")+rendered)
 		}
 		lines = append(lines, "")
-		lines = append(lines, fill(qgTheme.faint).Render(i18n.T("tui.final.ask.footerConfirmSend")))
-		return styledBlockFill(width, lines, qgTheme.lineStrong, lipgloss.NewStyle())
+		lines = append(lines, fill(sakuraTheme.faint).Render(i18n.T("tui.final.ask.footerConfirmSend")))
+		return styledBlockFill(width, lines, sakuraTheme.lineStrong, lipgloss.NewStyle())
 	}
 
 	question := questions[active]
 	state := prompt.states[active]
 	lines = append(lines, "")
-	lines = append(lines, fill(qgTheme.ink).Render(question.Question))
+	lines = append(lines, fill(sakuraTheme.ink).Render(question.Question))
 
 	if len(question.Options) > 0 && !state.typing {
 		selectable := askUserSelectableCount(question)
@@ -1295,33 +1298,33 @@ func renderAskUserQuestionnaire(prompt pendingAskUserPrompt, input string, width
 				label += i18n.T("tui.final.ask.recommended")
 			}
 			if index == cursor {
-				lines = append(lines, fill(qgTheme.accent).Render("▸ ")+qgTheme.badge.Render(" "+label+" "))
+				lines = append(lines, fill(sakuraTheme.accent).Render("▸ ")+sakuraTheme.badge.Render(" "+label+" "))
 			} else {
-				lines = append(lines, "  "+fill(qgTheme.ink).Render(label))
+				lines = append(lines, "  "+fill(sakuraTheme.ink).Render(label))
 			}
 			if index < len(question.OptionDescriptions) && strings.TrimSpace(question.OptionDescriptions[index]) != "" {
-				lines = append(lines, "     "+fill(qgTheme.faint).Render(question.OptionDescriptions[index]))
+				lines = append(lines, "     "+fill(sakuraTheme.faint).Render(question.OptionDescriptions[index]))
 			}
 		}
 		typeOwn := fmt.Sprintf("%d. %s", len(question.Options)+1, askUserTypeMyOwnText())
 		if cursor >= len(question.Options) {
-			lines = append(lines, fill(qgTheme.accent).Render("▸ ")+qgTheme.badge.Render(" "+typeOwn+" "))
+			lines = append(lines, fill(sakuraTheme.accent).Render("▸ ")+sakuraTheme.badge.Render(" "+typeOwn+" "))
 		} else {
-			lines = append(lines, "  "+fill(qgTheme.muted).Render(typeOwn))
+			lines = append(lines, "  "+fill(sakuraTheme.muted).Render(typeOwn))
 		}
 		lines = append(lines, "")
 		footer := i18n.T("tui.final.ask.footerMove")
 		if multi {
 			footer = i18n.T("tui.final.ask.footerMoveTab")
 		}
-		lines = append(lines, fill(qgTheme.faint).Render(footer))
-		return styledBlockFill(width, lines, qgTheme.lineStrong, lipgloss.NewStyle())
+		lines = append(lines, fill(sakuraTheme.faint).Render(footer))
+		return styledBlockFill(width, lines, sakuraTheme.lineStrong, lipgloss.NewStyle())
 	}
 
 	if question.MultiSelect && len(question.Options) > 0 {
-		lines = append(lines, fill(qgTheme.muted).Render(i18n.T("tui.final.ask.suggestions", strings.Join(question.Options, ", "))))
+		lines = append(lines, fill(sakuraTheme.muted).Render(i18n.T("tui.final.ask.suggestions", strings.Join(question.Options, ", "))))
 	}
-	lines = append(lines, qgTheme.userPrompt.Render("❯ ")+fill(qgTheme.ink).Render(input)+fill(qgTheme.accent).Render("▌"))
+	lines = append(lines, sakuraTheme.userPrompt.Render("❯ ")+fill(sakuraTheme.ink).Render(input)+fill(sakuraTheme.accent).Render("▌"))
 	footer := i18n.T("tui.final.ask.footerSend")
 	switch {
 	case !question.MultiSelect && len(question.Options) > 0:
@@ -1329,17 +1332,17 @@ func renderAskUserQuestionnaire(prompt pendingAskUserPrompt, input string, width
 	case multi:
 		footer = i18n.T("tui.final.ask.footerSendTab")
 	}
-	lines = append(lines, fill(qgTheme.faint).Render(footer))
-	return styledBlockFill(width, lines, qgTheme.lineStrong, lipgloss.NewStyle())
+	lines = append(lines, fill(sakuraTheme.faint).Render(footer))
+	return styledBlockFill(width, lines, sakuraTheme.lineStrong, lipgloss.NewStyle())
 }
 
 func renderAskUserWaitingState(title string, width int, fill func(lipgloss.Style) lipgloss.Style) string {
-	state := qgTheme.accent.Render("●") + " " + fill(qgTheme.faint).Render(i18n.T("tui.final.ask.waiting"))
+	state := sakuraTheme.accent.Render("●") + " " + fill(sakuraTheme.faint).Render(i18n.T("tui.final.ask.waiting"))
 	available := maxInt(1, width-4)
 	if title == "" {
 		return fitStyledLine(state, available)
 	}
-	heading := fill(qgTheme.ink).Render(title)
+	heading := fill(sakuraTheme.ink).Render(title)
 	if gap := available - lipgloss.Width(heading) - lipgloss.Width(state); gap >= 2 {
 		return heading + strings.Repeat(" ", gap) + state
 	}
@@ -1356,10 +1359,10 @@ type cardBody struct {
 }
 
 func (m model) renderRunningToolCard(row transcriptRow, width int, rc rowContext, opts cardRenderOptions) string {
-	glyph := qgTheme.faintest.Render("…")
+	glyph := sakuraTheme.faintest.Render("…")
 	active := m.pending && row.runID != 0 && row.runID == m.activeRunID
 	if active {
-		glyph = qgTheme.accent.Render("›")
+		glyph = sakuraTheme.accent.Render("›")
 	}
 	hint := strings.TrimSpace(row.detail)
 	if hint == "" {
@@ -1369,26 +1372,26 @@ func (m model) renderRunningToolCard(row transcriptRow, width int, rc rowContext
 	if arg == "" {
 		arg = rc.args[rcKey(row.runID, row.id)]
 	}
-	head := toolCardHead(toolRowName(row), hint, arg, "", "", "", true, qgTheme.ink, rc.auto[rcKey(row.runID, row.id)], width, opts)
+	head := toolCardHead(toolRowName(row), hint, arg, "", "", "", true, sakuraTheme.ink, rc.auto[rcKey(row.runID, row.id)], width, opts)
 	if active {
-		return renderLeftRuleCard(width, []string{glyph + " " + head}, qgTheme.cardRun)
+		return renderLeftRuleCard(width, []string{glyph + " " + head}, sakuraTheme.cardRun)
 	}
-	return toolCard(head, glyph, nil, "", qgTheme.cardRun, width)
+	return toolCard(head, glyph, nil, "", sakuraTheme.cardRun, width)
 }
 
 func renderToolResultCard(row transcriptRow, width int, rc rowContext, opts cardRenderOptions) string {
 	name := toolRowName(row)
 	failed := row.status == tools.StatusError
-	glyph := qgTheme.green.Render("•")
-	nameStyle := qgTheme.green
-	borderStyle := qgTheme.line
+	glyph := sakuraTheme.green.Render("•")
+	nameStyle := sakuraTheme.toolName
+	borderStyle := sakuraTheme.line
 	if opts.fileSelected {
-		borderStyle = qgTheme.accent
+		borderStyle = sakuraTheme.accent
 	}
 	if failed {
-		glyph = qgTheme.red.Render("•")
-		nameStyle = qgTheme.red
-		borderStyle = qgTheme.cardErr
+		glyph = sakuraTheme.red.Render("•")
+		nameStyle = sakuraTheme.red
+		borderStyle = sakuraTheme.cardErr
 	}
 	key := rcKey(row.runID, row.id)
 	headTarget := rc.hints[key]
@@ -1764,20 +1767,20 @@ func toolCardHead(name string, target string, arg string, headTag string, detail
 		if looksLikePath(target) {
 			shown = displayPath(opts.cwd, target)
 		}
-		styled := qgTheme.toolTarget.Render(middleTruncate(shown, maxInt(16, width/2)))
+		styled := sakuraTheme.toolTarget.Render(middleTruncate(shown, maxInt(16, width/2)))
 		if looksLikePath(target) {
 			styled = hyperlink(fileURL(opts.cwd, target), styled)
 		}
 		head += " " + styled
 	}
 	if arg = singleLineToolHeadText(arg); arg != "" && widthTier(width) == tierFull {
-		head += "  " + qgTheme.toolArg.Render(truncateRunes(arg, maxInt(12, width/3)))
+		head += "  " + sakuraTheme.toolArg.Render(truncateRunes(arg, maxInt(12, width/3)))
 	}
 	if headTag != "" {
 		if strings.Contains(headTag, "\x1b") {
 			head += "  " + headTag
 		} else {
-			head += "  " + qgTheme.faint.Render(headTag)
+			head += "  " + sakuraTheme.faint.Render(headTag)
 		}
 	}
 	_ = auto
@@ -1850,7 +1853,7 @@ func capCardLines(lines []string, cap int) []string {
 	}
 	hidden := len(lines) - cap
 	lines = lines[:cap]
-	return append(lines, qgTheme.faint.Render(i18n.T("tui.final.card.moreLines", func() string {
+	return append(lines, sakuraTheme.faint.Render(i18n.T("tui.final.card.moreLines", func() string {
 		if hidden == 1 {
 			return i18n.T("tui.final.card.lineOne")
 		}
@@ -1862,7 +1865,7 @@ func genericCardBody(detail string, opts cardRenderOptions) cardBody {
 	raw := strings.Split(detail, "\n")
 	lines := make([]string, 0, len(raw))
 	for _, line := range raw {
-		lines = append(lines, linkifyStyledLine(qgTheme.muted.Render(line), opts.cwd))
+		lines = append(lines, linkifyStyledLine(sakuraTheme.muted.Render(line), opts.cwd))
 	}
 	return cardBody{lines: capCardLines(lines, opts.bodyCap)}
 }
@@ -1978,11 +1981,11 @@ func diffCountTag(adds int, dels int) string {
 	if adds == 0 && dels == 0 {
 		return ""
 	}
-	return qgTheme.faint.Render("(") +
-		qgTheme.diffAdd.Render(fmt.Sprintf("+%d", adds)) +
-		qgTheme.faint.Render(" ") +
-		qgTheme.diffDel.Render(fmt.Sprintf("-%d", dels)) +
-		qgTheme.faint.Render(")")
+	return sakuraTheme.faint.Render("(") +
+		sakuraTheme.diffAdd.Render(fmt.Sprintf("+%d", adds)) +
+		sakuraTheme.faint.Render(" ") +
+		sakuraTheme.diffDel.Render(fmt.Sprintf("-%d", dels)) +
+		sakuraTheme.faint.Render(")")
 }
 
 func diffCardBody(detail string, width int, opts cardRenderOptions) cardBody {
@@ -2005,7 +2008,7 @@ func diffCardBody(detail string, width int, opts cardRenderOptions) cardBody {
 		line := displayLine.text
 		switch {
 		case displayLine.hiddenContext > 0:
-			lines = append(lines, qgTheme.diffMeta.Render(func() string {
+			lines = append(lines, sakuraTheme.diffMeta.Render(func() string {
 				if displayLine.hiddenContext == 1 {
 					return i18n.T("tui.final.diff.unchangedOne")
 				}
@@ -2021,10 +2024,10 @@ func diffCardBody(detail string, width int, opts cardRenderOptions) cardBody {
 			}
 		case !hunk.active():
 			if !isDiffViewerPreamble(line) {
-				lines = append(lines, qgTheme.diffMeta.Render(truncateRunes(line, innerWidth)))
+				lines = append(lines, sakuraTheme.diffMeta.Render(truncateRunes(line, innerWidth)))
 			}
 		case strings.HasPrefix(line, `\`):
-			lines = append(lines, qgTheme.diffMeta.Render(truncateRunes(line, innerWidth)))
+			lines = append(lines, sakuraTheme.diffMeta.Render(truncateRunes(line, innerWidth)))
 		case strings.HasPrefix(line, "+"):
 			if styled, ok := highlightedLines[displayLine.rawIndex]; ok {
 				lines = append(lines, diffBodyStyledLine(hunk.newLine, "+", styled, true, textBudget, gutter))
@@ -2062,9 +2065,9 @@ func diffCardBody(detail string, width int, opts cardRenderOptions) cardBody {
 				lines = append(lines, diffContextStyledLine(hunk.newLine, styled, textBudget, gutter))
 			} else {
 				text := truncateRunes(strings.TrimPrefix(line, " "), textBudget)
-				row := "   " + qgTheme.muted.Render(text)
+				row := "   " + sakuraTheme.muted.Render(text)
 				if gutter {
-					row = qgTheme.faintest.Render(fmt.Sprintf("%4d", hunk.newLine)) + row
+					row = sakuraTheme.faintest.Render(fmt.Sprintf("%4d", hunk.newLine)) + row
 				}
 				lines = append(lines, row)
 			}
@@ -2188,9 +2191,9 @@ func highlightDiffHunk(rawLines []string, rawStart int, path string, highlighted
 		}
 		switch prefix {
 		case '+':
-			backgrounds = append(backgrounds, qgTheme.addLine.GetBackground())
+			backgrounds = append(backgrounds, sakuraTheme.addLine.GetBackground())
 		case '-':
-			backgrounds = append(backgrounds, qgTheme.delLine.GetBackground())
+			backgrounds = append(backgrounds, sakuraTheme.delLine.GetBackground())
 		default:
 			backgrounds = append(backgrounds, nil)
 		}
@@ -2234,10 +2237,10 @@ func diffHunkWordSpans(rawLines []string, rawStart int, contentIndexes map[int]i
 			continue
 		}
 		if lineIndex, ok := contentIndexes[rawIndex]; ok {
-			spans = append(spans, highlightSpan{line: lineIndex, start: prefix, end: beforeEnd, background: qgTheme.delLineWord.GetBackground()})
+			spans = append(spans, highlightSpan{line: lineIndex, start: prefix, end: beforeEnd, background: sakuraTheme.delLineWord.GetBackground()})
 		}
 		if lineIndex, ok := contentIndexes[rawIndex+1]; ok {
-			spans = append(spans, highlightSpan{line: lineIndex, start: prefix, end: afterEnd, background: qgTheme.addLineWord.GetBackground()})
+			spans = append(spans, highlightSpan{line: lineIndex, start: prefix, end: afterEnd, background: sakuraTheme.addLineWord.GetBackground()})
 		}
 	}
 	return spans
@@ -2251,21 +2254,21 @@ func diffBodyLine(number int, sign string, text string, added bool, textBudget i
 	if gutter {
 		num := fmt.Sprintf("%4d", number)
 		if added {
-			numCol = qgTheme.addLineNum.Render(num)
+			numCol = sakuraTheme.addLineNum.Render(num)
 		} else {
-			numCol = qgTheme.delLineNum.Render(num)
+			numCol = sakuraTheme.delLineNum.Render(num)
 		}
 	}
 	if added {
-		return numCol + qgTheme.addSign.Render(" "+sign+" ") + qgTheme.addLine.Render(text)
+		return numCol + sakuraTheme.addSign.Render(" "+sign+" ") + sakuraTheme.addLine.Render(text)
 	}
-	return numCol + qgTheme.delSign.Render(" "+sign+" ") + qgTheme.delLine.Render(text)
+	return numCol + sakuraTheme.delSign.Render(" "+sign+" ") + sakuraTheme.delLine.Render(text)
 }
 
 func diffBodyStyledLine(number int, sign string, styledText string, added bool, textBudget int, gutter bool) string {
-	lineStyle, signStyle, numStyle := qgTheme.delLine, qgTheme.delSign, qgTheme.delLineNum
+	lineStyle, signStyle, numStyle := sakuraTheme.delLine, sakuraTheme.delSign, sakuraTheme.delLineNum
 	if added {
-		lineStyle, signStyle, numStyle = qgTheme.addLine, qgTheme.addSign, qgTheme.addLineNum
+		lineStyle, signStyle, numStyle = sakuraTheme.addLine, sakuraTheme.addSign, sakuraTheme.addLineNum
 	}
 	styledText = fitStyledLine(styledText, textBudget)
 	if pad := textBudget - lipgloss.Width(styledText); pad > 0 {
@@ -2281,11 +2284,11 @@ func diffBodyStyledLine(number int, sign string, styledText string, added bool, 
 func diffContextStyledLine(number int, styledText string, textBudget int, gutter bool) string {
 	styledText = fitStyledLine(styledText, textBudget)
 	if pad := textBudget - lipgloss.Width(styledText); pad > 0 {
-		styledText += qgTheme.muted.Render(strings.Repeat(" ", pad))
+		styledText += sakuraTheme.muted.Render(strings.Repeat(" ", pad))
 	}
 	row := "   " + styledText
 	if gutter {
-		row = qgTheme.faintest.Render(fmt.Sprintf("%4d", number)) + row
+		row = sakuraTheme.faintest.Render(fmt.Sprintf("%4d", number)) + row
 	}
 	return row
 }
@@ -2346,9 +2349,9 @@ func diffBodyLineSpanned(number int, sign string, text []rune, added bool, spanS
 	if spanEnd < spanStart {
 		spanEnd = spanStart
 	}
-	lineStyle, wordStyle, signStyle, numStyle := qgTheme.delLine, qgTheme.delLineWord, qgTheme.delSign, qgTheme.delLineNum
+	lineStyle, wordStyle, signStyle, numStyle := sakuraTheme.delLine, sakuraTheme.delLineWord, sakuraTheme.delSign, sakuraTheme.delLineNum
 	if added {
-		lineStyle, wordStyle, signStyle, numStyle = qgTheme.addLine, qgTheme.addLineWord, qgTheme.addSign, qgTheme.addLineNum
+		lineStyle, wordStyle, signStyle, numStyle = sakuraTheme.addLine, sakuraTheme.addLineWord, sakuraTheme.addSign, sakuraTheme.addLineNum
 	}
 	pre := string(text[:spanStart])
 	mid := string(text[spanStart:spanEnd])
@@ -2372,7 +2375,7 @@ func exploreCardBody(name string, hint string, arg string, detail string, width 
 	if !opts.expanded && opts.bodyCap > 0 {
 		footer := ""
 		if strings.TrimSpace(detail) != "" {
-			footer = qgTheme.faint.Render("▸ detalhes")
+			footer = sakuraTheme.faint.Render("▸ detalhes")
 		}
 		return cardBody{lines: []string{summary}, footer: footer, canToggle: footer != ""}
 	}
@@ -2381,7 +2384,7 @@ func exploreCardBody(name string, hint string, arg string, detail string, width 
 	footer := body.footer
 	canToggle := body.canToggle
 	if opts.expanded && opts.bodyCap > 0 && footer == "" {
-		footer = qgTheme.faint.Render("▾ recolher")
+		footer = sakuraTheme.faint.Render("▾ recolher")
 		canToggle = true
 	}
 	return cardBody{lines: lines, footer: footer, canToggle: canToggle}
@@ -2402,14 +2405,14 @@ func exploreCardLine(name string, hint string, arg string, detail string, width 
 	}
 	action := exploreChildAction(name)
 	target := exploreTarget(name, hint, arg, detail)
-	line := qgTheme.faint.Render("  "+marker+" ") + qgTheme.green.Render(action)
+	line := sakuraTheme.faint.Render("  "+marker+" ") + sakuraTheme.muted.Render(action)
 	if target != "" {
 		shown := target
 		isPath := exploreTargetLooksLikePath(name, target)
 		if isPath {
 			shown = displayPath(opts.cwd, target)
 		}
-		styled := qgTheme.toolTarget.Render(middleTruncate(shown, maxInt(8, width-lipgloss.Width(action)-6)))
+		styled := sakuraTheme.toolTarget.Render(middleTruncate(shown, maxInt(8, width-lipgloss.Width(action)-6)))
 		if isPath {
 			styled = hyperlink(fileURL(opts.cwd, target), styled)
 		}
@@ -2498,7 +2501,7 @@ func localControlCardBody(name string, hint string, detail string, width int, op
 func localControlChildLine(text string, width int) string {
 	prefix := "  └ "
 	budget := maxInt(8, width-lipgloss.Width(prefix))
-	return qgTheme.faint.Render(prefix) + qgTheme.muted.Render(truncateDisplayWidth(text, budget))
+	return sakuraTheme.faint.Render(prefix) + sakuraTheme.muted.Render(truncateDisplayWidth(text, budget))
 }
 
 func browserOpenSummary(detail string, target string) string {
@@ -2558,12 +2561,12 @@ func bashCardBody(command string, detail string, width int, opts cardRenderOptio
 		case strings.HasPrefix(line, "exit_code: "):
 			code := strings.TrimPrefix(line, "exit_code: ")
 			if code != "0" {
-				footer = qgTheme.red.Render(i18n.T("tui.final.bash.exitCode", code))
+				footer = sakuraTheme.red.Render(i18n.T("tui.final.bash.exitCode", code))
 			}
 		default:
-			style := qgTheme.muted
+			style := sakuraTheme.muted
 			if section == "stderr" {
-				style = qgTheme.delText
+				style = sakuraTheme.delText
 			}
 			output = append(output, commandOutputLine{text: line, style: style})
 		}
@@ -2583,23 +2586,23 @@ func execCommandCardBody(command string, detail string, width int, opts cardRend
 			section = "output"
 		case line == "interrupted: true":
 			interrupted = true
-			footer = qgTheme.green.Render(i18n.T("tui.final.bash.interrupted"))
+			footer = sakuraTheme.green.Render(i18n.T("tui.final.bash.interrupted"))
 		case strings.HasPrefix(line, "exit_code: "):
 			code := strings.TrimPrefix(line, "exit_code: ")
 			if code == "0" {
 			} else if interrupted {
-				footer = qgTheme.green.Render(i18n.T("tui.final.bash.interrupted"))
+				footer = sakuraTheme.green.Render(i18n.T("tui.final.bash.interrupted"))
 			} else {
-				footer = qgTheme.red.Render(i18n.T("tui.final.bash.exitCode", code))
+				footer = sakuraTheme.red.Render(i18n.T("tui.final.bash.exitCode", code))
 			}
 		case strings.HasPrefix(line, "session_id: "):
-			footer = qgTheme.faint.Render(i18n.T("tui.final.bash.session", strings.TrimSpace(strings.TrimPrefix(line, "session_id: "))))
+			footer = sakuraTheme.faint.Render(i18n.T("tui.final.bash.session", strings.TrimSpace(strings.TrimPrefix(line, "session_id: "))))
 		case strings.HasPrefix(line, "Use write_stdin "):
 			continue
 		default:
-			style := qgTheme.muted
+			style := sakuraTheme.muted
 			if section == "" && strings.HasPrefix(line, "Command is still running.") {
-				style = qgTheme.faint
+				style = sakuraTheme.faint
 			}
 			output = append(output, commandOutputLine{text: line, style: style})
 		}
@@ -2623,7 +2626,7 @@ func renderCommandOutputLines(output []commandOutputLine, width int, opts cardRe
 		prefix := "  └ "
 		budget := maxInt(8, width-lipgloss.Width(prefix))
 		text := truncateDisplayWidth(output[0].text, budget)
-		line := qgTheme.faint.Render(prefix) + output[0].style.Render(text)
+		line := sakuraTheme.faint.Render(prefix) + output[0].style.Render(text)
 		return capCardLines([]string{linkifyStyledLine(line, opts.cwd)}, opts.bodyCap)
 	}
 
@@ -2632,7 +2635,7 @@ func renderCommandOutputLines(output []commandOutputLine, width int, opts cardRe
 	budget := maxInt(8, width-lipgloss.Width(prefix))
 	for _, item := range output {
 		text := truncateDisplayWidth(item.text, budget)
-		line := qgTheme.faint.Render(prefix) + item.style.Render(text)
+		line := sakuraTheme.faint.Render(prefix) + item.style.Render(text)
 		lines = append(lines, linkifyStyledLine(line, opts.cwd))
 	}
 	return capCardLines(lines, opts.bodyCap)
@@ -2667,22 +2670,22 @@ func renderSessionsCards(payload string, width int) string {
 	for _, record := range strings.Split(payload, "\n") {
 		fields := strings.Split(record, sessionsCardFieldSep)
 		if len(fields) < 4 {
-			blocks = append(blocks, fitStyledLine(qgTheme.faint.Render(record), width))
+			blocks = append(blocks, fitStyledLine(sakuraTheme.faint.Render(record), width))
 			continue
 		}
 		id, age, title, meta := fields[0], fields[1], fields[2], fields[3]
 		innerWidth := width - 4
-		top := joinHeaderLine(qgTheme.onPanel(qgTheme.accent).Render(id), qgTheme.onPanel(qgTheme.faint).Render(age), innerWidth)
+		top := joinHeaderLine(sakuraTheme.onPanel(sakuraTheme.accent).Render(id), sakuraTheme.onPanel(sakuraTheme.faint).Render(age), innerWidth)
 		metaParts := strings.Split(meta, " · ")
 		for index := range metaParts {
-			metaParts[index] = qgTheme.onPanel(qgTheme.faint).Render(metaParts[index])
+			metaParts[index] = sakuraTheme.onPanel(sakuraTheme.faint).Render(metaParts[index])
 		}
 		lines := []string{
 			top,
-			qgTheme.onPanel(qgTheme.ink).Render(title),
-			strings.Join(metaParts, qgTheme.onPanel(qgTheme.faintest).Render(" · ")),
+			sakuraTheme.onPanel(sakuraTheme.ink).Render(title),
+			strings.Join(metaParts, sakuraTheme.onPanel(sakuraTheme.faintest).Render(" · ")),
 		}
-		blocks = append(blocks, styledBlockFill(width, lines, qgTheme.line, qgTheme.panel))
+		blocks = append(blocks, styledBlockFill(width, lines, sakuraTheme.line, sakuraTheme.panel))
 	}
 	return strings.Join(blocks, "\n")
 }
@@ -2697,19 +2700,19 @@ func grepCardBody(detail string, width int, opts cardRenderOptions) cardBody {
 	for _, line := range raw {
 		if match := grepMatchPattern.FindStringSubmatch(line); match != nil {
 			matches++
-			location := qgTheme.grepLoc.Render(match[1])
+			location := sakuraTheme.grepLoc.Render(match[1])
 			if path, _, ok := strings.Cut(match[1], ":"); ok && path != "" {
 				location = hyperlink(fileURL(opts.cwd, path), location)
 			}
 			budget := maxInt(8, innerWidth-lipgloss.Width(match[1])-2)
-			lines = append(lines, location+"  "+qgTheme.muted.Render(truncateDisplayWidth(match[2], budget)))
+			lines = append(lines, location+"  "+sakuraTheme.muted.Render(truncateDisplayWidth(match[2], budget)))
 			continue
 		}
-		lines = append(lines, qgTheme.muted.Render(line))
+		lines = append(lines, sakuraTheme.muted.Render(line))
 	}
 	footer := ""
 	if matches > 0 {
-		footer = qgTheme.faint.Render(fmt.Sprintf("%d matches", matches))
+		footer = sakuraTheme.faint.Render(fmt.Sprintf("%d matches", matches))
 	}
 	return cardBody{lines: capCardLines(lines, opts.bodyCap), footer: footer}
 }

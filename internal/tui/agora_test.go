@@ -7,9 +7,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestAgoraDuringTurnIntercalatesTextNow(t *testing.T) {
@@ -17,16 +17,16 @@ func TestAgoraDuringTurnIntercalatesTextNow(t *testing.T) {
 	release := make(chan struct{})
 	registry := tools.NewRegistry()
 	registry.Register(deafEchoTool{release: release})
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "interleaved answer"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "interleaved answer"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	m := continuationHarness(t, store, provider, registry)
@@ -64,7 +64,7 @@ func TestAgoraDuringTurnIntercalatesTextNow(t *testing.T) {
 	}
 	found := false
 	for _, message := range provider.requests[1].Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "MARKAGORA interleaved by the command") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "MARKAGORA interleaved by the command") {
 			found = true
 		}
 	}
@@ -118,9 +118,9 @@ func TestAgoraDuringTurnWithEmptyQueueShowsShortNotice(t *testing.T) {
 }
 
 func TestAgoraWithoutTurnSendsPromptNormally(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "hello back"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "hello back"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ProviderName: "openai",
@@ -148,8 +148,8 @@ func TestAgoraWithoutTurnSendsPromptNormally(t *testing.T) {
 }
 
 func TestAgoraWithoutTurnAndNoTextShowsShortNotice(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ProviderName: "openai",
@@ -219,7 +219,7 @@ func TestAgoraDuringTurnWithAttachmentsShowsShortNotice(t *testing.T) {
 	m.pending = true
 	m.activeRunID = 1
 	m.runID = 1
-	m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t)}
+	m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t)}
 	m.input.SetValue("/agora analyze this")
 
 	updated, _ := m.Update(testKey(tea.KeyEnter))
@@ -252,7 +252,7 @@ func TestAgoraWithAttachmentsAndEmptyComposerSendsQueueHead(t *testing.T) {
 	m.pending = true
 	m.activeRunID = 1
 	m.runID = 1
-	m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t)}
+	m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t)}
 	m.queuedMessages = []string{"/tools"}
 	m.yieldNow = &fakeSendNowSignal{result: true}
 	m.input.SetValue("/agora")
@@ -275,9 +275,9 @@ func TestAgoraWithAttachmentsAndEmptyComposerSendsQueueHead(t *testing.T) {
 }
 
 func TestAgoraWithoutTurnDoesNotDuplicateHistory(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "hello back"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "hello back"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ProviderName: "openai",
@@ -303,9 +303,9 @@ func TestAgoraWithoutTurnDoesNotDuplicateHistory(t *testing.T) {
 }
 
 func TestAgoraWithoutTurnRejectsSlashCommandArgument(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "hello back"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "hello back"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ProviderName: "openai",

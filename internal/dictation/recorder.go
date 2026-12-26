@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type Recorder interface {
@@ -609,7 +609,7 @@ func captureTool(platform Platform) string {
 }
 
 func CheckCaptureTool(platform Platform, lookPath func(string) (string, error)) error {
-	if os.Getenv("QG_STT_CAPTURE") != "program" &&
+	if os.Getenv("SAKURA_STT_CAPTURE") != "program" &&
 		(platform == PlatformDarwin || platform == PlatformWindows) {
 		return nil
 	}

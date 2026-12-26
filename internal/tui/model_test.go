@@ -7,6 +7,7 @@ import (
 	"errors"
 	"path/filepath"
 	"reflect"
+	"sakura/internal/gateway"
 	"strings"
 	"sync"
 	"testing"
@@ -18,14 +19,14 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/notify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/notify"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func execCmd(cmd tea.Cmd) tea.Msg {
@@ -48,16 +49,16 @@ func execCmd(cmd tea.Cmd) tea.Msg {
 }
 
 type fakeProvider struct {
-	events   []qgruntime.StreamEvent
-	requests []qgruntime.CompletionRequest
+	events   []sakuraruntime.StreamEvent
+	requests []sakuraruntime.CompletionRequest
 }
 
 func (provider *fakeProvider) StreamCompletion(
 	ctx context.Context,
-	request qgruntime.CompletionRequest,
-) (<-chan qgruntime.StreamEvent, error) {
+	request sakuraruntime.CompletionRequest,
+) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.requests = append(provider.requests, request)
-	ch := make(chan qgruntime.StreamEvent, len(provider.events))
+	ch := make(chan sakuraruntime.StreamEvent, len(provider.events))
 	for _, event := range provider.events {
 		ch <- event
 	}
@@ -68,9 +69,9 @@ func (provider *fakeProvider) StreamCompletion(
 func TestPromptSubmitInjectsLiveSessionModelContext(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	releaseSessionLocksUnder(t, sessions.DefaultRoot(nil))
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "I am using the active session model."},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "I am using the active session model."},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		Cwd:          t.TempDir(),
@@ -112,9 +113,9 @@ func TestPromptWaitsForToolReadinessBeforeSnapshot(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	releaseSessionLocksUnder(t, sessions.DefaultRoot(nil))
 	registry := tools.NewRegistry()
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	awaited := false
 	m := newModel(context.Background(), Options{
@@ -154,9 +155,9 @@ func TestPromptWaitsForToolReadinessBeforeSnapshot(t *testing.T) {
 func TestPromptBuildsTurnSessionForCurrentProvider(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	releaseSessionLocksUnder(t, sessions.DefaultRoot(nil))
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	profile := config.ProviderProfile{Name: "corp", Model: "gpt-test"}
 	called := false
@@ -167,12 +168,12 @@ func TestPromptBuildsTurnSessionForCurrentProvider(t *testing.T) {
 		ProviderProfile: profile,
 		Provider:        provider,
 		Registry:        tools.NewRegistry(),
-		NewTurnSessionProvider: func(gotProfile config.ProviderProfile, gotProvider qgruntime.Provider) qgruntime.TurnSessionProvider {
+		NewTurnSessionProvider: func(gotProfile config.ProviderProfile, gotProvider sakuraruntime.Provider) sakuraruntime.TurnSessionProvider {
 			called = true
 			if gotProfile.Name != profile.Name || gotProfile.Model != profile.Model || gotProvider != provider {
 				t.Fatalf("turn session factory inputs = %#v/%#v", gotProfile, gotProvider)
 			}
-			return qgruntime.NewProviderTurnSessionProvider(gotProvider, qgruntime.ProviderCapabilities{})
+			return sakuraruntime.NewProviderTurnSessionProvider(gotProvider, sakuraruntime.ProviderCapabilities{})
 		},
 	})
 	m.input.SetValue("inspect the workspace")
@@ -188,11 +189,11 @@ func TestPromptBuildsTurnSessionForCurrentProvider(t *testing.T) {
 func TestPromptSubmitStoresReasoningSeparatelyFromAnswer(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	releaseSessionLocksUnder(t, sessions.DefaultRoot(nil))
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventReasoning, Content: "private "},
-		{Type: qgruntime.StreamEventReasoning, Content: "thought"},
-		{Type: qgruntime.StreamEventText, Content: "public answer"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventReasoning, Content: "private "},
+		{Type: sakuraruntime.StreamEventReasoning, Content: "thought"},
+		{Type: sakuraruntime.StreamEventText, Content: "public answer"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		Cwd:          t.TempDir(),
@@ -279,7 +280,7 @@ func TestParseCommand(t *testing.T) {
 		{input: "/effort high", kind: commandEffort, text: "high"},
 		{input: "/style concise", kind: commandStyle, text: "concise"},
 		{input: "/debug-mode", kind: commandDebug},
-		{input: "hello qg", kind: commandPrompt, text: "hello qg"},
+		{input: "hello sakura", kind: commandPrompt, text: "hello sakura"},
 	}
 
 	for _, tc := range cases {
@@ -336,7 +337,7 @@ func TestTranscriptReducer(t *testing.T) {
 
 func TestInitialRenderShowsLimeChatSurface(t *testing.T) {
 	model := newModel(context.Background(), Options{
-		Cwd:          `/workspace/qg`,
+		Cwd:          `/workspace/sakura`,
 		ProviderName: "openai",
 		ModelName:    "gpt-4.1",
 	})
@@ -344,15 +345,15 @@ func TestInitialRenderShowsLimeChatSurface(t *testing.T) {
 	model.height = 34
 
 	view := viewString(model.View())
-	assertContains(t, view, `/workspace/qg`)
+	assertContains(t, view, `/workspace/sakura`)
 	assertContains(t, view, "gpt-4.1")
 	assertNotContains(t, view, "openai/gpt-4.1")
-	assertContains(t, view, emptyStateTagline)
-	assertNotContains(t, view, "running qg against ")
+	assertContains(t, view, brandTitleGlyph)
+	assertNotContains(t, view, "running sakura against ")
 	assertNotContains(t, view, " 0 ")
 	assertContains(t, view, composerPlaceholder)
 	assertNotContains(t, view, "interactive")
-	if strings.Contains(view, "Welcome to QG") {
+	if strings.Contains(view, "Welcome to Sakura") {
 		t.Fatalf("empty chat surface should not show welcome transcript clutter, got %q", view)
 	}
 }
@@ -378,7 +379,7 @@ func TestEmptyStateCollapsesAfterFirstPrompt(t *testing.T) {
 		t.Fatalf("expected settled rows to flush to scrollback, flushed=%d rows=%d", next.flushed, len(next.transcript))
 	}
 	view := viewString(next.View())
-	if strings.Contains(view, emptyStateTagline) {
+	if strings.Count(view, brandTitleGlyph) > 1 {
 		t.Fatalf("empty state should collapse after first prompt, got %q", view)
 	}
 	assertNotContains(t, view, "interactive")
@@ -397,7 +398,7 @@ func TestEmptyStateStaysVisibleOnEmptySubmit(t *testing.T) {
 	next.height = m.height
 
 	view := viewString(next.View())
-	assertContains(t, view, emptyStateTagline)
+	assertContains(t, view, brandTitleGlyph)
 	assertNotContains(t, view, "❯ inspect")
 }
 
@@ -563,7 +564,7 @@ func TestContextCommandShowsSessionState(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(".", nil))
 	m := newModel(context.Background(), Options{
-		Cwd:            `D:\codings\Opensource\QG`,
+		Cwd:            `D:\codings\Opensource\Sakura`,
 		ProviderName:   "openai",
 		ModelName:      "gpt-4.1",
 		Registry:       registry,
@@ -578,7 +579,7 @@ func TestContextCommandShowsSessionState(t *testing.T) {
 		t.Fatal("expected /context to be handled without starting an agent run")
 	}
 	for _, want := range []string{
-		`D:\codings\Opensource\QG`,
+		`D:\codings\Opensource\Sakura`,
 		"runtime go | ask permissões | 1 ferramenta",
 		"provedor        openai",
 		"modelo          gpt-4.1",
@@ -594,7 +595,7 @@ func TestContextCommandShowsSessionState(t *testing.T) {
 
 func TestModelCommandShowsActiveModelWithoutRunningAgent(t *testing.T) {
 	m := newModel(context.Background(), Options{
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-ember-1.1",
 		Provider:     &fakeProvider{},
 	})
@@ -606,7 +607,7 @@ func TestModelCommandShowsActiveModelWithoutRunningAgent(t *testing.T) {
 	if cmd != nil {
 		t.Fatal("expected /model to be handled without starting an agent run")
 	}
-	for _, want := range []string{"Modelo ativo: muse-ember-1.1", "provedor: qg", "Modelos disponíveis", "* muse-ember-1.1"} {
+	for _, want := range []string{"Modelo ativo: muse-ember-1.1", "provedor: sakura", "Modelos disponíveis", "* muse-ember-1.1"} {
 		if !transcriptContains(next.transcript, want) {
 			t.Fatalf("expected model transcript to contain %q, got %#v", want, next.transcript)
 		}
@@ -627,15 +628,15 @@ func TestModelCommandSwitchesSessionModel(t *testing.T) {
 		ProviderName: "openai",
 		ModelName:    "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			APIKey:       "sk-test",
 			Model:        "muse-ember-1.1",
 		},
 		Provider: &fakeProvider{},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			rebuilt = profile
 			return nextProvider, nil
 		},
@@ -654,7 +655,7 @@ func TestModelCommandSwitchesSessionModel(t *testing.T) {
 	if rebuilt.Model != "qwen3.8-omni-flash" {
 		t.Fatalf("expected provider rebuild with selected model, got %#v", rebuilt)
 	}
-	for _, want := range []string{"Modelo:", "qwen3.8-omni-flash · qg"} {
+	for _, want := range []string{"Modelo:", "qwen3.8-omni-flash · sakura"} {
 		if !strings.Contains(next.transientNotice.text, want) {
 			t.Fatalf("expected model notice to contain %q, got %q", want, next.transientNotice.text)
 		}
@@ -685,7 +686,7 @@ func TestProviderModelSwitchCandidatesPreserveGatewayModelIDs(t *testing.T) {
 
 func TestModelCommandKeepsSelectedModelSessionScoped(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
-	configPath := filepath.Join(t.TempDir(), "qg.json")
+	configPath := filepath.Join(t.TempDir(), "sakura.json")
 	if _, err := config.UpsertProvider(configPath, config.ProviderProfile{
 		Name:         "openai",
 		ProviderKind: config.ProviderKindOpenAI,
@@ -702,14 +703,14 @@ func TestModelCommandKeepsSelectedModelSessionScoped(t *testing.T) {
 		ModelName:      "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
 			Name:         "openai",
-			CatalogID:    "qg",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			APIKey:       "sk-test",
 			Model:        "muse-ember-1.1",
 		},
 		Provider: &fakeProvider{},
-		NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return &fakeProvider{}, nil
 		},
 	})
@@ -781,15 +782,15 @@ func TestModelCommandRequestsCompactionBeforeDirtyContextSwitch(t *testing.T) {
 		ProviderName: "openai",
 		ModelName:    "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			APIKey:       "sk-test",
 			Model:        "gpt-4.1",
 		},
 		Provider: originalProvider,
-		NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			rebuilds++
 			return &fakeProvider{}, nil
 		},
@@ -836,10 +837,10 @@ func TestModelCommandRequiresProviderRebuildForSwitch(t *testing.T) {
 	m := newModel(context.Background(), Options{
 		ModelName: "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			Model:        "muse-ember-1.1",
 		},
 	})
@@ -863,10 +864,10 @@ func TestModelCommandRebuildErrorRendersWholeAtNarrowWidths(t *testing.T) {
 	m := newModel(context.Background(), Options{
 		ModelName: "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			Model:        "muse-ember-1.1",
 		},
 	})
@@ -906,10 +907,10 @@ func TestModelCommandRejectsSwitchWhilePending(t *testing.T) {
 	m := newModel(context.Background(), Options{
 		ModelName: "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			Model:        "muse-ember-1.1",
 		},
 	})
@@ -934,13 +935,13 @@ func TestModelCommandReportsProviderRebuildErrors(t *testing.T) {
 	m := newModel(context.Background(), Options{
 		ModelName: "muse-ember-1.1",
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			Model:        "muse-ember-1.1",
 		},
-		NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return nil, errors.New("rebuild failed")
 		},
 	})
@@ -960,10 +961,10 @@ func TestModelCommandReportsProviderRebuildErrors(t *testing.T) {
 func TestDoctorCommandUsesCurrentProviderProfile(t *testing.T) {
 	m := newModel(context.Background(), Options{
 		ProviderProfile: config.ProviderProfile{
-			Name:         "qg",
-			CatalogID:    "qg",
+			Name:         "sakura",
+			CatalogID:    "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			BaseURL:      gateway.BaseURL,
 			Model:        "muse-ember-1.1",
 			APIKey:       "sk-test",
 		},
@@ -1155,7 +1156,7 @@ func TestResumePickerSelectionHydratesSession(t *testing.T) {
 	if next.activeSession.SessionID != target.SessionID {
 		t.Fatalf("active session = %q, want %q", next.activeSession.SessionID, target.SessionID)
 	}
-	if !transcriptContains(next.transcript, "Sessão do QG retomada") || !transcriptContains(next.transcript, target.SessionID) {
+	if !transcriptContains(next.transcript, "Sessão do Sakura retomada") || !transcriptContains(next.transcript, target.SessionID) {
 		t.Fatalf("expected the resume summary in the transcript, got %#v", next.transcript)
 	}
 }
@@ -1245,10 +1246,10 @@ func TestResumeHonorsPriorCompaction(t *testing.T) {
 }
 
 func TestPromptSubmitAppendsUserAndAssistantRows(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "hello"},
-		{Type: qgruntime.StreamEventText, Content: " back"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "hello"},
+		{Type: sakuraruntime.StreamEventText, Content: " back"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		Provider:     provider,
@@ -1950,40 +1951,40 @@ func TestAppendTranscriptRowDedupesRuntimeRowsByID(t *testing.T) {
 }
 
 func TestAgentEventRenderingMappingCoversRuntimeContract(t *testing.T) {
-	surfaces := map[qgruntime.AgentEventType]string{
-		qgruntime.AgentEventText:       "assistant transcript row",
-		qgruntime.AgentEventToolCall:   "tool call transcript row",
-		qgruntime.AgentEventToolResult: "tool result transcript row",
-		qgruntime.AgentEventThinking:   "deferred: no transcript row until runtime emits thinking deltas",
-		qgruntime.AgentEventUsage:      "usage tracker footer segment",
-		qgruntime.AgentEventPlanUpdate: "system transcript row from /plan",
-		qgruntime.AgentEventError:      "error transcript row",
-		qgruntime.AgentEventTurnEnd:    "control boundary, no transcript row",
+	surfaces := map[sakuraruntime.AgentEventType]string{
+		sakuraruntime.AgentEventText:       "assistant transcript row",
+		sakuraruntime.AgentEventToolCall:   "tool call transcript row",
+		sakuraruntime.AgentEventToolResult: "tool result transcript row",
+		sakuraruntime.AgentEventThinking:   "deferred: no transcript row until runtime emits thinking deltas",
+		sakuraruntime.AgentEventUsage:      "usage tracker footer segment",
+		sakuraruntime.AgentEventPlanUpdate: "system transcript row from /plan",
+		sakuraruntime.AgentEventError:      "error transcript row",
+		sakuraruntime.AgentEventTurnEnd:    "control boundary, no transcript row",
 	}
-	for _, eventType := range []qgruntime.AgentEventType{
-		qgruntime.AgentEventText,
-		qgruntime.AgentEventToolCall,
-		qgruntime.AgentEventToolResult,
-		qgruntime.AgentEventThinking,
-		qgruntime.AgentEventUsage,
-		qgruntime.AgentEventPlanUpdate,
-		qgruntime.AgentEventError,
-		qgruntime.AgentEventTurnEnd,
+	for _, eventType := range []sakuraruntime.AgentEventType{
+		sakuraruntime.AgentEventText,
+		sakuraruntime.AgentEventToolCall,
+		sakuraruntime.AgentEventToolResult,
+		sakuraruntime.AgentEventThinking,
+		sakuraruntime.AgentEventUsage,
+		sakuraruntime.AgentEventPlanUpdate,
+		sakuraruntime.AgentEventError,
+		sakuraruntime.AgentEventTurnEnd,
 	} {
 		if strings.TrimSpace(surfaces[eventType]) == "" {
 			t.Fatalf("missing TUI rendering surface note for %s", eventType)
 		}
 	}
 
-	renderedRows := map[qgruntime.AgentEventType]struct {
+	renderedRows := map[sakuraruntime.AgentEventType]struct {
 		row   transcriptRow
 		wants []string
 	}{
-		qgruntime.AgentEventText: {
+		sakuraruntime.AgentEventText: {
 			row:   transcriptRow{kind: rowAssistant, text: "assistant text"},
 			wants: []string{"assistant text"},
 		},
-		qgruntime.AgentEventToolCall: {
+		sakuraruntime.AgentEventToolCall: {
 			row: transcriptRow{
 				kind:   rowToolCall,
 				text:   "tool call: read_file",
@@ -1992,7 +1993,7 @@ func TestAgentEventRenderingMappingCoversRuntimeContract(t *testing.T) {
 			},
 			wants: []string{"Lendo", "README.md"},
 		},
-		qgruntime.AgentEventToolResult: {
+		sakuraruntime.AgentEventToolResult: {
 			row: transcriptRow{
 				kind:   rowToolResult,
 				text:   "tool result: apply_patch error",
@@ -2008,11 +2009,11 @@ func TestAgentEventRenderingMappingCoversRuntimeContract(t *testing.T) {
 			},
 			wants: []string{"Aplicado", "file.txt", "old", "new"},
 		},
-		qgruntime.AgentEventPlanUpdate: {
+		sakuraruntime.AgentEventPlanUpdate: {
 			row:   transcriptRow{kind: rowSystem, text: "Plan updated\n- inspect: completed"},
 			wants: []string{"Plan updated", "inspect"},
 		},
-		qgruntime.AgentEventError: {
+		sakuraruntime.AgentEventError: {
 			row:   transcriptRow{kind: rowError, text: "provider failed"},
 			wants: []string{"provider failed"},
 		},
@@ -2031,7 +2032,7 @@ func TestAgentEventRenderingMappingCoversRuntimeContract(t *testing.T) {
 		PermissionMode: agent.PermissionModeAsk,
 	})
 	m.width = 96
-	m, usageRows := m.recordUsageEvent("gpt-4.1", qgruntime.Usage{InputTokens: 100, OutputTokens: 20}, transcriptRow{})
+	m, usageRows := m.recordUsageEvent("gpt-4.1", sakuraruntime.Usage{InputTokens: 100, OutputTokens: 20}, transcriptRow{})
 	if len(usageRows) != 0 {
 		t.Fatalf("valid usage should update footer without transcript rows, got %#v", usageRows)
 	}
@@ -2341,7 +2342,7 @@ func TestSelectionHighlightUsesGutterShiftedCoordinate(t *testing.T) {
 	if !strings.Contains(plainRender(t, styled), "    Hello world") {
 		t.Fatalf("expected a 4-cell gutter-padded line, got %q", styled)
 	}
-	if !strings.Contains(styled, qgTheme.selection.Render("world")) {
+	if !strings.Contains(styled, sakuraTheme.selection.Render("world")) {
 		t.Fatalf("expected 'world' highlighted at the gutter-shifted position, got %q", styled)
 	}
 }
@@ -2390,7 +2391,7 @@ func TestTranscriptSelectionPaintsHighlightOnceNotTwice(t *testing.T) {
 	}
 	out := strings.Join(row2.render(0).lines, "\n")
 
-	sentinel := qgTheme.selection.Render("\x00")
+	sentinel := sakuraTheme.selection.Render("\x00")
 	open := sentinel[:strings.IndexByte(sentinel, 0)]
 	if open == "" {
 		t.Fatal("selection style emitted no opening sequence to count")
@@ -3054,10 +3055,10 @@ func TestCommandArgumentHintFollowsCursorVisibility(t *testing.T) {
 	if visible == hidden {
 		t.Fatal("expected the rendered hint line to differ between visible and hidden caret states")
 	}
-	if want := composerCursor(qgTheme.faint.Render("h")); !strings.Contains(visible, want) {
+	if want := composerCursor(sakuraTheme.faint.Render("h")); !strings.Contains(visible, want) {
 		t.Fatalf("expected visible-caret render to contain the styled cursor cell, got %q", visible)
 	}
-	if got := hidden; strings.Contains(got, composerCursor(qgTheme.faint.Render("h"))) {
+	if got := hidden; strings.Contains(got, composerCursor(sakuraTheme.faint.Render("h"))) {
 		t.Fatalf("expected hidden-caret render to drop the styled cursor cell, got %q", got)
 	}
 }
@@ -3119,9 +3120,9 @@ func burstTestModel(t *testing.T, termuxVersion string) model {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	releaseSessionLocksUnder(t, sessions.DefaultRoot(nil))
 	t.Setenv("TERMUX_VERSION", termuxVersion)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		Cwd:          t.TempDir(),
@@ -3234,17 +3235,21 @@ func TestMultilineBurstSubmits(t *testing.T) {
 	}
 }
 
-func TestMissingProviderNoticeCitesQGSetupAndAPIKey(t *testing.T) {
+func TestMissingProviderNoticeCitesConnect(t *testing.T) {
 	m := newModel(context.Background(), Options{})
+	updated, _ := m.dispatchCommand(parseCommand("/model"))
+	if picked := updated.(model); picked.picker != nil || !transcriptContains(picked.transcript, "/connect") {
+		t.Fatal("/model without a provider must point at /connect instead of listing unusable models")
+	}
 	m.input.SetValue("hello")
 
-	updated, _ := m.Update(testKey(tea.KeyEnter))
+	updated, _ = m.Update(testKey(tea.KeyEnter))
 	next := updated.(model)
-	if !transcriptContains(next.transcript, "QG_API_KEY") || !transcriptContains(next.transcript, "QUEBRAGALHO_API_KEY") || !transcriptContains(next.transcript, "qg setup qg") {
-		t.Fatalf("missing-provider notice must cite QG_API_KEY, QUEBRAGALHO_API_KEY and qg setup qg, got %#v", next.transcript)
+	if !transcriptContains(next.transcript, "/connect") {
+		t.Fatalf("missing-provider notice must cite /connect, got %#v", next.transcript)
 	}
 	text := transcriptText(next.transcript)
-	for _, banned := range []string{"OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "qg auth"} {
+	for _, banned := range []string{"OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "sakura auth"} {
 		if strings.Contains(text, banned) {
 			t.Fatalf("missing-provider notice must not mention %q, got %q", banned, text)
 		}
@@ -3254,20 +3259,20 @@ func TestMissingProviderNoticeCitesQGSetupAndAPIKey(t *testing.T) {
 func TestHandleModelCommandScopeEffortLevels(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
 	baseProfile := config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		BaseURL:      "https://api.quebragalho.dev/v1",
+		BaseURL:      gateway.BaseURL,
 		APIKey:       "sk-test",
 		Model:        "muse-ember-1.1",
 	}
 	newBase := func() model {
 		return newModel(context.Background(), Options{
-			ProviderName:    "qg",
+			ProviderName:    "sakura",
 			ModelName:       "muse-ember-1.1",
 			ProviderProfile: baseProfile,
 			Provider:        &fakeProvider{},
-			NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+			NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				return &fakeProvider{}, nil
 			},
 		})
@@ -3276,8 +3281,8 @@ func TestHandleModelCommandScopeEffortLevels(t *testing.T) {
 	t.Run("live model without reasoning clears the preference", func(t *testing.T) {
 		m := newBase()
 		m.reasoningEffort = "high"
-		m.providerProfile.CatalogID = "qg"
-		m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"qg": {{ID: "custom-explicit", Source: "live"}}}
+		m.providerProfile.CatalogID = "sakura"
+		m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"sakura": {{ID: "custom-explicit", Source: "live"}}}
 		next, text, ok, err := m.handleModelCommandScope("custom-explicit", false)
 		if err != nil || !ok {
 			t.Fatalf("explicit switch refused: text=%q err=%v", text, err)
@@ -3329,7 +3334,7 @@ func TestHandleModelCommandScopeEffortLevels(t *testing.T) {
 	t.Run("automatic without effective level omits nivel segment", func(t *testing.T) {
 		m := newBase()
 		m.reasoningEffort = ""
-		m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"qg": {{ID: "custom-explicit", Source: "live"}}}
+		m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"sakura": {{ID: "custom-explicit", Source: "live"}}}
 		_, text, ok, err := m.handleModelCommandScope("custom-explicit", false)
 		if err != nil || !ok {
 			t.Fatalf("auto switch refused: text=%q err=%v", text, err)

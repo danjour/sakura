@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
+	"sakura/internal/localcontrol"
 )
 
 type fakeArtifactRunner struct {

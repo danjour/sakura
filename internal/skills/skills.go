@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/envstr"
+	"sakura/internal/userdirs"
 )
 
 type Skill struct {
@@ -28,14 +28,14 @@ var (
 )
 
 func DefaultDir(env map[string]string) string {
-	if override := strings.TrimSpace(envstr.Value(env, "QG_SKILLS_DIR")); override != "" {
+	if override := strings.TrimSpace(envstr.Value(env, "SAKURA_SKILLS_DIR")); override != "" {
 		return override
 	}
 	dataHome, _ := userdirs.DataHome(userdirs.MapEnvironment(env), userdirs.DataModeXDGUnvalidatedEmpty)
 	if dataHome == "" {
 		return ""
 	}
-	return filepath.Join(dataHome, "qg", "skills")
+	return filepath.Join(dataHome, "sakura", "skills")
 }
 
 func AgentsDir(env map[string]string) string {

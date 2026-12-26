@@ -42,14 +42,14 @@ func TestTranscriptViewportHandlesZeroAndNegativeInputs(t *testing.T) {
 		want       transcriptViewportWindow
 	}{
 		{
-			name:       "qg lines",
+			name:       "sakura lines",
 			totalLines: 0,
 			height:     5,
 			offset:     10,
 			want:       transcriptViewportWindow{start: 0, end: 0, height: 5, maxOffset: 0, offset: 0},
 		},
 		{
-			name:       "qg height",
+			name:       "sakura height",
 			totalLines: 3,
 			height:     0,
 			offset:     2,

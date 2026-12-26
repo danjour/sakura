@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func TestAcceptanceMCPServerThatHangsAtStartupIsRetriedInTheBackground(t *testing.T) {
@@ -108,8 +108,8 @@ func TestAcceptanceMCPBackgroundAttemptFailingAfterAManualReconnectKeepsTheServe
 
 func TestAcceptanceMCPBackgroundRetryReasonNeverCarriesAnExpandedSecret(t *testing.T) {
 	acceptanceHermeticEnv(t)
-	const secret = "qg-acceptance-dummy-key-5b1e9c"
-	t.Setenv("QG_ACCEPTANCE_DUMMY_KEY", secret)
+	const secret = "sakura-acceptance-dummy-key-5b1e9c"
+	t.Setenv("SAKURA_ACCEPTANCE_DUMMY_KEY", secret)
 	var initializes, carried atomic.Int32
 	server := newAcceptanceHTTPServer(t, func(_ *acceptanceHTTPServer, message rpcMessage, w http.ResponseWriter, r *http.Request) bool {
 		if message.Method != "initialize" {
@@ -126,7 +126,7 @@ func TestAcceptanceMCPBackgroundRetryReasonNeverCarriesAnExpandedSecret(t *testi
 		_, _ = fmt.Fprintf(w, "overloaded: url=%s", r.URL.String())
 		return true
 	})
-	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"s":{"type":"http","url":"`+server.URL+`/mcp?key=${QG_ACCEPTANCE_DUMMY_KEY}"}}`))
+	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"s":{"type":"http","url":"`+server.URL+`/mcp?key=${SAKURA_ACCEPTANCE_DUMMY_KEY}"}}`))
 	var reason string
 	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		if reason, _ = acceptanceSkippedReason(runtime, "s"); strings.Contains(reason, "502") {
@@ -140,7 +140,7 @@ func TestAcceptanceMCPBackgroundRetryReasonNeverCarriesAnExpandedSecret(t *testi
 		t.Fatalf("the server got the expanded key on %d initialize requests, want 2: the URL must carry the value for this test to mean anything", carried.Load())
 	}
 	if strings.Contains(reason, secret) {
-		t.Fatalf("the background reason carries the expanded value of ${QG_ACCEPTANCE_DUMMY_KEY}: %q", reason)
+		t.Fatalf("the background reason carries the expanded value of ${SAKURA_ACCEPTANCE_DUMMY_KEY}: %q", reason)
 	}
 }
 

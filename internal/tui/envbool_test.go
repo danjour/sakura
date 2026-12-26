@@ -16,14 +16,14 @@ func TestReducedMotionEnabledUnifiesBooleanParsing(t *testing.T) {
 		vars map[string]string
 		want bool
 	}{
-		{"legacy 1 enables", map[string]string{"QG_REDUCED_MOTION": "1"}, true},
-		{"legacy 0 disables", map[string]string{"QG_REDUCED_MOTION": "0"}, false},
-		{"legacy false disables", map[string]string{"QG_REDUCED_MOTION": "false"}, false},
-		{"new yes enables", map[string]string{"QG_REDUCED_MOTION": "yes"}, true},
-		{"new on enables", map[string]string{"QG_REDUCED_MOTION": "ON"}, true},
-		{"new no disables", map[string]string{"QG_REDUCED_MOTION": "no"}, false},
-		{"new off disables", map[string]string{"QG_REDUCED_MOTION": " Off "}, false},
-		{"legacy garbage still enables", map[string]string{"QG_REDUCED_MOTION": "banana"}, true},
+		{"legacy 1 enables", map[string]string{"SAKURA_REDUCED_MOTION": "1"}, true},
+		{"legacy 0 disables", map[string]string{"SAKURA_REDUCED_MOTION": "0"}, false},
+		{"legacy false disables", map[string]string{"SAKURA_REDUCED_MOTION": "false"}, false},
+		{"new yes enables", map[string]string{"SAKURA_REDUCED_MOTION": "yes"}, true},
+		{"new on enables", map[string]string{"SAKURA_REDUCED_MOTION": "ON"}, true},
+		{"new no disables", map[string]string{"SAKURA_REDUCED_MOTION": "no"}, false},
+		{"new off disables", map[string]string{"SAKURA_REDUCED_MOTION": " Off "}, false},
+		{"legacy garbage still enables", map[string]string{"SAKURA_REDUCED_MOTION": "banana"}, true},
 		{"empty stays off", nil, false},
 	}
 	for _, c := range cases {
@@ -34,14 +34,14 @@ func TestReducedMotionEnabledUnifiesBooleanParsing(t *testing.T) {
 }
 
 func TestNoStreamClearEnabledUnifiesBooleanParsing(t *testing.T) {
-	t.Setenv("QG_NO_STREAM_CLEAR", "")
+	t.Setenv("SAKURA_NO_STREAM_CLEAR", "")
 	t.Setenv("SSH_CONNECTION", "")
 	if got, want := noStreamClearEnabled(), runtime.GOOS == "darwin"; got != want {
-		t.Errorf("QG_NO_STREAM_CLEAR=\"\" (local %s): noStreamClearEnabled() = %v, want %v", runtime.GOOS, got, want)
+		t.Errorf("SAKURA_NO_STREAM_CLEAR=\"\" (local %s): noStreamClearEnabled() = %v, want %v", runtime.GOOS, got, want)
 	}
 	t.Setenv("SSH_CONNECTION", "10.0.0.1 12345 10.0.0.2 22")
 	if got := noStreamClearEnabled(); got != false {
-		t.Errorf("QG_NO_STREAM_CLEAR=\"\" (SSH): noStreamClearEnabled() = %v, want false", got)
+		t.Errorf("SAKURA_NO_STREAM_CLEAR=\"\" (SSH): noStreamClearEnabled() = %v, want false", got)
 	}
 
 	cases := []struct {
@@ -58,10 +58,10 @@ func TestNoStreamClearEnabledUnifiesBooleanParsing(t *testing.T) {
 		{"off", false},   // new: standard false word
 	}
 	for _, tc := range cases {
-		t.Setenv("QG_NO_STREAM_CLEAR", tc.value)
+		t.Setenv("SAKURA_NO_STREAM_CLEAR", tc.value)
 		t.Setenv("SSH_CONNECTION", "")
 		if got := noStreamClearEnabled(); got != tc.want {
-			t.Errorf("QG_NO_STREAM_CLEAR=%q: noStreamClearEnabled() = %v, want %v", tc.value, got, tc.want)
+			t.Errorf("SAKURA_NO_STREAM_CLEAR=%q: noStreamClearEnabled() = %v, want %v", tc.value, got, tc.want)
 		}
 	}
 }

@@ -8,7 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-const mouseModeEnv = "QG_MOUSE_MODE"
+const mouseModeEnv = "SAKURA_MOUSE_MODE"
 
 func mouseModeFor(goos string, env func(string) string, underPRoot bool) tea.MouseMode {
 	switch strings.ToLower(strings.TrimSpace(env(mouseModeEnv))) {
@@ -238,18 +238,7 @@ func (m model) wantsMouseCapture() bool {
 	if m.mouseReleased {
 		return false
 	}
-	return m.altScreen && (m.setupWantsMouseCapture() || m.chatWantsMouseCapture() || m.mcpAddWizard != nil || m.mcpManager != nil || m.providerPanel != nil || m.picker != nil || m.terminalAttach != nil || m.suggestionsActive())
-}
-
-func (m model) setupWantsMouseCapture() bool {
-	if !m.setup.visible {
-		return false
-	}
-	return m.setup.stage == setupStageModel
-}
-
-func (m model) chatWantsMouseCapture() bool {
-	return !m.setup.visible
+	return m.altScreen
 }
 
 func (m model) syncMouseCapture() (model, tea.Cmd) {

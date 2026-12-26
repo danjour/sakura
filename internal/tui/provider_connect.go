@@ -11,13 +11,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerconnect"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerurl"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerconnect"
+	"sakura/internal/providerurl"
+	"sakura/internal/redaction"
 )
 
 type providerPanelStep int
@@ -557,7 +557,7 @@ func (m model) beginOfficialFlow() (model, tea.Cmd) {
 }
 
 // submitProviderAgent connects an official client. There is nothing to type:
-// the client keeps the login, qg only checks that it is installed and signed in.
+// the client keeps the login, sakura only checks that it is installed and signed in.
 func (m model) submitProviderAgent() (model, tea.Cmd) {
 	state := m.providerPanel
 	m.providerPanelSeq++

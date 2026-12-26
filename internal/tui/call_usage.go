@@ -3,21 +3,19 @@ package tui
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"math/big"
+	"sakura/internal/i18n"
 	"strings"
 	"time"
 
-	"charm.land/lipgloss/v2"
-
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/usage"
 )
 
-func (m model) apiModel(modelID string) *qgaccount.ModelInfo {
+func (m model) apiModel(modelID string) *sakuraaccount.ModelInfo {
 	for _, candidate := range m.discoveredModelsForActiveProvider() {
 		if candidate.Source == "live" && strings.EqualFold(candidate.ID, strings.TrimSpace(modelID)) {
 			return candidate.APIModel
@@ -57,7 +55,7 @@ func (m model) contextWindowDisplay() (int, string) {
 	if n := m.apiContextWindow(); n > 0 {
 		return n, ""
 	}
-	if m.providerProfile.CatalogID != "qg" {
+	if m.providerProfile.CatalogID != "sakura" {
 		return 0, ""
 	}
 	n := 1_000_000
@@ -67,7 +65,7 @@ func (m model) contextWindowDisplay() (int, string) {
 	return n, " (fallback/docs)"
 }
 
-func usageRate(event qgruntime.Usage) string {
+func usageRate(event sakuraruntime.Usage) string {
 	return usageRateText(event.EffectiveOutputTokens(), event.Elapsed)
 }
 
@@ -82,7 +80,7 @@ func usageRateText(outputTokens int, elapsed time.Duration) string {
 	return formatUsageTokens(rate) + " tok/s"
 }
 
-func callUsageRow(runID, ordinal int, modelID string, event qgruntime.Usage, info qgaccount.ModelInfo) transcriptRow {
+func callUsageRow(runID, ordinal int, modelID string, event sakuraruntime.Usage, info sakuraaccount.ModelInfo) transcriptRow {
 	if event.ModelID != "" {
 		modelID = event.ModelID
 	}
@@ -94,7 +92,7 @@ func callUsageRow(runID, ordinal int, modelID string, event qgruntime.Usage, inf
 		row.meta["rate"] = rate
 	}
 	if info.ID != "" {
-		for _, pricing := range []qgaccount.ModelPricing{info.PricingBRL, info.Pricing} {
+		for _, pricing := range []sakuraaccount.ModelPricing{info.PricingBRL, info.Pricing} {
 			if amount, err := pricing.Cost(event); err == nil {
 				row.meta["currency"] = pricing.Currency
 				row.meta["amount"] = amount.RatString()
@@ -139,68 +137,6 @@ func renderCallUsage(row transcriptRow, width int) string {
 		return renderSystemNote(strings.Join(wrapPlainText(label, maxInt(1, width-2)), "\n"), width)
 	}
 	return renderSystemNote(strings.Join(wrapPlainText(label+" · "+callCostText(row), maxInt(1, width-2)), "\n"), width)
-}
-
-func (m model) statusReadout(left string, width int) string {
-	context := m.contextStatusText(width)
-	branchFull := m.statusBranchFull()
-	cacheSeg, _ := cacheStatusSegment(m.cacheStatusData())
-	reserveRight := m.statusReserveRight(cacheSeg)
-	reserveLeft := lipgloss.Width(left) + lipgloss.Width(branchFull)
-	reserveAvail := width - 2 - reserveLeft - lipgloss.Width(reserveRight)
-	showBranch := branchFull != "" && width >= 58
-	right := context
-	showCache := false
-	if cacheSeg != "" && width >= 58 {
-		need := lipgloss.Width(left) + lipgloss.Width(branchFull) + lipgloss.Width(reserveRight)
-		if path := strings.TrimSpace(m.cwd); path != "" {
-			need += lipgloss.Width(qgTheme.line.Render(" │ ")) + lipgloss.Width(shortenPath(path))
-		}
-		if forms := m.updateNoticeForms(); len(forms) > 0 {
-			need += lipgloss.Width("  ") + lipgloss.Width(forms[0])
-		}
-		if need+9 <= width {
-			right = segJoin(context, cacheSeg)
-			showCache = true
-		}
-	}
-	if !showCache {
-		reserveAvail = width - 2 - reserveLeft - lipgloss.Width(m.statusReserveRight(""))
-	}
-	if lipgloss.Width(left)+lipgloss.Width(right)+9 > width {
-		right = ""
-	}
-	if showBranch {
-		budget := width - lipgloss.Width(left) - lipgloss.Width(right) - 12
-		take := minInt(24, budget-2)
-		if showCache {
-			take = minInt(24, lipgloss.Width(strings.TrimSpace(m.gitBranch)))
-		}
-		if take >= 5 || (showCache && take > 0) {
-			left += qgTheme.line.Render(" │ ") + qgTheme.muted.Render(" "+truncateDisplayWidth(strings.TrimSpace(m.gitBranch), take))
-		}
-	}
-	if forms := m.updateNoticeForms(); forms != nil {
-		if line, ok := m.joinStatusWithNotice(left, right, forms, width, reserveAvail, showCache); ok {
-			return fitStyledLine(line, width)
-		}
-		if right == "" {
-			return fitStyledLine(left, width)
-		}
-		return fitStyledLine(joinHeaderLine(left, right, width), width)
-	}
-	left = m.appendStatusWorkspace(left, right, reserveAvail)
-	if right == "" {
-		return fitStyledLine(left, width)
-	}
-	return fitStyledLine(joinHeaderLine(left, right, width), width)
-}
-
-func segJoin(first, second string) string {
-	if first == "" {
-		return second
-	}
-	return first + qgTheme.line.Render(" │ ") + second
 }
 
 func sessionUsageFromEvents(events []sessions.Event) (usage.Normalized, bool, transcriptRow, bool) {

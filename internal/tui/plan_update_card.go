@@ -6,7 +6,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type planUpdateItem struct {
@@ -70,7 +70,7 @@ func renderPlanUpdateCard(detail string, width int) (string, bool) {
 		width = 8
 	}
 
-	lines := []string{qgTheme.faint.Render("• ") + qgTheme.ink.Bold(true).Render(i18n.T("tui.plan.update.title"))}
+	lines := []string{sakuraTheme.faint.Render("• ") + sakuraTheme.ink.Bold(true).Render(i18n.T("tui.plan.update.title"))}
 	for index, item := range items {
 		firstPrefix := "    "
 		if index == 0 {
@@ -101,7 +101,7 @@ func renderPlanUpdateItem(item planUpdateItem, prefix string, width int) []strin
 		notePrefix := strings.Repeat(" ", prefixWidth) + "  "
 		noteWidth := maxInt(1, width-lipgloss.Width(notePrefix))
 		for _, line := range wrapPlainText(note, noteWidth) {
-			lines = append(lines, notePrefix+qgTheme.faint.Italic(true).Render(line))
+			lines = append(lines, notePrefix+sakuraTheme.faint.Italic(true).Render(line))
 		}
 	}
 	return lines
@@ -110,12 +110,12 @@ func renderPlanUpdateItem(item planUpdateItem, prefix string, width int) []strin
 func planUpdateItemStyle(status string) (string, interface{ Render(...string) string }) {
 	switch strings.ToLower(strings.TrimSpace(status)) {
 	case "completed":
-		return "✔ ", qgTheme.faint.Strikethrough(true)
+		return "✔ ", sakuraTheme.faint.Strikethrough(true)
 	case "in_progress":
-		return "□ ", qgTheme.accent.Bold(true)
+		return "□ ", sakuraTheme.accent.Bold(true)
 	case "failed":
-		return "✗ ", qgTheme.red
+		return "✗ ", sakuraTheme.red
 	default:
-		return "□ ", qgTheme.faint
+		return "□ ", sakuraTheme.faint
 	}
 }

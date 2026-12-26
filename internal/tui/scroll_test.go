@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"sakura/internal/config"
+
 	tea "charm.land/bubbletea/v2"
 )
 
@@ -78,7 +80,7 @@ func TestMouseWheelOverWrappedComposerMovesComposerCursor(t *testing.T) {
 	m.input.CursorEnd()
 	startCursor := len([]rune(text))
 
-	updated, cmd := m.Update(testMouseWheel(tea.MouseWheelUp, 0, 14))
+	updated, cmd := m.Update(testMouseWheel(tea.MouseWheelUp, 0, 16))
 	next := updated.(model)
 	if cmd != nil {
 		t.Fatal("mouse wheel over composer should not return a command")
@@ -96,6 +98,7 @@ func TestMouseWheelOnClippedFooterStatusDoesNotMoveComposerCursor(t *testing.T) 
 	m := newModel(context.Background(), Options{AltScreen: true})
 	m.width = 44
 	m.height = 3
+	m.statuslineCfg = config.StatusLineConfig{Lines: []config.StatusLineLine{{Left: []string{"model"}}}}
 	m.mouseCapture = true
 	m.input.SetValue(text)
 	m.input.CursorEnd()
@@ -124,7 +127,7 @@ func TestAltScreenTranscriptScrollKeepsFooterFixed(t *testing.T) {
 	if strings.Contains(bottom, "message A") {
 		t.Fatalf("bottom view should start near recent history, got:\n%s", bottom)
 	}
-	if !strings.Contains(bottom, "descreva uma tarefa para o qg…") || !strings.Contains(bottom, "gpt-4.1") {
+	if !strings.Contains(bottom, "descreva uma tarefa para o sakura…") || !strings.Contains(bottom, "gpt-4.1") {
 		t.Fatalf("bottom view should keep composer/status fixed, got:\n%s", bottom)
 	}
 	if !strings.Contains(bottom, "feat/pinned-header") || !strings.Contains(bottom, "gpt-4.1") {
@@ -136,7 +139,7 @@ func TestAltScreenTranscriptScrollKeepsFooterFixed(t *testing.T) {
 	if !strings.Contains(scrolled, "message A") {
 		t.Fatalf("scrolled view should reveal older history, got:\n%s", scrolled)
 	}
-	if !strings.Contains(scrolled, "descreva uma tarefa para o qg…") || !strings.Contains(scrolled, "gpt-4.1") {
+	if !strings.Contains(scrolled, "descreva uma tarefa para o sakura…") || !strings.Contains(scrolled, "gpt-4.1") {
 		t.Fatalf("scrolled view should keep composer/status fixed, got:\n%s", scrolled)
 	}
 	if !strings.Contains(scrolled, "feat/pinned-header") || !strings.Contains(scrolled, "gpt-4.1") {

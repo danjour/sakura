@@ -143,10 +143,10 @@ func TestWindowsCapabilitySIDsConcurrentAcrossProcessesAgrees(t *testing.T) {
 	for i := 0; i < children; i++ {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestWindowsCapabilitySIDConcurrentHelperProcess$")
 		cmd.Env = append(os.Environ(),
-			"QG_WINDOWS_CAP_SID_HELPER=1",
-			"QG_WINDOWS_CAP_SID_HOME="+home,
-			"QG_WINDOWS_CAP_SID_INDEX="+fmt.Sprintf("%d", i),
-			"QG_WINDOWS_CAP_SID_RESULTS="+resultsDir,
+			"SAKURA_WINDOWS_CAP_SID_HELPER=1",
+			"SAKURA_WINDOWS_CAP_SID_HOME="+home,
+			"SAKURA_WINDOWS_CAP_SID_INDEX="+fmt.Sprintf("%d", i),
+			"SAKURA_WINDOWS_CAP_SID_RESULTS="+resultsDir,
 		)
 		if err := cmd.Start(); err != nil {
 			t.Fatalf("start helper %d: %v", i, err)
@@ -203,14 +203,14 @@ func TestWindowsCapabilitySIDsConcurrentAcrossProcessesAgrees(t *testing.T) {
 }
 
 func TestWindowsCapabilitySIDConcurrentHelperProcess(t *testing.T) {
-	if os.Getenv("QG_WINDOWS_CAP_SID_HELPER") == "" {
+	if os.Getenv("SAKURA_WINDOWS_CAP_SID_HELPER") == "" {
 		t.Skip("helper process for TestWindowsCapabilitySIDsConcurrentAcrossProcessesAgrees")
 	}
-	home := os.Getenv("QG_WINDOWS_CAP_SID_HOME")
-	index := os.Getenv("QG_WINDOWS_CAP_SID_INDEX")
-	resultsDir := os.Getenv("QG_WINDOWS_CAP_SID_RESULTS")
+	home := os.Getenv("SAKURA_WINDOWS_CAP_SID_HOME")
+	index := os.Getenv("SAKURA_WINDOWS_CAP_SID_INDEX")
+	resultsDir := os.Getenv("SAKURA_WINDOWS_CAP_SID_RESULTS")
 	if home == "" || index == "" || resultsDir == "" {
-		t.Fatal("QG_WINDOWS_CAP_SID_HOME, QG_WINDOWS_CAP_SID_INDEX and QG_WINDOWS_CAP_SID_RESULTS are required")
+		t.Fatal("SAKURA_WINDOWS_CAP_SID_HOME, SAKURA_WINDOWS_CAP_SID_INDEX and SAKURA_WINDOWS_CAP_SID_RESULTS are required")
 	}
 	caps, err := LoadOrCreateWindowsCapabilitySIDs(home)
 	if err != nil {

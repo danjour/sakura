@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestRunExecListToolsAutoMediumIncludesWorkspaceWritersForMuse(t *testing.T) {
@@ -29,7 +29,7 @@ func TestRunExecListToolsAutoMediumIncludesWorkspaceWritersForMuse(t *testing.T)
 			registerMCPTools: func(context.Context, *tools.Registry, config.MCPConfig, mcp.RegisterOptions) (mcpToolRuntime, error) {
 				return closeFunc(func() error { return nil }), nil
 			},
-			newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+			newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				t.Fatal("provider should not be constructed for --list-tools")
 				return nil, nil
 			},

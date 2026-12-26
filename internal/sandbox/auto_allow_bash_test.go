@@ -27,7 +27,7 @@ func bashRequest() Request {
 var nativeWrappingBackend = Backend{
 	Name:            BackendLinuxBwrap,
 	Available:       true,
-	Executable:      "/usr/bin/qg-linux-sandbox",
+	Executable:      "/usr/bin/sakura-linux-sandbox",
 	CommandWrapping: true,
 	NativeIsolation: true,
 }

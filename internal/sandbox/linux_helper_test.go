@@ -18,7 +18,7 @@ func TestBuildLinuxSandboxCommandArgsSerializesPermissionProfile(t *testing.T) {
 			ReadRoots: []string{"/workspace"},
 			WriteRoots: []WritableRoot{{
 				Root:                   "/workspace",
-				ProtectedMetadataNames: []string{".git", ".qg"},
+				ProtectedMetadataNames: []string{".git", ".sakura"},
 			}},
 			IncludePlatformRoots: true,
 			AllowTemp:            true,
@@ -205,7 +205,7 @@ func TestBuildLinuxSandboxBwrapArgsKeepsHostNetworkWhenAllowed(t *testing.T) {
 	if indexString(bwrapArgs, "--unshare-net") >= 0 {
 		t.Fatalf("network-allowed bwrap args must not isolate loopback: %#v", bwrapArgs)
 	}
-	assertArgsContainSequence(t, bwrapArgs, "--setenv", "QG_SANDBOX_NETWORK", string(NetworkAllow))
+	assertArgsContainSequence(t, bwrapArgs, "--setenv", "SAKURA_SANDBOX_NETWORK", string(NetworkAllow))
 }
 
 func TestLinuxBwrapRootReadUsesReadOnlyHostRoot(t *testing.T) {
@@ -231,12 +231,12 @@ func TestLinuxBwrapPrivateTempRemountsExplicitReadRootsUnderTemp(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Linux bwrap temp root assertions use Unix paths")
 	}
-	workspace, err := os.MkdirTemp("/tmp", "qg-workspace-")
+	workspace, err := os.MkdirTemp("/tmp", "sakura-workspace-")
 	if err != nil {
 		t.Fatalf("MkdirTemp workspace: %v", err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(workspace) })
-	explicitRead, err := os.MkdirTemp("/tmp", "qg-explicit-read-")
+	explicitRead, err := os.MkdirTemp("/tmp", "sakura-explicit-read-")
 	if err != nil {
 		t.Fatalf("MkdirTemp explicit read root: %v", err)
 	}
@@ -322,14 +322,14 @@ func TestLinuxBwrapFilesystemPlanPreservesMissingProtectedMetadata(t *testing.T)
 	if err := os.Mkdir(existing, 0o755); err != nil {
 		t.Fatalf("Mkdir existing metadata: %v", err)
 	}
-	missing := filepath.Join(workspace, ".qg")
+	missing := filepath.Join(workspace, ".sakura")
 	profile := PermissionProfile{
 		FileSystem: FileSystemPolicy{
 			Kind:      FileSystemRestricted,
 			ReadRoots: []string{string(filepath.Separator)},
 			WriteRoots: []WritableRoot{{
 				Root:                   workspace,
-				ProtectedMetadataNames: []string{".git", ".qg"},
+				ProtectedMetadataNames: []string{".git", ".sakura"},
 			}},
 		},
 		Network: NetworkPolicy{Mode: NetworkDeny},
@@ -347,7 +347,7 @@ func TestLinuxBwrapFilesystemPlanPreservesMissingProtectedMetadata(t *testing.T)
 
 func TestLinuxBwrapSkipsMissingCredentialBaselines(t *testing.T) {
 	root := t.TempDir()
-	missingCredential := filepath.Join(root, "home", ".config", "qg")
+	missingCredential := filepath.Join(root, "home", ".config", "sakura")
 	profile := PermissionProfile{
 		FileSystem: FileSystemPolicy{
 			Kind:             FileSystemRestricted,
@@ -379,7 +379,7 @@ func TestLinuxBwrapSkipsMissingCredentialBaselines(t *testing.T) {
 
 func TestLinuxBwrapCreatesOwnedCredentialDirsBeforeMasking(t *testing.T) {
 	root := t.TempDir()
-	ownedDir := filepath.Join(root, "config", "qg")
+	ownedDir := filepath.Join(root, "config", "sakura")
 	thirdParty := filepath.Join(root, "home", ".aws")
 	profile := PermissionProfile{
 		FileSystem: FileSystemPolicy{
@@ -408,7 +408,7 @@ func TestLinuxBwrapCreatesOwnedCredentialDirsBeforeMasking(t *testing.T) {
 
 func TestLinuxBwrapKeepsCarveoutsReachableInsideMaskedDir(t *testing.T) {
 	root := t.TempDir()
-	credentialDir := filepath.Join(root, "config", "qg")
+	credentialDir := filepath.Join(root, "config", "sakura")
 	pluginRoot := filepath.Join(credentialDir, "plugins")
 	if err := os.MkdirAll(pluginRoot, 0o700); err != nil {
 		t.Fatal(err)
@@ -442,7 +442,7 @@ func TestLinuxBwrapDoesNotBindSymlinkCarveout(t *testing.T) {
 		t.Skip("symlink creation is not reliably available on Windows CI")
 	}
 	root := t.TempDir()
-	credentialDir := filepath.Join(root, "config", "qg")
+	credentialDir := filepath.Join(root, "config", "sakura")
 	if err := os.MkdirAll(credentialDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -511,7 +511,7 @@ func TestLinuxHelperSandboxEnvironmentPreservesCallerEnv(t *testing.T) {
 		"HOME=/home/user",
 		EnvSandboxed + "=1",
 		EnvSandboxBackend + "=" + string(BackendLinuxBwrap),
-		"QG_SANDBOX_NETWORK=deny",
+		"SAKURA_SANDBOX_NETWORK=deny",
 	} {
 		if !stringSliceContains(env, want) {
 			t.Fatalf("linux helper env = %#v, missing %q", env, want)

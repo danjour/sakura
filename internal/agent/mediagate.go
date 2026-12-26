@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func mediaModelTokens(s string) []string {
@@ -322,7 +322,7 @@ func balanceApprovalRefusal(toolName, model string) string {
 	if strings.TrimSpace(model) != "" {
 		modelBit = fmt.Sprintf(" (modelo %q)", model)
 	}
-	return fmt.Sprintf("A ferramenta %q gasta saldo de mídia%s e exige aprovação humana com o preço antes de gerar. Rode no TUI para ver o preço e aprovar; `qg exec` e outros modos sem tela recusam esse gasto.", toolName, modelBit)
+	return fmt.Sprintf("A ferramenta %q gasta saldo de mídia%s e exige aprovação humana com o preço antes de gerar. Rode no TUI para ver o preço e aprovar; `sakura exec` e outros modos sem tela recusam esse gasto.", toolName, modelBit)
 }
 
 func appendHumanPrompt(humanPrompt, text string) string {

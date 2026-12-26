@@ -32,9 +32,9 @@ func TestLoadProviderCommandSuccess(t *testing.T) {
 }
 
 func TestLoadProviderCommandDoesNotResolveAPIKeyEnvFromProcess(t *testing.T) {
-	t.Setenv("QG_CMD_API_KEY", "sk-process")
+	t.Setenv("SAKURA_CMD_API_KEY", "sk-process")
 	command := writeCommand(t, commandScript{
-		Stdout: `{"name":"cmd","provider":"openai","apiKeyEnv":"QG_CMD_API_KEY","model":"gpt-command"}`,
+		Stdout: `{"name":"cmd","provider":"openai","apiKeyEnv":"SAKURA_CMD_API_KEY","model":"gpt-command"}`,
 	})
 
 	cfg, err := LoadProviderCommand(command)
@@ -46,7 +46,7 @@ func TestLoadProviderCommandDoesNotResolveAPIKeyEnvFromProcess(t *testing.T) {
 	if provider.APIKey != "" {
 		t.Fatalf("APIKey = %q, want unresolved provider-command apiKeyEnv", provider.APIKey)
 	}
-	if provider.APIKeyEnv != "QG_CMD_API_KEY" {
+	if provider.APIKeyEnv != "SAKURA_CMD_API_KEY" {
 		t.Fatalf("APIKeyEnv = %q, want command apiKeyEnv preserved", provider.APIKeyEnv)
 	}
 }
@@ -294,13 +294,13 @@ func writeCommand(t *testing.T, script commandScript) string {
 				"Start-Sleep -Seconds " + itoa(script.BackgroundSleepSeconds)
 			lines = append(lines, "start /B powershell -NoProfile -Command \""+bgSleep+"\"")
 			lines = append(lines,
-				":qgWaitReady",
-				"if exist \""+readyFile+"\" goto qgReady",
-				"set /a QG_READY_TRIES+=1",
-				"if %QG_READY_TRIES% GEQ "+itoa(providerCommandReadyWaitAttempts)+" set QG_READY_TRIES=0",
+				":sakuraWaitReady",
+				"if exist \""+readyFile+"\" goto sakuraReady",
+				"set /a SAKURA_READY_TRIES+=1",
+				"if %SAKURA_READY_TRIES% GEQ "+itoa(providerCommandReadyWaitAttempts)+" set SAKURA_READY_TRIES=0",
 				"ping -n 2 127.0.0.1 >nul",
-				"goto qgWaitReady",
-				":qgReady",
+				"goto sakuraWaitReady",
+				":sakuraReady",
 			)
 		}
 		lines = append(lines, "exit /b "+itoa(script.ExitCode))

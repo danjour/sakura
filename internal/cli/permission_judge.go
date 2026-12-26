@@ -8,11 +8,11 @@ import (
 
 	"mvdan.cc/sh/v3/syntax"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/permissionjudge"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/permissionjudge"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sandbox"
 )
 
 func execPermissionJudge(options execOptions, resolved config.ResolvedConfig) agent.PermissionJudge {
@@ -31,7 +31,7 @@ func newPermissionJudgeForModel(resolved config.ResolvedConfig, model string) ag
 	if model == "" || config.ValidateSandboxDecisionModel(model) != nil {
 		return nil
 	}
-	profile, ok := permissionJudgeQGProfile(resolved)
+	profile, ok := permissionJudgeSakuraProfile(resolved)
 	if !ok {
 		return nil
 	}
@@ -39,7 +39,7 @@ func newPermissionJudgeForModel(resolved config.ResolvedConfig, model string) ag
 	if strings.TrimSpace(authed.APIKey) == "" {
 		return nil
 	}
-	account := qgaccount.NewClient(authed.APIKey)
+	account := sakuraaccount.NewClient(authed.APIKey)
 	if baseURL := strings.TrimSpace(authed.BaseURL); baseURL != "" {
 		account.BaseURL = baseURL
 	}
@@ -488,12 +488,12 @@ func subagentNumericToken(text string) bool {
 	return true
 }
 
-func permissionJudgeQGProfile(resolved config.ResolvedConfig) (config.ProviderProfile, bool) {
-	if resolved.Provider.IsQGProfile() {
+func permissionJudgeSakuraProfile(resolved config.ResolvedConfig) (config.ProviderProfile, bool) {
+	if resolved.Provider.IsSakuraProfile() {
 		return resolved.Provider, true
 	}
 	for _, profile := range resolved.Providers {
-		if profile.IsQGProfile() {
+		if profile.IsSakuraProfile() {
 			return profile, true
 		}
 	}

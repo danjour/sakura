@@ -7,16 +7,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/secrets"
+	"sakura/internal/redaction"
+	"sakura/internal/secrets"
 )
 
 const spillRetention = 7 * 24 * time.Hour
 
 func spillRootPath() string {
-	name := "qg-tool-output"
+	name := "sakura-tool-output"
 	if uid := os.Getuid(); uid >= 0 {
-		name = fmt.Sprintf("qg-tool-output-%d", uid)
+		name = fmt.Sprintf("sakura-tool-output-%d", uid)
 	}
 	return filepath.Join(os.TempDir(), name)
 }

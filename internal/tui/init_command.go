@@ -3,7 +3,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentinit"
+	"sakura/internal/agentinit"
 )
 
 func (m model) handleInitCommand() (tea.Model, tea.Cmd) {

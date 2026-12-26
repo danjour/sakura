@@ -8,10 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func pasteLines(n int) string {
@@ -42,10 +42,10 @@ func assertComposerPastePreviews(t *testing.T, m model, wantContents, wantLabels
 func TestLargePasteCollapsesAndSendsFullContent(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	releaseSessionLocksUnder(t, sessions.DefaultRoot(nil))
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{{Type: qgruntime.StreamEventDone}}}
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventDone}}}
 	m := newModel(context.Background(), Options{
 		Cwd:          t.TempDir(),
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    "muse-spark-1.3-contributor",
 		Provider:     provider,
 		Registry:     tools.NewRegistry(),
@@ -75,7 +75,7 @@ func TestLargePasteCollapsesAndSendsFullContent(t *testing.T) {
 	messages := provider.requests[0].Messages
 	var user string
 	for _, message := range messages {
-		if message.Role == qgruntime.MessageRoleUser {
+		if message.Role == sakuraruntime.MessageRoleUser {
 			user = message.Content
 		}
 	}
@@ -154,10 +154,10 @@ func TestHistoryRecallKeepsPasteCollapsed(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("XDG_DATA_HOME", t.TempDir())
 			releaseSessionLocksUnder(t, sessions.DefaultRoot(nil))
-			provider := &fakeProvider{events: []qgruntime.StreamEvent{{Type: qgruntime.StreamEventDone}}}
+			provider := &fakeProvider{events: []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventDone}}}
 			m := newModel(context.Background(), Options{
 				Cwd:          t.TempDir(),
-				ProviderName: "qg",
+				ProviderName: "sakura",
 				ModelName:    "muse-spark-1.3-contributor",
 				Provider:     provider,
 				Registry:     tools.NewRegistry(),

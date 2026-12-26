@@ -113,11 +113,11 @@ func TestLoginBoundHuggingFaceLoopbackOverrideUsesAnyPortWithOfflineAccess(t *te
 		"expires_in":    3600,
 	})
 	m := newTestManager(t, map[string]string{
-		"QG_OAUTH_HUGGINGFACE_CLIENT_ID":     "hf-client",
-		"QG_OAUTH_HUGGINGFACE_AUTHORIZE_URL": "https://huggingface.co/oauth/authorize",
-		"QG_OAUTH_HUGGINGFACE_TOKEN_URL":     ts.URL + "/token",
-		"QG_OAUTH_HUGGINGFACE_FLOW":          "loopback",
-		"QG_OAUTH_HUGGINGFACE_SCOPES":        "openid offline_access",
+		"SAKURA_OAUTH_HUGGINGFACE_CLIENT_ID":     "hf-client",
+		"SAKURA_OAUTH_HUGGINGFACE_AUTHORIZE_URL": "https://huggingface.co/oauth/authorize",
+		"SAKURA_OAUTH_HUGGINGFACE_TOKEN_URL":     ts.URL + "/token",
+		"SAKURA_OAUTH_HUGGINGFACE_FLOW":          "loopback",
+		"SAKURA_OAUTH_HUGGINGFACE_SCOPES":        "openid offline_access",
 	})
 	listener := &recordingListener{}
 	m.listen = listener.listen
@@ -169,11 +169,11 @@ func TestLoginBoundEnvProviderUsesLoopbackAndStoresTokens(t *testing.T) {
 		"id_token":      "id-env",
 	})
 	env := map[string]string{
-		"QG_OAUTH_ACME_CLIENT_ID":     "env-client",
-		"QG_OAUTH_ACME_CLIENT_SECRET": "env-secret",
-		"QG_OAUTH_ACME_AUTHORIZE_URL": "https://idp.example.com/authorize",
-		"QG_OAUTH_ACME_TOKEN_URL":     ts.URL + "/token",
-		"QG_OAUTH_ACME_SCOPES":        "openid offline_access",
+		"SAKURA_OAUTH_ACME_CLIENT_ID":     "env-client",
+		"SAKURA_OAUTH_ACME_CLIENT_SECRET": "env-secret",
+		"SAKURA_OAUTH_ACME_AUTHORIZE_URL": "https://idp.example.com/authorize",
+		"SAKURA_OAUTH_ACME_TOKEN_URL":     ts.URL + "/token",
+		"SAKURA_OAUTH_ACME_SCOPES":        "openid offline_access",
 	}
 	m := newTestManager(t, env)
 	listener := &recordingListener{}
@@ -235,10 +235,10 @@ func TestLoginBoundEnvProviderUsesLoopbackAndStoresTokens(t *testing.T) {
 }
 
 func TestLoginBoundHuggingFaceNeedsEnvEndpoints(t *testing.T) {
-	m := newTestManager(t, map[string]string{"QG_OAUTH_HUGGINGFACE_CLIENT_ID": "hf-client"})
+	m := newTestManager(t, map[string]string{"SAKURA_OAUTH_HUGGINGFACE_CLIENT_ID": "hf-client"})
 	opened := false
 	_, err := m.LoginBound(context.Background(), "huggingface", testHuggingFaceBaseURL, func(string) error { opened = true; return nil })
-	if err == nil || !strings.Contains(err.Error(), "QG_OAUTH_HUGGINGFACE_TOKEN_URL") {
+	if err == nil || !strings.Contains(err.Error(), "SAKURA_OAUTH_HUGGINGFACE_TOKEN_URL") {
 		t.Fatalf("err = %v, want a missing-endpoints error", err)
 	}
 	if opened {

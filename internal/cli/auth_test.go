@@ -12,25 +12,25 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
+	"sakura/internal/oauth"
 )
 
 func withAuthStore(t *testing.T) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "oauth-tokens.json")
-	t.Setenv("QG_OAUTH_TOKENS_PATH", path)
-	t.Setenv("QG_OAUTH_STORAGE", "file")
+	t.Setenv("SAKURA_OAUTH_TOKENS_PATH", path)
+	t.Setenv("SAKURA_OAUTH_STORAGE", "file")
 	return path
 }
 
 func TestRunAuthRejectsInvalidStorageMode(t *testing.T) {
 	withAuthStore(t)
-	t.Setenv("QG_OAUTH_STORAGE", "encryptd")
+	t.Setenv("SAKURA_OAUTH_STORAGE", "encryptd")
 	var stdout, stderr bytes.Buffer
 	if code := runWithDeps([]string{"auth", "status"}, &stdout, &stderr, appDeps{}); code == exitSuccess {
-		t.Fatalf("invalid QG_OAUTH_STORAGE should fail, got success; stdout=%q", stdout.String())
+		t.Fatalf("invalid SAKURA_OAUTH_STORAGE should fail, got success; stdout=%q", stdout.String())
 	}
-	if !strings.Contains(stderr.String(), "QG_OAUTH_STORAGE") {
+	if !strings.Contains(stderr.String(), "SAKURA_OAUTH_STORAGE") {
 		t.Fatalf("error should name the offending env var, stderr=%q", stderr.String())
 	}
 }
@@ -90,11 +90,11 @@ func TestRunAuthRemovedSubcommandsGuideToAPIKey(t *testing.T) {
 		if code := runWithDeps(args, &stdout, &stderr, appDeps{}); code == exitSuccess {
 			t.Errorf("%v should fail, got success", args)
 		}
-		if !strings.Contains(stderr.String(), "QG_API_KEY") || !strings.Contains(stderr.String(), "QUEBRAGALHO_API_KEY") {
-			t.Errorf("%v stderr = %q, want both gateway env vars in the guidance", args, stderr.String())
+		if !strings.Contains(stderr.String(), "/connect") {
+			t.Errorf("%v stderr = %q, want /connect in the guidance", args, stderr.String())
 		}
-		if args[0] == "auth" && args[1] == "login" && !strings.Contains(stderr.String(), "qg login") {
-			t.Errorf("%v stderr = %q, want a pointer to `qg login`", args, stderr.String())
+		if args[0] == "auth" && args[1] == "login" && !strings.Contains(stderr.String(), "sakura providers connect") {
+			t.Errorf("%v stderr = %q, want a pointer to `sakura providers connect`", args, stderr.String())
 		}
 	}
 	for _, args := range [][]string{
@@ -104,7 +104,7 @@ func TestRunAuthRemovedSubcommandsGuideToAPIKey(t *testing.T) {
 		if code := runWithDeps(args, &stdout, &stderr, appDeps{}); code != exitSuccess {
 			t.Errorf("%v help should succeed, stderr=%q", args, stderr.String())
 		}
-		if !strings.Contains(stdout.String(), "qg auth") {
+		if !strings.Contains(stdout.String(), "sakura auth") {
 			t.Errorf("%v stdout = %q, want auth help", args, stdout.String())
 		}
 	}
@@ -112,7 +112,7 @@ func TestRunAuthRemovedSubcommandsGuideToAPIKey(t *testing.T) {
 
 func TestRunAuthRefreshNoToken(t *testing.T) {
 	withAuthStore(t)
-	t.Setenv("QG_OAUTH_DEMO_CLIENT_ID", "client")
+	t.Setenv("SAKURA_OAUTH_DEMO_CLIENT_ID", "client")
 	var stdout, stderr bytes.Buffer
 	if code := runWithDeps([]string{"auth", "refresh", "demo"}, &stdout, &stderr, appDeps{}); code == exitSuccess {
 		t.Fatal("refresh with no stored token should fail")
@@ -141,7 +141,7 @@ func TestRunAuthHelp(t *testing.T) {
 	if code := runWithDeps([]string{"auth", "--help"}, &stdout, &stderr, appDeps{}); code != exitSuccess {
 		t.Fatalf("exit = %d", code)
 	}
-	for _, want := range []string{"qg auth", "logout", "status", "refresh", "reset --confirm", "QUEBRAGALHO_API_KEY"} {
+	for _, want := range []string{"sakura auth", "logout", "status", "refresh", "reset --confirm"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Fatalf("help missing %q:\n%s", want, stdout.String())
 		}

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
+	"sakura/internal/providerhealth"
 )
 
 func TestClassifySetupProbeSuccess(t *testing.T) {

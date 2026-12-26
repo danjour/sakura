@@ -13,11 +13,11 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/execution"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 type fakeSendNowSignal struct {
@@ -68,22 +68,22 @@ func TestSendNowBuffersMessagesBeforeWakingTurn(t *testing.T) {
 type streamingGateProvider struct {
 	started  chan struct{}
 	release  chan struct{}
-	requests []qgruntime.CompletionRequest
+	requests []sakuraruntime.CompletionRequest
 }
 
 func (provider *streamingGateProvider) StreamCompletion(
 	ctx context.Context,
-	request qgruntime.CompletionRequest,
-) (<-chan qgruntime.StreamEvent, error) {
+	request sakuraruntime.CompletionRequest,
+) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.requests = append(provider.requests, request)
-	ch := make(chan qgruntime.StreamEvent, 4)
+	ch := make(chan sakuraruntime.StreamEvent, 4)
 	if len(provider.requests) == 1 {
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "chunk "}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "chunk "}
 		close(provider.started)
 		<-provider.release
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "streamed answer"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "streamed answer"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -137,7 +137,7 @@ func TestCtrlEnterDuringTextStreamingInterruptsAndLaunchesNewTurn(t *testing.T) 
 	last := provider.requests[len(provider.requests)-1]
 	found := false
 	for _, message := range last.Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "MARKSTREAM") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "MARKSTREAM") {
 			found = true
 		}
 	}
@@ -155,16 +155,16 @@ func TestCtrlEnterDuringRealExecYieldDeliversInSameTurn(t *testing.T) {
 	t.Cleanup(func() { manager.StopAll() })
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewExecCommandTool(dir, manager))
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-exec", ToolName: "exec_command"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-exec", ArgumentsFragment: `{"cmd":"sleep 30","yield_time_ms":30000}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-exec"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-exec", ToolName: "exec_command"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-exec", ArgumentsFragment: `{"cmd":"sleep 30","yield_time_ms":30000}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-exec"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	m := continuationHarness(t, testSessionStore(t), provider, registry)
@@ -206,7 +206,7 @@ func TestCtrlEnterDuringRealExecYieldDeliversInSameTurn(t *testing.T) {
 	}
 	found := false
 	for _, message := range provider.requests[1].Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "MARKSAMETURN") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "MARKSAMETURN") {
 			found = true
 		}
 	}
@@ -378,9 +378,9 @@ func TestQueuedMessagesRenderAllSeparatedInOrder(t *testing.T) {
 }
 
 func TestAgentResponseLaunchesQueuedPrompt(t *testing.T) {
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "queued answer"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "queued answer"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	m := newQueuedMessageTestModel(t)
 	m.provider = provider
@@ -488,9 +488,9 @@ func TestEnterWhileExitingDoesNotQueuePrompt(t *testing.T) {
 }
 
 func TestAgentResponseLaunchesQueuedPromptAfterError(t *testing.T) {
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "queued answer"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "queued answer"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	m := newQueuedMessageTestModel(t)
 	m.provider = provider
@@ -663,8 +663,8 @@ func newQueuedMessageTestModel(t *testing.T) model {
 	return newModel(context.Background(), Options{
 		ProviderName: "openai",
 		ModelName:    "gpt-4.1",
-		Provider: &fakeProvider{events: []qgruntime.StreamEvent{
-			{Type: qgruntime.StreamEventDone},
+		Provider: &fakeProvider{events: []sakuraruntime.StreamEvent{
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 		Registry:     tools.NewRegistry(),
 		SessionStore: testSessionStore(t),
@@ -684,16 +684,16 @@ func TestInterleaveEnterInjectsIntoRunningTurn(t *testing.T) {
 	release := make(chan struct{})
 	registry := tools.NewRegistry()
 	registry.Register(deafEchoTool{release: release})
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "interleaved answer"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "interleaved answer"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	m := continuationHarness(t, store, provider, registry)
@@ -732,7 +732,7 @@ func TestInterleaveEnterInjectsIntoRunningTurn(t *testing.T) {
 	last := provider.requests[1]
 	found := false
 	for _, message := range last.Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "operator interleaves now") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "operator interleaves now") {
 			found = true
 		}
 	}
@@ -846,7 +846,7 @@ func TestInterleaveStrandedAfterTextOnlyTurnLaunchesSobrasTogetherInOrder(t *tes
 	req := provider.requests[len(provider.requests)-1]
 	var userMessages []string
 	for _, message := range req.Messages {
-		if message.Role == qgruntime.MessageRoleUser {
+		if message.Role == sakuraruntime.MessageRoleUser {
 			userMessages = append(userMessages, message.Content)
 		}
 	}
@@ -926,16 +926,16 @@ func TestInterleavedMessageAppearsOnceWithLiveSink(t *testing.T) {
 	release := make(chan struct{})
 	registry := tools.NewRegistry()
 	registry.Register(deafEchoTool{release: release})
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "interleaved answer"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "interleaved answer"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
@@ -1291,7 +1291,7 @@ func TestInterleaveEnterWithPendingAttachmentsKeepsComposer(t *testing.T) {
 	m.pending = true
 	m.activeRunID = 1
 	m.runID = 1
-	m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t)}
+	m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t)}
 	m.input.SetValue("analyze this")
 
 	updated, _ := m.Update(testInterleaveEnter(t, true))
@@ -1321,7 +1321,7 @@ func TestAttachmentsNoticeNamesTheTerminalSafeSendChord(t *testing.T) {
 		m.activeRunID = 1
 		m.runID = 1
 		m.keyboardDisambiguation = disambiguation
-		m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t)}
+		m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t)}
 		m.input.SetValue("analyze this")
 		return m
 	}
@@ -1371,7 +1371,7 @@ func TestInterleaveEnterWithAttachmentsAndEmptyComposerKeepsQueue(t *testing.T) 
 	m.pending = true
 	m.activeRunID = 1
 	m.runID = 1
-	m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t)}
+	m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t)}
 	m.queuedMessages = []string{"/tools"}
 	m.yieldNow = &fakeSendNowSignal{result: true}
 
@@ -1443,7 +1443,7 @@ func TestSendNowKeepsSpecialistQueueUntilTurnEnds(t *testing.T) {
 			_ = execCmd(flushCmd)
 			for i, req := range provider.requests {
 				for _, message := range req.Messages {
-					if message.Role != qgruntime.MessageRoleUser {
+					if message.Role != sakuraruntime.MessageRoleUser {
 						continue
 					}
 					if strings.Contains(message.Content, "/model glm-5.3") {
@@ -1490,7 +1490,7 @@ func TestSendNowKeepsSlashCommandsInQueueUntilTheyRunInOrder(t *testing.T) {
 	}
 	for i, req := range provider.requests {
 		for _, message := range req.Messages {
-			if message.Role != qgruntime.MessageRoleUser {
+			if message.Role != sakuraruntime.MessageRoleUser {
 				continue
 			}
 			if strings.Contains(message.Content, "/model glm-5.3") {
@@ -1554,11 +1554,11 @@ func TestSendNowInterruptKeepsDrainedMessageExactlyOnce(t *testing.T) {
 		t.Fatalf("expected the send-now batch parked for the flush drain, got %v", next.pendingSendNow)
 	}
 
-	deadRunMessages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "run A"},
-		{Role: qgruntime.MessageRoleUser, Content: "DRAINED-mid-turn"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "partial answer"},
+	deadRunMessages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "run A"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "DRAINED-mid-turn"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "partial answer"},
 	}
 	deadRow := transcriptRow{kind: rowUser, text: "DRAINED-mid-turn", runID: 7, id: "interleave-7-1"}
 	updated, flushCmd := next.Update(agentResponseMsg{
@@ -1629,7 +1629,7 @@ func TestRetryResendsMultiMessageTurnAsSeparateMessages(t *testing.T) {
 	}
 	var userMessages []string
 	for _, message := range provider.requests[1].Messages {
-		if message.Role == qgruntime.MessageRoleUser {
+		if message.Role == sakuraruntime.MessageRoleUser {
 			userMessages = append(userMessages, message.Content)
 		}
 	}
@@ -1703,9 +1703,9 @@ func TestSendNowWithoutSignalInterruptsAndLaunchesDraftSeparately(t *testing.T) 
 	m := newModel(context.Background(), Options{
 		ProviderName: "openai",
 		ModelName:    "gpt-4.1",
-		Provider: &fakeProvider{events: []qgruntime.StreamEvent{
-			{Type: qgruntime.StreamEventText, Content: "fresh answer"},
-			{Type: qgruntime.StreamEventDone},
+		Provider: &fakeProvider{events: []sakuraruntime.StreamEvent{
+			{Type: sakuraruntime.StreamEventText, Content: "fresh answer"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 		Registry:     tools.NewRegistry(),
 		SessionStore: testSessionStore(t),
@@ -1756,7 +1756,7 @@ func TestSendNowWithoutSignalInterruptsAndLaunchesDraftSeparately(t *testing.T) 
 	}
 	var userMessages []string
 	for _, message := range provider.requests[0].Messages {
-		if message.Role == qgruntime.MessageRoleUser {
+		if message.Role == sakuraruntime.MessageRoleUser {
 			userMessages = append(userMessages, message.Content)
 		}
 	}
@@ -1807,16 +1807,16 @@ func TestInterleaveEnterIntercalatesLiteralTextWithSuggestionOverlayOpen(t *test
 	release := make(chan struct{})
 	registry := tools.NewRegistry()
 	registry.Register(deafEchoTool{release: release})
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "interleaved answer"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "interleaved answer"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	m := continuationHarness(t, store, provider, registry)
@@ -1856,7 +1856,7 @@ func TestInterleaveEnterIntercalatesLiteralTextWithSuggestionOverlayOpen(t *test
 	}
 	found := false
 	for _, message := range provider.requests[1].Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "abra @arq MARKLITERAL texto") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "abra @arq MARKLITERAL texto") {
 			found = true
 		}
 	}
@@ -1867,9 +1867,9 @@ func TestInterleaveEnterIntercalatesLiteralTextWithSuggestionOverlayOpen(t *test
 
 func TestCtrlCCancelReturnsQueueToComposerAboveDraftWithoutLaunching(t *testing.T) {
 	m := newQueuedMessageTestModel(t)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "hello"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "hello"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m.provider = provider
 	m.pending = true
@@ -1902,9 +1902,9 @@ func TestCtrlCCancelReturnsQueueToComposerAboveDraftWithoutLaunching(t *testing.
 }
 
 func TestGoalPauseCancelReturnsQueueToComposerWithoutLaunching(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "hello"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "hello"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ProviderName: "openai",
@@ -1941,7 +1941,7 @@ func TestAltScreenRendersSussurroBlockOnce(t *testing.T) {
 	m := newModel(context.Background(), Options{AltScreen: true,
 		ProviderName: "openai",
 		ModelName:    "gpt-4.1",
-		Provider:     &fakeProvider{events: []qgruntime.StreamEvent{{Type: qgruntime.StreamEventDone}}},
+		Provider:     &fakeProvider{events: []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventDone}}},
 		Registry:     tools.NewRegistry(),
 		SessionStore: testSessionStore(t),
 	})
@@ -2004,16 +2004,16 @@ func TestSecondCtrlCClearsComposerDespiteLateCancelledRun(t *testing.T) {
 	release := make(chan struct{})
 	registry := tools.NewRegistry()
 	registry.Register(deafEchoTool{release: release})
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "late answer"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "late answer"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	m := continuationHarness(t, store, provider, registry)
@@ -2158,7 +2158,7 @@ func TestEndOfTurnSobrasLaunchTogetherSeparatelyAndInOrder(t *testing.T) {
 	req := provider.requests[len(provider.requests)-1]
 	var userMessages []string
 	for _, message := range req.Messages {
-		if message.Role == qgruntime.MessageRoleUser {
+		if message.Role == sakuraruntime.MessageRoleUser {
 			userMessages = append(userMessages, message.Content)
 		}
 	}

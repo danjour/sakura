@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/hooks"
+	"sakura/internal/plugins"
+	"sakura/internal/tools"
 )
 
 func fakePluginDeps(t *testing.T, loaded []plugins.LoadedPlugin) appDeps {
@@ -29,7 +29,7 @@ func fakePluginDeps(t *testing.T, loaded []plugins.LoadedPlugin) appDeps {
 func TestActivatePluginsRegistersToolAndCollectsHooks(t *testing.T) {
 	pluginDir := t.TempDir()
 	loaded := []plugins.LoadedPlugin{{
-		ID:        "qg.demo",
+		ID:        "sakura.demo",
 		Name:      "Demo",
 		Enabled:   true,
 		Source:    plugins.SourceProject,
@@ -58,8 +58,8 @@ func TestActivatePluginsRegistersToolAndCollectsHooks(t *testing.T) {
 	if len(activation.hooks) != 1 || activation.hooks[0].Event != hooks.EventBeforeTool {
 		t.Fatalf("expected one beforeTool plugin hook, got %#v", activation.hooks)
 	}
-	if activation.hooks[0].ID != "qg.demo.pre" {
-		t.Fatalf("plugin hook id = %q, want namespaced qg.demo.pre", activation.hooks[0].ID)
+	if activation.hooks[0].ID != "sakura.demo.pre" {
+		t.Fatalf("plugin hook id = %q, want namespaced sakura.demo.pre", activation.hooks[0].ID)
 	}
 	if stderr.Len() != 0 {
 		t.Fatalf("unexpected stderr for a clean activation: %s", stderr.String())
@@ -82,7 +82,7 @@ func TestActivatePluginsRegistersPluginSkillTool(t *testing.T) {
 	}
 
 	loaded := []plugins.LoadedPlugin{{
-		ID:        "qg.skills",
+		ID:        "sakura.skills",
 		Name:      "Skills",
 		Enabled:   true,
 		Source:    plugins.SourceProject,
@@ -139,7 +139,7 @@ func TestActivatePluginsAlwaysRegistersMultiRootSkillTool(t *testing.T) {
 	}
 	res := skillTool.Run(context.Background(), map[string]any{"name": "agents-skill"})
 	if res.Status != tools.StatusOK || !bytes.Contains([]byte(res.Output), []byte("agents body")) {
-		t.Fatalf("agents skill must load with qg plugin roots: %q (%s)", res.Status, res.Output)
+		t.Fatalf("agents skill must load with sakura plugin roots: %q (%s)", res.Status, res.Output)
 	}
 }
 
@@ -165,14 +165,14 @@ func TestActivatePluginsSurfacesLoadDiagnostics(t *testing.T) {
 		banned []string
 	}{
 		{"texto", execOutputText,
-			[]string{"[qg] Aviso: falha ao ativar plugin:", "Expected schemaVersion 1"},
-			[]string{"[qg] WARNING:", "plugin activation:"}},
+			[]string{"[sakura] Aviso: falha ao ativar plugin:", "Expected schemaVersion 1"},
+			[]string{"[sakura] WARNING:", "plugin activation:"}},
 		{"stream-json", execOutputStreamJSON,
-			[]string{"[qg] WARNING: plugin activation:", "Expected schemaVersion 1"},
-			[]string{"[qg] Aviso:", "falha ao ativar"}},
+			[]string{"[sakura] WARNING: plugin activation:", "Expected schemaVersion 1"},
+			[]string{"[sakura] Aviso:", "falha ao ativar"}},
 		{"json", execOutputJSON,
-			[]string{"[qg] WARNING: plugin activation:", "Expected schemaVersion 1"},
-			[]string{"[qg] Aviso:", "falha ao ativar"}},
+			[]string{"[sakura] WARNING: plugin activation:", "Expected schemaVersion 1"},
+			[]string{"[sakura] Aviso:", "falha ao ativar"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			registry := tools.NewRegistry()
@@ -218,7 +218,7 @@ func TestActivatePluginsFailsOpenOnLoadError(t *testing.T) {
 
 func TestActivatePluginsWarnsOnMalformedPluginButKeepsGood(t *testing.T) {
 	good := plugins.LoadedPlugin{
-		ID:        "qg.good",
+		ID:        "sakura.good",
 		Name:      "Good",
 		Enabled:   true,
 		Source:    plugins.SourceProject,
@@ -226,7 +226,7 @@ func TestActivatePluginsWarnsOnMalformedPluginButKeepsGood(t *testing.T) {
 		Tools:     []plugins.ToolExtension{{Name: "good_tool", Command: "true", Permission: plugins.PermissionPrompt}},
 	}
 	bad := plugins.LoadedPlugin{
-		ID:        "qg.bad",
+		ID:        "sakura.bad",
 		Name:      "Bad",
 		Enabled:   true,
 		Source:    plugins.SourceProject,
@@ -254,7 +254,7 @@ func TestNewHookDispatcherWithExtraFoldsPluginHooks(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	workspace := t.TempDir()
 	extra := []hooks.Definition{{
-		ID:      "qg.demo.pre",
+		ID:      "sakura.demo.pre",
 		Event:   hooks.EventBeforeTool,
 		Command: "guard.sh",
 		Enabled: true,

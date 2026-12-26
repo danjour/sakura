@@ -72,7 +72,7 @@ func outputTokenComponents(value string) (asciiNonSpace int, nonASCIIBytes int) 
 	return asciiNonSpace, nonASCIIBytes
 }
 
-const defaultSemanticTruncationNotice = "\n[qg] output truncated\n"
+const defaultSemanticTruncationNotice = "\n[sakura] output truncated\n"
 
 func budgetDefaultOutput(output string, budget outputBudget) budgetedOutput {
 	result := budgetedOutput{

@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/repomap"
+	"sakura/internal/i18n"
+	"sakura/internal/repomap"
 )
 
 const defaultRepoMapOutputFiles = 40

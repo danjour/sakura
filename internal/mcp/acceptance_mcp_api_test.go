@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func acceptanceStatus(t *testing.T, runtime *Runtime, server string) ServerStatus {
@@ -145,12 +145,12 @@ func TestAcceptanceMCPProjectApprovalRememberedPerProjectAndIdentity(t *testing.
 
 func TestAcceptanceMCPFailureReasonNeverCarriesExpandedSecret(t *testing.T) {
 	acceptanceHermeticEnv(t)
-	t.Setenv("QG_ACCEPT_SECRET", "ambient-secret-value")
+	t.Setenv("SAKURA_ACCEPT_SECRET", "ambient-secret-value")
 	dead := newAcceptanceHTTPServer(t, nil)
 	deadURL := dead.URL
 	dead.Close()
 	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"secretive":{"type":"http",`+
-		`"url":"`+deadURL+`/mcp?k=${QG_ACCEPT_SECRET}","headers":{"X-K":"${QG_ACCEPT_SECRET}"}}}`))
+		`"url":"`+deadURL+`/mcp?k=${SAKURA_ACCEPT_SECRET}","headers":{"X-K":"${SAKURA_ACCEPT_SECRET}"}}}`))
 
 	reason, skipped := acceptanceSkippedReason(runtime, "secretive")
 	if !skipped {

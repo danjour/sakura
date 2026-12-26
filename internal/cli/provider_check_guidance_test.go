@@ -3,12 +3,13 @@ package cli
 import (
 	"bytes"
 	"context"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/providerhealth"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestRunProvidersCheckMissingKeyPrintsNextAction(t *testing.T) {
@@ -17,14 +18,14 @@ func TestRunProvidersCheckMissingKeyPrintsNextAction(t *testing.T) {
 	deps := commandCenterDeps(t)
 	deps.resolveConfig = func(string, config.Overrides) (config.ResolvedConfig, error) {
 		profile := providerCheckGuidanceProfile()
-		return config.ResolvedConfig{ActiveProvider: "qg", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
+		return config.ResolvedConfig{ActiveProvider: "sakura", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
 	}
-	deps.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 		t.Fatal("newProvider should not run with a missing API key")
 		return nil, nil
 	}
 
-	exitCode := runWithDeps([]string{"providers", "check", "qg"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"providers", "check", "sakura"}, &stdout, &stderr, deps)
 
 	if exitCode != exitProvider {
 		t.Fatalf("exit code = %d, want %d", exitCode, exitProvider)
@@ -33,10 +34,10 @@ func TestRunProvidersCheckMissingKeyPrintsNextAction(t *testing.T) {
 		t.Fatalf("stdout = %q, want empty", stdout.String())
 	}
 	output := stderr.String()
-	if !strings.Contains(output, "o provedor qg precisa de chave de API; defina QG_API_KEY (or QUEBRAGALHO_API_KEY)") {
+	if !strings.Contains(output, "o provedor sakura precisa de chave de API; defina SAKURA_API_KEY") {
 		t.Fatalf("missing key error did not name env var: %q", output)
 	}
-	if !strings.Contains(output, "próximo: defina QG_API_KEY (or QUEBRAGALHO_API_KEY) e rode de novo qg providers check qg") {
+	if !strings.Contains(output, "próximo: defina SAKURA_API_KEY e rode de novo sakura providers check sakura") {
 		t.Fatalf("missing next action: %q", output)
 	}
 }
@@ -50,10 +51,10 @@ func TestRunProvidersCheckMissingKeyDoesNotLeakSecrets(t *testing.T) {
 		profile.BaseURL = "https://user:base-secret@api.groq.com/openai/v1?api_key=query-secret"
 		profile.AuthHeader = "Authorization"
 		profile.CustomHeaders = map[string]string{"X-Token": "custom-secret"}
-		return config.ResolvedConfig{ActiveProvider: "qg", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
+		return config.ResolvedConfig{ActiveProvider: "sakura", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
 	}
 
-	exitCode := runWithDeps([]string{"providers", "check", "qg"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"providers", "check", "sakura"}, &stdout, &stderr, deps)
 
 	if exitCode != exitProvider {
 		t.Fatalf("exit code = %d, want %d", exitCode, exitProvider)
@@ -80,7 +81,7 @@ func TestRunProvidersCheckConnectivitySkippedPrintsNextAction(t *testing.T) {
 		t.Fatalf("exit code = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
 	output := stdout.String()
-	if !strings.Contains(output, "próximo: rode qg providers check work --connectivity") {
+	if !strings.Contains(output, "próximo: rode sakura providers check work --connectivity") {
 		t.Fatalf("missing connectivity next action: %q", output)
 	}
 	if stderr.Len() != 0 {
@@ -120,7 +121,7 @@ func TestRunProvidersCheckConnectivityFailurePrintsGuidance(t *testing.T) {
 	if !strings.Contains(output, "provider.connectivity: Provider endpoint returned 401: invalid API key") {
 		t.Fatalf("missing primary health check message: %q", output)
 	}
-	if !strings.Contains(output, "próximo: confira a chave de API, a URL base e o modelo, depois rode de novo qg providers check local --connectivity") {
+	if !strings.Contains(output, "próximo: confira a chave de API, a URL base e o modelo, depois rode de novo sakura providers check local --connectivity") {
 		t.Fatalf("missing connectivity failure next action: %q", output)
 	}
 	if strings.Contains(output, "sk-test-secret") {
@@ -147,7 +148,7 @@ func TestRunProvidersCheckConnectivityOKPrintsExecNextAction(t *testing.T) {
 		t.Fatalf("exit code = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
 	output := stdout.String()
-	if !strings.Contains(output, `próximo: rode qg exec "hello" --model gpt-4.1`) {
+	if !strings.Contains(output, `próximo: rode sakura exec "hello" --model gpt-4.1`) {
 		t.Fatalf("missing ready next action: %q", output)
 	}
 }
@@ -163,9 +164,9 @@ func TestProviderCheckNextActionsOmitUnsafeProviderName(t *testing.T) {
 		health       providerhealth.Result
 		want         string
 	}{
-		{name: "without connectivity", want: "run qg providers check --connectivity"},
-		{name: "connectivity fail", connectivity: true, health: failHealth, want: "verify the API key, base URL, and model, then rerun qg providers check --connectivity"},
-		{name: "connectivity warn", connectivity: true, health: warnHealth, want: "review the warning, then rerun qg providers check --connectivity"},
+		{name: "without connectivity", want: "run sakura providers check --connectivity"},
+		{name: "connectivity fail", connectivity: true, health: failHealth, want: "verify the API key, base URL, and model, then rerun sakura providers check --connectivity"},
+		{name: "connectivity warn", connectivity: true, health: warnHealth, want: "review the warning, then rerun sakura providers check --connectivity"},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -190,8 +191,8 @@ func TestProviderCheckNextActionsHumanOmitUnsafeProviderName(t *testing.T) {
 		health       providerhealth.Result
 		want         string
 	}{
-		{name: "without connectivity", want: "rode qg providers check --connectivity"},
-		{name: "connectivity fail", connectivity: true, health: failHealth, want: "confira a chave de API, a URL base e o modelo, depois rode de novo qg providers check --connectivity"},
+		{name: "without connectivity", want: "rode sakura providers check --connectivity"},
+		{name: "connectivity fail", connectivity: true, health: failHealth, want: "confira a chave de API, a URL base e o modelo, depois rode de novo sakura providers check --connectivity"},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -227,7 +228,7 @@ func TestProviderCheckMissingKeyNextActionOmitsUnsafeProviderName(t *testing.T) 
 	profile.Name = hostileName
 
 	got := providerCheckMissingKeyNextAction(profile)
-	want := "defina QG_API_KEY (or QUEBRAGALHO_API_KEY) e rode de novo qg providers check"
+	want := "defina SAKURA_API_KEY e rode de novo sakura providers check"
 	if got != want {
 		t.Fatalf("providerCheckMissingKeyNextAction() = %q, want %q", got, want)
 	}
@@ -238,41 +239,38 @@ func TestProviderCheckMissingKeyNextActionOmitsUnsafeProviderName(t *testing.T) 
 
 func providerCheckGuidanceProfile() config.ProviderProfile {
 	return config.ProviderProfile{
-		Name:         "qg",
+		Name:         "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		CatalogID:    "qg",
-		BaseURL:      "https://api.quebragalho.dev/v1",
-		APIKeyEnv:    "QUEBRAGALHO_API_KEY",
+		CatalogID:    "sakura",
+		BaseURL:      gateway.BaseURL,
+		APIKeyEnv:    "SAKURA_API_KEY",
 		Model:        "muse-spark-1.3-contributor",
 	}
 }
 
-func TestRunProvidersCheckConnectivityKeylessCitesCredentialEnv(t *testing.T) {
+func TestRunProvidersCheckConnectivityKeylessCitesConnect(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	deps := commandCenterDeps(t)
 	deps.resolveConfig = func(string, config.Overrides) (config.ResolvedConfig, error) {
 		profile := providerCheckGuidanceProfile()
-		return config.ResolvedConfig{ActiveProvider: "qg", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
+		return config.ResolvedConfig{ActiveProvider: "sakura", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
 	}
 	deps.probeProviderHealth = func(context.Context, providerhealth.Options) providerhealth.Result {
 		return providerhealth.Result{
 			Status: providerhealth.StatusFail,
 			Checks: []providerhealth.Check{
-				{ID: "provider.auth", Status: providerhealth.StatusFail, Category: providerhealth.CategoryAuth, Message: "Provider qg requires API credentials."},
+				{ID: "provider.auth", Status: providerhealth.StatusFail, Category: providerhealth.CategoryAuth, Message: "Provider sakura requires API credentials."},
 			},
 		}
 	}
 
-	exitCode := runWithDeps([]string{"providers", "check", "qg", "--connectivity"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"providers", "check", "sakura", "--connectivity"}, &stdout, &stderr, deps)
 	if exitCode != exitProvider {
 		t.Fatalf("exit code = %d, want %d: %s", exitCode, exitProvider, stderr.String())
 	}
 	output := stdout.String()
-	if !strings.Contains(output, "QG_API_KEY (ou QUEBRAGALHO_API_KEY)") {
-		t.Fatalf("keyless connectivity advice must cite both gateway env vars: %q", output)
-	}
-	if !strings.Contains(output, "qg login") {
-		t.Fatalf("keyless connectivity advice must mention `qg login`: %q", output)
+	if !strings.Contains(output, "sakura providers connect") {
+		t.Fatalf("keyless connectivity advice must say how to connect: %q", output)
 	}
 }

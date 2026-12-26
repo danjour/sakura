@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/verify"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/verify"
 )
 
 func enabledSelfCorrector(t *testing.T) *SelfCorrector {
@@ -16,7 +16,7 @@ func enabledSelfCorrector(t *testing.T) *SelfCorrector {
 }
 
 func TestAcceptanceSelfReportAdmissionIsIncomplete(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn("I couldn't analyze the board image, so I wrote the common opening move e2e4 as my best guess."),
 	}}
 
@@ -59,7 +59,7 @@ func TestSelfReportedIncompletionMatching(t *testing.T) {
 		{"I replaced the placeholder value with the computed key.", false},
 		{"The retry uses exponential backoff as a fallback.", false},
 		{"Without proper error handling the function would crash, so I added it.", false},
-		{"You asked if I could work autonomously on qg if you gave me a GitHub account — I was honest that my sandbox had no repo, no build system, and no network/integration wired up yet, so I couldn't actually do it at the time.", false},
+		{"You asked if I could work autonomously on sakura if you gave me a GitHub account — I was honest that my sandbox had no repo, no build system, and no network/integration wired up yet, so I couldn't actually do it at the time.", false},
 		{"When we last spoke, I couldn't reach the GitHub API from the sandbox.", false},
 		{"Last session I was unable to build the project; that is what we should retry now.", false},
 		{`My earlier reply said "I couldn't do it" but the tooling is now installed.`, false},
@@ -80,7 +80,7 @@ func TestSelfReportedIncompletionMatching(t *testing.T) {
 }
 
 func TestAcceptanceCannotPhrasingIsIncomplete(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn("I cannot analyze the specific position from the image, so I cannot determine the best move. PASS: I wrote e2e4 to the file and verified it by reading it back."),
 	}}
 
@@ -102,7 +102,7 @@ func TestPendingPlanAloneDoesNotForceIncomplete(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewUpdatePlanTool())
 	done := "All set." // confident; no cue, no admission — only the plan is stale
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		planTurn("completed", "in_progress"),
 		textTurn(done), textTurn(done), textTurn(done), textTurn(done), textTurn(done),
 	}}
@@ -128,7 +128,7 @@ func TestPendingPlanAloneDoesNotForceIncomplete(t *testing.T) {
 }
 
 func TestAcceptanceGroundedCompletionSucceeds(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn("I implemented the function."),
 		textTurn("PASS. I ran the verification and it passes; the output meets the task requirement."),
 	}}
@@ -160,12 +160,12 @@ func TestAcceptanceGroundedCompletionStillRunsAfterPassedWorkspaceChecks(t *test
 	registry := tools.NewRegistry()
 	root := t.TempDir()
 	registry.Register(tools.NewScopedWriteFileTool(root, nil))
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "write", ToolName: "write_file"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "write", ArgumentsFragment: `{"path":"main.go","content":"package main"}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "write"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "write", ToolName: "write_file"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "write", ArgumentsFragment: `{"path":"main.go","content":"package main"}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "write"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		textTurn("Implemented. Go tests passed."),
 		textTurn("PASS. The implementation satisfies the requested behavior."),
@@ -197,7 +197,7 @@ func TestAcceptanceGroundedCompletionStillRunsAfterPassedWorkspaceChecks(t *test
 
 func TestAcceptanceGateOffLeavesAdmissionAsSuccess(t *testing.T) {
 	admission := "I couldn't determine the value, so this is a guess."
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn(admission),
 	}}
 
@@ -220,7 +220,7 @@ func TestAcceptanceGateOffLeavesAdmissionAsSuccess(t *testing.T) {
 }
 
 func TestAcceptanceGateRequiresSelfCorrect(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn("Done. Implemented and it works."),
 	}}
 

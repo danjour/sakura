@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 func acceptCacheHermetic(t *testing.T) {
@@ -18,8 +18,8 @@ func acceptCacheHermetic(t *testing.T) {
 	for _, key := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "APPDATA", "LOCALAPPDATA"} {
 		t.Setenv(key, t.TempDir())
 	}
-	t.Setenv("QG_CRED_STORAGE", "file")
-	t.Setenv("QG_TOOL_OUTPUT_CEILING_TOKENS", "")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_TOOL_OUTPUT_CEILING_TOKENS", "")
 }
 
 func acceptCacheWorkspace(t *testing.T) (string, *sandbox.Engine) {
@@ -46,7 +46,7 @@ func acceptWrite(t *testing.T, dir, name, data string) {
 	}
 }
 
-const acceptApprovedPrefix = "qgaccept probe"
+const acceptApprovedPrefix = "sakuraaccept probe"
 
 func acceptGrantProbe(t *testing.T, engine *sandbox.Engine) {
 	t.Helper()
@@ -73,9 +73,9 @@ func TestAcceptApprovalFromBeforeConversationReachesModel(t *testing.T) {
 	acceptGrantProbe(t, engine)
 	opts := acceptCacheOptions(dir)
 	opts.Sandbox = engine
-	p := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	p := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	if _, err := Run(context.Background(), "rode os testes", p, opts); err != nil {
 		t.Fatal(err)
@@ -111,16 +111,16 @@ func TestAcceptQualityToolOutputUncutAndEffortKept(t *testing.T) {
 	payload := b.String()
 	registry := tools.NewRegistry()
 	registry.Register(acceptBulkTool{output: payload})
-	p := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	p := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "accept_bulk"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "accept_bulk"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "ok"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "ok"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	opts := acceptCacheOptions(t.TempDir())
@@ -133,7 +133,7 @@ func TestAcceptQualityToolOutputUncutAndEffortKept(t *testing.T) {
 	}
 	found := false
 	for _, m := range p.requests[1].Messages {
-		if m.Role == qgruntime.MessageRoleTool && strings.Contains(m.Content, payload) {
+		if m.Role == sakuraruntime.MessageRoleTool && strings.Contains(m.Content, payload) {
 			found = true
 		}
 	}

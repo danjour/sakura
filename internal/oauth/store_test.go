@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
+	"sakura/internal/envstr"
 )
 
 func newTestStore(t *testing.T) (*Store, string) {
@@ -151,18 +151,18 @@ func TestStoreMalformedFailsClosed(t *testing.T) {
 }
 
 func TestEnvValueHermetic(t *testing.T) {
-	t.Setenv("QG_OAUTH_DEMO_CLIENT_ID", "ambient")
-	if got := envstr.Value(map[string]string{}, "QG_OAUTH_DEMO_CLIENT_ID"); got != "" {
+	t.Setenv("SAKURA_OAUTH_DEMO_CLIENT_ID", "ambient")
+	if got := envstr.Value(map[string]string{}, "SAKURA_OAUTH_DEMO_CLIENT_ID"); got != "" {
 		t.Fatalf("non-nil env map must be hermetic, got %q", got)
 	}
-	if got := envstr.Value(nil, "QG_OAUTH_DEMO_CLIENT_ID"); got != "ambient" {
+	if got := envstr.Value(nil, "SAKURA_OAUTH_DEMO_CLIENT_ID"); got != "ambient" {
 		t.Fatalf("nil env map should read os env, got %q", got)
 	}
 }
 
 func TestResolveStorePathHonorsOverride(t *testing.T) {
 	override := filepath.Join(t.TempDir(), "custom", "tok.json")
-	path, err := ResolveStorePath(map[string]string{"QG_OAUTH_TOKENS_PATH": override})
+	path, err := ResolveStorePath(map[string]string{"SAKURA_OAUTH_TOKENS_PATH": override})
 	if err != nil {
 		t.Fatalf("ResolveStorePath: %v", err)
 	}
@@ -293,9 +293,9 @@ func TestStoreExplicitFilePlaintextAndMixedCaseValues(t *testing.T) {
 		plaintext bool
 	}{
 		{"storage option file", StoreOptions{Storage: "file"}, true},
-		{"env file", StoreOptions{Env: map[string]string{"QG_OAUTH_STORAGE": "file"}}, true},
-		{"env mixed case file", StoreOptions{Env: map[string]string{"QG_OAUTH_STORAGE": " File "}}, true},
-		{"env mixed case encrypted", StoreOptions{Env: map[string]string{"QG_OAUTH_STORAGE": "Encrypted-File"}}, false},
+		{"env file", StoreOptions{Env: map[string]string{"SAKURA_OAUTH_STORAGE": "file"}}, true},
+		{"env mixed case file", StoreOptions{Env: map[string]string{"SAKURA_OAUTH_STORAGE": " File "}}, true},
+		{"env mixed case encrypted", StoreOptions{Env: map[string]string{"SAKURA_OAUTH_STORAGE": "Encrypted-File"}}, false},
 		{"storage option mixed case encrypted", StoreOptions{Storage: "ENCRYPTED-FILE"}, false},
 		{"encrypted flag", StoreOptions{Env: map[string]string{}, Encrypted: true}, false},
 	}
@@ -323,7 +323,7 @@ func TestStoreExplicitFilePlaintextAndMixedCaseValues(t *testing.T) {
 			}
 		})
 	}
-	if _, err := NewStore(StoreOptions{FilePath: filepath.Join(t.TempDir(), "t.json"), Env: map[string]string{"QG_OAUTH_STORAGE": "Bogus"}}); err == nil || !strings.Contains(err.Error(), "bogus") {
+	if _, err := NewStore(StoreOptions{FilePath: filepath.Join(t.TempDir(), "t.json"), Env: map[string]string{"SAKURA_OAUTH_STORAGE": "Bogus"}}); err == nil || !strings.Contains(err.Error(), "bogus") {
 		t.Fatalf("unknown storage err = %v, want it to name the value", err)
 	}
 }
@@ -411,7 +411,7 @@ func TestStoreFailedSealKeepsPlaintext(t *testing.T) {
 func TestExplicitEncryptedStoreRejectsPlaintext(t *testing.T) {
 	for name, options := range map[string]StoreOptions{
 		"storage option": {Storage: "encrypted-file"},
-		"env":            {Env: map[string]string{"QG_OAUTH_STORAGE": "encrypted-file"}},
+		"env":            {Env: map[string]string{"SAKURA_OAUTH_STORAGE": "encrypted-file"}},
 		"encrypted flag": {Env: map[string]string{}, Encrypted: true},
 	} {
 		path := filepath.Join(t.TempDir(), "tokens.json")

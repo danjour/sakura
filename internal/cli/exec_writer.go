@@ -8,13 +8,14 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/sessions"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
+
+const noProviderMessage = "No provider configured. Use /connect in sakura or run `sakura providers connect <provider>`."
 
 const streamJSONToolResultOutputLimit = 10 * 1024
 
@@ -87,12 +88,12 @@ func humanExecMessage(message string) string {
 		return helpText(i18n.CLIExecRunCancelledSignal)
 	case "run stopped with work unfinished":
 		return helpText(i18n.CLIExecRunStoppedUnfinished)
-	case "Response was cut off at the output token limit and may be incomplete. Raise the model's max output tokens or ask qg to continue.":
+	case "Response was cut off at the output token limit and may be incomplete. Raise the model's max output tokens or ask sakura to continue.":
 		return helpText(i18n.CLIExecResponseCutOff)
 	case "Response was withheld or cut by the provider's content filter and may be incomplete.":
 		return helpText(i18n.CLIExecResponseWithheld)
-	case "No provider configured. Set " + providercatalog.KeyEnvHint + " in your environment or run `qg login`, then run `qg setup qg` (see `qg setup --help`), or add .qg/config.json.":
-		return helpText(i18n.CLIExecNoProvider, helpText(i18n.CLIExecKeyEnvHint))
+	case noProviderMessage:
+		return helpText(i18n.CLIExecNoProvider)
 	}
 	if translated, ok := humanFinalMessage(message); ok {
 		return translated
@@ -651,7 +652,7 @@ func (writer *execEventWriter) errorEvent(code string, message string, recoverab
 		writer.writeJSON(map[string]any{"type": "error", "code": code, "message": message})
 		return
 	}
-	writer.writeStderr("[qg] " + humanExecMessage(message) + "\n")
+	writer.writeStderr("[sakura] " + humanExecMessage(message) + "\n")
 }
 
 func (writer *execEventWriter) runEnd(status string, exitCode int) {

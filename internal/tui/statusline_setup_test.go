@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestParseStatuslineCommand(t *testing.T) {

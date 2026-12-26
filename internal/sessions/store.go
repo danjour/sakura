@@ -15,9 +15,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/envstr"
+	"sakura/internal/fsutil"
+	"sakura/internal/userdirs"
 )
 
 const (
@@ -259,7 +259,7 @@ func NewStore(options StoreOptions) *Store {
 
 func DefaultRoot(env map[string]string) string {
 	dataHome, _ := userdirs.DataHome(userdirs.MapEnvironment(env), userdirs.DataModeXDGUnvalidated)
-	return filepath.Join(dataHome, "qg", "sessions")
+	return filepath.Join(dataHome, "sakura", "sessions")
 }
 
 func ValidSessionID(sessionID string) bool {
@@ -272,10 +272,10 @@ func (store *Store) Create(input CreateInput) (Metadata, error) {
 		sessionID = store.createID()
 	}
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, fmt.Errorf("invalid qg session id %q", input.SessionID)
+		return Metadata{}, fmt.Errorf("invalid sakura session id %q", input.SessionID)
 	}
 	if input.Depth < 0 {
-		return Metadata{}, fmt.Errorf("invalid qg session depth %d", input.Depth)
+		return Metadata{}, fmt.Errorf("invalid sakura session depth %d", input.Depth)
 	}
 
 	timestamp := store.timestamp()
@@ -315,36 +315,36 @@ func (store *Store) Create(input CreateInput) (Metadata, error) {
 	}
 
 	if err := os.MkdirAll(store.RootDir, 0o700); err != nil {
-		return Metadata{}, fmt.Errorf("create qg session root: %w", err)
+		return Metadata{}, fmt.Errorf("create sakura session root: %w", err)
 	}
 	if err := os.Mkdir(store.sessionPath(sessionID), 0o700); err != nil {
 		if errors.Is(err, os.ErrExist) {
-			return Metadata{}, fmt.Errorf("qg session already exists: %s", sessionID)
+			return Metadata{}, fmt.Errorf("sakura session already exists: %s", sessionID)
 		}
-		return Metadata{}, fmt.Errorf("create qg session directory: %w", err)
+		return Metadata{}, fmt.Errorf("create sakura session directory: %w", err)
 	}
 	if err := syncDir(store.RootDir); err != nil {
-		return Metadata{}, fmt.Errorf("sync qg session root: %w", err)
+		return Metadata{}, fmt.Errorf("sync sakura session root: %w", err)
 	}
 	if err := store.writeMetadata(session); err != nil {
 		return Metadata{}, err
 	}
 	file, err := os.OpenFile(store.eventsPath(sessionID), os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
-		return Metadata{}, fmt.Errorf("create qg session events file: %w", err)
+		return Metadata{}, fmt.Errorf("create sakura session events file: %w", err)
 	}
 	if err := file.Close(); err != nil {
-		return Metadata{}, fmt.Errorf("close qg session events file: %w", err)
+		return Metadata{}, fmt.Errorf("close sakura session events file: %w", err)
 	}
 	if err := syncDir(store.sessionPath(sessionID)); err != nil {
-		return Metadata{}, fmt.Errorf("sync qg session dir: %w", err)
+		return Metadata{}, fmt.Errorf("sync sakura session dir: %w", err)
 	}
 	return session, nil
 }
 
 func (store *Store) Get(sessionID string) (*Metadata, error) {
 	if !ValidSessionID(sessionID) {
-		return nil, fmt.Errorf("invalid qg session id %q", sessionID)
+		return nil, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	session, err := store.loadSession(sessionID)
 	if err != nil {
@@ -358,11 +358,11 @@ func (store *Store) Get(sessionID string) (*Metadata, error) {
 
 func (store *Store) List() ([]Metadata, error) {
 	if err := os.MkdirAll(store.RootDir, 0o700); err != nil {
-		return nil, fmt.Errorf("create qg session root: %w", err)
+		return nil, fmt.Errorf("create sakura session root: %w", err)
 	}
 	entries, err := os.ReadDir(store.RootDir)
 	if err != nil {
-		return nil, fmt.Errorf("read qg session root: %w", err)
+		return nil, fmt.Errorf("read sakura session root: %w", err)
 	}
 	sessions := []Metadata{}
 	for _, entry := range entries {
@@ -425,14 +425,14 @@ func (store *Store) LatestResumable() (*Metadata, error) {
 
 func (store *Store) Fork(parentSessionID string, input ForkInput) (Metadata, error) {
 	if !ValidSessionID(parentSessionID) {
-		return Metadata{}, fmt.Errorf("invalid qg session id %q", parentSessionID)
+		return Metadata{}, fmt.Errorf("invalid sakura session id %q", parentSessionID)
 	}
 	parent, err := store.Get(parentSessionID)
 	if err != nil {
 		return Metadata{}, err
 	}
 	if parent == nil {
-		return Metadata{}, fmt.Errorf("qg session not found: %s", parentSessionID)
+		return Metadata{}, fmt.Errorf("sakura session not found: %s", parentSessionID)
 	}
 	events, err := store.ReadEvents(parentSessionID)
 	if err != nil {
@@ -452,7 +452,7 @@ func (store *Store) Fork(parentSessionID string, input ForkInput) (Metadata, err
 		kind = SessionKindFork
 	}
 	if kind != SessionKindFork && kind != SessionKindSide {
-		return Metadata{}, fmt.Errorf("invalid qg fork session kind %q", kind)
+		return Metadata{}, fmt.Errorf("invalid sakura fork session kind %q", kind)
 	}
 	fork, err := store.Create(CreateInput{
 		SessionID:          input.SessionID,
@@ -508,11 +508,11 @@ func (store *Store) Fork(parentSessionID string, input ForkInput) (Metadata, err
 
 func (store *Store) RecordSpec(sessionID string, input RecordSpecInput) (Metadata, Event, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, Event{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, Event{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	status := normalizeSpecStatus(input.SpecStatus)
 	if status == "" {
-		return Metadata{}, Event{}, fmt.Errorf("qg spec status is required")
+		return Metadata{}, Event{}, fmt.Errorf("sakura spec status is required")
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -565,7 +565,7 @@ func (store *Store) AppendEvent(sessionID string, input AppendEventInput) (Event
 
 func (store *Store) AppendEvents(sessionID string, inputs []AppendEventInput) ([]Event, error) {
 	if !ValidSessionID(sessionID) {
-		return nil, fmt.Errorf("invalid qg session id %q", sessionID)
+		return nil, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	prepared, err := prepareAppendEventInputs(inputs)
 	if err != nil {
@@ -585,10 +585,10 @@ func (store *Store) AppendEvents(sessionID string, inputs []AppendEventInput) ([
 
 func (store *Store) AppendEventUnlessExists(sessionID string, input AppendEventInput, exists func([]Event) bool) (Event, bool, error) {
 	if !ValidSessionID(sessionID) {
-		return Event{}, false, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Event{}, false, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	if strings.TrimSpace(string(input.Type)) == "" {
-		return Event{}, false, fmt.Errorf("qg session event type is required")
+		return Event{}, false, fmt.Errorf("sakura session event type is required")
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -650,7 +650,7 @@ func (store *Store) appendPreparedEventsLocked(sessionID string, inputs []prepar
 		}
 		data, err := json.Marshal(event)
 		if err != nil {
-			return nil, fmt.Errorf("encode qg session event: %w", err)
+			return nil, fmt.Errorf("encode sakura session event: %w", err)
 		}
 		batch.Write(data)
 		batch.WriteByte('\n')
@@ -658,18 +658,18 @@ func (store *Store) appendPreparedEventsLocked(sessionID string, inputs []prepar
 	}
 	file, err := os.OpenFile(store.eventsPath(sessionID), os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600)
 	if err != nil {
-		return nil, fmt.Errorf("append qg session event: %w", err)
+		return nil, fmt.Errorf("append sakura session event: %w", err)
 	}
 	if _, err := file.Write(batch.Bytes()); err != nil {
 		_ = file.Close()
-		return nil, fmt.Errorf("append qg session event: %w", err)
+		return nil, fmt.Errorf("append sakura session event: %w", err)
 	}
 	if err := file.Sync(); err != nil {
 		_ = file.Close()
-		return nil, fmt.Errorf("sync qg session event: %w", err)
+		return nil, fmt.Errorf("sync sakura session event: %w", err)
 	}
 	if err := file.Close(); err != nil {
-		return nil, fmt.Errorf("close qg session event file: %w", err)
+		return nil, fmt.Errorf("close sakura session event file: %w", err)
 	}
 	last := events[len(events)-1]
 	if session.EventCount == 0 {
@@ -685,11 +685,11 @@ func (store *Store) appendPreparedEventsLocked(sessionID string, inputs []prepar
 
 func (store *Store) UpdateTitle(sessionID string, title string) (Metadata, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	trimmed := strings.TrimSpace(title)
 	if trimmed == "" {
-		return Metadata{}, fmt.Errorf("qg session title is required")
+		return Metadata{}, fmt.Errorf("sakura session title is required")
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -713,11 +713,11 @@ func (store *Store) UpdateTitle(sessionID string, title string) (Metadata, error
 
 func (store *Store) UpdateTitleIfCurrent(sessionID string, expected string, title string) (Metadata, bool, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, false, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, false, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	trimmed := strings.TrimSpace(title)
 	if trimmed == "" {
-		return Metadata{}, false, fmt.Errorf("qg session title is required")
+		return Metadata{}, false, fmt.Errorf("sakura session title is required")
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -744,7 +744,7 @@ func (store *Store) UpdateTitleIfCurrent(sessionID string, expected string, titl
 
 func (store *Store) UpdateModel(sessionID string, modelID string) (Metadata, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	modelID = strings.TrimSpace(modelID)
 	unlock, err := store.lockSession(sessionID)
@@ -769,7 +769,7 @@ func (store *Store) UpdateModel(sessionID string, modelID string) (Metadata, err
 
 func (store *Store) UpdateProviderAccounts(sessionID string, accounts map[string]string) (Metadata, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -794,7 +794,7 @@ func (store *Store) UpdateProviderAccounts(sessionID string, accounts map[string
 
 func (store *Store) UpdateModelSelection(sessionID string, provider string, providerName string, modelID string, reasoningEffort string) (Metadata, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -869,14 +869,14 @@ func (store *Store) ReadEvents(sessionID string) ([]Event, error) {
 
 func (store *Store) ReadEventsWithPresence(sessionID string) ([]Event, bool, error) {
 	if !ValidSessionID(sessionID) {
-		return nil, false, fmt.Errorf("invalid qg session id %q", sessionID)
+		return nil, false, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	data, err := os.ReadFile(store.eventsPath(sessionID))
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return []Event{}, false, nil
 		}
-		return nil, false, fmt.Errorf("read qg session events: %w", err)
+		return nil, false, fmt.Errorf("read sakura session events: %w", err)
 	}
 	tornTailPossible := len(data) > 0 && data[len(data)-1] != '\n'
 	lines := bytes.Split(data, []byte{'\n'})
@@ -897,7 +897,7 @@ func (store *Store) ReadEventsWithPresence(sessionID string) ([]Event, bool, err
 			if index == lastNonEmpty && tornTailPossible {
 				break
 			}
-			return nil, true, fmt.Errorf("invalid json in qg session %s %s at line %d: %w", sessionID, EventsFile, index+1, err)
+			return nil, true, fmt.Errorf("invalid json in sakura session %s %s at line %d: %w", sessionID, EventsFile, index+1, err)
 		}
 		events = append(events, event)
 	}
@@ -910,7 +910,7 @@ func (store *Store) timestamp() string {
 
 func (store *Store) createID() string {
 	timestamp := store.now().UTC()
-	return fmt.Sprintf("qg_%s_%d_%d", timestamp.Format("20060102150405"), timestamp.UnixNano(), store.idCounter.Add(1))
+	return fmt.Sprintf("sakura_%s_%d_%d", timestamp.Format("20060102150405"), timestamp.UnixNano(), store.idCounter.Add(1))
 }
 
 func (store *Store) sessionLock(sessionID string) *sync.Mutex {
@@ -964,7 +964,7 @@ func (store *Store) readMetadata(sessionID string) (Metadata, error) {
 	}
 	var session Metadata
 	if err := json.Unmarshal(data, &session); err != nil {
-		return Metadata{}, fmt.Errorf("invalid qg session metadata %s: %w", sessionID, err)
+		return Metadata{}, fmt.Errorf("invalid sakura session metadata %s: %w", sessionID, err)
 	}
 	return session, nil
 }
@@ -972,19 +972,19 @@ func (store *Store) readMetadata(sessionID string) (Metadata, error) {
 func (store *Store) writeMetadata(session Metadata) error {
 	data, err := json.MarshalIndent(session, "", "  ")
 	if err != nil {
-		return fmt.Errorf("encode qg session metadata: %w", err)
+		return fmt.Errorf("encode sakura session metadata: %w", err)
 	}
 	path := store.metadataPath(session.SessionID)
 	tmp := fmt.Sprintf("%s.tmp-%d", path, store.idCounter.Add(1))
 	if err := writeFileSync(tmp, append(data, '\n'), 0o600); err != nil {
-		return fmt.Errorf("write qg session metadata: %w", err)
+		return fmt.Errorf("write sakura session metadata: %w", err)
 	}
 	if err := fsutil.RenameWithRetry(tmp, path, nil); err != nil {
 		_ = os.Remove(tmp)
-		return fmt.Errorf("replace qg session metadata: %w", err)
+		return fmt.Errorf("replace sakura session metadata: %w", err)
 	}
 	if err := syncDir(filepath.Dir(path)); err != nil {
-		return fmt.Errorf("sync qg session dir: %w", err)
+		return fmt.Errorf("sync sakura session dir: %w", err)
 	}
 	return nil
 }
@@ -1146,7 +1146,7 @@ func rawPayload(payload any) (json.RawMessage, error) {
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
-		return nil, fmt.Errorf("encode qg session payload: %w", err)
+		return nil, fmt.Errorf("encode sakura session payload: %w", err)
 	}
 	return data, nil
 }
@@ -1155,7 +1155,7 @@ func prepareAppendEventInputs(inputs []AppendEventInput) ([]preparedAppendEvent,
 	prepared := make([]preparedAppendEvent, 0, len(inputs))
 	for _, input := range inputs {
 		if strings.TrimSpace(string(input.Type)) == "" {
-			return nil, fmt.Errorf("qg session event type is required")
+			return nil, fmt.Errorf("sakura session event type is required")
 		}
 		payload, err := rawPayload(input.Payload)
 		if err != nil {

@@ -554,7 +554,7 @@ func TestProgramPlatformsNeverOpenMic(t *testing.T) {
 }
 
 func TestProgramOverrideEnvForcesProgramPath(t *testing.T) {
-	t.Setenv("QG_STT_CAPTURE", "program")
+	t.Setenv("SAKURA_STT_CAPTURE", "program")
 	var micCalls atomic.Int32
 	cap := &captured{}
 	r := NewRecorder(RecorderOptions{
@@ -568,7 +568,7 @@ func TestProgramOverrideEnvForcesProgramPath(t *testing.T) {
 		tempDir: testTempDir(t),
 	})
 	if err := r.Start(); err != nil {
-		t.Fatalf("Start with QG_STT_CAPTURE=program should use the program, got %v", err)
+		t.Fatalf("Start with SAKURA_STT_CAPTURE=program should use the program, got %v", err)
 	}
 	if _, err := r.Stop(); err != nil {
 		t.Fatalf("Stop: %v", err)

@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specialist"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/mcp"
+	"sakura/internal/redaction"
+	"sakura/internal/specialist"
+	"sakura/internal/tools"
 )
 
 type serveOptions struct {
@@ -50,12 +50,12 @@ func runServe(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) i
 		return exitSuccess
 	}
 	if options.subagents {
-		if err := applySubagentEnv(os.Getenv("QG_SUBAGENT_ENV")); err != nil {
+		if err := applySubagentEnv(os.Getenv("SAKURA_SUBAGENT_ENV")); err != nil {
 			return writeExecUsageError(stderr, err.Error())
 		}
 	}
 	if !options.mcp {
-		return writeExecUsageError(stderr, "serve requires --mcp. Use `qg serve --mcp`.")
+		return writeExecUsageError(stderr, "serve requires --mcp. Use `sakura serve --mcp`.")
 	}
 	switch strings.TrimSpace(options.permissionMode) {
 	case "", "plan", "spec-draft", "auto", "member-auto", "ask", "unsafe":
@@ -84,13 +84,13 @@ func runServe(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) i
 		}
 	}
 	if options.allowUnsafeTools {
-		if _, err := fmt.Fprintln(stderr, "[qg] Unsafe MCP server tools enabled because --allow-unsafe-tools was passed."); err != nil {
+		if _, err := fmt.Fprintln(stderr, "[sakura] Unsafe MCP server tools enabled because --allow-unsafe-tools was passed."); err != nil {
 			return exitCrash
 		}
 	}
 
 	err = mcp.Serve(serveCtx, deps.stdin, stdout, registry, mcp.ServeOptions{
-		Name:              "qg",
+		Name:              "sakura",
 		Version:           version,
 		PermissionGranted: options.allowUnsafeTools || options.subagents,
 		WorkspaceRoot:     workspaceRoot,
@@ -128,7 +128,7 @@ func applySubagentEnv(raw string) error {
 		if value == nil {
 			_ = os.Unsetenv(key)
 		} else if err := os.Setenv(key, *value); err != nil {
-			return execUsageError{fmt.Sprintf("QG_SUBAGENT_ENV %s: %v", key, err)}
+			return execUsageError{fmt.Sprintf("SAKURA_SUBAGENT_ENV %s: %v", key, err)}
 		}
 	}
 	return nil

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
+	"sakura/internal/config"
+	"sakura/internal/providers/acpagent"
 )
 
 func agentProfile() config.ProviderProfile {
@@ -33,7 +33,7 @@ func TestAnOfficialClientNeedsNoCredentialAndIsNotStartedWithoutConnectivity(t *
 		t.Fatalf("result = %+v", result)
 	}
 	auth := result.Check("provider.auth")
-	if auth == nil || auth.Status != StatusPass || !strings.Contains(auth.Message, "qg holds no credential") {
+	if auth == nil || auth.Status != StatusPass || !strings.Contains(auth.Message, "sakura holds no credential") {
 		t.Fatalf("auth check = %+v", auth)
 	}
 	if result.Check("provider.connectivity") != nil {

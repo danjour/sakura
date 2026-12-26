@@ -5,12 +5,12 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestAttachmentSendRightAfterPasteKeepsImageBytes(t *testing.T) {
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{{Type: qgruntime.StreamEventDone}}}
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventDone}}}
 	m := newModel(context.Background(), Options{
 		ModelName:    "muse-ember-1.1",
 		ProviderName: "openai",

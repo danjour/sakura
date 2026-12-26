@@ -16,9 +16,9 @@ const builtinLoopPrompt = "Continue the ongoing task in this repository.\n" +
 
 func ResolveLoopPrompt(cwd, home string) (string, error) {
 	dirs := []string{
-		filepath.Join(cwd, ".qg"),
+		filepath.Join(cwd, ".sakura"),
 		filepath.Join(cwd, ".agents"),
-		filepath.Join(home, ".qg"),
+		filepath.Join(home, ".sakura"),
 		filepath.Join(home, ".agents"),
 	}
 	for _, dir := range dirs {

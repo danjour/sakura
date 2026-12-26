@@ -9,26 +9,26 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuracommands"
 )
 
 func strPtr(value string) *string { return &value }
 func int64Ptr(value int64) *int64 { return &value }
 
-func TestRunModelsJSONEnrichesQGPricingLive(t *testing.T) {
-	fake := &fakeQGAccount{models: []qgaccount.ModelInfo{
+func TestRunModelsJSONEnrichesSakuraPricingLive(t *testing.T) {
+	fake := &fakeSakuraAccount{models: []sakuraaccount.ModelInfo{
 		{
 			ID:              "muse-spark-1.3-contributor",
-			OwnedBy:         "QG",
+			OwnedBy:         "Sakura",
 			DisplayName:     strPtr("Muse Spark"),
 			ContextLength:   int64Ptr(1000000),
 			MaxOutputTokens: nil,
-			Capabilities:    qgaccount.ModelCapabilities{Tools: true, Vision: false, Reasoning: true},
+			Capabilities:    sakuraaccount.ModelCapabilities{Tools: true, Vision: false, Reasoning: true},
 			AcceptsBonus:    true,
-			Pricing:         qgaccount.ModelPricing{Currency: "USD", Input: "0.10", Output: "0.40", CachedInput: "0.01"},
-			PricingBRL:      qgaccount.ModelPricing{Currency: "BRL", Input: "0.5", Output: "2.0", CachedInput: "0.05"},
+			Pricing:         sakuraaccount.ModelPricing{Currency: "USD", Input: "0.10", Output: "0.40", CachedInput: "0.01"},
+			PricingBRL:      sakuraaccount.ModelPricing{Currency: "BRL", Input: "0.5", Output: "2.0", CachedInput: "0.05"},
 			Offer:           nil,
 		},
 	}}
@@ -77,13 +77,13 @@ func TestRunModelsJSONEnrichesQGPricingLive(t *testing.T) {
 }
 
 func TestRunModelsTextShowsPricingPerMillion(t *testing.T) {
-	fake := &fakeQGAccount{models: []qgaccount.ModelInfo{
+	fake := &fakeSakuraAccount{models: []sakuraaccount.ModelInfo{
 		{
 			ID:           "muse-spark-1.3-contributor",
-			Pricing:      qgaccount.ModelPricing{Currency: "USD", Input: "0.10", Output: "0.40"},
-			PricingBRL:   qgaccount.ModelPricing{Currency: "BRL", Input: "0.50", Output: "2.00"},
+			Pricing:      sakuraaccount.ModelPricing{Currency: "USD", Input: "0.10", Output: "0.40"},
+			PricingBRL:   sakuraaccount.ModelPricing{Currency: "BRL", Input: "0.50", Output: "2.00"},
 			AcceptsBonus: true,
-			Offer:        &qgaccount.ModelOffer{Type: "relampago", DiscountPercent: 20},
+			Offer:        &sakuraaccount.ModelOffer{Type: "relampago", DiscountPercent: 20},
 		},
 	}}
 	deps := accountDeps(t, fake)
@@ -101,7 +101,7 @@ func TestRunModelsTextShowsPricingPerMillion(t *testing.T) {
 }
 
 func TestRunModelsDegradesWithoutKey(t *testing.T) {
-	fake := &fakeQGAccount{modelsErr: &qgaccount.APIError{StatusCode: 401, Message: "invalid api key"}}
+	fake := &fakeSakuraAccount{modelsErr: &sakuraaccount.APIError{StatusCode: 401, Message: "invalid api key"}}
 	deps := accountDeps(t, fake)
 
 	var stdout, stderr bytes.Buffer
@@ -114,11 +114,11 @@ func TestRunModelsDegradesWithoutKey(t *testing.T) {
 }
 
 func TestRunModelsTextShowsCapabilitiesAndDescription(t *testing.T) {
-	fake := &fakeQGAccount{models: []qgaccount.ModelInfo{
+	fake := &fakeSakuraAccount{models: []sakuraaccount.ModelInfo{
 		{
 			ID:           "muse-spark-1.3-contributor",
-			Capabilities: qgaccount.ModelCapabilities{Tools: true, Vision: false, Reasoning: true},
-			Description:  strPtr("Modelo de código da QG"),
+			Capabilities: sakuraaccount.ModelCapabilities{Tools: true, Vision: false, Reasoning: true},
+			Description:  strPtr("Modelo de código da Sakura"),
 		},
 	}}
 	deps := accountDeps(t, fake)
@@ -131,14 +131,14 @@ func TestRunModelsTextShowsCapabilitiesAndDescription(t *testing.T) {
 	if !strings.Contains(out, "recursos: tools, reasoning") {
 		t.Fatalf("capabilities missing (or a false flag printed):\n%s", out)
 	}
-	if !strings.Contains(out, "Modelo de código da QG") {
+	if !strings.Contains(out, "Modelo de código da Sakura") {
 		t.Fatalf("description missing:\n%s", out)
 	}
 }
 
 func TestRunModelsDegradesQuietlyWithoutKey(t *testing.T) {
 	deps := appDeps{
-		newQGAccountClient: func() (qgAccountAPI, error) {
+		newSakuraAccountClient: func() (sakuraAccountAPI, error) {
 			return nil, errors.New("network disabled in tests")
 		},
 	}
@@ -154,23 +154,23 @@ func TestRunModelsDegradesQuietlyWithoutKey(t *testing.T) {
 	}
 }
 
-func TestRunModelsListUsesAccountCatalogForQG(t *testing.T) {
+func TestRunModelsListUsesAccountCatalogForSakura(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		live []qgaccount.ModelInfo
+		live []sakuraaccount.ModelInfo
 		want []string
 	}{
-		{"empty account", []qgaccount.ModelInfo{}, []string{}},
-		{"partial account", []qgaccount.ModelInfo{
+		{"empty account", []sakuraaccount.ModelInfo{}, []string{}},
+		{"partial account", []sakuraaccount.ModelInfo{
 			{ID: "deepseek-v4-pro"},
 			{ID: "live-only"},
-			{ID: "muse-ember-1.1", Type: strPtr(qgaccount.ModelTypeVideo)},
+			{ID: "muse-ember-1.1", Type: strPtr(sakuraaccount.ModelTypeVideo)},
 		}, []string{"deepseek-v4-pro", "live-only"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			deps := accountDeps(t, &fakeQGAccount{models: tc.live})
+			deps := accountDeps(t, &fakeSakuraAccount{models: tc.live})
 			var stdout, stderr bytes.Buffer
-			if code := runWithDeps([]string{"models", "list", "--provider", "qg", "--json"}, &stdout, &stderr, deps); code != exitSuccess {
+			if code := runWithDeps([]string{"models", "list", "--provider", "sakura", "--json"}, &stdout, &stderr, deps); code != exitSuccess {
 				t.Fatalf("exit = %d: %s", code, stderr.String())
 			}
 			var payload struct {
@@ -191,14 +191,14 @@ func TestRunModelsListUsesAccountCatalogForQG(t *testing.T) {
 }
 
 func TestRunModelsListAppendsLiveOnlyModels(t *testing.T) {
-	liveOnly := "qg-live-only-test-model"
-	fake := &fakeQGAccount{models: []qgaccount.ModelInfo{
+	liveOnly := "sakura-live-only-test-model"
+	fake := &fakeSakuraAccount{models: []sakuraaccount.ModelInfo{
 		{
 			ID:              liveOnly,
 			DisplayName:     strPtr("Live Only Test Model"),
 			ContextLength:   int64Ptr(262144),
 			MaxOutputTokens: int64Ptr(32768),
-			Capabilities:    qgaccount.ModelCapabilities{Tools: true, Vision: true, Reasoning: true},
+			Capabilities:    sakuraaccount.ModelCapabilities{Tools: true, Vision: true, Reasoning: true},
 		},
 		{ID: "muse-spark-1.3-contributor"},
 	}}
@@ -212,31 +212,31 @@ func TestRunModelsListAppendsLiveOnlyModels(t *testing.T) {
 	if strings.Contains(out, "muse-ember-1.1") {
 		t.Fatal("registry-only model listed despite a live account catalog")
 	}
-	liveRow := "  " + liveOnly + " [qg] ctx=262144 out=32768"
+	liveRow := "  " + liveOnly + " [sakura] ctx=262144 out=32768"
 	if !strings.Contains(out, liveRow) {
 		t.Fatalf("live-only model row missing %q:\n%s", liveRow, out)
 	}
-	if strings.Count(out, "  muse-spark-1.3-contributor [qg] ") != 1 {
+	if strings.Count(out, "  muse-spark-1.3-contributor [sakura] ") != 1 {
 		t.Fatalf("registry model must appear once even when live catalog has it:\n%s", out)
 	}
 }
 
 func TestRunModelsListJSONAppendsLiveOnlyEntryWithRegistryShape(t *testing.T) {
-	liveOnly := "qg-live-only-test-model"
-	fake := &fakeQGAccount{models: []qgaccount.ModelInfo{
+	liveOnly := "sakura-live-only-test-model"
+	fake := &fakeSakuraAccount{models: []sakuraaccount.ModelInfo{
 		{
 			ID:              liveOnly,
-			OwnedBy:         "quebragalho",
+			OwnedBy:         "sakura",
 			DisplayName:     strPtr("Live Only Test Model"),
 			ContextLength:   int64Ptr(262144),
 			MaxOutputTokens: int64Ptr(32768),
-			Capabilities:    qgaccount.ModelCapabilities{Tools: true, Vision: true, Reasoning: true},
+			Capabilities:    sakuraaccount.ModelCapabilities{Tools: true, Vision: true, Reasoning: true},
 			Description:     strPtr("Modelo só do catálogo ao vivo"),
 			AcceptsBonus:    true,
-			Pricing:         qgaccount.ModelPricing{Currency: "USD", Input: "0.25", Output: "1.00"},
-			PricingBRL:      qgaccount.ModelPricing{Currency: "BRL", Input: "1.25", Output: "5.00"},
+			Pricing:         sakuraaccount.ModelPricing{Currency: "USD", Input: "0.25", Output: "1.00"},
+			PricingBRL:      sakuraaccount.ModelPricing{Currency: "BRL", Input: "1.25", Output: "5.00"},
 		},
-		{ID: "muse-ember-1.1", DisplayName: strPtr("Muse Ember 1.1"), Pricing: qgaccount.ModelPricing{Currency: "USD", Input: "0.10", Output: "0.40"}},
+		{ID: "muse-ember-1.1", DisplayName: strPtr("Muse Ember 1.1"), Pricing: sakuraaccount.ModelPricing{Currency: "USD", Input: "0.10", Output: "0.40"}},
 	}}
 	deps := accountDeps(t, fake)
 
@@ -273,7 +273,7 @@ func TestRunModelsListJSONAppendsLiveOnlyEntryWithRegistryShape(t *testing.T) {
 	if strings.Join(appendedCaps, ",") != strings.Join(knownCaps, ",") {
 		t.Fatalf("appended capabilities %v differ from registry capabilities %v", appendedCaps, knownCaps)
 	}
-	if appended["provider"] != "qg" || appended["apiModel"] != liveOnly || appended["status"] != "active" {
+	if appended["provider"] != "sakura" || appended["apiModel"] != liveOnly || appended["status"] != "active" {
 		t.Fatalf("identity fields = provider %v, apiModel %v, status %v", appended["provider"], appended["apiModel"], appended["status"])
 	}
 	if appended["displayName"] != "Live Only Test Model" {
@@ -301,7 +301,7 @@ func TestRunModelsListJSONAppendsLiveOnlyEntryWithRegistryShape(t *testing.T) {
 	if !ok || pricing["input"] != "0.25" {
 		t.Fatalf("pricing = %v", appended["pricing"])
 	}
-	if appended["owned_by"] != "quebragalho" {
+	if appended["owned_by"] != "sakura" {
 		t.Fatalf("owned_by = %v", appended["owned_by"])
 	}
 	if appended["accepts_bonus"] != true {
@@ -310,16 +310,16 @@ func TestRunModelsListJSONAppendsLiveOnlyEntryWithRegistryShape(t *testing.T) {
 }
 
 func TestRunModelsListProviderFilterCoversAppendedModels(t *testing.T) {
-	liveOnly := "qg-live-only-test-model"
-	fake := &fakeQGAccount{models: []qgaccount.ModelInfo{{ID: liveOnly, DisplayName: strPtr("Live Only Test Model")}}}
+	liveOnly := "sakura-live-only-test-model"
+	fake := &fakeSakuraAccount{models: []sakuraaccount.ModelInfo{{ID: liveOnly, DisplayName: strPtr("Live Only Test Model")}}}
 	deps := accountDeps(t, fake)
 
 	var stdout, stderr bytes.Buffer
-	if code := runWithDeps([]string{"models", "list", "--provider", "qg"}, &stdout, &stderr, deps); code != exitSuccess {
-		t.Fatalf("--provider qg exit = %d: %s", code, stderr.String())
+	if code := runWithDeps([]string{"models", "list", "--provider", "sakura"}, &stdout, &stderr, deps); code != exitSuccess {
+		t.Fatalf("--provider sakura exit = %d: %s", code, stderr.String())
 	}
 	if !strings.Contains(stdout.String(), liveOnly) {
-		t.Fatalf("--provider qg must include live-only model:\n%s", stdout.String())
+		t.Fatalf("--provider sakura must include live-only model:\n%s", stdout.String())
 	}
 
 	stdout.Reset()
@@ -328,12 +328,12 @@ func TestRunModelsListProviderFilterCoversAppendedModels(t *testing.T) {
 		t.Fatalf("--provider openai exit = %d: %s", code, stderr.String())
 	}
 	if strings.Contains(stdout.String(), liveOnly) {
-		t.Fatalf("--provider openai must not include live-only qg model:\n%s", stdout.String())
+		t.Fatalf("--provider openai must not include live-only sakura model:\n%s", stdout.String())
 	}
 }
 
 func TestRunModelsListSkipsLiveModelsWithoutID(t *testing.T) {
-	fake := &fakeQGAccount{models: []qgaccount.ModelInfo{
+	fake := &fakeSakuraAccount{models: []sakuraaccount.ModelInfo{
 		{ID: ""},
 		{ID: "muse-spark-1.3-contributor"},
 	}}
@@ -343,7 +343,7 @@ func TestRunModelsListSkipsLiveModelsWithoutID(t *testing.T) {
 	if code := runWithDeps([]string{"models", "list"}, &stdout, &stderr, deps); code != exitSuccess {
 		t.Fatalf("exit = %d: %s", code, stderr.String())
 	}
-	if strings.Contains(stdout.String(), " [qg] ctx=0 out=0 - \n") {
+	if strings.Contains(stdout.String(), " [sakura] ctx=0 out=0 - \n") {
 		t.Fatalf("empty live id must not render a blank model row:\n%s", stdout.String())
 	}
 
@@ -366,14 +366,14 @@ func TestRunModelsListSkipsLiveModelsWithoutID(t *testing.T) {
 }
 
 func TestRunModelsListSkipsKnownNonConversationLiveModels(t *testing.T) {
-	fake := &fakeQGAccount{models: []qgaccount.ModelInfo{
+	fake := &fakeSakuraAccount{models: []sakuraaccount.ModelInfo{
 		{ID: "gpt-realtime-mini", DisplayName: strPtr("GPT Realtime Mini")},
 		{ID: "muse-spark-1.3-contributor"},
 	}}
 	deps := accountDeps(t, fake)
 
 	var stdout, stderr bytes.Buffer
-	if code := runWithDeps([]string{"models", "list", "--provider", "qg"}, &stdout, &stderr, deps); code != exitSuccess {
+	if code := runWithDeps([]string{"models", "list", "--provider", "sakura"}, &stdout, &stderr, deps); code != exitSuccess {
 		t.Fatalf("exit = %d: %s", code, stderr.String())
 	}
 	out := stdout.String()
@@ -386,18 +386,18 @@ func TestRunModelsListSkipsKnownNonConversationLiveModels(t *testing.T) {
 }
 
 func TestRunModelsListNormalizesLiveModelIDs(t *testing.T) {
-	fake := &fakeQGAccount{models: []qgaccount.ModelInfo{
+	fake := &fakeSakuraAccount{models: []sakuraaccount.ModelInfo{
 		{ID: "   "},
 		{ID: " muse-spark-1.3-contributor "},
-		{ID: "qg-live-only-test-model"},
-		{ID: "  qg-live-only-test-model  ", DisplayName: strPtr("Live Only Test Model")},
+		{ID: "sakura-live-only-test-model"},
+		{ID: "  sakura-live-only-test-model  ", DisplayName: strPtr("Live Only Test Model")},
 	}}
 	deps := accountDeps(t, fake)
 
 	modelRows := func(out string) map[string]int {
 		rows := map[string]int{}
 		for _, line := range strings.Split(out, "\n") {
-			marker := strings.Index(line, " [qg] ")
+			marker := strings.Index(line, " [sakura] ")
 			if marker < 0 {
 				continue
 			}
@@ -411,7 +411,7 @@ func TestRunModelsListNormalizesLiveModelIDs(t *testing.T) {
 		t.Fatalf("exit = %d: %s", code, stderr.String())
 	}
 	rows := modelRows(stdout.String())
-	want := map[string]int{"": 0, "muse-spark-1.3-contributor": 1, "qg-live-only-test-model": 1}
+	want := map[string]int{"": 0, "muse-spark-1.3-contributor": 1, "sakura-live-only-test-model": 1}
 	for id, count := range want {
 		if rows[id] != count {
 			t.Fatalf("model id %q must appear %d time(s), got %d: %v\n%s", id, count, rows[id], rows, stdout.String())
@@ -420,28 +420,28 @@ func TestRunModelsListNormalizesLiveModelIDs(t *testing.T) {
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := runWithDeps([]string{"models", "list", "--provider", "qg"}, &stdout, &stderr, deps); code != exitSuccess {
-		t.Fatalf("--provider qg exit = %d: %s", code, stderr.String())
+	if code := runWithDeps([]string{"models", "list", "--provider", "sakura"}, &stdout, &stderr, deps); code != exitSuccess {
+		t.Fatalf("--provider sakura exit = %d: %s", code, stderr.String())
 	}
 	rows = modelRows(stdout.String())
-	if rows["muse-spark-1.3-contributor"] != 1 || rows["qg-live-only-test-model"] != 1 || rows[""] != 0 {
-		t.Fatalf("padded, blank and duplicate live ids must collapse under --provider qg: %v\n%s", rows, stdout.String())
+	if rows["muse-spark-1.3-contributor"] != 1 || rows["sakura-live-only-test-model"] != 1 || rows[""] != 0 {
+		t.Fatalf("padded, blank and duplicate live ids must collapse under --provider sakura: %v\n%s", rows, stdout.String())
 	}
 }
 
 func TestRunModelsListKeepsFirstOccurrenceOfDuplicateLiveID(t *testing.T) {
-	fake := &fakeQGAccount{models: []qgaccount.ModelInfo{
+	fake := &fakeSakuraAccount{models: []sakuraaccount.ModelInfo{
 		{
-			ID:            "qg-live-only-test-model",
+			ID:            "sakura-live-only-test-model",
 			DisplayName:   strPtr("First"),
 			ContextLength: int64Ptr(8192),
-			Pricing:       qgaccount.ModelPricing{Currency: "USD", Input: "0.25", Output: "1.00"},
+			Pricing:       sakuraaccount.ModelPricing{Currency: "USD", Input: "0.25", Output: "1.00"},
 		},
 		{
-			ID:            "qg-live-only-test-model",
+			ID:            "sakura-live-only-test-model",
 			DisplayName:   strPtr("Second"),
 			ContextLength: int64Ptr(16384),
-			Pricing:       qgaccount.ModelPricing{Currency: "USD", Input: "0.99", Output: "2.00"},
+			Pricing:       sakuraaccount.ModelPricing{Currency: "USD", Input: "0.99", Output: "2.00"},
 		},
 	}}
 	deps := accountDeps(t, fake)
@@ -451,7 +451,7 @@ func TestRunModelsListKeepsFirstOccurrenceOfDuplicateLiveID(t *testing.T) {
 		t.Fatalf("exit = %d: %s", code, stderr.String())
 	}
 	out := stdout.String()
-	if strings.Count(out, "qg-live-only-test-model [qg]") != 1 {
+	if strings.Count(out, "sakura-live-only-test-model [sakura]") != 1 {
 		t.Fatalf("duplicate live id must list once:\n%s", out)
 	}
 	if !strings.Contains(out, "First") || !strings.Contains(out, "ctx=8192") {
@@ -473,7 +473,7 @@ func TestRunModelsListKeepsFirstOccurrenceOfDuplicateLiveID(t *testing.T) {
 		t.Fatalf("JSON decode: %v\n%s", err, stdout.String())
 	}
 	for _, model := range payload.Models {
-		if id, _ := model["id"].(string); id != "qg-live-only-test-model" {
+		if id, _ := model["id"].(string); id != "sakura-live-only-test-model" {
 			continue
 		}
 		if model["displayName"] != "First" || model["contextWindow"] != float64(8192) {
@@ -487,11 +487,11 @@ func TestRunModelsListKeepsFirstOccurrenceOfDuplicateLiveID(t *testing.T) {
 
 func TestMergeAccountModelsSkipsDeprecatedRegistryIDs(t *testing.T) {
 	deprecatedEntry := modelregistry.ModelEntry{
-		ID:            "qg-old-deprecated-model",
+		ID:            "sakura-old-deprecated-model",
 		DisplayName:   "Old Deprecated Model",
-		APIModel:      "qg-old-deprecated-model",
-		Provider:      modelregistry.ProviderQG,
-		APIProviders:  []modelregistry.ProviderKind{modelregistry.ProviderQG, modelregistry.ProviderOpenAICompatible},
+		APIModel:      "sakura-old-deprecated-model",
+		Provider:      modelregistry.ProviderSakura,
+		APIProviders:  []modelregistry.ProviderKind{modelregistry.ProviderSakura, modelregistry.ProviderOpenAICompatible},
 		ContextLimits: modelregistry.ContextLimits{ContextWindow: 128_000},
 		Capabilities:  modelregistry.ModelCapabilities{modelregistry.ModelCapabilityChat},
 		Cost: modelregistry.ModelCost{
@@ -503,13 +503,13 @@ func TestMergeAccountModelsSkipsDeprecatedRegistryIDs(t *testing.T) {
 			SourceLastVerified: "2026-01-01",
 		},
 		Status:  modelregistry.ModelStatusDeprecated,
-		Aliases: []string{"qg:qg-old-deprecated-model"},
+		Aliases: []string{"sakura:sakura-old-deprecated-model"},
 	}
 	registry, err := modelregistry.NewRegistry([]modelregistry.ModelEntry{deprecatedEntry})
 	if err != nil {
 		t.Fatalf("registry build: %v", err)
 	}
-	models, err := qgcommands.ModelSnapshots(registry, qgcommands.ModelSnapshotOptions{})
+	models, err := sakuracommands.ModelSnapshots(registry, sakuracommands.ModelSnapshotOptions{})
 	if err != nil {
 		t.Fatalf("snapshots: %v", err)
 	}
@@ -517,9 +517,9 @@ func TestMergeAccountModelsSkipsDeprecatedRegistryIDs(t *testing.T) {
 		t.Fatalf("deprecated entry must not be listed without --include-deprecated, got %v", models)
 	}
 
-	out := mergeAccountModels(registry, models, []qgaccount.ModelInfo{{ID: "qg-old-deprecated-model"}}, "")
+	out := mergeAccountModels(registry, models, []sakuraaccount.ModelInfo{{ID: "sakura-old-deprecated-model"}}, "")
 	for _, model := range out {
-		if model.ID == "qg-old-deprecated-model" {
+		if model.ID == "sakura-old-deprecated-model" {
 			t.Fatalf("gateway-listed id of a deprecated registry model must not be appended as active")
 		}
 	}
@@ -546,24 +546,24 @@ func stringListValues(value any) []string {
 }
 
 func TestRunModelsJSONPublishesTheOfferedReasoningEfforts(t *testing.T) {
-	var live []qgaccount.ModelInfo
+	var live []sakuraaccount.ModelInfo
 	if err := json.Unmarshal([]byte(`[
 		{"id":"glm-5.2"},
 		{"id":"kimi-k3"},
 		{"id":"deepseek-v4-pro","capabilities":{"reasoning":true}},
 		{"id":"glm-5.3","capabilities":{"reasoning":true},"reasoning_efforts":["low","high"]},
-		{"id":"qg-live-reasoner","capabilities":{"reasoning":true}},
-		{"id":"qg-live-levels","capabilities":{"reasoning":true},"supported_reasoning_levels":[{"effort":"medium"}]},
-		{"id":"qg-live-levels-only","supported_reasoning_levels":[{"effort":"medium"}]},
-		{"id":"qg-live-none","capabilities":{"reasoning":true},"reasoning_efforts":[]},
-		{"id":"qg-live-plain","capabilities":{"reasoning":false}},
-		{"id":"qg-live-root","reasoning":true},
-		{"id":"qg-live-params","supported_parameters":["tools","reasoning_effort"]}
+		{"id":"sakura-live-reasoner","capabilities":{"reasoning":true}},
+		{"id":"sakura-live-levels","capabilities":{"reasoning":true},"supported_reasoning_levels":[{"effort":"medium"}]},
+		{"id":"sakura-live-levels-only","supported_reasoning_levels":[{"effort":"medium"}]},
+		{"id":"sakura-live-none","capabilities":{"reasoning":true},"reasoning_efforts":[]},
+		{"id":"sakura-live-plain","capabilities":{"reasoning":false}},
+		{"id":"sakura-live-root","reasoning":true},
+		{"id":"sakura-live-params","supported_parameters":["tools","reasoning_effort"]}
 	]`), &live); err != nil {
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
-	if code := runWithDeps([]string{"models", "list", "--json"}, &stdout, &stderr, accountDeps(t, &fakeQGAccount{models: live})); code != exitSuccess {
+	if code := runWithDeps([]string{"models", "list", "--json"}, &stdout, &stderr, accountDeps(t, &fakeSakuraAccount{models: live})); code != exitSuccess {
 		t.Fatalf("exit = %d: %s", code, stderr.String())
 	}
 	var payload struct {
@@ -584,17 +584,17 @@ func TestRunModelsJSONPublishesTheOfferedReasoningEfforts(t *testing.T) {
 		}
 	}
 	for id, want := range map[string]string{
-		"glm-5.2":             "minimal,low,medium,high",
-		"deepseek-v4-pro":     "low,high,max",
-		"kimi-k3":             "low,medium,high,xhigh,max",
-		"glm-5.3":             "low,high",
-		"qg-live-reasoner":    "low,medium,high,xhigh,max",
-		"qg-live-levels":      "medium",
-		"qg-live-levels-only": "medium",
-		"qg-live-none":        "",
-		"qg-live-plain":       "",
-		"qg-live-root":        "low,medium,high,xhigh,max",
-		"qg-live-params":      "low,medium,high,xhigh,max",
+		"glm-5.2":                 "minimal,low,medium,high",
+		"deepseek-v4-pro":         "low,high,max",
+		"kimi-k3":                 "low,medium,high,xhigh,max",
+		"glm-5.3":                 "low,high",
+		"sakura-live-reasoner":    "low,medium,high,xhigh,max",
+		"sakura-live-levels":      "medium",
+		"sakura-live-levels-only": "medium",
+		"sakura-live-none":        "",
+		"sakura-live-plain":       "",
+		"sakura-live-root":        "low,medium,high,xhigh,max",
+		"sakura-live-params":      "low,medium,high,xhigh,max",
 	} {
 		if got[id] != want {
 			t.Errorf("%s reasoningEfforts = %q, want %q", id, got[id], want)

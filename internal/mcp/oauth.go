@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
+	"sakura/internal/oauth"
 )
 
 const ServerAuthOAuth = "oauth"
@@ -302,7 +302,7 @@ func registerClient(ctx context.Context, client *http.Client, registrationEndpoi
 		client = http.DefaultClient
 	}
 	payload := map[string]any{
-		"client_name":                "qg",
+		"client_name":                "sakura",
 		"redirect_uris":              []string{redirectURI},
 		"grant_types":                []string{"authorization_code", "refresh_token"},
 		"response_types":             []string{"code"},

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/yieldnow"
+	"sakura/internal/yieldnow"
 )
 
 func processManagerRequest(root string, command *exec.Cmd) Request {

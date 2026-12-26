@@ -8,8 +8,8 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
 )
 
 var ErrClipboardToolMissing error = i18n.LocalizedError{Key: i18n.FinalClipboardToolMissing}
@@ -53,7 +53,7 @@ func ClipboardTempDir() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(base, "qg", "clipboard")
+	dir := filepath.Join(base, "sakura", "clipboard")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}

@@ -26,7 +26,7 @@ func otherVolume(t *testing.T, root string) string {
 func TestPathOnAnotherVolumeFollowsTheUnsafeRule(t *testing.T) {
 	root := t.TempDir()
 	other := otherVolume(t, root)
-	missing := filepath.Join(other, "qg-cross-volume-test-does-not-exist", "file.txt")
+	missing := filepath.Join(other, "sakura-cross-volume-test-does-not-exist", "file.txt")
 	const refusal = "must stay inside the workspace"
 
 	if _, _, err := resolveWorkspacePath(root, other, false); err == nil || !strings.Contains(err.Error(), refusal) {

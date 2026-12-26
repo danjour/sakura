@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
+	"sakura/internal/localcontrol"
 )
 
 func NewGlobTool(workspaceRoot string) Tool {

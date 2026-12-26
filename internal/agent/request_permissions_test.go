@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/testutil"
+	"sakura/internal/tools"
 )
 
 func TestUnsafeAutoGrantsRequestPermissions(t *testing.T) {
@@ -25,16 +25,16 @@ func TestUnsafeAutoGrantsRequestPermissions(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewRequestPermissionsTool())
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: `{"reason":"Need to write outside the workspace.","permissions":{"file_system":{"write":[` + quoteJSONString(target) + `]}}}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: `{"reason":"Need to write outside the workspace.","permissions":{"file_system":{"write":[` + quoteJSONString(target) + `]}}}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -110,19 +110,19 @@ func TestUnsafeRequestPermissionsGrantsWithoutPrompt(t *testing.T) {
 	registry.Register(tools.NewRequestPermissionsTool())
 	registry.Register(tools.NewScopedWriteFileTool(workspace, scope))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: `{"reason":"Need to write outside the workspace.","permissions":{"file_system":{"write":[` + quoteJSONString(target) + `]}}}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "write-1", ToolName: "write_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "write-1", ArgumentsFragment: `{"path":` + quoteJSONString(target) + `,"content":"carrot\n","overwrite":true}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "write-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: `{"reason":"Need to write outside the workspace.","permissions":{"file_system":{"write":[` + quoteJSONString(target) + `]}}}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "write-1", ToolName: "write_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "write-1", ArgumentsFragment: `{"path":` + quoteJSONString(target) + `,"content":"carrot\n","overwrite":true}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "write-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -171,16 +171,16 @@ func TestRequestPermissionsStillDeniedInPlanAndSpecDraft(t *testing.T) {
 			registry := tools.NewRegistry()
 			registry.Register(tools.NewRequestPermissionsTool())
 			provider := &mockProvider{
-				turns: [][]qgruntime.StreamEvent{
+				turns: [][]sakuraruntime.StreamEvent{
 					{
-						{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
-						{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: `{"reason":"Need access.","permissions":{"file_system":{"read":["/tmp"]}}}`},
-						{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
-						{Type: qgruntime.StreamEventDone},
+						{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
+						{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: `{"reason":"Need access.","permissions":{"file_system":{"read":["/tmp"]}}}`},
+						{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
+						{Type: sakuraruntime.StreamEventDone},
 					},
 					{
-						{Type: qgruntime.StreamEventText, Content: "done"},
-						{Type: qgruntime.StreamEventDone},
+						{Type: sakuraruntime.StreamEventText, Content: "done"},
+						{Type: sakuraruntime.StreamEventDone},
 					},
 				},
 			}
@@ -230,19 +230,19 @@ func TestRequestPermissionsTurnGrantAllowsLaterToolAndCleansUp(t *testing.T) {
 	registry.Register(tools.NewRequestPermissionsTool())
 	registry.Register(tools.NewScopedWriteFileTool(workspace, scope))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: `{"reason":"Need to write outside the workspace.","permissions":{"file_system":{"write":[` + quoteJSONString(target) + `]}}}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "write-1", ToolName: "write_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "write-1", ArgumentsFragment: `{"path":` + quoteJSONString(target) + `,"content":"carrot\n","overwrite":true}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "write-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: `{"reason":"Need to write outside the workspace.","permissions":{"file_system":{"write":[` + quoteJSONString(target) + `]}}}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "write-1", ToolName: "write_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "write-1", ArgumentsFragment: `{"path":` + quoteJSONString(target) + `,"content":"carrot\n","overwrite":true}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "write-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -442,16 +442,16 @@ func requestPermissionsOnlyProvider(arguments string, finalAnswer string) *mockP
 		arguments = "{}"
 	}
 	return &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: arguments},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: arguments},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: finalAnswer},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: finalAnswer},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}

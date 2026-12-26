@@ -102,6 +102,6 @@ func (m model) streamingToolCallView(width int) string {
 	case d.rawLen > 0:
 		headTag = fmt.Sprintf("receiving %.1f KB", float64(d.rawLen)/1024)
 	}
-	head := toolCardHead(m.streamCallName, d.path, "", headTag, "", "", true, qgTheme.ink, false, width, cardRenderOptions{cwd: m.cwd})
-	return renderLeftRuleCard(width, []string{head}, qgTheme.cardRun)
+	head := toolCardHead(m.streamCallName, d.path, "", headTag, "", "", true, sakuraTheme.ink, false, width, cardRenderOptions{cwd: m.cwd})
+	return renderLeftRuleCard(width, []string{head}, sakuraTheme.cardRun)
 }

@@ -9,10 +9,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
 )
 
 func liveBorderModel(t *testing.T, now time.Time) (model, *time.Time) {
@@ -50,7 +50,7 @@ func TestExactRateReplacesEstimate(t *testing.T) {
 	next, _ := m.Update(agentTextMsg{runID: m.activeRunID, delta: strings.Repeat("a", 4000)})
 	m = next.(model)
 	*clock = now.Add(2 * time.Second)
-	next, _ = m.Update(agentUsageProgressMsg{runID: m.activeRunID, usage: qgruntime.Usage{OutputTokens: 850, Elapsed: time.Second}})
+	next, _ = m.Update(agentUsageProgressMsg{runID: m.activeRunID, usage: sakuraruntime.Usage{OutputTokens: 850, Elapsed: time.Second}})
 	m = next.(model)
 	got := plainRender(t, m.composerTopBorder(120))
 	if !strings.Contains(got, "850 tok/s") || strings.Contains(got, "●") {
@@ -72,7 +72,7 @@ func TestBorderShowsLastRateFaintAfterFinish(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	m.lastCompletedRate = "42 tok/s"
 	got := plainRender(t, m.composerTopBorder(120))
-	if !strings.Contains(got, "42 tok/s · "+m.modelName) {
+	if !strings.Contains(got, " 42 tok/s ─╮") {
 		t.Fatalf("finished border must keep the exact rate, got %q", got)
 	}
 	if strings.Contains(got, "●") {
@@ -111,9 +111,6 @@ func TestBorderWidthsNeverBreak(t *testing.T) {
 		if !strings.Contains(got, "…") {
 			t.Fatalf("width %d: long model must truncate, got %q", width, got)
 		}
-		if !strings.Contains(got, "tok/s") {
-			t.Fatalf("width %d: rate must survive truncation, got %q", width, got)
-		}
 	}
 	now := time.Unix(1_000_000, 0)
 	m, clock := liveBorderModel(t, now)
@@ -124,9 +121,6 @@ func TestBorderWidthsNeverBreak(t *testing.T) {
 	got := plainRender(t, m.composerTopBorder(16))
 	if strings.Contains(got, "tok/s") {
 		t.Fatalf("tiny border must drop the rate, got %q", got)
-	}
-	if !strings.Contains(got, "a-very") {
-		t.Fatalf("tiny border must keep the model stub, got %q", got)
 	}
 	if w := lipgloss.Width(got); w != 16 {
 		t.Fatalf("tiny border line is %d cells, want 16: %q", w, got)
@@ -171,7 +165,7 @@ func TestApprovalWaitShowsFaintRate(t *testing.T) {
 func TestRateClearedOnModelSwitch(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
 	m := batchThreeLiveModel(t)
-	m.providerProfile.Name = "qg"
+	m.providerProfile.Name = "sakura"
 	m.providerProfile.ProviderKind = config.ProviderKindOpenAICompatible
 	m.providerProfile.Model = m.modelName
 	m.providerProfile.APIKey = "fixture"
@@ -179,9 +173,9 @@ func TestRateClearedOnModelSwitch(t *testing.T) {
 	if _, err := config.UpsertProvider(m.userConfigPath, m.providerProfile, true); err != nil {
 		t.Fatal(err)
 	}
-	info := qgaccount.ModelInfo{ID: "other-live-model"}
-	m.modelPickerLiveByProvider["qg"] = append(m.modelPickerLiveByProvider["qg"], providermodeldiscovery.Model{ID: info.ID, Source: "live", APIModel: &info})
-	m.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) { return &fakeProvider{}, nil }
+	info := sakuraaccount.ModelInfo{ID: "other-live-model"}
+	m.modelPickerLiveByProvider["sakura"] = append(m.modelPickerLiveByProvider["sakura"], providermodeldiscovery.Model{ID: info.ID, Source: "live", APIModel: &info})
+	m.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) { return &fakeProvider{}, nil }
 	m.lastCompletedRate = "42 tok/s"
 	m = batchSixOpen(m, "/model")
 	m.picker.selected = 1

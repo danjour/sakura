@@ -12,11 +12,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func TestCompactRewritesSnapshot(t *testing.T) {
@@ -86,11 +86,11 @@ func TestModelSwitchFiltersProviderIDs(t *testing.T) {
 	store := testSessionStore(t)
 	registry := tools.NewRegistry()
 	registry.Register(continuationEchoTool{})
-	provider := &scriptedProvider{scripts: append([][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-9", ToolCallProviderID: "call_native_1", ToolName: "read_it"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-9", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-9"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: append([][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-9", ToolCallProviderID: "call_native_1", ToolName: "read_it"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-9", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-9"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}, textScripts("Should I continue?", "after switch")...)}
 	m := continuationHarness(t, store, provider, registry)
 	m = runTextTurn(t, m, "read it")
@@ -107,7 +107,7 @@ func TestModelSwitchFiltersProviderIDs(t *testing.T) {
 				t.Fatalf("switched turn must clear provider call ids, got %#v", call)
 			}
 		}
-		if msg.Role == qgruntime.MessageRoleTool && msg.ToolCallProviderID != "" {
+		if msg.Role == sakuraruntime.MessageRoleTool && msg.ToolCallProviderID != "" {
 			t.Fatalf("switched turn must clear result provider ids, got %#v", msg)
 		}
 	}
@@ -122,7 +122,7 @@ func TestWriteFarewellShowsContinueLine(t *testing.T) {
 	m = runTextTurn(t, m, "hi")
 	var buf bytes.Buffer
 	writeFarewell(&buf, m)
-	if !strings.Contains(buf.String(), "Para continuar: qg --continue "+m.activeSession.SessionID) {
+	if !strings.Contains(buf.String(), "Para continuar: sakura --continue "+m.activeSession.SessionID) {
 		t.Fatalf("farewell = %q", buf.String())
 	}
 	empty := continuationHarness(t, store, &scriptedProvider{scripts: textScripts("a")}, nil)
@@ -157,11 +157,11 @@ func TestCancelledRunLateWriteKeepsNewerTurn(t *testing.T) {
 	release := make(chan struct{})
 	registry := tools.NewRegistry()
 	registry.Register(deafEchoTool{release: release})
-	provider := &scriptedProvider{scripts: append([][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: append([][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}, textScripts("B done")...)}
 	m := continuationHarness(t, store, provider, registry)
 
@@ -264,7 +264,7 @@ func TestResumeRestoresModelThroughProviderRebuild(t *testing.T) {
 	oldProvider := &scriptedProvider{scripts: textScripts("answer on old")}
 	var liveProvider *scriptedProvider
 	var built []config.ProviderProfile
-	newProviderStub := func(p config.ProviderProfile) (qgruntime.Provider, error) {
+	newProviderStub := func(p config.ProviderProfile) (sakuraruntime.Provider, error) {
 		built = append(built, p)
 		if liveProvider != nil {
 			return liveProvider, nil
@@ -310,7 +310,7 @@ func TestResumeRestoresModelThroughProviderRebuild(t *testing.T) {
 	if len(built) != 1 || built[0].Model != restored {
 		t.Fatalf("provider must be rebuilt with the restored model, got %#v", built)
 	}
-	if fresh.provider != qgruntime.Provider(newProvider) {
+	if fresh.provider != sakuraruntime.Provider(newProvider) {
 		t.Fatal("live provider must be the rebuilt one")
 	}
 	fresh = runTextTurn(t, fresh, "and then?")
@@ -367,19 +367,19 @@ func TestExactResumeMultiToolWithImage(t *testing.T) {
 	store := testSessionStore(t)
 	registry := tools.NewRegistry()
 	registry.Register(continuationEchoTool{})
-	provider := &scriptedProvider{scripts: append([][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_it"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "read_it"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"path":"other"}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: append([][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_it"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "read_it"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"path":"other"}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}, textScripts("looks good", "third")...)}
 	m := continuationHarness(t, store, provider, registry)
 	m.modelName = visionModel
 	png := []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0x00}
-	m.pendingImages = []qgruntime.ImageBlock{{MediaType: "image/png", Data: png}}
+	m.pendingImages = []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: png}}
 	m.pendingImageLabels = []string{"photo.png"}
 	m = runTextTurn(t, m, "look twice")
 	m = runTextTurn(t, m, "again")
@@ -406,7 +406,7 @@ func TestExactResumeMultiToolWithImage(t *testing.T) {
 	assertMultiToolImageWire(t, freshProvider.requests[0], "third")
 }
 
-func assertMultiToolImageWire(t *testing.T, req qgruntime.CompletionRequest, priorAnswer string) {
+func assertMultiToolImageWire(t *testing.T, req sakuraruntime.CompletionRequest, priorAnswer string) {
 	t.Helper()
 	calls := map[string]int{}
 	results := map[string]int{}
@@ -415,7 +415,7 @@ func assertMultiToolImageWire(t *testing.T, req qgruntime.CompletionRequest, pri
 		for _, call := range message.ToolCalls {
 			calls[call.ID]++
 		}
-		if message.Role == qgruntime.MessageRoleTool && message.ToolCallID != "" {
+		if message.Role == sakuraruntime.MessageRoleTool && message.ToolCallID != "" {
 			results[message.ToolCallID]++
 			if !strings.Contains(message.Content, "file contents here") {
 				t.Fatalf("tool result must carry the echo output, got %q", message.Content)
@@ -489,11 +489,11 @@ func TestKillMidTurnResumesExactWithBackfill(t *testing.T) {
 	release := make(chan struct{})
 	registry := tools.NewRegistry()
 	registry.Register(blockEchoTool{release: release})
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-block-1", ToolName: "block_echo"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-block-1", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-block-1"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-block-1", ToolName: "block_echo"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-block-1", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-block-1"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	m := continuationHarness(t, store, provider, registry)
 	m.input.SetValue("run the blocking tool")
@@ -536,7 +536,7 @@ func TestKillMidTurnResumesExactWithBackfill(t *testing.T) {
 		t.Fatalf("resumed requests = %d, want 1", len(freshProvider.requests))
 	}
 	req := freshProvider.requests[0]
-	if requestContains(req, "Previous session context") || requestContains(req, "Continuing QG session") {
+	if requestContains(req, "Previous session context") || requestContains(req, "Continuing Sakura session") {
 		t.Fatal("post-kill turn must not use the textual summary")
 	}
 	foundCall, foundInterrupted := false, false
@@ -546,7 +546,7 @@ func TestKillMidTurnResumesExactWithBackfill(t *testing.T) {
 				foundCall = true
 			}
 		}
-		if msg.Role == qgruntime.MessageRoleTool && msg.ToolCallID == "call-block-1" && strings.Contains(msg.Content, "interrupted") {
+		if msg.Role == sakuraruntime.MessageRoleTool && msg.ToolCallID == "call-block-1" && strings.Contains(msg.Content, "interrupted") {
 			foundInterrupted = true
 		}
 	}
@@ -618,8 +618,8 @@ func TestNewModelWarnsAndLogsOnRepeatedSnapshotFailure(t *testing.T) {
 			SessionID: session.SessionID,
 			ModelID:   "test-model",
 			EventSeq:  index + 1,
-			Messages: []qgruntime.Message{
-				{Role: qgruntime.MessageRoleUser, Content: "hi"},
+			Messages: []sakuraruntime.Message{
+				{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
 			},
 		}
 		m.snapshotWriter.Queue(snap, int64(index+1))
@@ -660,13 +660,13 @@ func (deferredSlowDeployTool) Run(_ context.Context, _ map[string]any) tools.Res
 }
 func (deferredSlowDeployTool) Deferred() bool { return true }
 
-func toolSearchLoadScript(callID, query string) []qgruntime.StreamEvent {
+func toolSearchLoadScript(callID, query string) []sakuraruntime.StreamEvent {
 	args, _ := json.Marshal(map[string]string{"query": query})
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: tools.ToolSearchToolName},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: string(args)},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: callID},
-		{Type: qgruntime.StreamEventDone},
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: tools.ToolSearchToolName},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: string(args)},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: callID},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
@@ -675,7 +675,7 @@ func TestCompactPreservesLoadedDeferredTools(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(deferredSlowDeployTool{})
 	registry.Register(tools.NewToolSearchTool(registry))
-	provider := &scriptedProvider{scripts: append([][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: append([][]sakuraruntime.StreamEvent{
 		toolSearchLoadScript("call-load", "select:slow_deploy"),
 	}, textScripts("loaded deferred", "compact summary", "after compact", "after compact")...)}
 	m := newModel(context.Background(), Options{
@@ -716,7 +716,7 @@ func TestCompactPreservesLoadedDeferredTools(t *testing.T) {
 
 	m = runTextTurn(t, m, "after compact")
 	req := provider.requests[len(provider.requests)-1]
-	var def *qgruntime.ToolDefinition
+	var def *sakuraruntime.ToolDefinition
 	for index := range req.Tools {
 		if req.Tools[index].Name == "slow_deploy" {
 			def = &req.Tools[index]
@@ -736,8 +736,8 @@ func TestResumeRestoresRecordedProvider(t *testing.T) {
 	store := testSessionStore(t)
 	configPath := filepath.Join(t.TempDir(), "config.json")
 	configJSON := `{"activeProvider":"test","providers":[` +
-		`{"name":"test","catalogID":"qg","model":"muse-ember-1.1","apiKeyEnv":"TEST_API_KEY"},` +
-		`{"name":"backup-provider","catalogID":"qg","model":"muse-ember-1.1","apiKeyEnv":"BACKUP_API_KEY"}` +
+		`{"name":"test","catalogID":"sakura","model":"muse-ember-1.1","apiKeyEnv":"TEST_API_KEY"},` +
+		`{"name":"backup-provider","catalogID":"sakura","model":"muse-ember-1.1","apiKeyEnv":"BACKUP_API_KEY"}` +
 		`]}`
 	if err := os.WriteFile(configPath, []byte(configJSON), 0o600); err != nil {
 		t.Fatal(err)
@@ -748,7 +748,7 @@ func TestResumeRestoresRecordedProvider(t *testing.T) {
 	oldProvider := &scriptedProvider{scripts: textScripts("answer on test")}
 	backupProvider := &scriptedProvider{scripts: textScripts("after restore")}
 	var built []config.ProviderProfile
-	newProviderStub := func(p config.ProviderProfile) (qgruntime.Provider, error) {
+	newProviderStub := func(p config.ProviderProfile) (sakuraruntime.Provider, error) {
 		built = append(built, p)
 		if strings.EqualFold(p.Name, "backup-provider") {
 			return backupProvider, nil
@@ -763,7 +763,7 @@ func TestResumeRestoresRecordedProvider(t *testing.T) {
 			Provider:        oldProvider,
 			Registry:        tools.NewRegistry(),
 			SessionStore:    store,
-			ProviderProfile: config.ProviderProfile{Name: "test", CatalogID: "qg", Model: "muse-ember-1.1", APIKeyEnv: "TEST_API_KEY"},
+			ProviderProfile: config.ProviderProfile{Name: "test", CatalogID: "sakura", Model: "muse-ember-1.1", APIKeyEnv: "TEST_API_KEY"},
 			NewProvider:     newProviderStub,
 			UserConfigPath:  configPath,
 		})
@@ -816,7 +816,7 @@ func TestResumeKeepsCurrentProviderWithWarning(t *testing.T) {
 	store := testSessionStore(t)
 	configPath := filepath.Join(t.TempDir(), "config.json")
 	configJSON := `{"activeProvider":"test","providers":[` +
-		`{"name":"test","catalogID":"qg","model":"muse-ember-1.1","apiKeyEnv":"TEST_API_KEY"}` +
+		`{"name":"test","catalogID":"sakura","model":"muse-ember-1.1","apiKeyEnv":"TEST_API_KEY"}` +
 		`]}`
 	if err := os.WriteFile(configPath, []byte(configJSON), 0o600); err != nil {
 		t.Fatal(err)
@@ -824,7 +824,7 @@ func TestResumeKeepsCurrentProviderWithWarning(t *testing.T) {
 	t.Setenv("TEST_API_KEY", "test-key")
 
 	oldProvider := &scriptedProvider{scripts: textScripts("answer on test")}
-	newProviderStub := func(p config.ProviderProfile) (qgruntime.Provider, error) {
+	newProviderStub := func(p config.ProviderProfile) (sakuraruntime.Provider, error) {
 		return oldProvider, nil
 	}
 	mkModel := func() model {
@@ -835,7 +835,7 @@ func TestResumeKeepsCurrentProviderWithWarning(t *testing.T) {
 			Provider:        oldProvider,
 			Registry:        tools.NewRegistry(),
 			SessionStore:    store,
-			ProviderProfile: config.ProviderProfile{Name: "test", CatalogID: "qg", Model: "muse-ember-1.1", APIKeyEnv: "TEST_API_KEY"},
+			ProviderProfile: config.ProviderProfile{Name: "test", CatalogID: "sakura", Model: "muse-ember-1.1", APIKeyEnv: "TEST_API_KEY"},
 			NewProvider:     newProviderStub,
 			UserConfigPath:  configPath,
 		})
@@ -917,7 +917,7 @@ func TestHandlerFinalWriteKeepsResumeExact(t *testing.T) {
 		t.Fatal("snapshot carries no messages")
 	}
 	last := snap.Messages[len(snap.Messages)-1]
-	if last.Role != qgruntime.MessageRoleAssistant || !strings.Contains(last.Content, "resposta final") {
+	if last.Role != sakuraruntime.MessageRoleAssistant || !strings.Contains(last.Content, "resposta final") {
 		t.Fatalf("snapshot must end with the final answer, got %#v", last)
 	}
 
@@ -933,11 +933,11 @@ func TestCancelledRunLateDrainKeepsResumeExact(t *testing.T) {
 	release := make(chan struct{})
 	registry := tools.NewRegistry()
 	registry.Register(deafEchoTool{release: release})
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-slow", ToolName: "slow_echo"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-slow", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-slow"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	m := continuationHarness(t, store, provider, registry)
 	sessionID := m.activeSession.SessionID
@@ -972,7 +972,7 @@ func TestCancelledRunLateDrainKeepsResumeExact(t *testing.T) {
 		t.Fatalf("snapshot head = %d, want the post-drain log head %d", snap.EventSeq, m.activeSession.EventCount)
 	}
 	last := snap.Messages[len(snap.Messages)-1]
-	if last.Role != qgruntime.MessageRoleTool || !strings.Contains(last.Content, "slow ok") {
+	if last.Role != sakuraruntime.MessageRoleTool || !strings.Contains(last.Content, "slow ok") {
 		t.Fatalf("snapshot must carry A's final wire (tool result), got %#v", last)
 	}
 

@@ -14,7 +14,7 @@ import (
 
 const replaceFileFlags = 0
 
-const replaceBackupPattern = ".qg-replace-*.backup"
+const replaceBackupPattern = ".sakura-replace-*.backup"
 
 const (
 	errorInvalidFunction = syscall.Errno(1)

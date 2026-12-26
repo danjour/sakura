@@ -14,7 +14,7 @@ import (
 func TestFormatOnWriteReportsATimeout(t *testing.T) {
 	formatter := installFakeFormatter(t, ".fastfmt", "fastfmt", succeedingFormatterScript())
 	shortenFormatOnWriteTimeout(t, time.Nanosecond)
-	t.Setenv("QG_FORMAT_ON_WRITE", "1")
+	t.Setenv("SAKURA_FORMAT_ON_WRITE", "1")
 
 	target := filepath.Join(t.TempDir(), "subject.fastfmt")
 	const written = "written   but   not   formatted\n"
@@ -40,7 +40,7 @@ func TestFormatOnWriteReportsATimeout(t *testing.T) {
 
 func TestFormatOnWriteStaysQuietWhenTheFormatterFinishes(t *testing.T) {
 	installFakeFormatter(t, ".fastfmt", "fastfmt", succeedingFormatterScript())
-	t.Setenv("QG_FORMAT_ON_WRITE", "1")
+	t.Setenv("SAKURA_FORMAT_ON_WRITE", "1")
 
 	target := filepath.Join(t.TempDir(), "subject.fastfmt")
 	const written = "written\n"
@@ -59,7 +59,7 @@ func TestFormatOnWriteStaysQuietWhenTheFormatterFinishes(t *testing.T) {
 
 func TestFormatOnWriteStaysQuietWhenTheCallerCancels(t *testing.T) {
 	installFakeFormatter(t, ".fastfmt", "fastfmt", succeedingFormatterScript())
-	t.Setenv("QG_FORMAT_ON_WRITE", "1")
+	t.Setenv("SAKURA_FORMAT_ON_WRITE", "1")
 
 	target := filepath.Join(t.TempDir(), "subject.fastfmt")
 	const written = "written\n"
@@ -84,7 +84,7 @@ func TestFormatOnWriteStaysQuietWhenTheCallerCancels(t *testing.T) {
 
 func TestFormatOnWriteStaysQuietWhenTheFormatterFails(t *testing.T) {
 	installFakeFormatter(t, ".failfmt", "failfmt", failingFormatterScript())
-	t.Setenv("QG_FORMAT_ON_WRITE", "1")
+	t.Setenv("SAKURA_FORMAT_ON_WRITE", "1")
 
 	target := filepath.Join(t.TempDir(), "subject.failfmt")
 	const written = "unparseable\n"
@@ -152,7 +152,7 @@ func shortenFormatOnWriteTimeout(t *testing.T, timeout time.Duration) {
 
 func TestFormatOnWriteRestoresTheFileWhenTheFormatterFails(t *testing.T) {
 	installFakeFormatter(t, ".clobberfmt", "clobberfmt", clobberingFormatterScript())
-	t.Setenv("QG_FORMAT_ON_WRITE", "1")
+	t.Setenv("SAKURA_FORMAT_ON_WRITE", "1")
 
 	target := filepath.Join(t.TempDir(), "subject.clobberfmt")
 	const written = "the bytes the caller wrote\n"
@@ -181,7 +181,7 @@ func TestFormatOnWriteRestoresTheFileWhenTheFormatterFails(t *testing.T) {
 func TestFormatOnWriteRestoresTheFileOnTimeout(t *testing.T) {
 	installFakeFormatter(t, ".clobberfmt", "clobberfmt", clobberingFormatterScript())
 	shortenFormatOnWriteTimeout(t, time.Nanosecond)
-	t.Setenv("QG_FORMAT_ON_WRITE", "1")
+	t.Setenv("SAKURA_FORMAT_ON_WRITE", "1")
 
 	target := filepath.Join(t.TempDir(), "subject.clobberfmt")
 	const written = "the bytes the caller wrote\n"

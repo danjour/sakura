@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/tui"
 )
 
 func captureTUIOptions(t *testing.T, args ...string) tui.Options {

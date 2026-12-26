@@ -14,9 +14,9 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/execution"
+	"sakura/internal/providercatalog"
+	"sakura/internal/redaction"
 )
 
 var errNativeSandboxUnavailable = errors.New("native sandbox backend is unavailable")
@@ -295,7 +295,7 @@ func newSandboxExecutionReportPath() (string, error) {
 	if _, err := rand.Read(token[:]); err != nil {
 		return "", fmt.Errorf("generate sandbox execution report path: %w", err)
 	}
-	return filepath.Join("/tmp", "qg-sandbox-report-"+hex.EncodeToString(token[:])+".json"), nil
+	return filepath.Join("/tmp", "sakura-sandbox-report-"+hex.EncodeToString(token[:])+".json"), nil
 }
 
 func withSandboxExecutionMetadata(plan CommandPlan, request SandboxExecutionRequest) CommandPlan {
@@ -456,7 +456,7 @@ func sandboxEnvironmentForCommandWithScrubMode(specEnv []string, policy Policy, 
 		"PATH=" + pathValue,
 		"TERM=" + envListValue(env, "TERM", "dumb"),
 		EnvSandboxBackend + "=" + string(backend),
-		"QG_SANDBOX_NETWORK=" + string(policy.Network),
+		"SAKURA_SANDBOX_NETWORK=" + string(policy.Network),
 		EnvSandboxed + "=1",
 	}
 	if workspaceRoot != "" {
@@ -567,7 +567,7 @@ var sandboxMachServices = []string{
 	"com.apple.pasteboard.1",
 }
 
-const sandboxDenialLogTag = "qg-sandbox-denied-v1"
+const sandboxDenialLogTag = "sakura-sandbox-denied-v1"
 
 var sandboxDenialTagSeq atomic.Uint64
 
@@ -1002,10 +1002,10 @@ func scrubSensitiveEnvWithHeuristic(env []string, useRedactionHeuristic bool, ad
 		"HUGGINGFACE_API_KEY",
 		"AWS_ACCESS_KEY_ID",
 		"GOOGLE_APPLICATION_CREDENTIALS",
-		"QG_WEBSEARCH_API_KEY",
-		"QG_DAEMON_REMOTE_TOKEN",
-		"QG_NOTIFY_WEBHOOK_URL",
-		"QG_DAEMON_REMOTE_TOKEN_FILE",
+		"SAKURA_WEBSEARCH_API_KEY",
+		"SAKURA_DAEMON_REMOTE_TOKEN",
+		"SAKURA_NOTIFY_WEBHOOK_URL",
+		"SAKURA_DAEMON_REMOTE_TOKEN_FILE",
 	}
 	for _, descriptor := range providercatalog.All() {
 		for _, key := range descriptor.AuthEnvVars {
@@ -1015,7 +1015,7 @@ func scrubSensitiveEnvWithHeuristic(env []string, useRedactionHeuristic bool, ad
 			sensitiveKeys = append(sensitiveKeys, key)
 		}
 	}
-	sensitiveKeys = append(sensitiveKeys, providercatalog.QGCredentialEnvVars()...)
+	sensitiveKeys = append(sensitiveKeys, providercatalog.SakuraCredentialEnvVars()...)
 	sensitiveKeys = append(sensitiveKeys, normalizeSensitiveEnvKeys(additionalKeys)...)
 
 	out := make([]string, 0, len(env))
@@ -1064,7 +1064,7 @@ func normalizeSensitiveEnvKeys(keys []string) []string {
 
 func isDynamicSensitiveEnvKey(key string) bool {
 	const (
-		prefix = "QG_OAUTH_"
+		prefix = "SAKURA_OAUTH_"
 		suffix = "_CLIENT_SECRET"
 	)
 	key = strings.ToUpper(strings.TrimSpace(key))

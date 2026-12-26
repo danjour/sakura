@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestProviderSensitiveEnvKeys(t *testing.T) {

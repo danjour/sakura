@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	zsearch "github.com/quebragalho-dev/quebragalho-cli/internal/search"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	zsearch "sakura/internal/search"
+	"sakura/internal/sessions"
 )
 
 func TestPTBRSearchCommand(t *testing.T) {
@@ -27,7 +27,7 @@ func TestPTBRSearchCommand(t *testing.T) {
 	}
 
 	store := testSessionStore(t)
-	session, err := store.Create(sessions.CreateInput{SessionID: "ptbr-busca", Title: "Busca", Cwd: "/repo", ModelID: "gpt-4.1", Provider: "qg"})
+	session, err := store.Create(sessions.CreateInput{SessionID: "ptbr-busca", Title: "Busca", Cwd: "/repo", ModelID: "gpt-4.1", Provider: "sakura"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,12 +37,12 @@ func TestPTBRSearchCommand(t *testing.T) {
 	withStore := newModel(context.Background(), Options{SessionStore: store})
 
 	hit := withStore.searchText("agulha")
-	for _, want := range []string{"Encontrado 1 evento de sessão local", "agulha aparece aqui", "modelo: gpt-4.1", "provedor: qg"} {
+	for _, want := range []string{"Encontrado 1 evento de sessão local", "agulha aparece aqui", "modelo: gpt-4.1", "provedor: sakura"} {
 		if !strings.Contains(hit, want) {
 			t.Fatalf("search hit missing %q:\n%s", want, hit)
 		}
 	}
-	for _, unwanted := range []string{"Found ", "local session event", "model: gpt-4.1", "provider: qg", "updated:"} {
+	for _, unwanted := range []string{"Found ", "local session event", "model: gpt-4.1", "provider: sakura", "updated:"} {
 		if strings.Contains(hit, unwanted) {
 			t.Fatalf("search hit leaked English %q:\n%s", unwanted, hit)
 		}

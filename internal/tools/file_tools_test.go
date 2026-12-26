@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/sandbox"
+	"sakura/internal/testutil"
 )
 
 func TestReadFileToolReadsLineRanges(t *testing.T) {
@@ -237,7 +237,7 @@ func TestListDirectoryToolListsRecursivelyAndIgnoresJunk(t *testing.T) {
 	root := t.TempDir()
 	writeTestFile(t, filepath.Join(root, "src", "main.go"), "package main")
 	writeTestFile(t, filepath.Join(root, "node_modules", "leftpad", "index.js"), "module.exports = 1")
-	writeTestFile(t, filepath.Join(root, "README.md"), "# QG")
+	writeTestFile(t, filepath.Join(root, "README.md"), "# Sakura")
 
 	result := NewScopedListDirectoryTool(root, nil).Run(context.Background(), map[string]any{
 		"path":      ".",
@@ -261,7 +261,7 @@ func TestListDirectoryToolListsRecursivelyAndIgnoresJunk(t *testing.T) {
 
 func TestGlobToolFindsMatchesWithLimit(t *testing.T) {
 	root := t.TempDir()
-	writeTestFile(t, filepath.Join(root, "a.go"), "package qg")
+	writeTestFile(t, filepath.Join(root, "a.go"), "package sakura")
 	writeTestFile(t, filepath.Join(root, "nested", "b.go"), "package nested")
 	writeTestFile(t, filepath.Join(root, "nested", "c.txt"), "text")
 
@@ -775,7 +775,7 @@ func TestGrepSkipsAlwaysExcludedDirectories(t *testing.T) {
 	}
 	mustWrite("keep.txt", "needle here")
 	mustWrite(".git/config", "needle here")
-	mustWrite(".qg/state.json", "needle here")
+	mustWrite(".sakura/state.json", "needle here")
 	mustWrite("node_modules/pkg/index.js", "needle here")
 	mustWrite("vendor/pkg/lib.go", "needle here")
 	mustWrite(".worktrees/branch/main.go", "needle here")
@@ -787,7 +787,7 @@ func TestGrepSkipsAlwaysExcludedDirectories(t *testing.T) {
 	if res.Status != StatusOK {
 		t.Fatalf("status=%s output=%s", res.Status, res.Output)
 	}
-	for _, forbidden := range []string{".git", ".qg", "node_modules", "vendor", ".worktrees"} {
+	for _, forbidden := range []string{".git", ".sakura", "node_modules", "vendor", ".worktrees"} {
 		if strings.Contains(res.Output, forbidden) {
 			t.Fatalf("grep must not descend into excluded dir %q, got:\n%s", forbidden, res.Output)
 		}
@@ -883,7 +883,7 @@ func TestGrepSkipsBinaryLikeFiles(t *testing.T) {
 func TestGlobSkipsWorkspaceExcludedDirectoriesAndBinaryFiles(t *testing.T) {
 	root := t.TempDir()
 	writeTestFile(t, filepath.Join(root, "keep.txt"), "keep")
-	writeTestFile(t, filepath.Join(root, ".qg", "state.json"), "{}")
+	writeTestFile(t, filepath.Join(root, ".sakura", "state.json"), "{}")
 	writeTestFile(t, filepath.Join(root, "vendor", "pkg", "lib.go"), "package lib")
 	writeTestFile(t, filepath.Join(root, ".worktrees", "branch", "main.go"), "package main")
 	writeTestFile(t, filepath.Join(root, "image.png"), "binary")
@@ -895,7 +895,7 @@ func TestGlobSkipsWorkspaceExcludedDirectoriesAndBinaryFiles(t *testing.T) {
 	if res.Status != StatusOK {
 		t.Fatalf("status=%s output=%s", res.Status, res.Output)
 	}
-	for _, forbidden := range []string{".qg", "vendor", ".worktrees", "image.png"} {
+	for _, forbidden := range []string{".sakura", "vendor", ".worktrees", "image.png"} {
 		if strings.Contains(res.Output, forbidden) {
 			t.Fatalf("glob must skip %q, got:\n%s", forbidden, res.Output)
 		}

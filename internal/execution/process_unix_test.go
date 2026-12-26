@@ -28,13 +28,13 @@ func requireProcessState(t *testing.T) {
 	}
 	reason := "cannot read process state, so ps-based zombie detection is unverifiable here: " + strings.Join(reasons, "; ")
 	if requireWorkingPS() {
-		t.Fatal(reason + " — failing rather than skipping because CI (or QG_REQUIRE_PS) is set, where ps is expected to work")
+		t.Fatal(reason + " — failing rather than skipping because CI (or SAKURA_REQUIRE_PS) is set, where ps is expected to work")
 	}
 	t.Skip(reason)
 }
 
 func requireWorkingPS() bool {
-	if strings.TrimSpace(os.Getenv("QG_REQUIRE_PS")) != "" {
+	if strings.TrimSpace(os.Getenv("SAKURA_REQUIRE_PS")) != "" {
 		return true
 	}
 	return strings.TrimSpace(os.Getenv("CI")) != ""

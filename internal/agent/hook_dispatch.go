@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/hooks"
+	"sakura/internal/redaction"
+	"sakura/internal/tools"
 )
 
 func hooksSuppressed(options Options) bool {

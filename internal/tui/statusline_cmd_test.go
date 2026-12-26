@@ -14,15 +14,15 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/config"
+	"sakura/internal/sessions"
 )
 
 func TestStatuslineStdinHasNoSecrets(t *testing.T) {
 	m := limeTestModel()
 	m.activeSession = sessions.Metadata{SessionID: "sess-1"}
 	m.modelName = "model-x"
-	m.providerName = "qg"
+	m.providerName = "sakura"
 	m.cwd = "/tmp/work"
 	m.gitBranch = "main"
 	payload := m.statuslineStdin(100)
@@ -127,14 +127,14 @@ func TestSanitizeStatuslineOutput(t *testing.T) {
 }
 
 func TestStatuslineChildEnvMatchesHostCaseRules(t *testing.T) {
-	environ := []string{"PATH=/bin", "Path=C:\\Windows", "SystemRoot=C:\\Windows", "FOO=1", "TMPDIR=/tmp", "LANG=en_US.UTF-8", "QG_API_KEY=x"}
+	environ := []string{"PATH=/bin", "Path=C:\\Windows", "SystemRoot=C:\\Windows", "FOO=1", "TMPDIR=/tmp", "LANG=en_US.UTF-8", "SAKURA_API_KEY=x"}
 	unix := statuslineChildEnvFor("linux", environ, 0, 0)
 	for _, want := range []string{"PATH=/bin", "TMPDIR=/tmp", "LANG=en_US.UTF-8"} {
 		if !slices.Contains(unix, want) {
 			t.Fatalf("unix env lacks %q: %q", want, unix)
 		}
 	}
-	for _, banned := range []string{"Path=", "SystemRoot=", "FOO=", "QG_API_KEY="} {
+	for _, banned := range []string{"Path=", "SystemRoot=", "FOO=", "SAKURA_API_KEY="} {
 		for _, kv := range unix {
 			if strings.HasPrefix(kv, banned) {
 				t.Fatalf("unix env keeps %q: %q", kv, unix)
@@ -155,12 +155,12 @@ func TestStatuslineChildEnvMatchesHostCaseRules(t *testing.T) {
 }
 
 func TestStatuslineChildEnvScrubbed(t *testing.T) {
-	t.Setenv("QG_API_KEY", "key-parents-must-not-leak")
+	t.Setenv("SAKURA_API_KEY", "key-parents-must-not-leak")
 	t.Setenv("MY_SERVICE_TOKEN", "tok-parents-must-not-leak")
 	t.Setenv("SOME_SECRET", "shh")
 	env := statuslineChildEnv(100, 40)
 	joined := strings.Join(env, "\n")
-	for _, banned := range []string{"QG_API_KEY", "MY_SERVICE_TOKEN", "SOME_SECRET"} {
+	for _, banned := range []string{"SAKURA_API_KEY", "MY_SERVICE_TOKEN", "SOME_SECRET"} {
 		if strings.Contains(joined, banned) {
 			t.Fatalf("child env leaks %s:\n%s", banned, joined)
 		}

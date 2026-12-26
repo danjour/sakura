@@ -7,7 +7,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type SessionState string

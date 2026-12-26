@@ -220,7 +220,7 @@ func TestStoreAppendRun(t *testing.T) {
 
 func TestDefaultRootHonorsXDG(t *testing.T) {
 	root := DefaultRoot(map[string]string{"XDG_DATA_HOME": "/tmp/xdg"})
-	if root != filepath.Join("/tmp/xdg", "qg", "cron") {
+	if root != filepath.Join("/tmp/xdg", "sakura", "cron") {
 		t.Fatalf("DefaultRoot=%q", root)
 	}
 }
@@ -233,8 +233,8 @@ func TestDefaultRootEmptyHomeFallsBackToUserHome(t *testing.T) {
 	if strings.HasPrefix(root, ".local") || strings.HasPrefix(root, filepath.Join(".local", "share")) {
 		t.Fatalf("DefaultRoot leaked a relative .local/share path: %q", root)
 	}
-	if filepath.Base(root) != "cron" || filepath.Base(filepath.Dir(root)) != "qg" {
-		t.Fatalf("DefaultRoot tail = %q, want .../qg/cron", root)
+	if filepath.Base(root) != "cron" || filepath.Base(filepath.Dir(root)) != "sakura" {
+		t.Fatalf("DefaultRoot tail = %q, want .../sakura/cron", root)
 	}
 }
 
@@ -244,7 +244,7 @@ func TestDefaultRootNilEnvIgnoresProcessXDGDataHome(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_DATA_HOME", filepath.Join(t.TempDir(), "process-xdg"))
 	root := DefaultRoot(nil)
-	want := filepath.Join(home, ".local", "share", "qg", "cron")
+	want := filepath.Join(home, ".local", "share", "sakura", "cron")
 	if root != want {
 		t.Fatalf("DefaultRoot(nil) = %q, want %q", root, want)
 	}

@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraaccount"
 )
 
 type Estimate struct {
@@ -20,18 +20,18 @@ type Estimate struct {
 	PaidAfterBRL string
 }
 
-func EstimateGenerate(model qgaccount.ModelInfo, resolution string, balance qgaccount.Balance) (Estimate, error) {
+func EstimateGenerate(model sakuraaccount.ModelInfo, resolution string, balance sakuraaccount.Balance) (Estimate, error) {
 	if strings.TrimSpace(resolution) == "" {
 		resolution = DefaultResolution
 	}
 	resolution = strings.TrimSpace(resolution)
 	priceUSD, ok := imagePrice(model.ImagePricing, "generate", resolution)
 	if !ok {
-		return Estimate{}, fmt.Errorf("o modelo %s não tem preço publicado para gerar em %s. Sem preço, o qg não gera", modelLabel(model), resolution)
+		return Estimate{}, fmt.Errorf("o modelo %s não tem preço publicado para gerar em %s. Sem preço, o sakura não gera", modelLabel(model), resolution)
 	}
 	priceBRL, ok := imagePrice(model.ImagePricingBRL, "generate", resolution)
 	if !ok {
-		return Estimate{}, fmt.Errorf("o modelo %s não tem preço em reais para gerar em %s. Sem preço, o qg não gera", modelLabel(model), resolution)
+		return Estimate{}, fmt.Errorf("o modelo %s não tem preço em reais para gerar em %s. Sem preço, o sakura não gera", modelLabel(model), resolution)
 	}
 	after, ok := subtractDecimals(strings.TrimSpace(balance.Default), strings.TrimSpace(priceBRL))
 	if !ok {
@@ -51,11 +51,11 @@ func EstimateGenerate(model qgaccount.ModelInfo, resolution string, balance qgac
 }
 
 func (e Estimate) ApprovalText() (string, error) {
-	priceBRL, err := qgaccount.FormatBRL(e.PriceBRL)
+	priceBRL, err := sakuraaccount.FormatBRL(e.PriceBRL)
 	if err != nil {
 		return "", fmt.Errorf("aprovação: preço inválido (%v)", err)
 	}
-	afterBRL, err := qgaccount.FormatBRL(e.PaidAfterBRL)
+	afterBRL, err := sakuraaccount.FormatBRL(e.PaidAfterBRL)
 	if err != nil {
 		return "", fmt.Errorf("aprovação: saldo inválido (%v)", err)
 	}
@@ -115,7 +115,7 @@ func maxDecimalPlaces(values ...string) int {
 	return places
 }
 
-func imagePrice(rows []qgaccount.ImagePriceEntry, operation, resolution string) (string, bool) {
+func imagePrice(rows []sakuraaccount.ImagePriceEntry, operation, resolution string) (string, bool) {
 	for _, row := range rows {
 		if !strings.EqualFold(strings.TrimSpace(row.Operation), operation) {
 			continue
@@ -131,7 +131,7 @@ func imagePrice(rows []qgaccount.ImagePriceEntry, operation, resolution string) 
 	return "", false
 }
 
-func modelLabel(model qgaccount.ModelInfo) string {
+func modelLabel(model sakuraaccount.ModelInfo) string {
 	if model.DisplayName != nil && strings.TrimSpace(*model.DisplayName) != "" {
 		return strings.TrimSpace(*model.DisplayName)
 	}

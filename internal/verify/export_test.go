@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/redaction"
 )
 
 func RunLoop(ctx context.Context, plan Plan, options LoopOptions) LoopReport {

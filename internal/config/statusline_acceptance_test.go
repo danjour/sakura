@@ -12,7 +12,7 @@ func TestStatusLineAcceptance_ValidateKnowsStatusLineBlock(t *testing.T) {
       {"left": ["cwd"], "right": ["time"]}
     ],
     "separator": " · ",
-    "command": {"command": "sh /home/u/.config/qg/statusline/statusline.sh"},
+    "command": {"command": "sh /home/u/.config/sakura/statusline/statusline.sh"},
     "timeoutMs": 2000,
     "refreshMs": 5000
   }

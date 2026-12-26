@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/credstore"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/credstore"
+	"sakura/internal/envstr"
+	"sakura/internal/providercatalog"
 )
 
 func ProviderKeyStoreAt(dir string) (*credstore.Store, error) {
@@ -79,8 +79,8 @@ func DisconnectProviderCredentials(path, provider string, removedLogin bool) (bo
 		// Old login profiles inferred OAuth from the token alone. Preserve
 		// that requirement so loopback doesn't become anonymous on logout.
 		if removedLogin && p.AuthMethod == "" && !changed && p.BaseURL != "" {
-			qg, _ := providercatalog.Get(providercatalog.QGID)
-			if p.CatalogID == "" || (p.CatalogID == qg.ID && !SameBaseURL(p.BaseURL, qg.DefaultBaseURL)) {
+			sakura, _ := providercatalog.Get(providercatalog.SakuraID)
+			if p.CatalogID == "" || (p.CatalogID == sakura.ID && !SameBaseURL(p.BaseURL, sakura.DefaultBaseURL)) {
 				p.AuthMethod = AuthMethodOAuth
 				return true
 			}
@@ -251,8 +251,8 @@ func (profile ProviderProfile) OAuthLoginCandidates() []string {
 }
 
 func (profile ProviderProfile) EnvAPIKey(env func(string) string) string {
-	if profile.targetsQGGateway() {
-		if key := strings.TrimSpace(env("QG_API_KEY")); key != "" {
+	if profile.targetsSakuraGateway() {
+		if key := strings.TrimSpace(env("SAKURA_API_KEY")); key != "" {
 			return key
 		}
 	}
@@ -262,31 +262,31 @@ func (profile ProviderProfile) EnvAPIKey(env func(string) string) string {
 	return ""
 }
 
-func (profile ProviderProfile) targetsQGGateway() bool {
-	if name := strings.TrimSpace(profile.APIKeyEnv); name == "QUEBRAGALHO_API_KEY" || name == "QG_API_KEY" {
+func (profile ProviderProfile) targetsSakuraGateway() bool {
+	if name := strings.TrimSpace(profile.APIKeyEnv); name == "SAKURA_API_KEY" {
 		return true
 	}
 	descriptor, ok := catalogDescriptorForProfile(profile)
-	if !ok || descriptor.ID != providercatalog.QGID {
+	if !ok || descriptor.ID != providercatalog.SakuraID {
 		return false
 	}
-	return profile.usesQGGatewayBaseURL()
+	return profile.usesSakuraGatewayBaseURL()
 }
 
-func (profile ProviderProfile) IsQGProfile() bool {
-	if providercatalog.NormalizeID(profile.CatalogID) != providercatalog.QGID && providercatalog.NormalizeID(profile.Name) != providercatalog.QGID {
+func (profile ProviderProfile) IsSakuraProfile() bool {
+	if providercatalog.NormalizeID(profile.CatalogID) != providercatalog.SakuraID && providercatalog.NormalizeID(profile.Name) != providercatalog.SakuraID {
 		return false
 	}
-	return profile.usesQGGatewayBaseURL()
+	return profile.usesSakuraGatewayBaseURL()
 }
 
-func (profile ProviderProfile) usesQGGatewayBaseURL() bool {
+func (profile ProviderProfile) usesSakuraGatewayBaseURL() bool {
 	baseURL := strings.TrimSpace(profile.BaseURL)
-	return baseURL == "" || IsQGEndpoint(baseURL)
+	return baseURL == "" || IsSakuraEndpoint(baseURL)
 }
 
-func IsQGEndpoint(baseURL string) bool {
-	descriptor, ok := providercatalog.Get(providercatalog.QGID)
+func IsSakuraEndpoint(baseURL string) bool {
+	descriptor, ok := providercatalog.Get(providercatalog.SakuraID)
 	return ok && SameBaseURL(baseURL, descriptor.DefaultBaseURL)
 }
 

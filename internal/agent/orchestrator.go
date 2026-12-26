@@ -182,7 +182,7 @@ func OrchestratorsContext(detected []DetectedOrchestrator) string {
 	for _, d := range kept {
 		b.WriteString("You run inside " + d.Name + " (detected by " + d.Signal + "). ")
 		b.WriteString("Before coordinating other agents, terminals, or notes, load the skill \"" + d.Name + "\" and follow it. ")
-		b.WriteString("Project guidelines (AGENTS.md/QG.md) override this block on conflict.\n")
+		b.WriteString("Project guidelines (AGENTS.md/SAKURA.md) override this block on conflict.\n")
 	}
 	b.WriteString("</environment_orchestrator>")
 	return b.String()

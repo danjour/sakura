@@ -10,7 +10,7 @@ import (
 
 func TempDirOutsideDefaultTemp(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp(".", ".qg-sandbox-outside-")
+	dir, err := os.MkdirTemp(".", ".sakura-sandbox-outside-")
 	if err != nil {
 		t.Fatalf("MkdirTemp outside default temp: %v", err)
 	}
@@ -24,7 +24,7 @@ func TempDirOutsideDefaultTemp(t *testing.T) string {
 		resolved = eval
 	}
 	if root, ok := enclosingTempRoot(resolved); ok {
-		t.Skipf("qg: checkout %q is under the default temp write root %q: the sandbox grants writes there by default, so boundary tests are vacuous; rerun from a checkout outside the temp tree", resolved, root)
+		t.Skipf("sakura: checkout %q is under the default temp write root %q: the sandbox grants writes there by default, so boundary tests are vacuous; rerun from a checkout outside the temp tree", resolved, root)
 	}
 	return resolved
 }

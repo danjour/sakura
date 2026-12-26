@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func BenchmarkContinuationWriteSteps(b *testing.B) {
@@ -57,10 +57,10 @@ type continuationWriteStepsResult struct {
 	finalWriteTime time.Duration
 }
 
-func runContinuationWriteStepsBenchmark(b *testing.B, root, format string, iteration int, messages []qgruntime.Message) continuationWriteStepsResult {
+func runContinuationWriteStepsBenchmark(b *testing.B, root, format string, iteration int, messages []sakuraruntime.Message) continuationWriteStepsResult {
 	b.Helper()
 	store := NewStore(StoreOptions{RootDir: filepath.Join(root, fmt.Sprintf("%s-%d", format, iteration))})
-	sessionID := fmt.Sprintf("qg_continuation_bench_%s_%d", format, iteration)
+	sessionID := fmt.Sprintf("sakura_continuation_bench_%s_%d", format, iteration)
 	if _, err := store.Create(CreateInput{SessionID: sessionID, Title: "continuation benchmark", Cwd: "/home/user/workspace/project", ModelID: "bench-model", Provider: "bench"}); err != nil {
 		b.Fatalf("create benchmark session: %v", err)
 	}
@@ -156,24 +156,24 @@ func BenchmarkContinuationV2PrefixProof(b *testing.B) {
 func BenchmarkContinuationV2ReadAtDeltaLimit(b *testing.B) {
 	root := realDiskBenchDir(b)
 	store := NewStore(StoreOptions{RootDir: filepath.Join(root, "read-limit")})
-	sessionID := "qg_continuation_read_limit"
+	sessionID := "sakura_continuation_read_limit"
 	if _, err := store.Create(CreateInput{SessionID: sessionID, Title: "continuation read benchmark", Cwd: "/home/user/workspace/project", ModelID: "bench-model", Provider: "bench"}); err != nil {
 		b.Fatalf("create benchmark session: %v", err)
 	}
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: strings.Repeat("base context for delta limit ", 9000)},
-		{Role: qgruntime.MessageRoleUser, Content: "initial user request"},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: strings.Repeat("base context for delta limit ", 9000)},
+		{Role: sakuraruntime.MessageRoleUser, Content: "initial user request"},
 	}
 	snap := ContinuationSnapshot{SessionID: sessionID, ModelID: "bench-model", Provider: "bench", EventSeq: 1, Messages: copyContinuationV2Messages(messages)}
 	if err := store.WriteContinuation(snap); err != nil {
 		b.Fatalf("write base continuation: %v", err)
 	}
 	for index := 0; index < continuationV2MaxDeltaLines; index++ {
-		role := qgruntime.MessageRoleAssistant
+		role := sakuraruntime.MessageRoleAssistant
 		if len(messages)%2 == 0 {
-			role = qgruntime.MessageRoleUser
+			role = sakuraruntime.MessageRoleUser
 		}
-		messages = append(messages, qgruntime.Message{Role: role, Content: fmt.Sprintf("small incremental message %04d", index)})
+		messages = append(messages, sakuraruntime.Message{Role: role, Content: fmt.Sprintf("small incremental message %04d", index)})
 		snap.Messages = copyContinuationV2Messages(messages)
 		snap.EventSeq++
 		if err := store.WriteContinuation(snap); err != nil {
@@ -204,30 +204,30 @@ func BenchmarkContinuationV2ReadAtDeltaLimit(b *testing.B) {
 	b.ReportMetric(float64(len(messages)), "messages")
 }
 
-func continuationBenchMessages(count int) []qgruntime.Message {
-	messages := []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: continuationBenchText("system prompt com instruções do projeto e regras de segurança", 512)}}
+func continuationBenchMessages(count int) []sakuraruntime.Message {
+	messages := []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: continuationBenchText("system prompt com instruções do projeto e regras de segurança", 512)}}
 	callIndex := 0
 	for len(messages) < count {
 		if len(messages) < count {
-			messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: continuationBenchText(fmt.Sprintf("pedido do usuário %d: investigue uma falha de persistência e explique o plano", len(messages)), 180)})
+			messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: continuationBenchText(fmt.Sprintf("pedido do usuário %d: investigue uma falha de persistência e explique o plano", len(messages)), 180)})
 		}
 		if len(messages) < count {
 			callIndex++
-			messages = append(messages, qgruntime.Message{
-				Role:    qgruntime.MessageRoleAssistant,
+			messages = append(messages, sakuraruntime.Message{
+				Role:    sakuraruntime.MessageRoleAssistant,
 				Content: continuationBenchText(fmt.Sprintf("resposta assistant %d: vou inspecionar os arquivos relevantes antes de alterar", len(messages)), 260),
-				ToolCalls: []qgruntime.ToolCall{{
+				ToolCalls: []sakuraruntime.ToolCall{{
 					ID:             fmt.Sprintf("call_%06d", callIndex),
 					ProviderCallID: fmt.Sprintf("provider_%06d", callIndex),
 					Name:           "read_file",
 					Arguments:      fmt.Sprintf(`{"path":"internal/sessions/store.go","start_line":%d,"end_line":%d}`, 100+callIndex, 175+callIndex),
 				}},
-				Reasoning: []qgruntime.ReasoningBlock{{Provider: "bench", Type: "reasoning", Text: continuationBenchText("raciocínio resumido sobre a causa raiz e o próximo passo", 500)}},
+				Reasoning: []sakuraruntime.ReasoningBlock{{Provider: "bench", Type: "reasoning", Text: continuationBenchText("raciocínio resumido sobre a causa raiz e o próximo passo", 500)}},
 			})
 		}
 		if len(messages) < count {
-			messages = append(messages, qgruntime.Message{
-				Role:               qgruntime.MessageRoleTool,
+			messages = append(messages, sakuraruntime.Message{
+				Role:               sakuraruntime.MessageRoleTool,
 				Content:            realisticToolOutput2KB(),
 				ToolCallID:         fmt.Sprintf("call_%06d", callIndex),
 				ToolCallProviderID: fmt.Sprintf("provider_%06d", callIndex),
@@ -235,10 +235,10 @@ func continuationBenchMessages(count int) []qgruntime.Message {
 			})
 		}
 		if len(messages) < count {
-			messages = append(messages, qgruntime.Message{
-				Role:      qgruntime.MessageRoleAssistant,
+			messages = append(messages, sakuraruntime.Message{
+				Role:      sakuraruntime.MessageRoleAssistant,
 				Content:   continuationBenchText("resposta final parcial com achados, arquivos e próximos passos", 260),
-				Reasoning: []qgruntime.ReasoningBlock{{Provider: "bench", Type: "reasoning", Text: continuationBenchText("raciocínio final sobre o resultado da ferramenta", 500)}},
+				Reasoning: []sakuraruntime.ReasoningBlock{{Provider: "bench", Type: "reasoning", Text: continuationBenchText("raciocínio final sobre o resultado da ferramenta", 500)}},
 			})
 		}
 	}

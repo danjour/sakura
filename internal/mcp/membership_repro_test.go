@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func TestDisabledReconnectRefusedWithoutDial(t *testing.T) {
@@ -39,7 +39,7 @@ func TestDisabledReconnectRefusedWithoutDial(t *testing.T) {
 	if errors.As(err, &unknown) {
 		t.Fatalf("Reconnect(disabled) error = %v, want the actionable disabled hint, not unknown", err)
 	}
-	if !strings.Contains(err.Error(), "desabilitado") || !strings.Contains(err.Error(), "qg mcp enable off") {
+	if !strings.Contains(err.Error(), "desabilitado") || !strings.Contains(err.Error(), "sakura mcp enable off") {
 		t.Fatalf("Reconnect(disabled) error = %v, want the actionable disabled hint", err)
 	}
 	if dials != 0 {

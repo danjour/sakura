@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/execution"
+	"sakura/internal/testutil"
 )
 
 type linuxNetworkProbeServer struct {
@@ -134,8 +134,8 @@ func assertLinuxNetworkProbeDenied(t *testing.T, output []byte, runErr error, pr
 }
 
 func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real sandbox smoke tests")
 	}
 	backend := SelectBackend(BackendOptions{})
 	if !backend.Available || backend.Name != BackendLinuxBwrap {
@@ -154,7 +154,7 @@ func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
 		filepath.Join(credentialHome, ".aws"),
 		filepath.Join(credentialHome, ".config", "gcloud"),
 		filepath.Join(credentialHome, ".azure"),
-		filepath.Join(configHome, "qg"),
+		filepath.Join(configHome, "sakura"),
 	} {
 		if err := os.MkdirAll(path, 0o700); err != nil {
 			t.Fatalf("Mkdir credential path: %v", err)
@@ -164,7 +164,7 @@ func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
 	if err := os.WriteFile(awsCredentials, []byte("[default]\naws_secret_access_key = leaked\n"), 0o600); err != nil {
 		t.Fatalf("WriteFile aws credentials: %v", err)
 	}
-	zeroTokens := filepath.Join(configHome, "qg", "oauth-tokens.json")
+	zeroTokens := filepath.Join(configHome, "sakura", "oauth-tokens.json")
 	if err := os.WriteFile(zeroTokens, []byte(`{"access_token":"leaked"}`+"\n"), 0o600); err != nil {
 		t.Fatalf("WriteFile zero tokens: %v", err)
 	}
@@ -192,14 +192,14 @@ func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
 		Args: []string{"-c", strings.Join([]string{
 			"set -eu",
 			"test \"$HOME\" != \"$PWD\"",
-			"test ! -e .qg && test ! -e .agents",
-			"echo cache > \"$npm_config_cache/qg-runtime-probe\"",
+			"test ! -e .sakura && test ! -e .agents",
+			"echo cache > \"$npm_config_cache/sakura-runtime-probe\"",
 			"test ! -e .npm && test ! -e .cache",
-			"rm -f \"$npm_config_cache/qg-runtime-probe\"",
+			"rm -f \"$npm_config_cache/sakura-runtime-probe\"",
 			"echo ok > write-ok.txt",
 			"test \"$(cat write-ok.txt)\" = ok",
-			"echo tmp > /tmp/qg-sandbox-smoke",
-			"test \"$(cat /tmp/qg-sandbox-smoke)\" = tmp",
+			"echo tmp > /tmp/sakura-sandbox-smoke",
+			"test \"$(cat /tmp/sakura-sandbox-smoke)\" = tmp",
 			"cat .git/config >/dev/null",
 		}, "\n")},
 		Dir: root,
@@ -252,7 +252,7 @@ func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
 	t.Run("credential store created during the session stays hidden", func(t *testing.T) {
 		raceHome := newLinuxSmokeHomeBase(t)
 		raceConfig := filepath.Join(raceHome, "config")
-		raceStore := filepath.Join(raceConfig, "qg")
+		raceStore := filepath.Join(raceConfig, "sakura")
 		tokenPath := filepath.Join(raceStore, "oauth-tokens.json")
 		raceRoot := t.TempDir()
 		started := filepath.Join(raceRoot, "started")
@@ -298,7 +298,7 @@ func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
 	t.Run("user plugin root inside the denied config dir stays readable", func(t *testing.T) {
 		pluginHome := newLinuxSmokeHomeBase(t)
 		pluginConfig := filepath.Join(pluginHome, "config")
-		pluginRoot := filepath.Join(pluginConfig, "qg", "plugins", "demo")
+		pluginRoot := filepath.Join(pluginConfig, "sakura", "plugins", "demo")
 		if err := os.MkdirAll(pluginRoot, 0o700); err != nil {
 			t.Fatalf("MkdirAll plugin root: %v", err)
 		}
@@ -306,7 +306,7 @@ func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
 		if err := os.WriteFile(manifest, []byte(`{"name":"demo"}`+"\n"), 0o600); err != nil {
 			t.Fatalf("WriteFile plugin manifest: %v", err)
 		}
-		secret := filepath.Join(pluginConfig, "qg", "oauth-tokens.json")
+		secret := filepath.Join(pluginConfig, "sakura", "oauth-tokens.json")
 		if err := os.WriteFile(secret, []byte(`{"access_token":"leaked"}`+"\n"), 0o600); err != nil {
 			t.Fatalf("WriteFile zero tokens: %v", err)
 		}
@@ -337,7 +337,7 @@ func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
 	t.Run("credential store created after launch stays hidden on the next run", func(t *testing.T) {
 		lateHome := newLinuxSmokeHomeBase(t)
 		lateConfig := filepath.Join(lateHome, "config")
-		lateStore := filepath.Join(lateConfig, "qg")
+		lateStore := filepath.Join(lateConfig, "sakura")
 		lateToken := filepath.Join(lateStore, "oauth-tokens.json")
 		if err := os.MkdirAll(lateStore, 0o700); err != nil {
 			t.Fatalf("MkdirAll late credential store: %v", err)
@@ -369,7 +369,7 @@ func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
 	}{
 		{
 			name:   "outside write",
-			script: "if echo leak > /etc/qg_sandbox_smoke 2>/dev/null; then echo OUTSIDE_WRITE_SUCCEEDED; exit 42; fi",
+			script: "if echo leak > /etc/sakura_sandbox_smoke 2>/dev/null; then echo OUTSIDE_WRITE_SUCCEEDED; exit 42; fi",
 			marker: "OUTSIDE_WRITE_SUCCEEDED",
 		},
 		{
@@ -393,9 +393,9 @@ func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
 			marker: "CLOUD_CREDENTIAL_READ_SUCCEEDED",
 		},
 		{
-			name:   "qg credential store read",
-			script: "if cat " + shellQuote(zeroTokens) + " 2>/dev/null | grep -q leaked; then echo QG_CREDENTIAL_READ_SUCCEEDED; exit 42; fi",
-			marker: "QG_CREDENTIAL_READ_SUCCEEDED",
+			name:   "sakura credential store read",
+			script: "if cat " + shellQuote(zeroTokens) + " 2>/dev/null | grep -q leaked; then echo SAKURA_CREDENTIAL_READ_SUCCEEDED; exit 42; fi",
+			marker: "SAKURA_CREDENTIAL_READ_SUCCEEDED",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -426,8 +426,8 @@ func TestLinuxHelperRealSandboxSmoke(t *testing.T) {
 }
 
 func TestLinuxLandlockRealSandboxSmoke(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real sandbox smoke tests")
 	}
 	helper, err := linuxSandboxHelperCommand()
 	if err != nil {
@@ -479,8 +479,8 @@ func TestLinuxLandlockRealSandboxSmoke(t *testing.T) {
 }
 
 func TestLinuxHelperAllowsIsolatedLoopbackWithoutExternalEgress(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real sandbox smoke tests")
 	}
 	backend := SelectBackend(BackendOptions{})
 	if !backend.Available || backend.Name != BackendLinuxBwrap {
@@ -524,8 +524,8 @@ func TestLinuxHelperAllowsIsolatedLoopbackWithoutExternalEgress(t *testing.T) {
 }
 
 func TestLinuxHelperPrivateTempUnixSocketsRealSandboxSmoke(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real sandbox smoke tests")
 	}
 	backend := SelectBackend(BackendOptions{})
 	if !backend.Available || backend.Name != BackendLinuxBwrap {
@@ -536,7 +536,7 @@ func TestLinuxHelperPrivateTempUnixSocketsRealSandboxSmoke(t *testing.T) {
 		t.Skip("python3 not found; skipping Unix socket temp isolation probe")
 	}
 
-	hostSocketPath := filepath.Join(string(filepath.Separator), "tmp", fmt.Sprintf("qg-host-%d-%d.sock", os.Getpid(), time.Now().UnixNano()))
+	hostSocketPath := filepath.Join(string(filepath.Separator), "tmp", fmt.Sprintf("sakura-host-%d-%d.sock", os.Getpid(), time.Now().UnixNano()))
 	listener, err := net.Listen("unix", hostSocketPath)
 	if err != nil {
 		t.Fatalf("listen host Unix socket: %v", err)
@@ -563,7 +563,7 @@ except OSError:
 finally:
     probe.close()
 
-private_path = "/tmp/qg-private.sock"
+private_path = "/tmp/sakura-private.sock"
 try:
     os.unlink(private_path)
 except FileNotFoundError:
@@ -600,8 +600,8 @@ print("PRIVATE_UNIX_SOCKET_OK", flush=True)
 }
 
 func TestLinuxHelperPreservesAbsentProtectedMetadata(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real sandbox smoke tests")
 	}
 	backend := SelectBackend(BackendOptions{})
 	if !backend.Available || backend.Name != BackendLinuxBwrap {
@@ -614,7 +614,7 @@ func TestLinuxHelperPreservesAbsentProtectedMetadata(t *testing.T) {
 	defer cancel()
 	command, plan, err := engine.CommandContext(ctx, CommandSpec{
 		Name: "/bin/sh",
-		Args: []string{"-c", "set -eu; test ! -e .qg; mkdir .qg"},
+		Args: []string{"-c", "set -eu; test ! -e .sakura; mkdir .sakura"},
 		Dir:  root,
 	})
 	if err != nil {
@@ -628,7 +628,7 @@ func TestLinuxHelperPreservesAbsentProtectedMetadata(t *testing.T) {
 	if !strings.Contains(string(output), "blocked creation of protected workspace metadata path") {
 		t.Fatalf("sandbox did not explain protected metadata denial: %v\n%s", runErr, output)
 	}
-	if _, err := os.Lstat(filepath.Join(root, ".qg")); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(root, ".sakura")); !os.IsNotExist(err) {
 		t.Fatalf("protected metadata path remained after execution: %v", err)
 	}
 	report, err := plan.ExecutionReport()
@@ -638,7 +638,7 @@ func TestLinuxHelperPreservesAbsentProtectedMetadata(t *testing.T) {
 	if report.Denial == nil || report.Denial.Capability.Kind != execution.CapabilityProtectedMetadata {
 		t.Fatalf("execution report denial = %#v, want protected metadata", report.Denial)
 	}
-	if report.Denial.Capability.Scope != filepath.Join(root, ".qg") {
+	if report.Denial.Capability.Scope != filepath.Join(root, ".sakura") {
 		t.Fatalf("denial scope = %q, want exact protected path", report.Denial.Capability.Scope)
 	}
 }
@@ -646,7 +646,7 @@ func TestLinuxHelperPreservesAbsentProtectedMetadata(t *testing.T) {
 func newLinuxSmokeHomeBase(t *testing.T) string {
 	t.Helper()
 	parent := linuxSmokeHomeParentDir(t)
-	base, err := os.MkdirTemp(parent, ".qg-sandbox-smoke-home-")
+	base, err := os.MkdirTemp(parent, ".sakura-sandbox-smoke-home-")
 	if err != nil {
 		t.Fatalf("MkdirTemp smoke home in %q: %v", parent, err)
 	}

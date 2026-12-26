@@ -23,11 +23,6 @@ func TestRightClickReturnsClipboardReadCmd(t *testing.T) {
 	if _, cmd := m.handleMouse(testMouseClick(tea.MouseRight, 40, 10)); cmd == nil {
 		t.Fatal("a right-click in the chat should return the clipboard-read command")
 	}
-
-	s := mouseTestModel()
-	if _, cmd := s.handleSetupMouse(testMouseClick(tea.MouseRight, 40, 10)); cmd == nil {
-		t.Fatal("a right-click in setup should return the clipboard-read command")
-	}
 }
 
 func TestClipboardReadRoutesToFocusedField(t *testing.T) {

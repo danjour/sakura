@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func redirectStatuslineDefaultTestEnv(t *testing.T) {
@@ -66,9 +66,8 @@ func TestStatuslineSetupPromptDescribesDefaultLayout(t *testing.T) {
 	prompt := m.statuslineSetupPrompt(filepath.Join(t.TempDir(), "staging"))
 	for _, want := range []string{
 		"layout padrão",
-		"left: mode, effort, voice, background, goal, loop, branch, cwd",
+		"left: mode, model, effort, cwd, branch, voice, background, goal, loop",
 		"right: context, cache",
-		"update aparece como aviso",
 		"mantenha o resto",
 		`{"reset": true}`,
 	} {
@@ -97,7 +96,7 @@ func TestStatuslineResetProposalPreviewAndApply(t *testing.T) {
 			t.Fatalf("preview missing %q in the default layout with real data:\n%s", want, preview)
 		}
 	}
-	if strings.Contains(preview, "test-model") {
+	if !strings.Contains(preview, "automático"+statusSeparator+"test-model") {
 		t.Fatalf("preview still renders the custom layout:\n%s", preview)
 	}
 	applied, _ := nm.Update(testKey(tea.KeyEnter))

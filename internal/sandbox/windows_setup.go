@@ -13,11 +13,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/fsutil"
+	"sakura/internal/lockutil"
 )
 
-const WindowsSandboxSetupName = "qg-windows-sandbox-setup.exe"
+const WindowsSandboxSetupName = "sakura-windows-sandbox-setup.exe"
 
 const windowsSandboxSetupMarkerSchemaVersion = 6
 
@@ -62,7 +62,7 @@ type windowsSandboxSetupPlanMismatchError struct {
 }
 
 func (err *windowsSandboxSetupPlanMismatchError) Error() string {
-	return "windows sandbox setup is out of date: this workspace was never provisioned — run `qg sandbox setup` from an elevated (Administrator) terminal"
+	return "windows sandbox setup is out of date: this workspace was never provisioned — run `sakura sandbox setup` from an elevated (Administrator) terminal"
 }
 
 func IsWindowsSandboxSetupPlanMismatch(err error) bool {
@@ -400,7 +400,7 @@ func ValidateWindowsSandboxSetupMarker(config WindowsSandboxSetupConfig) error {
 		return err
 	}
 	if len(actual.AppliedPlans) == 0 && actual.NetworkInfraHash == "" {
-		return fmt.Errorf("windows sandbox is not initialized for this workspace — run `qg sandbox setup` from an elevated (Administrator) terminal (missing %s)", filepath.Base(WindowsSandboxSetupMarkerPath(config.SandboxHome)))
+		return fmt.Errorf("windows sandbox is not initialized for this workspace — run `sakura sandbox setup` from an elevated (Administrator) terminal (missing %s)", filepath.Base(WindowsSandboxSetupMarkerPath(config.SandboxHome)))
 	}
 	if actual.SchemaVersion != expected.SchemaVersion {
 		return fmt.Errorf("windows sandbox setup is out of date: schema %d, want %d", actual.SchemaVersion, expected.SchemaVersion)

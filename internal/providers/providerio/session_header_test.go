@@ -3,22 +3,23 @@ package providerio
 import (
 	"net/http"
 	"net/http/httptest"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 )
 
 func applyConversationHeader(t *testing.T, name, sessionID string) http.Header {
 	t.Helper()
-	request := httptest.NewRequest(http.MethodPost, "https://api.quebragalho.dev/v1/chat/completions", nil)
+	request := httptest.NewRequest(http.MethodPost, gateway.BaseURL+"/chat/completions", nil)
 	NewSessionHeader(name).Apply(request, sessionID)
 	return request.Header
 }
 
-const conversationHeaderName = "X-QG-Conversation-ID"
+var conversationHeaderName = gateway.ConversationIDHeader
 
 func TestSessionHeaderSendsValidConversationID(t *testing.T) {
-	got := applyConversationHeader(t, conversationHeaderName, "qg_20260101120000_1234567890_1").Get(conversationHeaderName)
-	if got != "qg_20260101120000_1234567890_1" {
+	got := applyConversationHeader(t, conversationHeaderName, "sakura_20260101120000_1234567890_1").Get(conversationHeaderName)
+	if got != "sakura_20260101120000_1234567890_1" {
 		t.Fatalf("header = %q, want the session id verbatim", got)
 	}
 }
@@ -26,7 +27,7 @@ func TestSessionHeaderSendsValidConversationID(t *testing.T) {
 func TestSessionHeaderOmitsEmptySessionID(t *testing.T) {
 	header := NewSessionHeader(conversationHeaderName)
 	for _, sessionID := range []string{"", "   "} {
-		request := httptest.NewRequest(http.MethodPost, "https://api.quebragalho.dev/v1/chat/completions", nil)
+		request := httptest.NewRequest(http.MethodPost, gateway.BaseURL+"/chat/completions", nil)
 		header.Apply(request, sessionID)
 		if got := request.Header.Get(conversationHeaderName); got != "" {
 			t.Fatalf("session id %q produced header %q, want no header", sessionID, got)
@@ -46,7 +47,7 @@ func TestSessionHeaderOmitsInvalidConversationID(t *testing.T) {
 		"carriage\rreturn",
 	}
 	for _, sessionID := range invalid {
-		request := httptest.NewRequest(http.MethodPost, "https://api.quebragalho.dev/v1/chat/completions", nil)
+		request := httptest.NewRequest(http.MethodPost, gateway.BaseURL+"/chat/completions", nil)
 		header.Apply(request, sessionID)
 		if got := request.Header.Get(conversationHeaderName); got != "" {
 			t.Fatalf("session id %q produced header %q, want no header", sessionID, got)
@@ -64,8 +65,8 @@ func TestSessionHeaderSendsMaxLengthConversationID(t *testing.T) {
 
 func TestSessionHeaderUnnamedSendsNothing(t *testing.T) {
 	header := NewSessionHeader("")
-	request := httptest.NewRequest(http.MethodPost, "https://api.quebragalho.dev/v1/chat/completions", nil)
-	header.Apply(request, "qg_20260101120000_1234567890_1")
+	request := httptest.NewRequest(http.MethodPost, gateway.BaseURL+"/chat/completions", nil)
+	header.Apply(request, "sakura_20260101120000_1234567890_1")
 	if got := request.Header.Get(conversationHeaderName); got != "" {
 		t.Fatalf("unnamed header produced %q, want no header", got)
 	}

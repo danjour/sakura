@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/memory"
+	"sakura/internal/i18n"
+	"sakura/internal/memory"
 )
 
 func (m model) memoryStore() memory.Store {

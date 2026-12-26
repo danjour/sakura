@@ -5,12 +5,12 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/hooks"
+	"sakura/internal/i18n"
+	"sakura/internal/mcp"
+	"sakura/internal/plugins"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuracommands"
 )
 
 type backendStatusOptions struct {
@@ -120,61 +120,61 @@ func parseBackendsDoctorArgs(args []string) (backendDoctorOptions, bool, error) 
 	return options, false, nil
 }
 
-func backendLifecycleSnapshot(deps appDeps) (qgcommands.BackendLifecycleSnapshot, error) {
+func backendLifecycleSnapshot(deps appDeps) (sakuracommands.BackendLifecycleSnapshot, error) {
 	cwd, err := deps.getwd()
 	if err != nil {
-		return qgcommands.BackendLifecycleSnapshot{}, fmt.Errorf(helpText(i18n.CLIErrorResolveWorkspaceErr), err)
+		return sakuracommands.BackendLifecycleSnapshot{}, fmt.Errorf(helpText(i18n.CLIErrorResolveWorkspaceErr), err)
 	}
 
 	cfg, err := deps.resolveMCPConfig(cwd, false)
 	if err != nil {
-		return qgcommands.BackendLifecycleSnapshot{}, err
+		return sakuracommands.BackendLifecycleSnapshot{}, err
 	}
 	servers, err := mcp.NormalizeConfig(cfg)
 	if err != nil {
-		return qgcommands.BackendLifecycleSnapshot{}, err
+		return sakuracommands.BackendLifecycleSnapshot{}, err
 	}
 
 	hookResult, err := deps.loadHooks(hooks.LoadOptions{Cwd: cwd})
 	if err != nil {
-		return qgcommands.BackendLifecycleSnapshot{}, err
+		return sakuracommands.BackendLifecycleSnapshot{}, err
 	}
 	pluginResult, err := deps.loadPlugins(plugins.LoadOptions{Cwd: cwd})
 	if err != nil {
-		return qgcommands.BackendLifecycleSnapshot{}, err
+		return sakuracommands.BackendLifecycleSnapshot{}, err
 	}
 
-	return qgcommands.NewBackendLifecycleSnapshot(servers, hookResult.Config.Hooks, pluginResult.Plugins), nil
+	return sakuracommands.NewBackendLifecycleSnapshot(servers, hookResult.Config.Hooks, pluginResult.Plugins), nil
 }
 
-func backendDoctorReport(deps appDeps) (qgcommands.BackendDoctorReport, error) {
+func backendDoctorReport(deps appDeps) (sakuracommands.BackendDoctorReport, error) {
 	cwd, err := deps.getwd()
 	if err != nil {
-		return qgcommands.BackendDoctorReport{}, fmt.Errorf(helpText(i18n.CLIErrorResolveWorkspaceErr), err)
+		return sakuracommands.BackendDoctorReport{}, fmt.Errorf(helpText(i18n.CLIErrorResolveWorkspaceErr), err)
 	}
 
 	cfg, err := deps.resolveMCPConfig(cwd, false)
 	if err != nil {
-		return qgcommands.BackendDoctorReport{}, err
+		return sakuracommands.BackendDoctorReport{}, err
 	}
 	hookResult, err := deps.loadHooks(hooks.LoadOptions{Cwd: cwd})
 	if err != nil {
-		return qgcommands.BackendDoctorReport{}, err
+		return sakuracommands.BackendDoctorReport{}, err
 	}
 	pluginResult, err := deps.loadPlugins(plugins.LoadOptions{Cwd: cwd})
 	if err != nil {
-		return qgcommands.BackendDoctorReport{}, err
+		return sakuracommands.BackendDoctorReport{}, err
 	}
 
-	return qgcommands.NewBackendDoctorReport(qgcommands.BackendDoctorInput{
+	return sakuracommands.NewBackendDoctorReport(sakuracommands.BackendDoctorInput{
 		MCP:     cfg,
 		Hooks:   hookResult,
 		Plugins: pluginResult,
 	}), nil
 }
 
-func formatBackendLifecycleSnapshot(snapshot qgcommands.BackendLifecycleSnapshot) string {
-	lines := []string{"Backends QG:"}
+func formatBackendLifecycleSnapshot(snapshot sakuracommands.BackendLifecycleSnapshot) string {
+	lines := []string{"Backends Sakura:"}
 	lines = append(lines, helpText(i18n.CLIOutputBackendsMCPServers, len(snapshot.MCPServers)))
 	for _, server := range snapshot.MCPServers {
 		detail := server.Command
@@ -222,7 +222,7 @@ func formatBackendLifecycleSnapshot(snapshot qgcommands.BackendLifecycleSnapshot
 	return strings.Join(lines, "\n")
 }
 
-func formatBackendDoctorReport(report qgcommands.BackendDoctorReport) string {
+func formatBackendDoctorReport(report sakuracommands.BackendDoctorReport) string {
 	lines := []string{
 		helpText(i18n.CLIOutputBackendsDoctorTitle),
 		helpText(i18n.CLIOutputBackendsDoctorOverall, backendDoctorStatusDisplay(report.Status)),
@@ -240,13 +240,13 @@ func formatBackendDoctorReport(report qgcommands.BackendDoctorReport) string {
 	return strings.Join(lines, "\n")
 }
 
-func backendDoctorStatusDisplay(status qgcommands.BackendDoctorStatus) string {
+func backendDoctorStatusDisplay(status sakuracommands.BackendDoctorStatus) string {
 	switch status {
-	case qgcommands.BackendDoctorStatusPass:
+	case sakuracommands.BackendDoctorStatusPass:
 		return helpText(i18n.CLIOutputBackendsStatusPass)
-	case qgcommands.BackendDoctorStatusWarn:
+	case sakuracommands.BackendDoctorStatusWarn:
 		return helpText(i18n.CLIOutputBackendsStatusWarn)
-	case qgcommands.BackendDoctorStatusFail:
+	case sakuracommands.BackendDoctorStatusFail:
 		return helpText(i18n.CLIOutputBackendsStatusFail)
 	default:
 		return string(status)

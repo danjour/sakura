@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testrunner"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/verify"
+	"sakura/internal/testrunner"
+	"sakura/internal/verify"
 )
 
 func TestSnapshotFromReportPreservesAttemptsAndRedactsRemediation(t *testing.T) {

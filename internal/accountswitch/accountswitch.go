@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerquota"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/i18n"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerquota"
+	"sakura/internal/providers/acpagent"
 )
 
 const ContinueInstruction = "Your previous reply was cut off when the account reached its usage limit. Continue exactly where it stopped, without repeating what was already written or redoing finished steps. Before repeating any action that may already have taken effect, verify the current state and only redo it if it has not happened yet."

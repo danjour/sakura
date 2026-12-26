@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 const (
@@ -46,14 +46,14 @@ type continuationV2TestMetadata struct {
 
 type continuationV2TestBase struct {
 	continuationV2TestMetadata
-	Messages []qgruntime.Message `json:"messages"`
+	Messages []sakuraruntime.Message `json:"messages"`
 }
 
 type continuationV2TestDelta struct {
 	continuationV2TestMetadata
-	From     int                 `json:"from"`
-	To       int                 `json:"to"`
-	Messages []qgruntime.Message `json:"messages"`
+	From     int                     `json:"from"`
+	To       int                     `json:"to"`
+	Messages []sakuraruntime.Message `json:"messages"`
 }
 
 func TestContinuationV2WriterRoundTripExact(t *testing.T) {
@@ -156,14 +156,14 @@ func TestContinuationV2WritesOnlySuffixesAndKeepsBase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	baseMessages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: strings.Repeat("system instructions ", 240)},
-		{Role: qgruntime.MessageRoleUser, Content: strings.Repeat("initial user context ", 120)},
+	baseMessages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: strings.Repeat("system instructions ", 240)},
+		{Role: sakuraruntime.MessageRoleUser, Content: strings.Repeat("initial user context ", 120)},
 	}
-	additions := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleAssistant, Content: "first short answer"},
-		{Role: qgruntime.MessageRoleUser, Content: "second short question"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "third short answer"},
+	additions := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "first short answer"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "second short question"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "third short answer"},
 	}
 	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", Provider: "p", EventSeq: 1, Messages: deepCopyMessages(baseMessages), SavedAt: "2026-12-10T12:00:00Z"}
 	if err := store.WriteContinuation(snap); err != nil {
@@ -216,11 +216,11 @@ func TestContinuationV2PrefixChangeAndShrinkCheckpoint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	liveMessages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "system"},
-		{Role: qgruntime.MessageRoleUser, Content: "original middle"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "assistant", ToolCalls: []qgruntime.ToolCall{{ID: "call-1", ProviderCallID: "provider-1", Name: "read_file", Arguments: `{"path":"a"}`, Signature: "sig"}}},
-		{Role: qgruntime.MessageRoleTool, Content: "result", ToolCallID: "call-1", ToolCallProviderID: "provider-1"},
+	liveMessages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "original middle"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "assistant", ToolCalls: []sakuraruntime.ToolCall{{ID: "call-1", ProviderCallID: "provider-1", Name: "read_file", Arguments: `{"path":"a"}`, Signature: "sig"}}},
+		{Role: sakuraruntime.MessageRoleTool, Content: "result", ToolCallID: "call-1", ToolCallProviderID: "provider-1"},
 	}
 	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", Provider: "p", EventSeq: 1, Messages: liveMessages, SavedAt: "2026-12-10T12:00:00Z"}
 	if err := store.WriteContinuation(snap); err != nil {
@@ -230,7 +230,7 @@ func TestContinuationV2PrefixChangeAndShrinkCheckpoint(t *testing.T) {
 	liveMessages[1].Content = "changed middle"
 	liveMessages[2].ToolCalls[0].Arguments = `{"path":"changed"}`
 	grownMessages := deepCopyMessages(liveMessages)
-	grownMessages = append(grownMessages, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: "new tail"})
+	grownMessages = append(grownMessages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: "new tail"})
 	changed := snap
 	changed.EventSeq = 2
 	changed.Messages = grownMessages
@@ -277,21 +277,21 @@ func TestContinuationV2EventSeqRegressionCheckpoints(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: strings.Repeat("event sequence regression base context ", 160)},
-		{Role: qgruntime.MessageRoleUser, Content: "first question"},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: strings.Repeat("event sequence regression base context ", 160)},
+		{Role: sakuraruntime.MessageRoleUser, Content: "first question"},
 	}
 	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", Provider: "p", EventSeq: 10, Messages: deepCopyMessages(messages), SavedAt: "2026-12-10T12:00:00Z"}
 	if err := store.WriteContinuation(snap); err != nil {
 		t.Fatalf("WriteContinuation seq 10: %v", err)
 	}
-	messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: "first answer"})
+	messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: "first answer"})
 	snap.EventSeq = 8
 	snap.Messages = deepCopyMessages(messages)
 	if err := store.WriteContinuation(snap); err != nil {
 		t.Fatalf("WriteContinuation seq 8: %v", err)
 	}
-	messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "follow-up"})
+	messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "follow-up"})
 	snap.EventSeq = 12
 	snap.Messages = deepCopyMessages(messages)
 	if err := store.WriteContinuation(snap); err != nil {
@@ -317,17 +317,17 @@ func TestContinuationV2RewriteCreatesNewGenerationAndRemovesOld(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "system"},
-		{Role: qgruntime.MessageRoleUser, Content: "before rewrite"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "answer"},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "before rewrite"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "answer"},
 	}
 	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 1, Messages: deepCopyMessages(messages), SavedAt: "2026-12-10T12:00:00Z"}
 	if err := store.WriteContinuation(snap); err != nil {
 		t.Fatalf("WriteContinuation: %v", err)
 	}
 	firstGeneration := continuationV2ActiveGeneration(t, store, session.SessionID)
-	messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "more"})
+	messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "more"})
 	snap.Messages = deepCopyMessages(messages)
 	snap.EventSeq = 2
 	if err := store.WriteContinuation(snap); err != nil {
@@ -370,9 +370,9 @@ func TestContinuationV2CheckpointPolicy(t *testing.T) {
 			ModelID:   "m",
 			EventSeq:  1,
 			SavedAt:   "2026-12-10T12:00:00Z",
-			Messages: []qgruntime.Message{
-				{Role: qgruntime.MessageRoleSystem, Content: strings.Repeat("system context for the line-limit base ", 4200)},
-				{Role: qgruntime.MessageRoleUser, Content: "user"},
+			Messages: []sakuraruntime.Message{
+				{Role: sakuraruntime.MessageRoleSystem, Content: strings.Repeat("system context for the line-limit base ", 4200)},
+				{Role: sakuraruntime.MessageRoleUser, Content: "user"},
 			},
 		}
 		if err := store.WriteContinuation(snap); err != nil {
@@ -405,9 +405,9 @@ func TestContinuationV2CheckpointPolicy(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		messages := []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: strings.Repeat("base context ", 320)},
-			{Role: qgruntime.MessageRoleUser, Content: "user"},
+		messages := []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: strings.Repeat("base context ", 320)},
+			{Role: sakuraruntime.MessageRoleUser, Content: "user"},
 		}
 		snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 1, Messages: deepCopyMessages(messages), SavedAt: "2026-12-10T12:00:00Z"}
 		if err := store.WriteContinuation(snap); err != nil {
@@ -419,9 +419,9 @@ func TestContinuationV2CheckpointPolicy(t *testing.T) {
 			t.Fatalf("stat base: %v", err)
 		}
 		chunkSize := int(baseInfo.Size() / 3)
-		roles := []qgruntime.MessageRole{qgruntime.MessageRoleAssistant, qgruntime.MessageRoleUser, qgruntime.MessageRoleAssistant}
+		roles := []sakuraruntime.MessageRole{sakuraruntime.MessageRoleAssistant, sakuraruntime.MessageRoleUser, sakuraruntime.MessageRoleAssistant}
 		for index, role := range roles {
-			messages = append(messages, qgruntime.Message{Role: role, Content: strings.Repeat("x", chunkSize)})
+			messages = append(messages, sakuraruntime.Message{Role: role, Content: strings.Repeat("x", chunkSize)})
 			snap.Messages = deepCopyMessages(messages)
 			snap.EventSeq++
 			if err := store.WriteContinuation(snap); err != nil {
@@ -549,9 +549,9 @@ func TestContinuationV2AppendIOErrorForcesNextCheckpoint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "system"},
-		{Role: qgruntime.MessageRoleUser, Content: "user"},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "user"},
 	}
 	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 1, Messages: deepCopyMessages(messages), SavedAt: "2026-12-10T12:00:00Z"}
 	if err := store.WriteContinuation(snap); err != nil {
@@ -562,7 +562,7 @@ func TestContinuationV2AppendIOErrorForcesNextCheckpoint(t *testing.T) {
 	if err := os.Mkdir(deltaPath, 0o700); err != nil {
 		t.Fatalf("mkdir delta blocker: %v", err)
 	}
-	messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: "answer"})
+	messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: "answer"})
 	snap.Messages = deepCopyMessages(messages)
 	snap.EventSeq = 2
 	if err := store.WriteContinuation(snap); err == nil {
@@ -587,7 +587,7 @@ func TestContinuationV2AppendIOErrorForcesNextCheckpoint(t *testing.T) {
 }
 
 func TestContinuationV2DowngradeAndUpgrade(t *testing.T) {
-	t.Run("old qg overwrites with v1", func(t *testing.T) {
+	t.Run("old sakura overwrites with v1", func(t *testing.T) {
 		store := NewStore(StoreOptions{RootDir: t.TempDir()})
 		session, err := store.Create(CreateInput{SessionID: "cont_v2_down_v1"})
 		if err != nil {
@@ -607,7 +607,7 @@ func TestContinuationV2DowngradeAndUpgrade(t *testing.T) {
 			t.Fatalf("v1 overwrite was not honored: %#v", loaded)
 		}
 	})
-	t.Run("old qg rewind deletes only continuation json", func(t *testing.T) {
+	t.Run("old sakura rewind deletes only continuation json", func(t *testing.T) {
 		store := NewStore(StoreOptions{RootDir: t.TempDir()})
 		session, err := store.Create(CreateInput{SessionID: "cont_v2_rewind_old"})
 		if err != nil {
@@ -724,15 +724,15 @@ func TestContinuationV2FirstWriteInAnotherProcessIsCheckpoint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "system"},
-		{Role: qgruntime.MessageRoleUser, Content: "user"},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "user"},
 	}
 	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 1, Messages: deepCopyMessages(messages), SavedAt: "2026-12-10T12:00:00Z"}
 	if err := store1.WriteContinuation(snap); err != nil {
 		t.Fatalf("store1 checkpoint: %v", err)
 	}
-	messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: "answer"})
+	messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: "answer"})
 	snap.Messages = deepCopyMessages(messages)
 	snap.EventSeq = 2
 	if err := store1.WriteContinuation(snap); err != nil {
@@ -740,7 +740,7 @@ func TestContinuationV2FirstWriteInAnotherProcessIsCheckpoint(t *testing.T) {
 	}
 	firstGeneration := continuationV2ActiveGeneration(t, store1, session.SessionID)
 	store2 := NewStore(StoreOptions{RootDir: root})
-	messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "after restart"})
+	messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "after restart"})
 	snap.Messages = deepCopyMessages(messages)
 	snap.EventSeq = 3
 	if err := store2.WriteContinuation(snap); err != nil {
@@ -768,9 +768,9 @@ func TestContinuationV2OtherProcessGenerationForcesCheckpoint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "system"},
-		{Role: qgruntime.MessageRoleUser, Content: "user"},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "user"},
 	}
 	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 1, Messages: deepCopyMessages(messages), SavedAt: "2026-12-10T12:00:00Z"}
 	if err := store1.WriteContinuation(snap); err != nil {
@@ -787,7 +787,7 @@ func TestContinuationV2OtherProcessGenerationForcesCheckpoint(t *testing.T) {
 	if secondGeneration == firstGeneration {
 		t.Fatal("test setup did not create a second generation")
 	}
-	messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: "answer"})
+	messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: "answer"})
 	snap.Messages = deepCopyMessages(messages)
 	snap.EventSeq = 2
 	if err := store1.WriteContinuation(snap); err != nil {
@@ -813,13 +813,13 @@ func TestContinuationV2MetadataOnlyDeltaValidation(t *testing.T) {
 		name     string
 		from     int
 		to       int
-		messages []qgruntime.Message
+		messages []sakuraruntime.Message
 		wantRead bool
 	}{
-		{name: "valid empty metadata delta", from: 5, to: 5, messages: []qgruntime.Message{}, wantRead: true},
-		{name: "empty range with messages", from: 5, to: 5, messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "bad"}}, wantRead: false},
-		{name: "to before from", from: 5, to: 4, messages: []qgruntime.Message{}, wantRead: false},
-		{name: "empty range hole", from: 4, to: 4, messages: []qgruntime.Message{}, wantRead: false},
+		{name: "valid empty metadata delta", from: 5, to: 5, messages: []sakuraruntime.Message{}, wantRead: true},
+		{name: "empty range with messages", from: 5, to: 5, messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "bad"}}, wantRead: false},
+		{name: "to before from", from: 5, to: 4, messages: []sakuraruntime.Message{}, wantRead: false},
+		{name: "empty range hole", from: 4, to: 4, messages: []sakuraruntime.Message{}, wantRead: false},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -1116,20 +1116,20 @@ func continuationV2ExactSnapshot(sessionID string) ContinuationSnapshot {
 		RunID:           42,
 		LoadedTools:     []string{"read_file", "write_file", "mcp__srv__tool"},
 		SavedAt:         "2026-12-10T12:00:00Z",
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "frozen system"},
-			{Role: qgruntime.MessageRoleUser, Content: "look at this", Images: []qgruntime.ImageBlock{{MediaType: "image/png", Data: []byte{0, 1, 2, 3, 250, 251, 252, 253, 254, 255}}}},
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "frozen system"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "look at this", Images: []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: []byte{0, 1, 2, 3, 250, 251, 252, 253, 254, 255}}}},
 			{
-				Role:    qgruntime.MessageRoleAssistant,
+				Role:    sakuraruntime.MessageRoleAssistant,
 				Content: "working",
-				Reasoning: []qgruntime.ReasoningBlock{{
+				Reasoning: []sakuraruntime.ReasoningBlock{{
 					Provider:  "anthropic",
 					Type:      "thinking",
 					Text:      "private reasoning with signed bytes",
 					Signature: "reasoning-signature",
 					Data:      "opaque-provider-data",
 				}},
-				ToolCalls: []qgruntime.ToolCall{{
+				ToolCalls: []sakuraruntime.ToolCall{{
 					ID:             "call-internal-v2",
 					ProviderCallID: "fc-provider-v2",
 					Name:           "read_file",
@@ -1139,8 +1139,8 @@ func continuationV2ExactSnapshot(sessionID string) ContinuationSnapshot {
 				}},
 				ChangedFiles: []string{"internal/sessions/continuation_v2.go"},
 			},
-			{Role: qgruntime.MessageRoleTool, Content: "tool result", ToolCallID: "call-internal-v2", ToolCallProviderID: "fc-provider-v2", IsError: true},
-			{Role: qgruntime.MessageRoleAssistant, Content: "done"},
+			{Role: sakuraruntime.MessageRoleTool, Content: "tool result", ToolCallID: "call-internal-v2", ToolCallProviderID: "fc-provider-v2", IsError: true},
+			{Role: sakuraruntime.MessageRoleAssistant, Content: "done"},
 		},
 	}
 }
@@ -1152,10 +1152,10 @@ func continuationV2PrecedenceSnapshot(sessionID, modelID string, eventSeq int) C
 		Provider:  "provider",
 		EventSeq:  eventSeq,
 		SavedAt:   "2026-12-10T12:00:00Z",
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "system"},
-			{Role: qgruntime.MessageRoleUser, Content: "hello"},
-			{Role: qgruntime.MessageRoleAssistant, Content: "answer"},
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "hello"},
+			{Role: sakuraruntime.MessageRoleAssistant, Content: "answer"},
 		},
 	}
 }

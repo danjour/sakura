@@ -12,14 +12,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerurl"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/oauth"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/providerurl"
+	"sakura/internal/redaction"
 )
 
 var (
@@ -123,7 +123,7 @@ func (s *Service) Options() []Option {
 	descriptors := providercatalog.All()
 	options := make([]Option, 0, len(descriptors))
 	for _, descriptor := range descriptors {
-		if !descriptor.APIKey && descriptor.Agent == nil {
+		if descriptor.ID == providercatalog.SakuraID || !descriptor.APIKey && descriptor.Agent == nil {
 			continue
 		}
 		options = append(options, Option{
@@ -480,7 +480,7 @@ func ConnectCommand(profile config.ProviderProfile) string {
 	if !ok {
 		return i18n.T(i18n.ProviderconnectConnectPlaceholderCatalog)
 	}
-	command := "qg providers connect " + descriptor.ID
+	command := "sakura providers connect " + descriptor.ID
 	if descriptor.CustomBaseURL {
 		command += " --base-url <url>"
 	}
@@ -493,18 +493,18 @@ func ConnectCommand(profile config.ProviderProfile) string {
 	return command
 }
 
-// ReconnectCommand maps legacy login profiles, saved under the generic qg
+// ReconnectCommand maps legacy login profiles, saved under the generic sakura
 // catalog entry, to their actual API-key provider.
 func ReconnectCommand(profile config.ProviderProfile) string {
 	descriptor, ok := providercatalog.Get(profile.CatalogID)
-	if !ok || descriptor.ID == providercatalog.QGID && !strings.EqualFold(profile.Name, providercatalog.QGID) {
+	if !ok || descriptor.ID == providercatalog.SakuraID && !strings.EqualFold(profile.Name, providercatalog.SakuraID) {
 		id := strings.TrimSpace(profile.Name)
 		if strings.EqualFold(id, "chatgpt") {
 			id = "openai"
 		}
 		descriptor, ok = providercatalog.Get(id)
 	}
-	if !ok || !descriptor.APIKey {
+	if !ok || !descriptor.APIKey || descriptor.ID == providercatalog.SakuraID {
 		profile.CatalogID = "custom"
 	} else {
 		profile.CatalogID = descriptor.ID
@@ -541,7 +541,7 @@ func WithCatalogDefaults(profile config.ProviderProfile) config.ProviderProfile 
 
 func lookupDescriptor(catalogID string) (providercatalog.Descriptor, error) {
 	descriptor, ok := providercatalog.Get(catalogID)
-	if !ok {
+	if !ok || descriptor.ID == providercatalog.SakuraID {
 		return providercatalog.Descriptor{}, fmt.Errorf("%w: %q", ErrUnknownProvider, strings.TrimSpace(catalogID))
 	}
 	return descriptor, nil

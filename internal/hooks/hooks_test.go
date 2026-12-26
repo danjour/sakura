@@ -22,13 +22,13 @@ func TestResolvePathsUsesXDGLocations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolvePaths returned error: %v", err)
 	}
-	if paths.UserConfigPath != filepath.Join(dir, "config", "qg", "hooks.json") {
+	if paths.UserConfigPath != filepath.Join(dir, "config", "sakura", "hooks.json") {
 		t.Fatalf("user path = %q", paths.UserConfigPath)
 	}
-	if paths.ProjectConfigPath != filepath.Join(dir, ".qg", "hooks.json") {
+	if paths.ProjectConfigPath != filepath.Join(dir, ".sakura", "hooks.json") {
 		t.Fatalf("project path = %q", paths.ProjectConfigPath)
 	}
-	if paths.AuditPath != filepath.Join(dir, "data", "qg", "hooks", "audit.jsonl") {
+	if paths.AuditPath != filepath.Join(dir, "data", "sakura", "hooks", "audit.jsonl") {
 		t.Fatalf("audit path = %q", paths.AuditPath)
 	}
 }
@@ -41,7 +41,7 @@ func TestLoadConfigLayersProjectOverridesAndDiagnostics(t *testing.T) {
 		"enabled": true,
 		"hooks": []any{
 			map[string]any{
-				"id":      "qg.format",
+				"id":      "sakura.format",
 				"name":    "Format after edits",
 				"event":   "afterTool",
 				"matcher": "edit_file",
@@ -49,7 +49,7 @@ func TestLoadConfigLayersProjectOverridesAndDiagnostics(t *testing.T) {
 				"args":    []string{"run", "format"},
 			},
 			map[string]any{
-				"id":      "qg.audit",
+				"id":      "sakura.audit",
 				"event":   "sessionEnd",
 				"command": "node",
 				"args":    []string{"audit.mjs"},
@@ -58,7 +58,7 @@ func TestLoadConfigLayersProjectOverridesAndDiagnostics(t *testing.T) {
 	})
 	writeHookJSON(t, projectConfigPath, map[string]any{
 		"hooks": []any{map[string]any{
-			"id":      "qg.format",
+			"id":      "sakura.format",
 			"event":   "afterTool",
 			"matcher": "write_file",
 			"command": "bun",
@@ -74,14 +74,14 @@ func TestLoadConfigLayersProjectOverridesAndDiagnostics(t *testing.T) {
 	if !result.Config.Enabled {
 		t.Fatalf("config should be enabled")
 	}
-	if got := []string{result.Config.Hooks[0].ID, result.Config.Hooks[1].ID}; !reflect.DeepEqual(got, []string{"qg.audit", "qg.format"}) {
+	if got := []string{result.Config.Hooks[0].ID, result.Config.Hooks[1].ID}; !reflect.DeepEqual(got, []string{"sakura.audit", "sakura.format"}) {
 		t.Fatalf("hook order = %#v", got)
 	}
 	format := result.Config.Hooks[1]
 	if format.Enabled || format.Matcher != "write_file" || !reflect.DeepEqual(format.Args, []string{"run", "lint"}) {
 		t.Fatalf("project override not applied: %#v", format)
 	}
-	if !hasHookDiagnostic(result.Diagnostics, DiagnosticDuplicate, "qg.format", "") {
+	if !hasHookDiagnostic(result.Diagnostics, DiagnosticDuplicate, "sakura.format", "") {
 		t.Fatalf("missing duplicate diagnostic: %#v", result.Diagnostics)
 	}
 }
@@ -90,7 +90,7 @@ func TestLoadConfigExcludeProjectSkipsProjectLayer(t *testing.T) {
 	userConfig := map[string]any{
 		"enabled": true,
 		"hooks": []any{map[string]any{
-			"id":      "qg.user",
+			"id":      "sakura.user",
 			"event":   "beforeTool",
 			"command": "node",
 			"args":    []string{"user.mjs"},
@@ -100,7 +100,7 @@ func TestLoadConfigExcludeProjectSkipsProjectLayer(t *testing.T) {
 	projectConfig := map[string]any{
 		"enabled": true,
 		"hooks": []any{map[string]any{
-			"id":      "qg.project",
+			"id":      "sakura.project",
 			"event":   "beforeTool",
 			"command": "node",
 			"args":    []string{"project.mjs"},
@@ -113,8 +113,8 @@ func TestLoadConfigExcludeProjectSkipsProjectLayer(t *testing.T) {
 		excludeProject bool
 		wantIDs        []string
 	}{
-		{name: "include project (default)", excludeProject: false, wantIDs: []string{"qg.project", "qg.user"}},
-		{name: "exclude project", excludeProject: true, wantIDs: []string{"qg.user"}},
+		{name: "include project (default)", excludeProject: false, wantIDs: []string{"sakura.project", "sakura.user"}},
+		{name: "exclude project", excludeProject: true, wantIDs: []string{"sakura.user"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -145,7 +145,7 @@ func TestLoadConfigPreservesUserDisabledStateWhenProjectOmitsEnabled(t *testing.
 	writeHookJSON(t, userConfigPath, map[string]any{
 		"enabled": false,
 		"hooks": []any{map[string]any{
-			"id":      "qg.format",
+			"id":      "sakura.format",
 			"event":   "afterTool",
 			"matcher": "edit_file",
 			"command": "bun",
@@ -155,7 +155,7 @@ func TestLoadConfigPreservesUserDisabledStateWhenProjectOmitsEnabled(t *testing.
 	})
 	writeHookJSON(t, projectConfigPath, map[string]any{
 		"hooks": []any{map[string]any{
-			"id":      "qg.format",
+			"id":      "sakura.format",
 			"event":   "afterTool",
 			"matcher": "write_file",
 			"command": "bun",
@@ -186,7 +186,7 @@ func TestLoadConfigRejectsMatchersOnLifecycleHooks(t *testing.T) {
 			projectConfigPath := filepath.Join(dir, "hooks.json")
 			writeHookJSON(t, projectConfigPath, map[string]any{
 				"hooks": []any{map[string]any{
-					"id":      "qg.lifecycle",
+					"id":      "sakura.lifecycle",
 					"event":   event,
 					"matcher": "bash",
 					"command": "node",
@@ -218,7 +218,7 @@ func TestConfigStorePersistsUpdates(t *testing.T) {
 	}
 
 	_, err = store.Upsert(Definition{
-		ID:      "qg.preflight",
+		ID:      "sakura.preflight",
 		Name:    "Preflight",
 		Event:   EventBeforeTool,
 		Matcher: "bash",
@@ -236,7 +236,7 @@ func TestConfigStorePersistsUpdates(t *testing.T) {
 		t.Fatalf("new hooks should default to enabled: %#v", config.Hooks[0])
 	}
 	upserted, err := store.Upsert(Definition{
-		ID:      "qg.explicit",
+		ID:      "sakura.explicit",
 		Event:   EventAfterTool,
 		Command: "node",
 		Enabled: false,
@@ -247,7 +247,7 @@ func TestConfigStorePersistsUpdates(t *testing.T) {
 	if !upserted.Enabled {
 		t.Fatalf("Upsert should default zero-value Enabled to true; use SetEnabled to disable: %#v", upserted)
 	}
-	changed, err := store.SetEnabled("qg.preflight", false)
+	changed, err := store.SetEnabled("sakura.preflight", false)
 	if err != nil || !changed {
 		t.Fatalf("SetEnabled changed=%v err=%v", changed, err)
 	}
@@ -256,11 +256,11 @@ func TestConfigStorePersistsUpdates(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List returned error: %v", err)
 	}
-	preflight := findHook(config.Hooks, "qg.preflight")
+	preflight := findHook(config.Hooks, "sakura.preflight")
 	if preflight == nil || preflight.Enabled || preflight.Matcher != "bash" {
 		t.Fatalf("unexpected stored hook: %#v", preflight)
 	}
-	removed, err := store.Remove("qg.preflight")
+	removed, err := store.Remove("sakura.preflight")
 	if err != nil || !removed {
 		t.Fatalf("Remove removed=%v err=%v", removed, err)
 	}
@@ -268,8 +268,8 @@ func TestConfigStorePersistsUpdates(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List returned error: %v", err)
 	}
-	if findHook(config.Hooks, "qg.preflight") != nil {
-		t.Fatalf("expected qg.preflight to be removed, got %#v", config.Hooks)
+	if findHook(config.Hooks, "sakura.preflight") != nil {
+		t.Fatalf("expected sakura.preflight to be removed, got %#v", config.Hooks)
 	}
 }
 
@@ -278,14 +278,14 @@ func TestConfigStoreListReadsOnlyStorePath(t *testing.T) {
 	configPath := filepath.Join(dir, "hooks.json")
 	writeHookJSON(t, configPath, map[string]any{
 		"hooks": []any{map[string]any{
-			"id":      "qg.real",
+			"id":      "sakura.real",
 			"event":   "beforeTool",
 			"command": "node",
 		}},
 	})
 	writeHookJSON(t, configPath+".user-missing", map[string]any{
 		"hooks": []any{map[string]any{
-			"id":      "qg.fake",
+			"id":      "sakura.fake",
 			"event":   "afterTool",
 			"command": "node",
 		}},
@@ -299,23 +299,23 @@ func TestConfigStoreListReadsOnlyStorePath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List returned error: %v", err)
 	}
-	if got := hookIDs(config.Hooks); !reflect.DeepEqual(got, []string{"qg.real"}) {
+	if got := hookIDs(config.Hooks); !reflect.DeepEqual(got, []string{"sakura.real"}) {
 		t.Fatalf("hook ids = %#v", got)
 	}
 }
 
 func TestSelectMatchesEnabledHooksByEventAndWildcard(t *testing.T) {
 	config := Config{Enabled: true, Hooks: []Definition{
-		{ID: "qg.reads", Event: EventBeforeTool, Matcher: "read_*", Command: "node", Enabled: true},
-		{ID: "qg.shell", Event: EventBeforeTool, Matcher: "bash", Command: "node", Enabled: false},
-		{ID: "qg.done", Event: EventSessionEnd, Command: "node", Enabled: true},
-		{ID: "qg.shell-edit", Event: EventBeforeTool, Matcher: "shell_*_edit", Command: "node", Enabled: true},
+		{ID: "sakura.reads", Event: EventBeforeTool, Matcher: "read_*", Command: "node", Enabled: true},
+		{ID: "sakura.shell", Event: EventBeforeTool, Matcher: "bash", Command: "node", Enabled: false},
+		{ID: "sakura.done", Event: EventSessionEnd, Command: "node", Enabled: true},
+		{ID: "sakura.shell-edit", Event: EventBeforeTool, Matcher: "shell_*_edit", Command: "node", Enabled: true},
 	}}
 
-	if got := hookIDs(Select(config, SelectInput{Event: EventBeforeTool, ToolName: "read_file"})); !reflect.DeepEqual(got, []string{"qg.reads"}) {
+	if got := hookIDs(Select(config, SelectInput{Event: EventBeforeTool, ToolName: "read_file"})); !reflect.DeepEqual(got, []string{"sakura.reads"}) {
 		t.Fatalf("read selection = %#v", got)
 	}
-	if got := hookIDs(Select(config, SelectInput{Event: EventBeforeTool, ToolName: "shell_safe_edit"})); !reflect.DeepEqual(got, []string{"qg.shell-edit"}) {
+	if got := hookIDs(Select(config, SelectInput{Event: EventBeforeTool, ToolName: "shell_safe_edit"})); !reflect.DeepEqual(got, []string{"sakura.shell-edit"}) {
 		t.Fatalf("shell edit selection = %#v", got)
 	}
 	if got := Select(config, SelectInput{Event: EventBeforeTool, ToolName: "shell_safe_view"}); len(got) != 0 {
@@ -329,12 +329,12 @@ func TestSpecialistHookEventsLoadAndSelect(t *testing.T) {
 	writeHookJSON(t, projectConfigPath, map[string]any{
 		"hooks": []any{
 			map[string]any{
-				"id":      "qg.specialist-start",
+				"id":      "sakura.specialist-start",
 				"event":   "specialistStart",
 				"command": "node",
 			},
 			map[string]any{
-				"id":      "qg.specialist-stop",
+				"id":      "sakura.specialist-stop",
 				"event":   "specialistStop",
 				"command": "node",
 			},
@@ -348,13 +348,13 @@ func TestSpecialistHookEventsLoadAndSelect(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadConfig returned error: %v", err)
 	}
-	if got := hookIDs(result.Config.Hooks); !reflect.DeepEqual(got, []string{"qg.specialist-start", "qg.specialist-stop"}) {
+	if got := hookIDs(result.Config.Hooks); !reflect.DeepEqual(got, []string{"sakura.specialist-start", "sakura.specialist-stop"}) {
 		t.Fatalf("hook ids = %#v", got)
 	}
-	if got := hookIDs(Select(result.Config, SelectInput{Event: EventSpecialistStart})); !reflect.DeepEqual(got, []string{"qg.specialist-start"}) {
+	if got := hookIDs(Select(result.Config, SelectInput{Event: EventSpecialistStart})); !reflect.DeepEqual(got, []string{"sakura.specialist-start"}) {
 		t.Fatalf("specialistStart selection = %#v", got)
 	}
-	if got := hookIDs(Select(result.Config, SelectInput{Event: EventSpecialistStop})); !reflect.DeepEqual(got, []string{"qg.specialist-stop"}) {
+	if got := hookIDs(Select(result.Config, SelectInput{Event: EventSpecialistStop})); !reflect.DeepEqual(got, []string{"sakura.specialist-stop"}) {
 		t.Fatalf("specialistStop selection = %#v", got)
 	}
 }
@@ -362,9 +362,9 @@ func TestSpecialistHookEventsLoadAndSelect(t *testing.T) {
 func TestAuditStoreAppendsAndSkipsMalformedLines(t *testing.T) {
 	auditPath := filepath.Join(t.TempDir(), "audit.jsonl")
 	if err := os.WriteFile(auditPath, []byte(strings.Join([]string{
-		`{"sequence":1,"createdAt":"2026-06-04T00:00:00Z","type":"hook_execution_started","hookId":"qg.seed","event":"sessionStart"}`,
+		`{"sequence":1,"createdAt":"2026-06-04T00:00:00Z","type":"hook_execution_started","hookId":"sakura.seed","event":"sessionStart"}`,
 		"{not-json",
-		`{"sequence":2,"createdAt":"2026-06-04T00:00:01Z","type":"hook_execution_completed","hookId":"qg.seed","event":"sessionStart","status":"completed"}`,
+		`{"sequence":2,"createdAt":"2026-06-04T00:00:01Z","type":"hook_execution_completed","hookId":"sakura.seed","event":"sessionStart","status":"completed"}`,
 		"",
 	}, "\n")), 0o600); err != nil {
 		t.Fatal(err)
@@ -386,7 +386,7 @@ func TestAuditStoreAppendsAndSkipsMalformedLines(t *testing.T) {
 	}
 
 	appended, err := store.AppendStarted(AppendStartedInput{
-		HookID:   "qg.preflight",
+		HookID:   "sakura.preflight",
 		Event:    EventBeforeTool,
 		Matcher:  "bash",
 		Commands: []AuditCommand{{Command: "node", Args: []string{"hooks/preflight.mjs"}}},
@@ -447,7 +447,7 @@ func hasHookDiagnostic(diagnostics []Diagnostic, kind DiagnosticKind, hookID str
 }
 
 func TestFormatListPortuguese(t *testing.T) {
-	hook := Definition{ID: "qg.pre", Event: EventBeforeTool, Command: "node", Enabled: true}
+	hook := Definition{ID: "sakura.pre", Event: EventBeforeTool, Command: "node", Enabled: true}
 	diagnostic := Diagnostic{Kind: DiagnosticSchema, Message: "bad hook"}
 	for _, tc := range []struct {
 		name   string
@@ -457,11 +457,11 @@ func TestFormatListPortuguese(t *testing.T) {
 		banned []string
 	}{
 		{"sem hooks", Config{Enabled: true}, nil,
-			[]string{"Hooks do QG: ativado", "Nenhum hook configurado."},
-			[]string{"QG Hooks:", "No hooks configured.", "enabled", "Hook diagnostics:"}},
+			[]string{"Hooks do Sakura: ativado", "Nenhum hook configurado."},
+			[]string{"Sakura Hooks:", "No hooks configured.", "enabled", "Hook diagnostics:"}},
 		{"com hook", Config{Enabled: false, Hooks: []Definition{hook}}, nil,
-			[]string{"Hooks do QG: desativado", "qg.pre [beforeTool] ativado - node"},
-			[]string{"QG Hooks:", "Hooks QG:", "enabled", "disabled", "desativado - node"}},
+			[]string{"Hooks do Sakura: desativado", "sakura.pre [beforeTool] ativado - node"},
+			[]string{"Sakura Hooks:", "Hooks Sakura:", "enabled", "disabled", "desativado - node"}},
 		{"diagnostico", Config{Enabled: true}, []Diagnostic{diagnostic},
 			[]string{"Diagnóstico de hooks:", "[schema] bad hook"},
 			[]string{"Hook diagnostics:"}},
@@ -487,8 +487,8 @@ func TestUserInputHookEventsLoadAndSelect(t *testing.T) {
 	projectConfigPath := filepath.Join(dir, "hooks.json")
 	writeHookJSON(t, projectConfigPath, map[string]any{
 		"hooks": []any{
-			map[string]any{"id": "qg.perm", "event": "permissionRequest", "command": "node"},
-			map[string]any{"id": "qg.ask", "event": "askUser", "command": "node"},
+			map[string]any{"id": "sakura.perm", "event": "permissionRequest", "command": "node"},
+			map[string]any{"id": "sakura.ask", "event": "askUser", "command": "node"},
 		},
 	})
 
@@ -499,10 +499,10 @@ func TestUserInputHookEventsLoadAndSelect(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadConfig returned error: %v", err)
 	}
-	if got := hookIDs(Select(result.Config, SelectInput{Event: EventPermissionRequest})); !reflect.DeepEqual(got, []string{"qg.perm"}) {
+	if got := hookIDs(Select(result.Config, SelectInput{Event: EventPermissionRequest})); !reflect.DeepEqual(got, []string{"sakura.perm"}) {
 		t.Fatalf("permissionRequest selection = %#v", got)
 	}
-	if got := hookIDs(Select(result.Config, SelectInput{Event: EventAskUser})); !reflect.DeepEqual(got, []string{"qg.ask"}) {
+	if got := hookIDs(Select(result.Config, SelectInput{Event: EventAskUser})); !reflect.DeepEqual(got, []string{"sakura.ask"}) {
 		t.Fatalf("askUser selection = %#v", got)
 	}
 	if blocksOn(EventPermissionRequest) || blocksOn(EventAskUser) {

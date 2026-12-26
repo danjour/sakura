@@ -6,13 +6,11 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 const (
 	workingStatusText        = "Trabalhando"
-	workingDriveGridWidth    = 3
-	workingDriveGridHeight   = 3
 	workingDriveStep         = 90 * time.Millisecond
 	workingDriveCycle        = 1200 * time.Millisecond
 	workingDriveBrightWindow = 80 * time.Millisecond
@@ -22,7 +20,7 @@ const (
 
 var workingStatusWords = []string{
 	"Trabalhando",
-	"Quebrando o Galho",
+	"Florescendo",
 	"Lapidando",
 	"Cozinhando 🔥",
 	"Pensando",
@@ -119,12 +117,6 @@ func workingLabelCachePhases() int {
 	return n
 }
 
-var workingDriveDelays = [...]time.Duration{
-	workingDriveStep, 2 * workingDriveStep, 3 * workingDriveStep,
-	0, workingDriveStep, 2 * workingDriveStep,
-	workingDriveStep, 2 * workingDriveStep, 3 * workingDriveStep,
-}
-
 type workingDriveLevel uint8
 
 const (
@@ -134,41 +126,26 @@ const (
 	workingDriveBright
 )
 
+// workingBloom opens and closes a blossom once per shimmer cycle. The full
+// flower is not ✿, which stays reserved for the name.
+var workingBloom = [...]string{"·", "✢", "✽", "❀", "❀", "❀", "✽", "✢"}
+
 func (m model) workingStatusIndicator() string {
 	if m.reducedMotion {
 		return ""
 	}
-
-	levels := workingDriveLevels(m.spinnerPhase)
-	var out strings.Builder
-	out.Grow(32)
-	for group := 0; group < 2; group++ {
-		bits := 0
-		level := workingDriveIdle
-		for row := 0; row < workingDriveGridHeight; row++ {
-			for localColumn := 0; localColumn < 2; localColumn++ {
-				column := group*2 + localColumn
-				if column >= workingDriveGridWidth {
-					continue
-				}
-				cell := levels[row*workingDriveGridWidth+column]
-				if cell == workingDriveIdle {
-					continue
-				}
-				bits |= workingDriveBrailleBit(localColumn, row)
-				if cell > level {
-					level = cell
-				}
-			}
-		}
-		out.WriteString(workingDriveStyle(level).Render(string(rune(0x2800 + bits))))
+	age := time.Duration(maxInt(0, m.spinnerPhase)) * activeAnimationFrameInterval % workingDriveCycle
+	glyph := workingBloom[int(age*time.Duration(len(workingBloom))/workingDriveCycle)]
+	style := sakuraTheme.petal
+	if glyph == "❀" {
+		style = sakuraTheme.accent
 	}
-	return out.String()
+	return style.Render(glyph) + " "
 }
 
 func (m model) workingStatusLabel() string {
 	if m.reducedMotion {
-		return qgTheme.ink.Render(i18n.T(i18n.KeyTUIWorkingWorking))
+		return sakuraTheme.ink.Render(i18n.T(i18n.KeyTUIWorkingWorking))
 	}
 
 	word := m.workingStatusWord()
@@ -197,35 +174,6 @@ func (m model) workingStatusLabel() string {
 	return rendered
 }
 
-func workingDriveLevels(phase int) [workingDriveGridWidth * workingDriveGridHeight]workingDriveLevel {
-	var levels [workingDriveGridWidth * workingDriveGridHeight]workingDriveLevel
-	for index, delay := range workingDriveDelays {
-		levels[index] = workingDriveLevelAt(phase, delay)
-	}
-	return levels
-}
-
-func workingDriveBrailleBit(column, row int) int {
-	if column == 0 {
-		switch row {
-		case 0:
-			return 1
-		case 1:
-			return 2
-		default:
-			return 4
-		}
-	}
-	switch row {
-	case 0:
-		return 8
-	case 1:
-		return 16
-	default:
-		return 32
-	}
-}
-
 func workingDriveLevelAt(phase int, delay time.Duration) workingDriveLevel {
 	if phase < 0 {
 		phase = 0
@@ -250,12 +198,12 @@ func workingDriveLevelAt(phase int, delay time.Duration) workingDriveLevel {
 func workingDriveStyle(level workingDriveLevel) lipgloss.Style {
 	switch level {
 	case workingDriveBright:
-		return qgTheme.accent
+		return sakuraTheme.accent
 	case workingDriveSoft:
-		return qgTheme.ink
+		return sakuraTheme.petal
 	case workingDriveDim:
-		return qgTheme.muted
+		return sakuraTheme.muted
 	default:
-		return qgTheme.faint
+		return sakuraTheme.faint
 	}
 }

@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/provideronboarding"
 	"mvdan.cc/sh/v3/syntax"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
+	"sakura/internal/provideronboarding"
 )
 
 type commonProviderSetupFlags struct {
@@ -64,7 +64,7 @@ func TestProviderSetupParsersCommonFlagsCharacterization(t *testing.T) {
 		},
 	}
 	commonValues := commonProviderSetupFlags{
-		catalogID: "qg",
+		catalogID: "sakura",
 		name:      "fast provider",
 		model:     "modelo çamlı",
 		baseURL:   "https://gateway.example/v1",
@@ -78,7 +78,7 @@ func TestProviderSetupParsersCommonFlagsCharacterization(t *testing.T) {
 		{
 			name: "separate values",
 			args: []string{
-				"qg",
+				"sakura",
 				"--name", "fast provider",
 				"--model", "modelo çamlı",
 				"--base-url", "https://gateway.example/v1",
@@ -89,7 +89,7 @@ func TestProviderSetupParsersCommonFlagsCharacterization(t *testing.T) {
 		{
 			name: "inline values",
 			args: []string{
-				"qg",
+				"sakura",
 				"--name=fast provider",
 				"--model=modelo çamlı",
 				"--base-url=https://gateway.example/v1",
@@ -99,8 +99,8 @@ func TestProviderSetupParsersCommonFlagsCharacterization(t *testing.T) {
 		},
 		{
 			name: "inline leading dash model",
-			args: []string{"qg", "--model=-fast"},
-			want: commonProviderSetupFlags{catalogID: "qg", model: "-fast"},
+			args: []string{"sakura", "--model=-fast"},
+			want: commonProviderSetupFlags{catalogID: "sakura", model: "-fast"},
 		},
 	}
 
@@ -143,11 +143,11 @@ func TestProviderSetupParsersErrorCharacterization(t *testing.T) {
 		want         string
 		wantByParser map[string]string
 	}{
-		{name: "missing separate value", args: []string{"qg", "--model"}, want: "--model requires a value"},
-		{name: "separate value looks like flag", args: []string{"qg", "--model", "-fast"}, want: "--model requires a value"},
-		{name: "missing inline value", args: []string{"qg", "--model="}, want: "--model requires a value"},
-		{name: "unknown flag", args: []string{"qg", "--bogus"}, want: `unknown flag "--bogus"`},
-		{name: "extra positional", args: []string{"qg", "extra"}, want: `unexpected argument "extra"`},
+		{name: "missing separate value", args: []string{"sakura", "--model"}, want: "--model requires a value"},
+		{name: "separate value looks like flag", args: []string{"sakura", "--model", "-fast"}, want: "--model requires a value"},
+		{name: "missing inline value", args: []string{"sakura", "--model="}, want: "--model requires a value"},
+		{name: "unknown flag", args: []string{"sakura", "--bogus"}, want: `unknown flag "--bogus"`},
+		{name: "extra positional", args: []string{"sakura", "extra"}, want: `unexpected argument "extra"`},
 		{
 			name: "missing catalog id",
 			wantByParser: map[string]string{
@@ -181,25 +181,25 @@ func TestProviderSetupParsersErrorCharacterization(t *testing.T) {
 }
 
 func TestProviderSetupCommandSpecificFlagsCharacterization(t *testing.T) {
-	setup, _, err := parseSetupArgs([]string{"qg", "--json", "--verify", "--api-key", "sk-test", "--name", "fast"})
+	setup, _, err := parseSetupArgs([]string{"sakura", "--json", "--verify", "--api-key", "sk-test", "--name", "fast"})
 	if err != nil {
 		t.Fatalf("parseSetupArgs error = %v", err)
 	}
 	if !setup.json || !setup.verify || setup.apiKey != "sk-test" || !setup.apiKeyFromArgv || setup.apiKeyStdin {
 		t.Fatalf("unexpected setup options: %#v", setup)
 	}
-	setup, _, err = parseSetupArgs([]string{"qg", "--api-key-stdin"})
+	setup, _, err = parseSetupArgs([]string{"sakura", "--api-key-stdin"})
 	if err != nil {
 		t.Fatalf("parseSetupArgs stdin error = %v", err)
 	}
 	if !setup.apiKeyStdin || setup.apiKeyFromArgv {
 		t.Fatalf("unexpected setup stdin options: %#v", setup)
 	}
-	if _, _, err = parseSetupArgs([]string{"qg", "--api-key", "sk-test", "--api-key-stdin"}); err == nil || err.Error() != "use either --api-key or --api-key-stdin, not both" {
+	if _, _, err = parseSetupArgs([]string{"sakura", "--api-key", "sk-test", "--api-key-stdin"}); err == nil || err.Error() != "use either --api-key or --api-key-stdin, not both" {
 		t.Fatalf("conflicting setup key flags error = %v", err)
 	}
 
-	providerSetup, _, err := parseProviderSetupArgs([]string{"qg", "--json", "--set-active"})
+	providerSetup, _, err := parseProviderSetupArgs([]string{"sakura", "--json", "--set-active"})
 	if err != nil {
 		t.Fatalf("parseProviderSetupArgs error = %v", err)
 	}
@@ -208,7 +208,7 @@ func TestProviderSetupCommandSpecificFlagsCharacterization(t *testing.T) {
 	}
 
 	providerAdd, _, err := parseProviderAddArgs([]string{
-		"qg", "--json", "--set-active",
+		"sakura", "--json", "--set-active",
 		"--auth-header", "X-API-Key",
 		"--auth-scheme=Token",
 		"--auth-header-value", "secret-value",
@@ -224,7 +224,7 @@ func TestProviderSetupCommandSpecificFlagsCharacterization(t *testing.T) {
 	if providerAdd.customHeaders["X-One"] != "one" || providerAdd.customHeaders["X-Two"] != "two" {
 		t.Fatalf("unexpected custom headers: %#v", providerAdd.customHeaders)
 	}
-	providerAdd, _, err = parseProviderAddArgs([]string{"qg", "--auth-scheme="})
+	providerAdd, _, err = parseProviderAddArgs([]string{"sakura", "--auth-scheme="})
 	if err != nil || providerAdd.authScheme != "" {
 		t.Fatalf("empty inline auth scheme = %#v, %v", providerAdd, err)
 	}
@@ -254,8 +254,8 @@ func TestProviderCommandQuotingCharacterization(t *testing.T) {
 				wantUse := ""
 				wantCheck := ""
 				if tt.want != "" {
-					wantUse = "qg providers use " + tt.want
-					wantCheck = "qg providers check " + tt.want + " --connectivity"
+					wantUse = "sakura providers use " + tt.want
+					wantCheck = "sakura providers check " + tt.want + " --connectivity"
 				}
 				if got := provideronboarding.UseCommand(tt.value); got != wantUse {
 					t.Fatalf("UseCommand(%q) = %q, want %q", tt.value, got, wantUse)
@@ -383,30 +383,30 @@ func requireSuggestedCommandPrefix(t *testing.T, command string, prefix ...strin
 }
 
 func TestProviderOnboardingSuggestedCommandsRoundTripThroughRealParsers(t *testing.T) {
-	descriptor, err := providercatalog.Require("qg")
+	descriptor, err := providercatalog.Require("sakura")
 	if err != nil {
-		t.Fatalf("Require(qg): %v", err)
+		t.Fatalf("Require(sakura): %v", err)
 	}
 	name := "fast provider"
 	model := "-fast model"
 
 	addCommand := provideronboarding.SetupCommandWithModel(descriptor, name, model, true)
-	addArgs := requireSuggestedCommandPrefix(t, addCommand, "qg", "providers", "add")
+	addArgs := requireSuggestedCommandPrefix(t, addCommand, "sakura", "providers", "add")
 	addOptions, help, err := parseProviderAddArgs(addArgs)
 	if err != nil {
 		t.Fatalf("suggested add command is rejected by the real parser: %v", err)
 	}
-	if help || addOptions.catalogID != "qg" || addOptions.name != name || addOptions.model != model || addOptions.apiKeyEnv != "QUEBRAGALHO_API_KEY" || !addOptions.setActive {
+	if help || addOptions.catalogID != "sakura" || addOptions.name != name || addOptions.model != model || addOptions.apiKeyEnv != "SAKURA_API_KEY" || !addOptions.setActive {
 		t.Fatalf("suggested add command decoded differently through the real parser: %#v", addOptions)
 	}
 
-	useArgs := requireSuggestedCommandPrefix(t, provideronboarding.UseCommand(name), "qg", "providers", "use")
+	useArgs := requireSuggestedCommandPrefix(t, provideronboarding.UseCommand(name), "sakura", "providers", "use")
 	useOptions, help, err := parseProviderUseArgs(useArgs)
 	if err != nil || help || useOptions.name != name {
 		t.Fatalf("suggested use command = %#v, help %v, err %v", useOptions, help, err)
 	}
 
-	checkArgs := requireSuggestedCommandPrefix(t, provideronboarding.CheckCommand(name, true), "qg", "providers", "check")
+	checkArgs := requireSuggestedCommandPrefix(t, provideronboarding.CheckCommand(name, true), "sakura", "providers", "check")
 	checkOptions, help, err := parseProviderCheckArgs(checkArgs)
 	if err != nil || help || checkOptions.name != name || !checkOptions.connectivity {
 		t.Fatalf("suggested check command = %#v, help %v, err %v", checkOptions, help, err)
@@ -415,16 +415,16 @@ func TestProviderOnboardingSuggestedCommandsRoundTripThroughRealParsers(t *testi
 
 func TestProvidersSetupSuggestedAddCommandRoundTripsThroughRealParser(t *testing.T) {
 	options := providerSetupOptions{
-		catalogID: "qg",
+		catalogID: "sakura",
 		name:      "fast provider",
 		model:     "-modelo çamlı",
 		baseURL:   "https://gateway.example/v1",
 		apiKeyEnv: "FAST_API_KEY",
 		setActive: true,
 	}
-	profile := config.ProviderProfile{CatalogID: "qg", Name: "fast provider", APIKeyEnv: "FAST_API_KEY"}
+	profile := config.ProviderProfile{CatalogID: "sakura", Name: "fast provider", APIKeyEnv: "FAST_API_KEY"}
 	command := providerSetupAddCommand(options, profile)
-	args := requireSuggestedCommandPrefix(t, command, "qg", "providers", "add")
+	args := requireSuggestedCommandPrefix(t, command, "sakura", "providers", "add")
 
 	parsed, help, err := parseProviderAddArgs(args)
 	if err != nil {
@@ -437,8 +437,8 @@ func TestProvidersSetupSuggestedAddCommandRoundTripsThroughRealParser(t *testing
 
 func TestProvidersSetupSuggestedAddCommandOmitsUnsafeValues(t *testing.T) {
 	for _, model := range []string{"$(touch pwned)", "`touch pwned`", `model "quoted"`} {
-		options := providerSetupOptions{catalogID: "qg", name: "fast provider", model: model, setActive: true}
-		profile := config.ProviderProfile{CatalogID: "qg", Name: "fast provider", APIKeyEnv: "FAST_API_KEY"}
+		options := providerSetupOptions{catalogID: "sakura", name: "fast provider", model: model, setActive: true}
+		profile := config.ProviderProfile{CatalogID: "sakura", Name: "fast provider", APIKeyEnv: "FAST_API_KEY"}
 		if got := providerSetupAddCommand(options, profile); got != "" {
 			t.Fatalf("providerSetupAddCommand with unsafe model %q = %q, want no suggested command", model, got)
 		}
@@ -447,7 +447,7 @@ func TestProvidersSetupSuggestedAddCommandOmitsUnsafeValues(t *testing.T) {
 
 func TestSetupSuggestedCheckCommandRoundTripsThroughRealParser(t *testing.T) {
 	name := "provider çamlı"
-	args := requireSuggestedCommandPrefix(t, setupCheckCommand(name), "qg", "providers", "check")
+	args := requireSuggestedCommandPrefix(t, setupCheckCommand(name), "sakura", "providers", "check")
 
 	parsed, help, err := parseProviderCheckArgs(args)
 	if err != nil || help || parsed.name != name || !parsed.connectivity {
@@ -457,7 +457,7 @@ func TestSetupSuggestedCheckCommandRoundTripsThroughRealParser(t *testing.T) {
 
 func TestSetupSuggestedCheckCommandOmitsUnsafeProviderName(t *testing.T) {
 	name := `provider "çamlı"`
-	if got, want := setupCheckCommand(name), "qg providers check --connectivity"; got != want {
+	if got, want := setupCheckCommand(name), "sakura providers check --connectivity"; got != want {
 		t.Fatalf("setupCheckCommand(%q) = %q, want the valueless fallback %q", name, got, want)
 	}
 }
@@ -472,7 +472,7 @@ func TestCatalogSuggestedProvidersSetupCommandsRoundTripThroughRealParser(t *tes
 		}
 		commands++
 		command := strings.TrimPrefix(line, "setup: ")
-		args := requireSuggestedCommandPrefix(t, command, "qg", "providers", "setup")
+		args := requireSuggestedCommandPrefix(t, command, "sakura", "providers", "setup")
 		parsed, help, err := parseProviderSetupArgs(args)
 		if err != nil || help || strings.TrimSpace(parsed.catalogID) == "" || !parsed.setActive {
 			t.Fatalf("catalog setup command %q = %#v, help %v, err %v", command, parsed, help, err)

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/doctor"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
+	"sakura/internal/doctor"
+	"sakura/internal/sakuracommands"
 )
 
 func TestDoctorCommandOutputMapsOverallStatus(t *testing.T) {
@@ -78,7 +78,7 @@ func TestDoctorResultBorderStyleUsesSummaryStatusLine(t *testing.T) {
 	}, "\n")
 
 	got := fmt.Sprint(doctorResultBorderStyle(text).GetForeground())
-	want := fmt.Sprint(qgTheme.red.GetForeground())
+	want := fmt.Sprint(sakuraTheme.red.GetForeground())
 	if got != want {
 		t.Fatalf("border foreground = %s, want blocked red %s", got, want)
 	}
@@ -90,8 +90,8 @@ func TestDoctorCommandOutputGroupsProviderAndPlatformChecks(t *testing.T) {
 		doctorCheck("provider.model", doctor.StatusWarn, "Provider model is not configured."),
 		doctorCheck("provider.connectivity", doctor.StatusFail, "Provider connectivity failed."),
 		doctorCheck("sandbox.backend", doctor.StatusWarn, "Native sandbox backend unavailable on windows: Windows sandbox command runner is not available."),
-		doctorCheck("runtime.go", doctor.StatusPass, "QG Go runtime is available."),
-		doctorCheck("config.files", doctor.StatusPass, "QG config file inputs are available."),
+		doctorCheck("runtime.go", doctor.StatusPass, "Sakura Go runtime is available."),
+		doctorCheck("config.files", doctor.StatusPass, "Sakura config file inputs are available."),
 	}}, nil)
 
 	provider := doctorSection(output, "Provedor")
@@ -114,8 +114,8 @@ func TestDoctorCommandOutputIsProblemFirstDiagnosticCenter(t *testing.T) {
 		doctorCheck("provider.config", doctor.StatusPass, "Provider config loaded."),
 		doctorCheck("provider.model", doctor.StatusWarn, "Provider model is not configured."),
 		doctorCheck("provider.connectivity", doctor.StatusWarn, "Connectivity probe skipped."),
-		doctorCheck("runtime.go", doctor.StatusPass, "QG Go runtime is available."),
-		doctorCheck("config.files", doctor.StatusPass, "QG config files are available."),
+		doctorCheck("runtime.go", doctor.StatusPass, "Sakura Go runtime is available."),
+		doctorCheck("config.files", doctor.StatusPass, "Sakura config files are available."),
 		doctorCheck("lsp.servers", doctor.StatusWarn, "2 language server(s) missing from PATH."),
 	}}, nil)
 
@@ -157,7 +157,7 @@ func TestDoctorCommandOutputAddsActionableHints(t *testing.T) {
 			Status:  doctor.StatusWarn,
 			Message: "Native sandbox backend unavailable on windows: Windows sandbox setup helper is not available.",
 			Details: map[string]any{
-				"remedy": "install the Windows sandbox command runner and setup helper together, then run `qg sandbox setup`",
+				"remedy": "install the Windows sandbox command runner and setup helper together, then run `sakura sandbox setup`",
 			},
 		},
 		doctorCheck("lsp.servers", doctor.StatusWarn, "2 language server(s) missing from PATH; affected files degrade to text-only edits."),
@@ -165,9 +165,9 @@ func TestDoctorCommandOutputAddsActionableHints(t *testing.T) {
 
 	text := formatCommandOutput(output)
 	for _, want := range []string{
-		"qg login",
+		"/connect",
 		"/doctor --connectivity",
-		"qg sandbox setup",
+		"sakura sandbox setup",
 		"instale os language servers ausentes",
 	} {
 		if !strings.Contains(text, want) {
@@ -192,10 +192,10 @@ func TestDoctorCommandOutputIsNilBackendSafe(t *testing.T) {
 }
 
 func TestDoctorCommandOutputIncludesBackendCountsAndHints(t *testing.T) {
-	backend := qgcommands.BackendLifecycleSnapshot{
-		MCPServers: []qgcommands.MCPServerSnapshot{{Name: "filesystem"}, {Name: "github"}},
-		Hooks:      []qgcommands.HookSnapshot{{ID: "lint", Enabled: true}},
-		Plugins:    []qgcommands.PluginSnapshot{{ID: "browser"}, {ID: "github"}, {ID: "linear"}},
+	backend := sakuracommands.BackendLifecycleSnapshot{
+		MCPServers: []sakuracommands.MCPServerSnapshot{{Name: "filesystem"}, {Name: "github"}},
+		Hooks:      []sakuracommands.HookSnapshot{{ID: "lint", Enabled: true}},
+		Plugins:    []sakuracommands.PluginSnapshot{{ID: "browser"}, {ID: "github"}, {ID: "linear"}},
 	}
 
 	output := doctorCommandOutput(doctor.Report{Checks: []doctor.Check{

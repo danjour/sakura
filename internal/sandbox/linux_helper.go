@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-const LinuxSandboxHelperName = "qg-linux-sandbox"
+const LinuxSandboxHelperName = "sakura-linux-sandbox"
 
 const linuxSandboxBackendEnv = BackendLinuxBwrap
 
@@ -215,10 +215,10 @@ func buildLinuxSandboxBwrapPlan(options LinuxSandboxBwrapOptions) (linuxSandboxB
 
 func validateLinuxBwrapPermissionProfile(profile PermissionProfile) error {
 	if files := profile.FileSystem.ProcessTrustedDenyReadFiles; len(files) > 0 {
-		return fmt.Errorf("bubblewrap cannot securely deny credential files outside the QG config directory across atomic replacement: %s; move the store under $XDG_CONFIG_HOME/qg or add its path to sandbox allowRead", strings.Join(files, ", "))
+		return fmt.Errorf("bubblewrap cannot securely deny credential files outside the Sakura config directory across atomic replacement: %s; move the store under $XDG_CONFIG_HOME/sakura or add its path to sandbox allowRead", strings.Join(files, ", "))
 	}
 	if files := profile.FileSystem.CommandDenyReadFinalFiles; len(files) > 0 {
-		return fmt.Errorf("bubblewrap cannot securely deny command-supplied credential files outside the QG config directory across atomic replacement: %s; move the store under $XDG_CONFIG_HOME/qg or add its path to sandbox allowRead", strings.Join(files, ", "))
+		return fmt.Errorf("bubblewrap cannot securely deny command-supplied credential files outside the Sakura config directory across atomic replacement: %s; move the store under $XDG_CONFIG_HOME/sakura or add its path to sandbox allowRead", strings.Join(files, ", "))
 	}
 	for _, dir := range profile.FileSystem.CommandDenyReadDirs {
 		info, err := os.Stat(dir)
@@ -509,7 +509,7 @@ func linuxHelperSandboxEnvironment(profile PermissionProfile, base []string) []s
 func linuxHelperSandboxEnvironmentOverrides(profile PermissionProfile) []string {
 	return []string{
 		EnvSandboxBackend + "=" + string(linuxSandboxBackendEnv),
-		"QG_SANDBOX_NETWORK=" + string(profile.Network.Mode),
+		"SAKURA_SANDBOX_NETWORK=" + string(profile.Network.Mode),
 		EnvSandboxed + "=1",
 	}
 }
@@ -535,7 +535,7 @@ func ResolveLinuxSandboxHelperCommand(lookup func(string) (string, error)) (Linu
 	if path, err := lookup(LinuxSandboxHelperName); err == nil && path != "" {
 		return LinuxSandboxHelperCommand{Name: path}, nil
 	}
-	return LinuxSandboxHelperCommand{}, errors.New("qg-linux-sandbox helper is not available")
+	return LinuxSandboxHelperCommand{}, errors.New("sakura-linux-sandbox helper is not available")
 }
 
 func findLinuxSandboxHelperCommand() (LinuxSandboxHelperCommand, error) {
@@ -554,7 +554,7 @@ func findLinuxSandboxHelperCommand() (LinuxSandboxHelperCommand, error) {
 			}
 		}
 	}
-	return LinuxSandboxHelperCommand{}, errors.New("qg-linux-sandbox helper is not available")
+	return LinuxSandboxHelperCommand{}, errors.New("sakura-linux-sandbox helper is not available")
 }
 
 func executableRegularFile(path string) bool {

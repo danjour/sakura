@@ -9,9 +9,9 @@ import (
 // Companion: internal/tools/spill.go (PR #506).
 
 func audioSpillRoot() string {
-	name := "qg-dictation"
+	name := "sakura-dictation"
 	if uid := os.Getuid(); uid >= 0 {
-		name = fmt.Sprintf("qg-dictation-%d", uid)
+		name = fmt.Sprintf("sakura-dictation-%d", uid)
 	}
 	return filepath.Join(os.TempDir(), name)
 }

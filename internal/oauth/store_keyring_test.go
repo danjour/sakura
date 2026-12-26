@@ -126,7 +126,7 @@ func TestNewStoreStorageSelection(t *testing.T) {
 		t.Fatal("unknown storage should error")
 	}
 	s, err := NewStore(StoreOptions{
-		Env:     map[string]string{"QG_OAUTH_STORAGE": "keyring"},
+		Env:     map[string]string{"SAKURA_OAUTH_STORAGE": "keyring"},
 		Keyring: newFakeKR(),
 	})
 	if err != nil {

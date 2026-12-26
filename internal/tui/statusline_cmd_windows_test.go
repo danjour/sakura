@@ -11,8 +11,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
 	"golang.org/x/sys/windows"
+	"sakura/internal/config"
 )
 
 const statuslineStillActive = uint32(259)

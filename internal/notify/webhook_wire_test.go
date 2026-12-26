@@ -36,7 +36,7 @@ func TestMaybeAddWebhookSinkAttachesAndDelivers(t *testing.T) {
 		t.Fatalf("expected 1 sink attached, got %d", got)
 	}
 
-	n.Notify(Completion, "QG: ready")
+	n.Notify(Completion, "Sakura: ready")
 	if got := atomic.LoadInt32(&hits); got != 1 {
 		t.Fatalf("webhook hit %d times, want 1", got)
 	}

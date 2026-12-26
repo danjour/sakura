@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/sandbox"
+	"sakura/internal/testutil"
 )
 
 func TestGrepUnsafeFindsOutsideWorkspaceMatches(t *testing.T) {

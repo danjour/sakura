@@ -77,7 +77,7 @@ func TestInheritedWindowsTerminalEnvStillAsksForAllMotion(t *testing.T) {
 			withOverride[key] = value
 		}
 		if got := mouseModeFor("windows", envFrom(withOverride), false); got != tea.MouseModeCellMotion {
-			t.Fatalf("QG_MOUSE_MODE=cell did not override inherited %v, so an affected user has no recourse", env)
+			t.Fatalf("SAKURA_MOUSE_MODE=cell did not override inherited %v, so an affected user has no recourse", env)
 		}
 	}
 }

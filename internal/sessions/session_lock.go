@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/i18n"
+	"sakura/internal/lockutil"
 )
 
 const presenceLockName = "presence.lock"
@@ -133,10 +133,10 @@ func (store *Store) presenceHolderPID(sessionID string) int {
 
 func (store *Store) TryAcquireSessionLock(sessionID string) (*SessionLock, error) {
 	if !ValidSessionID(sessionID) {
-		return nil, fmt.Errorf("invalid qg session id %q", sessionID)
+		return nil, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	if err := os.MkdirAll(store.sessionPath(sessionID), 0o700); err != nil {
-		return nil, fmt.Errorf("create qg session directory: %w", err)
+		return nil, fmt.Errorf("create sakura session directory: %w", err)
 	}
 	path := store.presenceLockPath(sessionID)
 	presenceRegistry.Lock()

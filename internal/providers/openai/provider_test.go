@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
 )
 
 func init() {
@@ -41,28 +41,28 @@ func TestStreamCompletionPostsChatCompletionRequest(t *testing.T) {
 		APIKey:    "sk-secret",
 		BaseURL:   server.URL + "/",
 		Model:     "gpt-test",
-		UserAgent: "qg-test",
+		UserAgent: "sakura-test",
 	})
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
 
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "system"},
-			{Role: qgruntime.MessageRoleUser, Content: "user"},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "user"},
 			{
-				Role:    qgruntime.MessageRoleAssistant,
+				Role:    sakuraruntime.MessageRoleAssistant,
 				Content: "using a tool",
-				ToolCalls: []qgruntime.ToolCall{{
+				ToolCalls: []sakuraruntime.ToolCall{{
 					ID:        "call_1",
 					Name:      "read_file",
 					Arguments: `{"path":"README.md"}`,
 				}},
 			},
-			{Role: qgruntime.MessageRoleTool, Content: "contents", ToolCallID: "call_1"},
+			{Role: sakuraruntime.MessageRoleTool, Content: "contents", ToolCallID: "call_1"},
 		},
-		Tools: []qgruntime.ToolDefinition{{
+		Tools: []sakuraruntime.ToolDefinition{{
 			Name:        "read_file",
 			Description: "Read a file",
 			Parameters:  map[string]any{"type": "object"},
@@ -79,8 +79,8 @@ func TestStreamCompletionPostsChatCompletionRequest(t *testing.T) {
 	if gotAuth != "Bearer sk-secret" {
 		t.Fatalf("auth = %q, want bearer token", gotAuth)
 	}
-	if gotUserAgent != "qg-test" {
-		t.Fatalf("user agent = %q, want qg-test", gotUserAgent)
+	if gotUserAgent != "sakura-test" {
+		t.Fatalf("user agent = %q, want sakura-test", gotUserAgent)
 	}
 	if gotBody["model"] != "gpt-test" || gotBody["stream"] != true {
 		t.Fatalf("unexpected model/stream: %#v", gotBody)
@@ -147,9 +147,9 @@ func TestStreamCompletionSerializesTypedNilPropertiesAsEmptyObject(t *testing.T)
 		t.Fatalf("New returned error: %v", err)
 	}
 
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
-		Tools: []qgruntime.ToolDefinition{{
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
+		Tools: []sakuraruntime.ToolDefinition{{
 			Name:        "no_args",
 			Description: "Takes no arguments",
 			Parameters:  map[string]any{"type": "object", "properties": map[string]any(nil)},
@@ -203,8 +203,8 @@ func TestStreamCompletionOmitsAuthAndToolsWhenEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
 	})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned error: %v", err)
@@ -238,13 +238,13 @@ func TestStreamCompletionAppliesCustomAuthAndHeaders(t *testing.T) {
 		Model:         "custom-model",
 		AuthHeader:    "X-API-Key",
 		AuthScheme:    "Token",
-		CustomHeaders: map[string]string{"HTTP-Referer": "https://qg.dev"},
+		CustomHeaders: map[string]string{"HTTP-Referer": "https://sakura.example"},
 	})
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
 	})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned error: %v", err)
@@ -257,7 +257,7 @@ func TestStreamCompletionAppliesCustomAuthAndHeaders(t *testing.T) {
 	if gotAltAuth != "Token sk-custom" {
 		t.Fatalf("X-API-Key = %q, want custom scheme token", gotAltAuth)
 	}
-	if gotReferer != "https://qg.dev" {
+	if gotReferer != "https://sakura.example" {
 		t.Fatalf("HTTP-Referer = %q, want custom header", gotReferer)
 	}
 }
@@ -266,17 +266,17 @@ func TestStreamCompletionEmitsTextUsageAndDone(t *testing.T) {
 	t.Parallel()
 	provider := newTestProvider(t, func(w http.ResponseWriter, r *http.Request) {
 		writeSSE(w, `{"choices":[{"delta":{"content":"hello "}}]}`)
-		writeSSE(w, `{"choices":[{"delta":{"content":"qg"}}],"usage":{"prompt_tokens":12,"completion_tokens":5,"prompt_tokens_details":{"cached_tokens":3,"cache_write_tokens":2}}}`)
+		writeSSE(w, `{"choices":[{"delta":{"content":"sakura"}}],"usage":{"prompt_tokens":12,"completion_tokens":5,"prompt_tokens_details":{"cached_tokens":3,"cache_write_tokens":2}}}`)
 		writeSSE(w, `[DONE]`)
 	})
 
 	events := collectProviderEvents(t, provider)
-	assertEvent(t, events[0], qgruntime.StreamEventText, "hello ")
-	assertEvent(t, events[1], qgruntime.StreamEventText, "qg")
-	if events[2].Type != qgruntime.StreamEventUsage || events[2].Usage.PromptTokens != 12 || events[2].Usage.CompletionTokens != 5 || events[2].Usage.CachedInputTokens != 3 || events[2].Usage.CacheWriteTokens != 2 {
+	assertEvent(t, events[0], sakuraruntime.StreamEventText, "hello ")
+	assertEvent(t, events[1], sakuraruntime.StreamEventText, "sakura")
+	if events[2].Type != sakuraruntime.StreamEventUsage || events[2].Usage.PromptTokens != 12 || events[2].Usage.CompletionTokens != 5 || events[2].Usage.CachedInputTokens != 3 || events[2].Usage.CacheWriteTokens != 2 {
 		t.Fatalf("unexpected usage event: %#v", events[2])
 	}
-	if events[3].Type != qgruntime.StreamEventDone {
+	if events[3].Type != sakuraruntime.StreamEventDone {
 		t.Fatalf("last event = %#v, want done", events[3])
 	}
 }
@@ -290,14 +290,14 @@ func TestStreamCompletionEmitsReasoningContentDeltas(t *testing.T) {
 	})
 
 	events := collectProviderEvents(t, provider)
-	reasoning := eventsOfType(events, qgruntime.StreamEventReasoning)
+	reasoning := eventsOfType(events, sakuraruntime.StreamEventReasoning)
 	if len(reasoning) != 2 {
 		t.Fatalf("reasoning events = %#v, want two reasoning deltas", reasoning)
 	}
 	if reasoning[0].Content != "Thinking. " || reasoning[1].Content != "Answering now." {
 		t.Fatalf("unexpected reasoning events: %#v", reasoning)
 	}
-	if text := eventsOfType(events, qgruntime.StreamEventText); len(text) != 0 {
+	if text := eventsOfType(events, sakuraruntime.StreamEventText); len(text) != 0 {
 		t.Fatalf("reasoning_content must not emit text events, got %#v", text)
 	}
 }
@@ -311,14 +311,14 @@ func TestStreamCompletionEmitsReasoningAliasDeltas(t *testing.T) {
 	})
 
 	events := collectProviderEvents(t, provider)
-	reasoning := eventsOfType(events, qgruntime.StreamEventReasoning)
+	reasoning := eventsOfType(events, sakuraruntime.StreamEventReasoning)
 	if len(reasoning) != 2 {
 		t.Fatalf("reasoning events = %#v, want two reasoning deltas", reasoning)
 	}
 	if reasoning[0].Content != "Thinking. " || reasoning[1].Content != "Answering now." {
 		t.Fatalf("unexpected reasoning events: %#v", reasoning)
 	}
-	if text := eventsOfType(events, qgruntime.StreamEventText); len(text) != 0 {
+	if text := eventsOfType(events, sakuraruntime.StreamEventText); len(text) != 0 {
 		t.Fatalf("reasoning must not emit text events, got %#v", text)
 	}
 }
@@ -331,7 +331,7 @@ func TestStreamCompletionPrefersReasoningContentOverAlias(t *testing.T) {
 	})
 
 	events := collectProviderEvents(t, provider)
-	reasoning := eventsOfType(events, qgruntime.StreamEventReasoning)
+	reasoning := eventsOfType(events, sakuraruntime.StreamEventReasoning)
 	if len(reasoning) != 1 || reasoning[0].Content != "standard" {
 		t.Fatalf("reasoning events = %#v, want standard reasoning_content", reasoning)
 	}
@@ -348,9 +348,9 @@ func TestStreamCompletionEmitsReasoningBeforeRegularContent(t *testing.T) {
 	if len(events) < 3 {
 		t.Fatalf("events = %#v, want reasoning, text, done", events)
 	}
-	assertEvent(t, events[0], qgruntime.StreamEventReasoning, "Thinking. ")
-	assertEvent(t, events[1], qgruntime.StreamEventText, "Answer.")
-	if events[2].Type != qgruntime.StreamEventDone {
+	assertEvent(t, events[0], sakuraruntime.StreamEventReasoning, "Thinking. ")
+	assertEvent(t, events[1], sakuraruntime.StreamEventText, "Answer.")
+	if events[2].Type != sakuraruntime.StreamEventDone {
 		t.Fatalf("third event = %#v, want done", events[2])
 	}
 }
@@ -363,8 +363,8 @@ func TestStreamCompletionPreservesLiteralThinkTagsByDefault(t *testing.T) {
 	})
 
 	events := collectProviderEvents(t, provider)
-	assertEvent(t, events[0], qgruntime.StreamEventText, "show <think>literal</think> markup")
-	if reasoning := eventsOfType(events, qgruntime.StreamEventReasoning); len(reasoning) != 0 {
+	assertEvent(t, events[0], sakuraruntime.StreamEventText, "show <think>literal</think> markup")
+	if reasoning := eventsOfType(events, sakuraruntime.StreamEventReasoning); len(reasoning) != 0 {
 		t.Fatalf("literal think tags must not emit reasoning by default, got %#v", reasoning)
 	}
 }
@@ -377,9 +377,9 @@ func TestStreamCompletionSplitsInlineThinkTagsFromContent(t *testing.T) {
 	})
 
 	events := collectProviderEvents(t, provider)
-	assertEvent(t, events[0], qgruntime.StreamEventReasoning, "private reasoning")
-	assertEvent(t, events[1], qgruntime.StreamEventText, "public answer")
-	if events[2].Type != qgruntime.StreamEventDone {
+	assertEvent(t, events[0], sakuraruntime.StreamEventReasoning, "private reasoning")
+	assertEvent(t, events[1], sakuraruntime.StreamEventText, "public answer")
+	if events[2].Type != sakuraruntime.StreamEventDone {
 		t.Fatalf("third event = %#v, want done", events[2])
 	}
 }
@@ -395,11 +395,11 @@ func TestStreamCompletionSplitsInlineThinkTagsAcrossChunks(t *testing.T) {
 	})
 
 	events := collectProviderEvents(t, provider)
-	reasoning := eventsOfType(events, qgruntime.StreamEventReasoning)
+	reasoning := eventsOfType(events, sakuraruntime.StreamEventReasoning)
 	if len(reasoning) != 2 || reasoning[0].Content != "reason" || reasoning[1].Content != "ing" {
 		t.Fatalf("reasoning events = %#v, want split reasoning content", reasoning)
 	}
-	text := eventsOfType(events, qgruntime.StreamEventText)
+	text := eventsOfType(events, sakuraruntime.StreamEventText)
 	if len(text) != 1 || text[0].Content != " answer" {
 		t.Fatalf("text events = %#v, want answer-only content", text)
 	}
@@ -417,16 +417,16 @@ func TestStreamCompletionBuffersToolArgsUntilIDAndNameArrive(t *testing.T) {
 	if len(events) != 4 {
 		t.Fatalf("events = %#v, want start, delta, end, done", events)
 	}
-	if events[0].Type != qgruntime.StreamEventToolCallStart || events[0].ToolCallID != "call_1" || events[0].ToolName != "read_file" {
+	if events[0].Type != sakuraruntime.StreamEventToolCallStart || events[0].ToolCallID != "call_1" || events[0].ToolName != "read_file" {
 		t.Fatalf("unexpected start event: %#v", events[0])
 	}
-	if events[1].Type != qgruntime.StreamEventToolCallDelta || events[1].ToolCallID != "call_1" || events[1].ArgumentsFragment != `{"path":"README.md"}` {
+	if events[1].Type != sakuraruntime.StreamEventToolCallDelta || events[1].ToolCallID != "call_1" || events[1].ArgumentsFragment != `{"path":"README.md"}` {
 		t.Fatalf("unexpected delta event: %#v", events[1])
 	}
-	if events[2].Type != qgruntime.StreamEventToolCallEnd || events[2].ToolCallID != "call_1" {
+	if events[2].Type != sakuraruntime.StreamEventToolCallEnd || events[2].ToolCallID != "call_1" {
 		t.Fatalf("unexpected end event: %#v", events[2])
 	}
-	if events[3].Type != qgruntime.StreamEventDone {
+	if events[3].Type != sakuraruntime.StreamEventDone {
 		t.Fatalf("unexpected done event: %#v", events[3])
 	}
 }
@@ -435,21 +435,21 @@ func TestStreamCompletionTracksMultipleToolCallsByIndex(t *testing.T) {
 	t.Parallel()
 	provider := newTestProvider(t, func(w http.ResponseWriter, r *http.Request) {
 		writeSSE(w, `{"choices":[{"delta":{"tool_calls":[{"index":1,"function":{"arguments":"{\"query\":"}},{"index":0,"id":"call_a","function":{"name":"read_file","arguments":"{\"path\":\"a\"}"}}]}}]}`)
-		writeSSE(w, `{"choices":[{"delta":{"tool_calls":[{"index":1,"id":"call_b","function":{"name":"grep","arguments":"\"qg\"}"}}]},"finish_reason":"tool_calls"}]}`)
+		writeSSE(w, `{"choices":[{"delta":{"tool_calls":[{"index":1,"id":"call_b","function":{"name":"grep","arguments":"\"sakura\"}"}}]},"finish_reason":"tool_calls"}]}`)
 		writeSSE(w, `[DONE]`)
 	})
 
 	events := collectProviderEvents(t, provider)
-	starts := eventsOfType(events, qgruntime.StreamEventToolCallStart)
-	deltas := eventsOfType(events, qgruntime.StreamEventToolCallDelta)
-	ends := eventsOfType(events, qgruntime.StreamEventToolCallEnd)
+	starts := eventsOfType(events, sakuraruntime.StreamEventToolCallStart)
+	deltas := eventsOfType(events, sakuraruntime.StreamEventToolCallDelta)
+	ends := eventsOfType(events, sakuraruntime.StreamEventToolCallEnd)
 	if len(starts) != 2 || len(deltas) != 2 || len(ends) != 2 {
 		t.Fatalf("events = %#v, want two starts/deltas/ends", events)
 	}
 	if deltas[0].ToolCallID != "call_a" || deltas[0].ArgumentsFragment != `{"path":"a"}` {
 		t.Fatalf("unexpected first delta: %#v", deltas[0])
 	}
-	if deltas[1].ToolCallID != "call_b" || deltas[1].ArgumentsFragment != `{"query":"qg"}` {
+	if deltas[1].ToolCallID != "call_b" || deltas[1].ArgumentsFragment != `{"query":"sakura"}` {
 		t.Fatalf("unexpected second delta: %#v", deltas[1])
 	}
 }
@@ -475,12 +475,12 @@ func TestStreamCompletionClassifiesHTTPErrorsAndRedactsToken(t *testing.T) {
 			provider := newTestProviderWithKey(t, "sk-secret", func(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, tc.body, tc.status)
 			})
-			stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+			stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 			if err != nil {
 				t.Fatalf("StreamCompletion returned setup error: %v", err)
 			}
 			events := readAll(stream)
-			if len(events) != 1 || events[0].Type != qgruntime.StreamEventError {
+			if len(events) != 1 || events[0].Type != sakuraruntime.StreamEventError {
 				t.Fatalf("events = %#v, want one error", events)
 			}
 			if !strings.HasPrefix(events[0].Error, tc.wantPrefix) {
@@ -498,12 +498,12 @@ func TestStreamCompletionHumanizesUpstreamUnreachableGatewayError(t *testing.T) 
 	provider := newTestProviderWithKey(t, "sk-secret", func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"Post \"https://ollama.com:443/v1/chat/completions?ts=1\": net/http: TLS handshake timeout"}`, http.StatusBadGateway)
 	})
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned setup error: %v", err)
 	}
 	events := readAll(stream)
-	if len(events) != 1 || events[0].Type != qgruntime.StreamEventError {
+	if len(events) != 1 || events[0].Type != sakuraruntime.StreamEventError {
 		t.Fatalf("events = %#v, want one error", events)
 	}
 	got := events[0].Error
@@ -524,7 +524,7 @@ func TestStreamCompletionEmitsStreamErrorObject(t *testing.T) {
 	})
 
 	events := collectProviderEvents(t, provider)
-	if len(events) != 1 || events[0].Type != qgruntime.StreamEventError {
+	if len(events) != 1 || events[0].Type != sakuraruntime.StreamEventError {
 		t.Fatalf("events = %#v, want one error", events)
 	}
 	if !strings.HasPrefix(events[0].Error, "provider error:") {
@@ -558,7 +558,7 @@ func TestStreamCompletionClassifiesStreamErrorCode(t *testing.T) {
 			})
 
 			events := collectProviderEvents(t, provider)
-			if len(events) != 1 || events[0].Type != qgruntime.StreamEventError {
+			if len(events) != 1 || events[0].Type != sakuraruntime.StreamEventError {
 				t.Fatalf("events = %#v, want one error", events)
 			}
 			if !strings.HasPrefix(events[0].Error, tc.wantPrefix) {
@@ -574,7 +574,7 @@ func TestStreamCompletionEmitsErrorForMalformedJSON(t *testing.T) {
 	})
 
 	events := collectProviderEvents(t, provider)
-	if len(events) != 1 || events[0].Type != qgruntime.StreamEventError {
+	if len(events) != 1 || events[0].Type != sakuraruntime.StreamEventError {
 		t.Fatalf("events = %#v, want one error", events)
 	}
 	if !strings.HasPrefix(events[0].Error, "provider stream error: malformed JSON") {
@@ -592,7 +592,7 @@ func TestStreamCompletionEmitsErrorWhenContextCancels(t *testing.T) {
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 
-	stream, err := provider.StreamCompletion(ctx, qgruntime.CompletionRequest{})
+	stream, err := provider.StreamCompletion(ctx, sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned setup error: %v", err)
 	}
@@ -601,7 +601,7 @@ func TestStreamCompletionEmitsErrorWhenContextCancels(t *testing.T) {
 	close(release)
 
 	events := readAll(stream)
-	if len(events) != 1 || events[0].Type != qgruntime.StreamEventError {
+	if len(events) != 1 || events[0].Type != sakuraruntime.StreamEventError {
 		t.Fatalf("events = %#v, want context error", events)
 	}
 	if !strings.Contains(events[0].Error, "context canceled") {
@@ -619,12 +619,12 @@ func TestStreamCompletionContextDeadlineNotHumanizedAsUpstream(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 
-	stream, err := provider.StreamCompletion(ctx, qgruntime.CompletionRequest{})
+	stream, err := provider.StreamCompletion(ctx, sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned setup error: %v", err)
 	}
 	events := readAll(stream)
-	if len(events) != 1 || events[0].Type != qgruntime.StreamEventError {
+	if len(events) != 1 || events[0].Type != sakuraruntime.StreamEventError {
 		t.Fatalf("events = %#v, want one error", events)
 	}
 	got := events[0].Error
@@ -649,12 +649,12 @@ func TestStreamCompletionFlushesBufferedContentWhenContextCancels(t *testing.T) 
 	defer close(release)
 
 	ctx, cancel := context.WithCancel(context.Background())
-	stream, err := provider.StreamCompletion(ctx, qgruntime.CompletionRequest{})
+	stream, err := provider.StreamCompletion(ctx, sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned setup error: %v", err)
 	}
 
-	events := []qgruntime.StreamEvent{}
+	events := []sakuraruntime.StreamEvent{}
 	select {
 	case event, ok := <-stream:
 		if !ok {
@@ -668,12 +668,12 @@ func TestStreamCompletionFlushesBufferedContentWhenContextCancels(t *testing.T) 
 	events = append(events, readAll(stream)...)
 
 	if len(events) != 3 ||
-		events[0].Type != qgruntime.StreamEventText || events[0].Content != "visible " ||
-		events[1].Type != qgruntime.StreamEventText || events[1].Content != "<thi" ||
-		events[2].Type != qgruntime.StreamEventError {
+		events[0].Type != sakuraruntime.StreamEventText || events[0].Content != "visible " ||
+		events[1].Type != sakuraruntime.StreamEventText || events[1].Content != "<thi" ||
+		events[2].Type != sakuraruntime.StreamEventError {
 		t.Fatalf("events = %#v, want text, buffered text, then context error", events)
 	}
-	if done := eventsOfType(events, qgruntime.StreamEventDone); len(done) != 0 {
+	if done := eventsOfType(events, sakuraruntime.StreamEventDone); len(done) != 0 {
 		t.Fatalf("events = %#v, want no done after context cancel", events)
 	}
 }
@@ -722,24 +722,24 @@ func newTestProviderWithOptions(t *testing.T, options Options, handler http.Hand
 	return provider
 }
 
-func collectProviderEvents(t *testing.T, provider *Provider) []qgruntime.StreamEvent {
+func collectProviderEvents(t *testing.T, provider *Provider) []sakuraruntime.StreamEvent {
 	t.Helper()
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned setup error: %v", err)
 	}
 	return readAll(stream)
 }
 
-func readAll(stream <-chan qgruntime.StreamEvent) []qgruntime.StreamEvent {
-	events := []qgruntime.StreamEvent{}
+func readAll(stream <-chan sakuraruntime.StreamEvent) []sakuraruntime.StreamEvent {
+	events := []sakuraruntime.StreamEvent{}
 	for event := range stream {
 		events = append(events, event)
 	}
 	return events
 }
 
-func drain(stream <-chan qgruntime.StreamEvent) {
+func drain(stream <-chan sakuraruntime.StreamEvent) {
 	for range stream {
 	}
 }
@@ -752,15 +752,15 @@ func writeSSE(w http.ResponseWriter, payload string) {
 	}
 }
 
-func assertEvent(t *testing.T, event qgruntime.StreamEvent, eventType qgruntime.StreamEventType, content string) {
+func assertEvent(t *testing.T, event sakuraruntime.StreamEvent, eventType sakuraruntime.StreamEventType, content string) {
 	t.Helper()
 	if event.Type != eventType || event.Content != content {
 		t.Fatalf("event = %#v, want %s %q", event, eventType, content)
 	}
 }
 
-func eventsOfType(events []qgruntime.StreamEvent, eventType qgruntime.StreamEventType) []qgruntime.StreamEvent {
-	matching := []qgruntime.StreamEvent{}
+func eventsOfType(events []sakuraruntime.StreamEvent, eventType sakuraruntime.StreamEventType) []sakuraruntime.StreamEvent {
+	matching := []sakuraruntime.StreamEvent{}
 	for _, event := range events {
 		if event.Type == eventType {
 			matching = append(matching, event)
@@ -777,22 +777,22 @@ func TestStreamCompletionDoesNotHangOnEOFWithOpenToolCall(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	stream, err := provider.StreamCompletion(ctx, qgruntime.CompletionRequest{})
+	stream, err := provider.StreamCompletion(ctx, sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned setup error: %v", err)
 	}
-	events := []qgruntime.StreamEvent{}
+	events := []sakuraruntime.StreamEvent{}
 	for {
 		select {
 		case event, ok := <-stream:
 			if !ok {
-				if len(eventsOfType(events, qgruntime.StreamEventToolCallEnd)) != 1 {
+				if len(eventsOfType(events, sakuraruntime.StreamEventToolCallEnd)) != 1 {
 					t.Fatalf("events = %#v, want one tool-call-end on EOF", events)
 				}
-				if len(eventsOfType(events, qgruntime.StreamEventError)) != 1 {
+				if len(eventsOfType(events, sakuraruntime.StreamEventError)) != 1 {
 					t.Fatalf("events = %#v, want one transport error on unterminated EOF", events)
 				}
-				if len(eventsOfType(events, qgruntime.StreamEventDone)) != 0 {
+				if len(eventsOfType(events, sakuraruntime.StreamEventDone)) != 0 {
 					t.Fatalf("events = %#v, want no done on unterminated EOF", events)
 				}
 				return
@@ -811,19 +811,19 @@ func TestStreamCompletionSkipsNamelessToolCallOnEOF(t *testing.T) {
 	})
 
 	events := collectProviderEvents(t, provider)
-	if len(eventsOfType(events, qgruntime.StreamEventToolCallStart)) != 0 {
+	if len(eventsOfType(events, sakuraruntime.StreamEventToolCallStart)) != 0 {
 		t.Fatalf("events = %#v, want no start for nameless tool call", events)
 	}
-	if len(eventsOfType(events, qgruntime.StreamEventToolCallDelta)) != 0 {
+	if len(eventsOfType(events, sakuraruntime.StreamEventToolCallDelta)) != 0 {
 		t.Fatalf("events = %#v, want no delta for nameless tool call", events)
 	}
-	if len(eventsOfType(events, qgruntime.StreamEventToolCallEnd)) != 0 {
+	if len(eventsOfType(events, sakuraruntime.StreamEventToolCallEnd)) != 0 {
 		t.Fatalf("events = %#v, want no end for nameless tool call", events)
 	}
-	if len(eventsOfType(events, qgruntime.StreamEventDone)) != 0 {
+	if len(eventsOfType(events, sakuraruntime.StreamEventDone)) != 0 {
 		t.Fatalf("events = %#v, want no done event on unterminated EOF", events)
 	}
-	if len(eventsOfType(events, qgruntime.StreamEventError)) != 1 {
+	if len(eventsOfType(events, sakuraruntime.StreamEventError)) != 1 {
 		t.Fatalf("events = %#v, want one transport error on unterminated EOF", events)
 	}
 }
@@ -850,14 +850,14 @@ func TestStreamCompletionIdleTimeoutAbortsStalledStream(t *testing.T) {
 		t.Fatalf("New returned error: %v", err)
 	}
 
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned error: %v", err)
 	}
 
-	done := make(chan []qgruntime.StreamEvent, 1)
+	done := make(chan []sakuraruntime.StreamEvent, 1)
 	go func() { done <- readAll(stream) }()
-	var events []qgruntime.StreamEvent
+	var events []sakuraruntime.StreamEvent
 	select {
 	case events = <-done:
 	case <-time.After(3 * time.Second):
@@ -866,10 +866,10 @@ func TestStreamCompletionIdleTimeoutAbortsStalledStream(t *testing.T) {
 
 	var gotText, gotIdleError bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventText && e.Content == "hi" {
+		if e.Type == sakuraruntime.StreamEventText && e.Content == "hi" {
 			gotText = true
 		}
-		if e.Type == qgruntime.StreamEventError && strings.Contains(strings.ToLower(e.Error), "idle") {
+		if e.Type == sakuraruntime.StreamEventError && strings.Contains(strings.ToLower(e.Error), "idle") {
 			gotIdleError = true
 		}
 	}
@@ -896,8 +896,8 @@ func TestStreamCompletionSendsMaxCompletionTokens(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
 	})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned error: %v", err)
@@ -928,8 +928,8 @@ func TestStreamCompletionSendsReasoningEffort(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages:        []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages:        []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
 		ReasoningEffort: "high",
 	})
 	if err != nil {
@@ -958,8 +958,8 @@ func TestStreamCompletionOmitsReasoningEffortWhenUnsetOrInvalid(t *testing.T) {
 			server.Close()
 			t.Fatalf("New returned error: %v", err)
 		}
-		stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-			Messages:        []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
+		stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+			Messages:        []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
 			ReasoningEffort: effort,
 		})
 		if err != nil {
@@ -990,8 +990,8 @@ func TestStreamCompletionOmitsMaxCompletionTokensWhenUnset(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
 	})
 	if err != nil {
 		t.Fatalf("StreamCompletion returned error: %v", err)
@@ -1015,7 +1015,7 @@ func TestStreamCompletionSurfacesLengthFinishReason(t *testing.T) {
 	var doneReason string
 	var sawDone bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventDone {
+		if e.Type == sakuraruntime.StreamEventDone {
 			sawDone = true
 			doneReason = e.FinishReason
 		}
@@ -1023,12 +1023,12 @@ func TestStreamCompletionSurfacesLengthFinishReason(t *testing.T) {
 	if !sawDone {
 		t.Fatalf("no done event; events: %+v", events)
 	}
-	if doneReason != qgruntime.FinishReasonLength {
-		t.Fatalf("done FinishReason = %q, want %q", doneReason, qgruntime.FinishReasonLength)
+	if doneReason != sakuraruntime.FinishReasonLength {
+		t.Fatalf("done FinishReason = %q, want %q", doneReason, sakuraruntime.FinishReasonLength)
 	}
 
-	collected := qgruntime.CollectStream(context.Background(), replay(events))
-	if collected.FinishReason != qgruntime.FinishReasonLength {
+	collected := sakuraruntime.CollectStream(context.Background(), replay(events))
+	if collected.FinishReason != sakuraruntime.FinishReasonLength {
 		t.Fatalf("collected = %+v, want truncated length", collected)
 	}
 }
@@ -1043,10 +1043,10 @@ func TestStreamCompletionSurfacesContentFilterFinishReason(t *testing.T) {
 	events := collectProviderEvents(t, provider)
 	var sawDone bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventDone {
+		if e.Type == sakuraruntime.StreamEventDone {
 			sawDone = true
-			if e.FinishReason != qgruntime.FinishReasonContentFilter {
-				t.Fatalf("done FinishReason = %q, want %q", e.FinishReason, qgruntime.FinishReasonContentFilter)
+			if e.FinishReason != sakuraruntime.FinishReasonContentFilter {
+				t.Fatalf("done FinishReason = %q, want %q", e.FinishReason, sakuraruntime.FinishReasonContentFilter)
 			}
 		}
 	}
@@ -1065,7 +1065,7 @@ func TestStreamCompletionNormalFinishHasNoReason(t *testing.T) {
 	events := collectProviderEvents(t, provider)
 	var sawDone bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventDone {
+		if e.Type == sakuraruntime.StreamEventDone {
 			sawDone = true
 			if e.FinishReason != "" {
 				t.Fatalf("normal finish leaked FinishReason %q", e.FinishReason)
@@ -1096,10 +1096,10 @@ func TestStreamCompletionJoinsMultiLineDataFields(t *testing.T) {
 	events := collectProviderEvents(t, provider)
 	var text string
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventText {
+		if e.Type == sakuraruntime.StreamEventText {
 			text += e.Content
 		}
-		if e.Type == qgruntime.StreamEventError {
+		if e.Type == sakuraruntime.StreamEventError {
 			t.Fatalf("multi-line data field produced an error: %q", e.Error)
 		}
 	}
@@ -1108,8 +1108,8 @@ func TestStreamCompletionJoinsMultiLineDataFields(t *testing.T) {
 	}
 }
 
-func replay(events []qgruntime.StreamEvent) <-chan qgruntime.StreamEvent {
-	ch := make(chan qgruntime.StreamEvent, len(events))
+func replay(events []sakuraruntime.StreamEvent) <-chan sakuraruntime.StreamEvent {
+	ch := make(chan sakuraruntime.StreamEvent, len(events))
 	for _, e := range events {
 		ch <- e
 	}
@@ -1134,10 +1134,10 @@ func TestStreamCompletionEmitsDroppedOnNamelessToolCall(t *testing.T) {
 
 	var dropped, started bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventToolCallDropped {
+		if e.Type == sakuraruntime.StreamEventToolCallDropped {
 			dropped = true
 		}
-		if e.Type == qgruntime.StreamEventToolCallStart {
+		if e.Type == sakuraruntime.StreamEventToolCallStart {
 			started = true
 		}
 	}
@@ -1176,10 +1176,10 @@ func TestContentPartImageURLMarshalsDataURI(t *testing.T) {
 
 func TestMapMessageBuildsImageURLContentParts(t *testing.T) {
 	t.Parallel()
-	msg := mapMessage(qgruntime.Message{
-		Role:    qgruntime.MessageRoleUser,
+	msg := mapMessage(sakuraruntime.Message{
+		Role:    sakuraruntime.MessageRoleUser,
 		Content: "describe these",
-		Images: []qgruntime.ImageBlock{
+		Images: []sakuraruntime.ImageBlock{
 			{MediaType: "image/png", Data: []byte("ABC")},
 			{MediaType: "image/jpeg", Data: []byte{0xff, 0xd8, 0xff}},
 		},
@@ -1206,10 +1206,10 @@ func TestMapMessageBuildsImageURLContentParts(t *testing.T) {
 
 func TestMapMessageImageOnlyOmitsTextPart(t *testing.T) {
 	t.Parallel()
-	msg := mapMessage(qgruntime.Message{
-		Role:    qgruntime.MessageRoleUser,
+	msg := mapMessage(sakuraruntime.Message{
+		Role:    sakuraruntime.MessageRoleUser,
 		Content: "",
-		Images:  []qgruntime.ImageBlock{{MediaType: "image/png", Data: []byte("A")}},
+		Images:  []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: []byte("A")}},
 	})
 	parts, ok := msg.Content.([]contentPart)
 	if !ok {
@@ -1226,11 +1226,11 @@ func TestMapMessageImageOnlyOmitsTextPart(t *testing.T) {
 
 func TestMapMessageTextOnlyKeepsStringContent(t *testing.T) {
 	t.Parallel()
-	msg := mapMessage(qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "hi"})
+	msg := mapMessage(sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "hi"})
 	if got, ok := msg.Content.(string); !ok || got != "hi" {
 		t.Fatalf("Content = %#v, want string \"hi\"", msg.Content)
 	}
-	empty := mapMessage(qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: ""})
+	empty := mapMessage(sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: ""})
 	if got, ok := empty.Content.(string); !ok || got != "" {
 		t.Fatalf("empty text content = %#v, want \"\" so it serializes as content:\"\" (strict servers reject a missing/null content)", empty.Content)
 	}
@@ -1238,13 +1238,13 @@ func TestMapMessageTextOnlyKeepsStringContent(t *testing.T) {
 
 func TestMapMessageNonUserRolesNeverCarryImages(t *testing.T) {
 	t.Parallel()
-	images := []qgruntime.ImageBlock{{MediaType: "image/png", Data: []byte("ABC")}}
-	for _, role := range []qgruntime.MessageRole{
-		qgruntime.MessageRoleAssistant,
-		qgruntime.MessageRoleTool,
-		qgruntime.MessageRoleSystem,
+	images := []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: []byte("ABC")}}
+	for _, role := range []sakuraruntime.MessageRole{
+		sakuraruntime.MessageRoleAssistant,
+		sakuraruntime.MessageRoleTool,
+		sakuraruntime.MessageRoleSystem,
 	} {
-		msg := mapMessage(qgruntime.Message{Role: role, Content: "plain", Images: images})
+		msg := mapMessage(sakuraruntime.Message{Role: role, Content: "plain", Images: images})
 		if got, ok := msg.Content.(string); !ok || got != "plain" {
 			t.Fatalf("role %q content = %#v, want plain string (no content-parts)", role, msg.Content)
 		}
@@ -1275,11 +1275,11 @@ func TestStreamCompletionSerializesImageContentParts(t *testing.T) {
 		t.Fatalf("New returned error: %v", err)
 	}
 
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{
-			Role:    qgruntime.MessageRoleUser,
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{
+			Role:    sakuraruntime.MessageRoleUser,
 			Content: "what is this",
-			Images:  []qgruntime.ImageBlock{{MediaType: "image/png", Data: []byte("ABC")}},
+			Images:  []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: []byte("ABC")}},
 		}},
 	})
 	if err != nil {
@@ -1317,14 +1317,14 @@ func TestOpenAIRequestEmptyContentHandling(t *testing.T) {
 		t.Fatalf("New returned error: %v", err)
 	}
 
-	req := provider.openAIRequest(qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleUser, Content: "hi"},
-			{Role: qgruntime.MessageRoleAssistant, Content: "   "},
-			{Role: qgruntime.MessageRoleAssistant, Content: "", ToolCalls: []qgruntime.ToolCall{{
+	req := provider.openAIRequest(sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
+			{Role: sakuraruntime.MessageRoleAssistant, Content: "   "},
+			{Role: sakuraruntime.MessageRoleAssistant, Content: "", ToolCalls: []sakuraruntime.ToolCall{{
 				ID: "call_1", Name: "read_file", Arguments: "{}",
 			}}},
-			{Role: qgruntime.MessageRoleTool, Content: "", ToolCallID: "call_1"},
+			{Role: sakuraruntime.MessageRoleTool, Content: "", ToolCallID: "call_1"},
 		},
 	})
 
@@ -1367,9 +1367,9 @@ func TestOpenAIRequestPromptCacheKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
-	messages := []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}}
+	messages := []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}}
 
-	req := provider.openAIRequest(qgruntime.CompletionRequest{
+	req := provider.openAIRequest(sakuraruntime.CompletionRequest{
 		Messages:       messages,
 		PromptCacheKey: "sess_123",
 	})
@@ -1384,7 +1384,7 @@ func TestOpenAIRequestPromptCacheKey(t *testing.T) {
 		t.Fatalf("prompt_cache_key not serialized: %s", data)
 	}
 
-	req = provider.openAIRequest(qgruntime.CompletionRequest{Messages: messages})
+	req = provider.openAIRequest(sakuraruntime.CompletionRequest{Messages: messages})
 	if data, err = json.Marshal(req); err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -1396,7 +1396,7 @@ func TestOpenAIRequestPromptCacheKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New(DisablePromptCacheKey) returned error: %v", err)
 	}
-	req = compat.openAIRequest(qgruntime.CompletionRequest{
+	req = compat.openAIRequest(sakuraruntime.CompletionRequest{
 		Messages:       messages,
 		PromptCacheKey: "sess_123",
 	})
@@ -1410,8 +1410,8 @@ func TestOpenAIRequestPromptCacheKey(t *testing.T) {
 		t.Fatalf("compatible provider must omit prompt_cache_key: %s", data)
 	}
 
-	t.Setenv("QG_DISABLE_PROMPT_CACHE_KEY", "1")
-	req = provider.openAIRequest(qgruntime.CompletionRequest{
+	t.Setenv("SAKURA_DISABLE_PROMPT_CACHE_KEY", "1")
+	req = provider.openAIRequest(sakuraruntime.CompletionRequest{
 		Messages:       messages,
 		PromptCacheKey: "sess_123",
 	})
@@ -1420,13 +1420,13 @@ func TestOpenAIRequestPromptCacheKey(t *testing.T) {
 	}
 
 	for _, value := range []string{"0", "false", "FALSE"} {
-		t.Setenv("QG_DISABLE_PROMPT_CACHE_KEY", value)
-		req = provider.openAIRequest(qgruntime.CompletionRequest{
+		t.Setenv("SAKURA_DISABLE_PROMPT_CACHE_KEY", value)
+		req = provider.openAIRequest(sakuraruntime.CompletionRequest{
 			Messages:       messages,
 			PromptCacheKey: "sess_123",
 		})
 		if req.PromptCacheKey != "sess_123" {
-			t.Fatalf("QG_DISABLE_PROMPT_CACHE_KEY=%q must be a no-op; PromptCacheKey = %q", value, req.PromptCacheKey)
+			t.Fatalf("SAKURA_DISABLE_PROMPT_CACHE_KEY=%q must be a no-op; PromptCacheKey = %q", value, req.PromptCacheKey)
 		}
 	}
 }
@@ -1437,7 +1437,7 @@ func TestOpenAIRequestPreservesCacheablePrefixAcrossTurns(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
-	tools := []qgruntime.ToolDefinition{{
+	tools := []sakuraruntime.ToolDefinition{{
 		Name:        "read_file",
 		Description: "Read a file.",
 		Parameters: map[string]any{
@@ -1447,19 +1447,19 @@ func TestOpenAIRequestPreservesCacheablePrefixAcrossTurns(t *testing.T) {
 			},
 		},
 	}}
-	firstMessages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "stable system prompt"},
-		{Role: qgruntime.MessageRoleUser, Content: "first turn"},
+	firstMessages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "stable system prompt"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "first turn"},
 	}
-	secondMessages := append([]qgruntime.Message(nil), firstMessages...)
+	secondMessages := append([]sakuraruntime.Message(nil), firstMessages...)
 	secondMessages = append(secondMessages,
-		qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: "first response"},
-		qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "second turn"},
+		sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: "first response"},
+		sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "second turn"},
 	)
 
-	marshalBody := func(messages []qgruntime.Message) map[string]any {
+	marshalBody := func(messages []sakuraruntime.Message) map[string]any {
 		t.Helper()
-		mapped := provider.openAIRequest(qgruntime.CompletionRequest{
+		mapped := provider.openAIRequest(sakuraruntime.CompletionRequest{
 			Messages:       messages,
 			Tools:          tools,
 			PromptCacheKey: "session-stable-prefix",
@@ -1517,9 +1517,9 @@ func TestStreamCompletionSerializesNonMapPropertiesAsEmptyObject(t *testing.T) {
 		t.Fatalf("New returned error: %v", err)
 	}
 
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
-		Tools: []qgruntime.ToolDefinition{{
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
+		Tools: []sakuraruntime.ToolDefinition{{
 			Name:        "no_args",
 			Description: "Takes no arguments",
 			Parameters:  map[string]any{"type": "object", "properties": []any{}},
@@ -1560,11 +1560,11 @@ func TestUsageCarriesCallIdentityAndDurationThroughCollector(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stream, err := p.StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := p.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	result := qgruntime.CollectStream(context.Background(), stream)
+	result := sakuraruntime.CollectStream(context.Background(), stream)
 	if result.Usage.ModelID != "actual-call-model" || result.Usage.Elapsed <= 0 {
 		t.Fatalf("call provenance lost: %+v", result.Usage)
 	}

@@ -7,14 +7,15 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tui"
 )
 
 const rootFlagModel = "deepseek-v4.1-flash"
@@ -37,7 +38,7 @@ func TestRootModelFlagReachesTheInteractiveTUI(t *testing.T) {
 		{"ask, inline", []string{"--model=" + rootFlagModel}, agent.PermissionModeAsk},
 		{"unsafe, flag first", []string{"-m", rootFlagModel, "--dangerously-skip-permissions"}, agent.PermissionModeUnsafe},
 		{"unsafe, flag last", []string{"--dangerously-skip-permissions", "--model=" + rootFlagModel}, agent.PermissionModeUnsafe},
-		{"yolo with root flags", []string{"--no-browser", "-m", rootFlagModel, "--yolo"}, agent.PermissionModeUnsafe},
+		{"yolo with root flags", []string{"-m", rootFlagModel, "--yolo"}, agent.PermissionModeUnsafe},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			options := captureTUIOptions(t, testCase.args...)
@@ -122,10 +123,10 @@ func TestRootModelFlagIsRejectedBeforeASubcommand(t *testing.T) {
 
 func TestRootModelFlagLeavesTheUserConfigUntouched(t *testing.T) {
 	profile := config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		BaseURL:      "https://api.quebragalho.dev/v1",
+		BaseURL:      gateway.BaseURL,
 		Model:        "muse-spark-1.3-contributor",
 		APIKeyStored: true,
 	}
@@ -133,7 +134,7 @@ func TestRootModelFlagLeavesTheUserConfigUntouched(t *testing.T) {
 		name string
 		file config.FileConfig
 	}{
-		{"active provider set", config.FileConfig{ActiveProvider: "qg", Providers: []config.ProviderProfile{profile}}},
+		{"active provider set", config.FileConfig{ActiveProvider: "sakura", Providers: []config.ProviderProfile{profile}}},
 		{"single provider without active provider", config.FileConfig{Providers: []config.ProviderProfile{profile}}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -156,7 +157,7 @@ func TestRootModelFlagLeavesTheUserConfigUntouched(t *testing.T) {
 			var launched tui.Options
 			exitCode := runWithDeps([]string{"-m", rootFlagModel}, &bytes.Buffer{}, &stderr, appDeps{
 				getwd: func() (string, error) { return t.TempDir(), nil },
-				newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+				newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 					return cliFakeProvider{}, nil
 				},
 				runTUI: func(_ context.Context, options tui.Options) int {
@@ -181,14 +182,14 @@ func TestRootModelFlagLeavesTheUserConfigUntouched(t *testing.T) {
 	}
 }
 
-func TestRootModelFlagOnAFreshInstallOpensOnboarding(t *testing.T) {
+func TestRootModelFlagOnAFreshInstallIsIgnored(t *testing.T) {
 	isolateCLIUserState(t)
 	var stdout, stderr bytes.Buffer
 	var launched tui.Options
 	exitCode := runWithDeps([]string{"-m", rootFlagModel}, &stdout, &stderr, appDeps{
 		getwd: func() (string, error) { return t.TempDir(), nil },
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
-			t.Fatal("newProvider must not run before the first-run setup completes")
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
+			t.Fatal("newProvider must not run without a provider")
 			return nil, nil
 		},
 		runTUI: func(_ context.Context, options tui.Options) int {
@@ -197,10 +198,7 @@ func TestRootModelFlagOnAFreshInstallOpensOnboarding(t *testing.T) {
 		},
 	})
 	if exitCode != exitSuccess {
-		t.Fatalf("exit = %d, want 0 (onboarding launch), stderr=%q", exitCode, stderr.String())
-	}
-	if !launched.Setup.Visible || !launched.Setup.Required {
-		t.Fatalf("Setup = {Visible:%v Required:%v}, want both true", launched.Setup.Visible, launched.Setup.Required)
+		t.Fatalf("exit = %d, want 0 (TUI launch), stderr=%q", exitCode, stderr.String())
 	}
 	if launched.ModelName != "" || launched.ResumeKeepsFlagModel {
 		t.Fatalf("the ignored flag still reached the TUI: ModelName = %q ResumeKeepsFlagModel = %v", launched.ModelName, launched.ResumeKeepsFlagModel)
@@ -294,21 +292,21 @@ func TestRootModelFlagRunsTheProviderCommandOnce(t *testing.T) {
 	runs := filepath.Join(t.TempDir(), "runs")
 	script := filepath.Join(t.TempDir(), "provider.sh")
 	body := `#!/bin/sh
-echo run >> "$QG_TEST_RUNS"
-if [ "$(wc -l < "$QG_TEST_RUNS" | tr -d ' ')" -gt 1 ]; then echo 'second run refused' >&2; exit 1; fi
+echo run >> "$SAKURA_TEST_RUNS"
+if [ "$(wc -l < "$SAKURA_TEST_RUNS" | tr -d ' ')" -gt 1 ]; then echo 'second run refused' >&2; exit 1; fi
 printf '%s' '{"activeProvider":"cmd","providers":[{"name":"cmd","provider":"openai-compatible","baseURL":"https://cmd.example/v1","apiKey":"sk-command","model":"gpt-command"}]}'
 `
 	if err := os.WriteFile(script, []byte(body), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("QG_TEST_RUNS", runs)
-	t.Setenv("QG_PROVIDER_COMMAND", script)
+	t.Setenv("SAKURA_TEST_RUNS", runs)
+	t.Setenv("SAKURA_PROVIDER_COMMAND", script)
 
 	var stderr bytes.Buffer
 	var launched tui.Options
 	exitCode := runWithDeps([]string{"-m", rootFlagModel}, &bytes.Buffer{}, &stderr, appDeps{
 		getwd: func() (string, error) { return t.TempDir(), nil },
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return cliFakeProvider{}, nil
 		},
 		runTUI: func(_ context.Context, options tui.Options) int {
@@ -340,12 +338,12 @@ func TestRootModelFlagIsReportedWhenTheCredentialFallbackSwitchesProvider(t *tes
 	exitCode := runWithDeps([]string{"-m", rootFlagModel, "--continue", "sess_ok_1"}, &bytes.Buffer{}, &stderr, appDeps{
 		getwd: func() (string, error) { return cwd, nil },
 		resolveConfig: func(_ string, overrides config.Overrides) (config.ResolvedConfig, error) {
-			withoutCredential := config.ProviderProfile{Name: "openai", ProviderKind: config.ProviderKindOpenAI, APIKeyEnv: "QG_TEST_MISSING_KEY", Model: overrides.ActiveProviderModel}
-			fallback := config.ProviderProfile{Name: "qg", APIKey: "fixture", Model: "configured-default"}
+			withoutCredential := config.ProviderProfile{Name: "openai", ProviderKind: config.ProviderKindOpenAI, APIKeyEnv: "SAKURA_TEST_MISSING_KEY", Model: overrides.ActiveProviderModel}
+			fallback := config.ProviderProfile{Name: "sakura", APIKey: "fixture", Model: "configured-default"}
 			return config.ResolvedConfig{Provider: withoutCredential, ActiveProvider: withoutCredential.Name, Providers: []config.ProviderProfile{withoutCredential, fallback}}, nil
 		},
 		newSessionStore: func() *sessions.Store { return store },
-		newProvider:     func(config.ProviderProfile) (qgruntime.Provider, error) { return cliFakeProvider{}, nil },
+		newProvider:     func(config.ProviderProfile) (sakuraruntime.Provider, error) { return cliFakeProvider{}, nil },
 		runTUI: func(_ context.Context, options tui.Options) int {
 			launched = options
 			return exitSuccess
@@ -354,47 +352,14 @@ func TestRootModelFlagIsReportedWhenTheCredentialFallbackSwitchesProvider(t *tes
 	if exitCode != exitSuccess {
 		t.Fatalf("exit = %d, stderr = %s", exitCode, stderr.String())
 	}
-	if launched.ProviderName != "qg" {
-		t.Fatalf("ProviderName = %q, want the qg credential fallback", launched.ProviderName)
+	if launched.ProviderName != "sakura" {
+		t.Fatalf("ProviderName = %q, want the sakura credential fallback", launched.ProviderName)
 	}
 	if !strings.Contains(stderr.String(), "--model ignorado") {
 		t.Fatalf("stderr = %q: the fallback dropped -m without telling the operator", stderr.String())
 	}
 	if launched.ResumeKeepsFlagModel {
 		t.Fatal("ResumeKeepsFlagModel = true: the resume would keep a model the operator never got")
-	}
-}
-
-func TestRootModelFlagIsReportedWhenSetupOpensOnboarding(t *testing.T) {
-	isolateCLIUserState(t)
-	cwd := t.TempDir()
-	store := resumeTestStore(t, cwd)
-	var stderr bytes.Buffer
-	var launched tui.Options
-	exitCode := runWithDeps([]string{"-m", rootFlagModel, "--continue", "sess_ok_1"}, &bytes.Buffer{}, &stderr, appDeps{
-		getwd: func() (string, error) { return cwd, nil },
-		resolveConfig: func(_ string, overrides config.Overrides) (config.ResolvedConfig, error) {
-			withoutCredential := config.ProviderProfile{Name: "openai", ProviderKind: config.ProviderKindOpenAI, APIKeyEnv: "QG_TEST_MISSING_KEY", Model: overrides.ActiveProviderModel}
-			return config.ResolvedConfig{Provider: withoutCredential, ActiveProvider: withoutCredential.Name, Providers: []config.ProviderProfile{withoutCredential}}, nil
-		},
-		newSessionStore: func() *sessions.Store { return store },
-		newProvider:     func(config.ProviderProfile) (qgruntime.Provider, error) { return cliFakeProvider{}, nil },
-		runTUI: func(_ context.Context, options tui.Options) int {
-			launched = options
-			return exitSuccess
-		},
-	})
-	if exitCode != exitSuccess {
-		t.Fatalf("exit = %d, stderr = %s", exitCode, stderr.String())
-	}
-	if !launched.Setup.Required {
-		t.Fatal("Setup.Required = false, want the onboarding wizard")
-	}
-	if !strings.Contains(stderr.String(), "--model ignorado") {
-		t.Fatalf("stderr = %q: onboarding dropped -m without telling the operator", stderr.String())
-	}
-	if launched.ResumeKeepsFlagModel {
-		t.Fatal("ResumeKeepsFlagModel = true: the resume would claim a model the wizard replaced")
 	}
 }
 

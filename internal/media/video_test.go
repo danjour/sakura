@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const fakeFFmpegEnv = "QG_MEDIA_FAKE_FFMPEG"
+const fakeFFmpegEnv = "SAKURA_MEDIA_FAKE_FFMPEG"
 
 func TestMain(m *testing.M) {
 	if os.Getenv(fakeFFmpegEnv) == "1" {

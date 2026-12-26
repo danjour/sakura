@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
 )
 
 func TestAcceptanceMCPPanelShowsLiveStatesAndActions(t *testing.T) {
@@ -46,7 +46,7 @@ func TestAcceptanceMCPPanelShowsLiveStatesAndActions(t *testing.T) {
 			}
 		}
 	}
-	for _, action := range []string{"reconectar", "qg mcp oauth login login", "qg mcp enable off", "qg mcp disable ok"} {
+	for _, action := range []string{"reconectar", "sakura mcp oauth login login", "sakura mcp enable off", "sakura mcp disable ok"} {
 		if !strings.Contains(panel, action) {
 			t.Fatalf("panel is missing action %q:\n%s", action, panel)
 		}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
+	"sakura/internal/envstr"
 )
 
 type PermissionGrantScope string

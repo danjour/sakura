@@ -4,15 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os/exec"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	qgSandbox "github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/secrets"
+	"sakura/internal/execution"
+	sakuraSandbox "sakura/internal/sandbox"
+	"sakura/internal/secrets"
 )
 
 const defaultBashTimeoutMS = 120000
@@ -30,7 +31,7 @@ func (bashTool) outputCategory(args map[string]any) outputCategory {
 }
 
 func bashCommandArg(args map[string]any) (string, error) {
-	return aliasedStringArg(args, qgSandbox.ShellCommandKeysForToolName("bash"), "", true, false)
+	return aliasedStringArg(args, sakuraSandbox.ShellCommandKeysForToolName("bash"), "", true, false)
 }
 
 func NewBashTool(workspaceRoot string) Tool {
@@ -38,16 +39,15 @@ func NewBashTool(workspaceRoot string) Tool {
 }
 
 func NewScopedBashTool(workspaceRoot string, scope PathScope) Tool {
-	shellGuidance := shellGuidanceForGOOS(runtime.GOOS)
 	return bashTool{
 		baseTool: baseTool{
 			name:        "bash",
-			description: "Execute a shell command inside the workspace (or an explicitly granted extra directory) after permission is granted. " + shellGuidance,
+			description: "Execute a shell command inside the workspace (or an explicitly granted extra directory) after permission is granted. ",
 			deferred:    true,
 			parameters: Schema{
 				Type: "object",
 				Properties: map[string]PropertySchema{
-					"command":             {Type: "string", Description: "Shell command to execute using the host shell. " + shellGuidance},
+					"command":             {Type: "string", Description: "Shell command to execute using the host shell. "},
 					"cwd":                 {Type: "string", Description: "Directory to run the command in. Relative paths stay in the workspace; use an absolute path to run in a granted extra directory. Defaults to workspace root. Prefer cwd over cd when changing directories.", Default: "."},
 					"timeout_ms":          {Type: "integer", Description: "Command timeout in milliseconds.", Default: defaultBashTimeoutMS, Minimum: intPtr(1), Maximum: intPtr(maxBashTimeoutMS)},
 					"sandbox_permissions": {Type: "string", Enum: []string{string(SandboxPermissionsUseDefault), string(SandboxPermissionsWithAdditionalPermissions), string(SandboxPermissionsRequireEscalated)}, Description: sandboxPermissionsDescription, Default: string(SandboxPermissionsUseDefault)},
@@ -70,11 +70,26 @@ func NewScopedBashTool(workspaceRoot string, scope PathScope) Tool {
 	}
 }
 
+// Description and Parameters add the shell guidance on demand: finding the
+// host shell runs PowerShell on Windows, which must not hold up startup.
+func (tool bashTool) Description() string {
+	return tool.description + shellGuidanceForGOOS(runtime.GOOS)
+}
+
+func (tool bashTool) Parameters() Schema {
+	schema := tool.parameters
+	schema.Properties = maps.Clone(schema.Properties)
+	command := schema.Properties["command"]
+	command.Description += shellGuidanceForGOOS(runtime.GOOS)
+	schema.Properties["command"] = command
+	return schema
+}
+
 func (tool bashTool) Run(ctx context.Context, args map[string]any) Result {
 	return tool.run(ctx, args, nil, true)
 }
 
-func (tool bashTool) RunWithSandbox(ctx context.Context, args map[string]any, engine *qgSandbox.Engine) Result {
+func (tool bashTool) RunWithSandbox(ctx context.Context, args map[string]any, engine *sakuraSandbox.Engine) Result {
 	return tool.run(ctx, args, engine, true)
 }
 
@@ -82,7 +97,7 @@ func (tool bashTool) RunWithOptions(ctx context.Context, args map[string]any, op
 	return tool.run(ctx, args, options.Sandbox, false)
 }
 
-func (tool bashTool) run(ctx context.Context, args map[string]any, engine *qgSandbox.Engine, directBudget bool) Result {
+func (tool bashTool) run(ctx context.Context, args map[string]any, engine *sakuraSandbox.Engine, directBudget bool) Result {
 	commandText, err := bashCommandArg(args)
 	if err != nil {
 		return errorResult("Error: Invalid arguments for bash: " + err.Error())
@@ -104,7 +119,7 @@ func (tool bashTool) run(ctx context.Context, args map[string]any, engine *qgSan
 		return shellIssueBlockResult(*issue)
 	}
 
-	if interactive := qgSandbox.DetectInteractiveCommand(commandText, runtime.GOOS); interactive.Interactive {
+	if interactive := sakuraSandbox.DetectInteractiveCommand(commandText, runtime.GOOS); interactive.Interactive {
 		return interactiveBlockResult(interactive)
 	}
 
@@ -154,13 +169,13 @@ func (tool bashTool) run(ctx context.Context, args map[string]any, engine *qgSan
 	blocks := monitor.Stop()
 	adapterReport, reportErr := plan.ExecutionReport()
 	if adapterReport.Denial == nil {
-		adapterReport.Denial = qgSandbox.NetworkDenialFromBlocks(blocks)
+		adapterReport.Denial = sakuraSandbox.NetworkDenialFromBlocks(blocks)
 	}
 	meta["exit_code"] = strconv.Itoa(exitCode)
 	stdoutText := stdout.retained()
 	stderrRetained := stderr.retained()
 	if adapterReport.Denial == nil && err != nil && exitCode >= 0 {
-		if fallback := qgSandbox.NetworkOutputFallbackDenial(exitCode, tagSeen, plan.Wrapped, plan.TargetBackend, plan.PermissionProfile.Network.Mode, plan.MonitorTag, runtime.GOOS, stdoutText+"\n"+stderrRetained); fallback != nil {
+		if fallback := sakuraSandbox.NetworkOutputFallbackDenial(exitCode, tagSeen, plan.Wrapped, plan.TargetBackend, plan.PermissionProfile.Network.Mode, plan.MonitorTag, runtime.GOOS, stdoutText+"\n"+stderrRetained); fallback != nil {
 			adapterReport.Denial = fallback
 		}
 	}
@@ -210,7 +225,7 @@ func (tool bashTool) run(ctx context.Context, args map[string]any, engine *qgSan
 	return withBashExecution(result, executionRequest, plan, exitCode, adapterReport, reportErr, changeObserver.Changes(), false)
 }
 
-func withBashExecution(result Result, request execution.Request, plan qgSandbox.CommandPlan, exitCode int, report execution.AdapterReport, reportErr error, changes []execution.Change, timedOut bool) Result {
+func withBashExecution(result Result, request execution.Request, plan sakuraSandbox.CommandPlan, exitCode int, report execution.AdapterReport, reportErr error, changes []execution.Change, timedOut bool) Result {
 	input := execToolResultInput{
 		exited:      true,
 		exitCode:    exitCode,
@@ -232,14 +247,14 @@ func withBashExecution(result Result, request execution.Request, plan qgSandbox.
 	return result
 }
 
-func commandEngineForSandboxPermissions(engine *qgSandbox.Engine, sandboxPermissions SandboxPermissionOverride) *qgSandbox.Engine {
+func commandEngineForSandboxPermissions(engine *sakuraSandbox.Engine, sandboxPermissions SandboxPermissionOverride) *sakuraSandbox.Engine {
 	if sandboxPermissions == SandboxPermissionsRequireEscalated && (engine == nil || engine.UnsandboxedExecutionAllowed()) {
 		return nil
 	}
 	return engine
 }
 
-func msysGuardBypassed(issue *shellIssue, commandEngine *qgSandbox.Engine) bool {
+func msysGuardBypassed(issue *shellIssue, commandEngine *sakuraSandbox.Engine) bool {
 	return issue.Kind == windowsMsysSandboxKind && commandEngine == nil
 }
 
@@ -275,9 +290,9 @@ func shellIssueBlockResult(issue shellIssue) Result {
 	}
 }
 
-func buildBashCommand(ctx context.Context, commandText string, absoluteCwd string, engine *qgSandbox.Engine) (*exec.Cmd, qgSandbox.CommandPlan, error) {
+func buildBashCommand(ctx context.Context, commandText string, absoluteCwd string, engine *sakuraSandbox.Engine) (*exec.Cmd, sakuraSandbox.CommandPlan, error) {
 	hostShell := detectShellRuntime(runtime.GOOS)
-	spec := qgSandbox.CommandSpec{
+	spec := sakuraSandbox.CommandSpec{
 		Name: hostShell.Executable,
 		Args: hostShell.arguments(commandText),
 		Dir:  absoluteCwd,
@@ -289,20 +304,20 @@ func buildBashCommand(ctx context.Context, commandText string, absoluteCwd strin
 		}
 		return command, plan, err
 	}
-	directPolicy := qgSandbox.DefaultPolicy()
-	directPolicy.Mode = qgSandbox.ModeDisabled
-	directPolicy.Network = qgSandbox.NetworkAllow
-	plan := qgSandbox.CommandPlan{
-		Backend: qgSandbox.Backend{
-			Name:    qgSandbox.BackendUnavailable,
+	directPolicy := sakuraSandbox.DefaultPolicy()
+	directPolicy.Mode = sakuraSandbox.ModeDisabled
+	directPolicy.Network = sakuraSandbox.NetworkAllow
+	plan := sakuraSandbox.CommandPlan{
+		Backend: sakuraSandbox.Backend{
+			Name:    sakuraSandbox.BackendUnavailable,
 			Message: "sandbox engine not provided",
 		},
-		TargetBackend:     qgSandbox.BackendNone,
+		TargetBackend:     sakuraSandbox.BackendNone,
 		WorkspaceRoot:     absoluteCwd,
 		Policy:            directPolicy,
-		PermissionProfile: qgSandbox.PermissionProfileFromPolicy(absoluteCwd, directPolicy, nil),
+		PermissionProfile: sakuraSandbox.PermissionProfileFromPolicy(absoluteCwd, directPolicy, nil),
 		Wrapped:           false,
-		EnforcementLevel:  qgSandbox.EnforcementDisabled,
+		EnforcementLevel:  sakuraSandbox.EnforcementDisabled,
 		Name:              spec.Name,
 		Args:              spec.Args,
 		Dir:               spec.Dir,
@@ -313,7 +328,7 @@ func buildBashCommand(ctx context.Context, commandText string, absoluteCwd strin
 	return command, plan, nil
 }
 
-func addSandboxMeta(meta map[string]string, plan qgSandbox.CommandPlan) {
+func addSandboxMeta(meta map[string]string, plan sakuraSandbox.CommandPlan) {
 	if plan.Backend.Name == "" {
 		return
 	}
@@ -337,7 +352,7 @@ func addSandboxMeta(meta map[string]string, plan qgSandbox.CommandPlan) {
 	}
 }
 
-func interactiveBlockResult(detection qgSandbox.InteractiveCommandResult) Result {
+func interactiveBlockResult(detection sakuraSandbox.InteractiveCommandResult) Result {
 	message := fmt.Sprintf(
 		"Error: Blocked interactive command %q before execution: %s. This would hang the non-interactive agent.\nSuggestion: %s",
 		detection.Command, detection.Reason, detection.Suggestion,
@@ -390,7 +405,7 @@ func formatBashOutputForGOOS(stdout string, stderr string, exitCode int, goos st
 		parts = append(parts, fmt.Sprintf("exit_code: %d", exitCode))
 	}
 	if n := len(outFindings) + len(errFindings); n > 0 {
-		parts = append(parts, fmt.Sprintf("[qg] redacted %d likely secret(s) from this output before showing it.", n))
+		parts = append(parts, fmt.Sprintf("[sakura] redacted %d likely secret(s) from this output before showing it.", n))
 	}
 	if len(parts) == 0 {
 		return "Command completed with no output."
@@ -433,7 +448,7 @@ func budgetBashCapture(out string, outTotal int, errStr string, errTotal int, me
 	truncated := outTrunc || errTrunc
 	if truncated {
 		if spillPath := spillBashStreams(out, outTotal, errStr, errTotal); spillPath != "" {
-			hint := "\n[qg] captured output saved to " + spillPath + " (grep or read_file it instead of re-running)"
+			hint := "\n[sakura] captured output saved to " + spillPath + " (grep or read_file it instead of re-running)"
 			if errTrunc {
 				errText += hint
 			} else {
@@ -476,7 +491,7 @@ func sectionWithCaptureGap(text string, total int) string {
 		return text
 	}
 	head := utf8Prefix(text, bashCaptureBudgetBytes)
-	marker := fmt.Sprintf("\n[qg] capture gap: %d bytes omitted from the middle of this stream\n", total-len(text))
+	marker := fmt.Sprintf("\n[sakura] capture gap: %d bytes omitted from the middle of this stream\n", total-len(text))
 	return head + marker + text[len(head):]
 }
 
@@ -523,7 +538,7 @@ func truncateHeadTailWithTotal(value string, total, maxBytes int) (string, int, 
 	if maxBytes <= 0 || total <= maxBytes {
 		return value, total, false
 	}
-	marker := fmt.Sprintf("\n[qg] output truncated: %d bytes omitted from the middle — redirect to a file and read_file a range for the full text\n", total-maxBytes)
+	marker := fmt.Sprintf("\n[sakura] output truncated: %d bytes omitted from the middle — redirect to a file and read_file a range for the full text\n", total-maxBytes)
 	budget := maxBytes - len(marker)
 	if budget < 0 {
 		budget = 0

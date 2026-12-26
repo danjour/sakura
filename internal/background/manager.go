@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/fsutil"
+	"sakura/internal/userdirs"
 )
 
 type Status string
@@ -226,7 +226,7 @@ func NewManagerWithOptions(options ManagerOptions) (*Manager, error) {
 
 func DefaultRoot(env map[string]string) string {
 	dataHome, _ := userdirs.DataHome(userdirs.MapEnvironment(env), userdirs.DataModeXDGUnvalidated)
-	return filepath.Join(dataHome, "qg", "background")
+	return filepath.Join(dataHome, "sakura", "background")
 }
 
 func (manager *Manager) RootDir() string {
@@ -682,7 +682,7 @@ func (manager *Manager) metadataFile(taskID string) string {
 func (manager *Manager) warnf(format string, args ...any) {
 	message := fmt.Sprintf(format, args...)
 	manager.warnings = append(manager.warnings, message)
-	log.Printf("qg background: %s", message)
+	log.Printf("sakura background: %s", message)
 }
 
 func (manager *Manager) OutputPath(taskID string) string {
@@ -749,7 +749,7 @@ func (manager *Manager) migrateLegacyOutputFile(taskID string, requested string)
 		return "", false
 	}
 	legacyRoot := filepath.Dir(requested)
-	if filepath.Base(legacyRoot) != "background" || filepath.Base(filepath.Dir(legacyRoot)) != "qg" {
+	if filepath.Base(legacyRoot) != "background" || filepath.Base(filepath.Dir(legacyRoot)) != "sakura" {
 		return "", false
 	}
 	canonical := filepath.Join(manager.rootDir, expectedName)

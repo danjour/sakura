@@ -17,7 +17,7 @@ func TestMCPViewRendersEmptyState(t *testing.T) {
 		"MCPs do usuário",
 		"Nenhum servidor MCP configurado.",
 		"Adicionar servidor MCP",
-		"qg mcp add <name> --url <url>",
+		"sakura mcp add <name> --url <url>",
 		"Ações",
 		"adicionar remoto",
 		"verificar",
@@ -40,7 +40,7 @@ func TestMCPViewRendersEmptyStateWhenOnlyPermissionModeExists(t *testing.T) {
 		"Gerenciar servidores MCP",
 		"0 servidores",
 		"Nenhum servidor MCP configurado.",
-		"qg mcp add",
+		"sakura mcp add",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("empty MCP view with permission mode = %q, missing %q", got, want)
@@ -65,11 +65,11 @@ func TestMCPViewRendersServerRows(t *testing.T) {
 		"MCPs do usuário",
 		"filesystem · connected · 3 ferramentas · stdio",
 		"linear · disabled · oauth · http",
-		"qg mcp disable filesystem",
-		"qg mcp enable linear",
+		"sakura mcp disable filesystem",
+		"sakura mcp enable linear",
 		"https://mcp.linear.app",
-		"desconectar: qg mcp disable <name>",
-		"remover: qg mcp remove <name>",
+		"desconectar: sakura mcp disable <name>",
+		"remover: sakura mcp remove <name>",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("MCP server view = %q, missing %q", got, want)

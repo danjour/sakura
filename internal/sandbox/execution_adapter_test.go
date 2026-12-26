@@ -5,7 +5,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 func TestEnginePreparesTypedCapturedExecution(t *testing.T) {

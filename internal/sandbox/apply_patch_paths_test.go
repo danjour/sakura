@@ -56,7 +56,7 @@ func TestStructuredPatchClassifierMatchesToolSpellings(t *testing.T) {
 
 func TestApplyPatchRequestPathsCarryAbsolutePathsToScopeValidation(t *testing.T) {
 	root := t.TempDir()
-	outside, err := filepath.Abs(filepath.Join(string(filepath.Separator), "qg-outside-workspace-test", "escape.js"))
+	outside, err := filepath.Abs(filepath.Join(string(filepath.Separator), "sakura-outside-workspace-test", "escape.js"))
 	if err != nil {
 		t.Fatal(err)
 	}

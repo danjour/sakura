@@ -7,10 +7,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specialist"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/specialist"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
 
 func TestPolicyFromUsesTaskRoleModelWhenActive(t *testing.T) {
@@ -43,7 +43,7 @@ func TestSwarmSpawnToolRoutesTaskRoleModelToChildProcess(t *testing.T) {
 		gotArgs []string
 	)
 	executor := specialist.Executor{
-		BinaryPath:   "/fake/qg",
+		BinaryPath:   "/fake/sakura",
 		NewSessionID: func() (string, error) { return "sess-e2e-swarm-role", nil },
 		Load: func(specialist.LoadOptions) (specialist.LoadResult, error) {
 			return specialist.LoadResult{}, nil

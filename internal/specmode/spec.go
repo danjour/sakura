@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	SpecDirName = ".qg/specs"
+	SpecDirName = ".sakura/specs"
 )
 
 type SaveOptions struct {

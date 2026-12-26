@@ -13,12 +13,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func loginTestDeps(t *testing.T, stdin io.Reader) (appDeps, string) {
 	t.Helper()
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.json")
 	deps := appDeps{
@@ -44,13 +44,13 @@ func readLoginConfig(t *testing.T, configPath string) config.FileConfig {
 func TestLoginSavesValidatedKey(t *testing.T) {
 	deps, configPath := loginTestDeps(t, strings.NewReader("sk-test-login-key\n"))
 	validated := ""
-	deps.validateLoginKey = func(_ context.Context, key string) error {
+	deps.validateEndpointKey = func(_ context.Context, _, key string) error {
 		validated = key
 		return nil
 	}
 
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"login"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw"}, &stdout, &stderr, deps)
 	if exitCode != exitSuccess {
 		t.Fatalf("exit = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
@@ -62,14 +62,14 @@ func TestLoginSavesValidatedKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ProviderKeyStoreAt: %v", err)
 	}
-	stored, ok, err := store.Get("qg")
+	stored, ok, err := store.Get("meu-gw")
 	if err != nil || !ok || stored != "sk-test-login-key" {
 		t.Fatalf("stored key = (%q, %v, %v), want sk-test-login-key", stored, ok, err)
 	}
 
 	cfg := readLoginConfig(t, configPath)
-	if cfg.ActiveProvider != "qg" {
-		t.Fatalf("ActiveProvider = %q, want qg", cfg.ActiveProvider)
+	if cfg.ActiveProvider != "meu-gw" {
+		t.Fatalf("ActiveProvider = %q, want meu-gw", cfg.ActiveProvider)
 	}
 	if len(cfg.Providers) != 1 || !cfg.Providers[0].APIKeyStored {
 		t.Fatalf("providers = %#v, want one apiKeyStored profile", cfg.Providers)
@@ -84,12 +84,12 @@ func TestLoginSavesValidatedKey(t *testing.T) {
 
 func TestLoginRejectsInvalidKeyWithoutSaving(t *testing.T) {
 	deps, configPath := loginTestDeps(t, strings.NewReader("sk-bad-key\n"))
-	deps.validateLoginKey = func(_ context.Context, key string) error {
+	deps.validateEndpointKey = func(_ context.Context, _, key string) error {
 		return errors.New("gateway rejected Bearer " + key)
 	}
 
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"login"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw"}, &stdout, &stderr, deps)
 	if exitCode != exitProvider {
 		t.Fatalf("exit = %d, want %d: %s", exitCode, exitProvider, stderr.String())
 	}
@@ -107,13 +107,13 @@ func TestLoginRejectsInvalidKeyWithoutSaving(t *testing.T) {
 func TestLoginAcceptsFlagKey(t *testing.T) {
 	deps, configPath := loginTestDeps(t, strings.NewReader(""))
 	validated := ""
-	deps.validateLoginKey = func(_ context.Context, key string) error {
+	deps.validateEndpointKey = func(_ context.Context, _, key string) error {
 		validated = key
 		return nil
 	}
 
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"login", "--api-key", "sk-flag-key"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw", "--api-key", "sk-flag-key"}, &stdout, &stderr, deps)
 	if exitCode != exitSuccess {
 		t.Fatalf("exit = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
@@ -124,7 +124,7 @@ func TestLoginAcceptsFlagKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ProviderKeyStoreAt: %v", err)
 	}
-	if stored, ok, _ := store.Get("qg"); !ok || stored != "sk-flag-key" {
+	if stored, ok, _ := store.Get("meu-gw"); !ok || stored != "sk-flag-key" {
 		t.Fatalf("stored key = (%q, %v), want sk-flag-key", stored, ok)
 	}
 }
@@ -132,13 +132,13 @@ func TestLoginAcceptsFlagKey(t *testing.T) {
 func TestLoginRejectsEmptyKeyWithoutValidating(t *testing.T) {
 	deps, _ := loginTestDeps(t, strings.NewReader("\n"))
 	called := false
-	deps.validateLoginKey = func(context.Context, string) error {
+	deps.validateEndpointKey = func(context.Context, string, string) error {
 		called = true
 		return nil
 	}
 
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"login"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw"}, &stdout, &stderr, deps)
 	if exitCode != exitUsage {
 		t.Fatalf("exit = %d, want %d: %s", exitCode, exitUsage, stderr.String())
 	}
@@ -157,7 +157,7 @@ func TestLoginHelp(t *testing.T) {
 		t.Fatalf("exit = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
 	out := stdout.String()
-	for _, want := range []string{"qg login", "--api-key-stdin", "texto puro", "oculta", "--device", "QG_API_KEY", "QUEBRAGALHO_API_KEY"} {
+	for _, want := range []string{"sakura login", "--api-key-stdin", "texto puro", "oculta", "--base-url", "--oauth"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("login help missing %q:\n%s", want, out)
 		}
@@ -169,11 +169,11 @@ func TestLoginHelp(t *testing.T) {
 
 func TestLoginWarnsWhenKeyStoreFallsBack(t *testing.T) {
 	deps, configPath := loginTestDeps(t, strings.NewReader(""))
-	t.Setenv("QG_CRED_STORAGE", "bogus")
-	deps.validateLoginKey = func(context.Context, string) error { return nil }
+	t.Setenv("SAKURA_CRED_STORAGE", "bogus")
+	deps.validateEndpointKey = func(context.Context, string, string) error { return nil }
 
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"login", "--api-key", "sk-fallback-key"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw", "--api-key", "sk-fallback-key"}, &stdout, &stderr, deps)
 	if exitCode != exitSuccess {
 		t.Fatalf("exit = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
@@ -194,7 +194,7 @@ func TestLoginWarnsWhenKeyStoreFallsBack(t *testing.T) {
 	}
 }
 
-func TestValidateQuebraGalhoKey(t *testing.T) {
+func TestValidateKeyAt(t *testing.T) {
 	status := http.StatusOK
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/models" {
@@ -208,32 +208,32 @@ func TestValidateQuebraGalhoKey(t *testing.T) {
 	}))
 	defer server.Close()
 
-	if err := validateQuebraGalhoKey(context.Background(), server.URL, "sk-live", server.Client()); err != nil {
+	if err := validateKeyAt(context.Background(), server.URL, "sk-live", server.Client()); err != nil {
 		t.Fatalf("valid key rejected: %v", err)
 	}
 
 	status = http.StatusUnauthorized
-	if err := validateQuebraGalhoKey(context.Background(), server.URL, "sk-live", server.Client()); err == nil {
+	if err := validateKeyAt(context.Background(), server.URL, "sk-live", server.Client()); err == nil {
 		t.Fatal("401 accepted, want rejection")
 	}
 
 	server.Close()
-	if err := validateQuebraGalhoKey(context.Background(), server.URL, "sk-live", http.DefaultClient); err == nil {
+	if err := validateKeyAt(context.Background(), server.URL, "sk-live", http.DefaultClient); err == nil {
 		t.Fatal("transport failure accepted, want error")
 	}
 }
 
-func TestLoginNoBrowserWithoutDeviceIsUsageError(t *testing.T) {
+func TestLoginNoBrowserWithoutOAuthIsUsageError(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := runWithDeps([]string{"login", "--no-browser"}, &stdout, &stderr, appDeps{stdin: strings.NewReader("")}); code != exitUsage {
 		t.Fatalf("exit = %d, want usage", code)
 	}
-	if !strings.Contains(stderr.String(), "--device") {
-		t.Fatalf("stderr = %q, want guidance naming --device", stderr.String())
+	if !strings.Contains(stderr.String(), "--oauth") {
+		t.Fatalf("stderr = %q, want guidance naming --oauth", stderr.String())
 	}
 }
 
-func TestLoginHelpDocumentsPrecedence(t *testing.T) {
+func TestLoginHelpDocumentsNoBrowser(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := runWithDeps([]string{"login", "--help"}, &stdout, &stderr, appDeps{stdin: strings.NewReader("")}); code != exitSuccess {
 		t.Fatalf("exit = %d: %s", code, stderr.String())
@@ -241,16 +241,5 @@ func TestLoginHelpDocumentsPrecedence(t *testing.T) {
 	out := stdout.String()
 	if !strings.Contains(out, "--no-browser") {
 		t.Fatalf("login help does not document --no-browser:\n%s", out)
-	}
-	precedenceStart := strings.Index(out, "Precedência da chave")
-	if precedenceStart < 0 {
-		t.Fatalf("login help missing precedence paragraph:\n%s", out)
-	}
-	precedence := out[precedenceStart:]
-	inline := strings.Index(precedence, "inline")
-	env := strings.Index(precedence, "QG_API_KEY")
-	saved := strings.LastIndex(precedence, "chave salva")
-	if inline < 0 || env < 0 || saved < 0 || inline >= env || env >= saved {
-		t.Fatalf("help must order inline > env > chave salva (idx %d, %d, %d):\n%s", inline, env, saved, precedence)
 	}
 }

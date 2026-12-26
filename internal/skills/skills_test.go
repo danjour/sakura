@@ -463,7 +463,7 @@ func TestListReturnsNamesAndDescriptions(t *testing.T) {
 }
 
 func TestDefaultDirHonorsEnvOverride(t *testing.T) {
-	got := DefaultDir(map[string]string{"QG_SKILLS_DIR": "/custom/skills"})
+	got := DefaultDir(map[string]string{"SAKURA_SKILLS_DIR": "/custom/skills"})
 	if got != "/custom/skills" {
 		t.Fatalf("DefaultDir override = %q, want /custom/skills", got)
 	}
@@ -471,15 +471,15 @@ func TestDefaultDirHonorsEnvOverride(t *testing.T) {
 
 func TestDefaultDirHonorsXDGDataHome(t *testing.T) {
 	got := DefaultDir(map[string]string{"XDG_DATA_HOME": "/xdg/data"})
-	want := filepath.Join("/xdg/data", "qg", "skills")
+	want := filepath.Join("/xdg/data", "sakura", "skills")
 	if got != want {
 		t.Fatalf("DefaultDir = %q, want %q", got, want)
 	}
 }
 
 func TestDefaultDirFallsBackToHome(t *testing.T) {
-	got := DefaultDir(map[string]string{"HOME": "/home/qg"})
-	want := filepath.Join("/home/qg", ".local", "share", "qg", "skills")
+	got := DefaultDir(map[string]string{"HOME": "/home/sakura"})
+	want := filepath.Join("/home/sakura", ".local", "share", "sakura", "skills")
 	if got != want {
 		t.Fatalf("DefaultDir = %q, want %q", got, want)
 	}
@@ -539,11 +539,11 @@ func TestAgentsDirIgnoresZeroSkillsDir(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := AgentsDir(map[string]string{
-		"HOME":          home,
-		"QG_SKILLS_DIR": filepath.Join(home, "qg-only"),
+		"HOME":              home,
+		"SAKURA_SKILLS_DIR": filepath.Join(home, "sakura-only"),
 	})
 	if got != agents {
-		t.Fatalf("AgentsDir with QG_SKILLS_DIR set = %q, want %q", got, agents)
+		t.Fatalf("AgentsDir with SAKURA_SKILLS_DIR set = %q, want %q", got, agents)
 	}
 }
 
@@ -557,10 +557,10 @@ func TestDiscoveryRootsOrderAndOmission(t *testing.T) {
 	if err := os.MkdirAll(agents, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	primary := filepath.Join(home, "qg-skills")
+	primary := filepath.Join(home, "sakura-skills")
 	env := map[string]string{
-		"HOME":          home,
-		"QG_SKILLS_DIR": primary,
+		"HOME":              home,
+		"SAKURA_SKILLS_DIR": primary,
 	}
 	roots := DiscoveryRoots(env, []string{"", " /plugin/a ", "plugin/b"})
 	want := []string{primary, agents, "/plugin/a", "plugin/b"}
@@ -576,10 +576,10 @@ func TestDiscoveryRootsOrderAndOmission(t *testing.T) {
 
 func TestDiscoveryRootsOmitsMissingAgents(t *testing.T) {
 	home := t.TempDir()
-	primary := filepath.Join(home, "qg-skills")
+	primary := filepath.Join(home, "sakura-skills")
 	env := map[string]string{
-		"HOME":          home,
-		"QG_SKILLS_DIR": primary,
+		"HOME":              home,
+		"SAKURA_SKILLS_DIR": primary,
 	}
 	roots := DiscoveryRoots(env, nil)
 	if len(roots) != 1 || roots[0] != primary {

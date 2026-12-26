@@ -123,9 +123,9 @@ func TestStreamingDifferentialFuzz(t *testing.T) {
 	byteMode := os.Getenv("FUZZ_BYTES") == "1"
 	r := rand.New(rand.NewSource(int64(seed)))
 	proseWidths := []int{16, 33, 50, 80, 96}
-	previousTheme := qgTheme
+	previousTheme := sakuraTheme
 	defer func() {
-		qgTheme = previousTheme
+		sakuraTheme = previousTheme
 		rebuildStreamingFadePalette()
 		resetStreamingMarkdownCache()
 	}()
@@ -138,7 +138,7 @@ func TestStreamingDifferentialFuzz(t *testing.T) {
 			resetStreamingMarkdownCache()
 		}
 		if inNord {
-			qgTheme = previousTheme
+			sakuraTheme = previousTheme
 			rebuildStreamingFadePalette()
 			resetStreamingMarkdownCache()
 			inNord = false

@@ -1,7 +1,7 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
-import { QGAbortError, QGBinaryNotFoundError, QGProtocolError, QGRunError } from "./errors.ts";
-import { SCHEMA_VERSION, type PermissionDenial, type QGEvent, type RunResult } from "./types.ts";
+import { SakuraAbortError, SakuraBinaryNotFoundError, SakuraProtocolError, SakuraRunError } from "./errors.ts";
+import { SCHEMA_VERSION, type PermissionDenial, type SakuraEvent, type RunResult } from "./types.ts";
 
 const STDERR_LIMIT = 64 * 1024;
 const KILL_GRACE_MS = 5000;
@@ -13,16 +13,16 @@ interface Exit {
 }
 
 /**
- * A live `qg exec` process. Iterate it for events, or await `result()` for the
+ * A live `sakura exec` process. Iterate it for events, or await `result()` for the
  * outcome. Both may be used together; the stream is single-consumer.
  */
-export class Run implements AsyncIterable<QGEvent> {
+export class Run implements AsyncIterable<SakuraEvent> {
   readonly #child: ChildProcessWithoutNullStreams;
   readonly #binary: string;
   readonly #exited: Promise<Exit>;
   #stderr = "";
   #aborted = false;
-  #events?: AsyncGenerator<QGEvent, void>;
+  #events?: AsyncGenerator<SakuraEvent, void>;
 
   #runId = "";
   #sessionId?: string;
@@ -69,22 +69,22 @@ export class Run implements AsyncIterable<QGEvent> {
     void this.#exited.then(() => clearTimeout(timer));
   }
 
-  [Symbol.asyncIterator](): AsyncGenerator<QGEvent, void> {
+  [Symbol.asyncIterator](): AsyncGenerator<SakuraEvent, void> {
     return (this.#events ??= this.#pump());
   }
 
-  /** Drain the stream and return the outcome. Throws QGRunError on a non-success status. */
+  /** Drain the stream and return the outcome. Throws SakuraRunError on a non-success status. */
   async result(): Promise<RunResult> {
     for await (const _ of this) void _;
     await this.#assertEnded();
     const result = this.#snapshot();
     if (result.status !== "success" || result.exitCode !== 0) {
-      throw new QGRunError(result, this.#error ?? {}, this.#stderr);
+      throw new SakuraRunError(result, this.#error ?? {}, this.#stderr);
     }
     return result;
   }
 
-  async *#pump(): AsyncGenerator<QGEvent, void> {
+  async *#pump(): AsyncGenerator<SakuraEvent, void> {
     const lines = createInterface({ input: this.#child.stdout, crlfDelay: Infinity });
     let drained = false;
     try {
@@ -107,33 +107,33 @@ export class Run implements AsyncIterable<QGEvent> {
   /** Wait for the process and fail unless it delivered a run_end. */
   async #assertEnded(): Promise<void> {
     const exit = await this.#exited;
-    if (exit.error?.code === "ENOENT") throw new QGBinaryNotFoundError(this.#binary, exit.error);
+    if (exit.error?.code === "ENOENT") throw new SakuraBinaryNotFoundError(this.#binary, exit.error);
     if (exit.error) throw exit.error;
     if (this.#end) return;
-    if (this.#aborted) throw new QGAbortError();
-    throw new QGProtocolError(
-      `qg exited (code ${exit.code ?? exit.signal}) before emitting run_end`,
+    if (this.#aborted) throw new SakuraAbortError();
+    throw new SakuraProtocolError(
+      `sakura exited (code ${exit.code ?? exit.signal}) before emitting run_end`,
       this.#stderr,
     );
   }
 
-  #parse(line: string): QGEvent {
-    let event: QGEvent;
+  #parse(line: string): SakuraEvent {
+    let event: SakuraEvent;
     try {
-      event = JSON.parse(line) as QGEvent;
+      event = JSON.parse(line) as SakuraEvent;
     } catch {
-      throw new QGProtocolError(`invalid stream-json line: ${line.slice(0, 200)}`, this.#stderr);
+      throw new SakuraProtocolError(`invalid stream-json line: ${line.slice(0, 200)}`, this.#stderr);
     }
     if (event.schemaVersion !== SCHEMA_VERSION) {
-      throw new QGProtocolError(
-        `unsupported schemaVersion ${event.schemaVersion} (SDK speaks ${SCHEMA_VERSION}); update @quebragalho-dev/sdk or qg`,
+      throw new SakuraProtocolError(
+        `unsupported schemaVersion ${event.schemaVersion} (SDK speaks ${SCHEMA_VERSION}); update @sakura/sdk or sakura`,
         this.#stderr,
       );
     }
     return event;
   }
 
-  #observe(event: QGEvent): void {
+  #observe(event: SakuraEvent): void {
     switch (event.type) {
       case "run_start":
         this.#runId = event.runId;

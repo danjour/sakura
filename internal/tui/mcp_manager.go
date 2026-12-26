@@ -8,7 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 const (
@@ -293,9 +293,9 @@ func (m model) mcpManagerItems() []mcpManagerItem {
 		}
 	}
 	for _, item := range []mcpManagerItem{
-		{Kind: mcpManagerItemAddRemote, Name: "custom-remote", Label: i18n.T("tui.mcp.wizard.title"), Meta: "qg mcp add <name> --url <url>", Detail: "custom remote http sse url"},
-		{Kind: mcpManagerItemAddStdio, Name: "custom-stdio", Label: i18n.T("tui.mcp.manager.addStdio"), Meta: "qg mcp add <name> -- <command> [args...]", Detail: "custom local stdio command"},
-		{Kind: mcpManagerItemList, Name: "list", Label: i18n.T("tui.mcp.manager.listConfigured"), Meta: "qg mcp list", Detail: "configured installed servers"},
+		{Kind: mcpManagerItemAddRemote, Name: "custom-remote", Label: i18n.T("tui.mcp.wizard.title"), Meta: "sakura mcp add <name> --url <url>", Detail: "custom remote http sse url"},
+		{Kind: mcpManagerItemAddStdio, Name: "custom-stdio", Label: i18n.T("tui.mcp.manager.addStdio"), Meta: "sakura mcp add <name> -- <command> [args...]", Detail: "custom local stdio command"},
+		{Kind: mcpManagerItemList, Name: "list", Label: i18n.T("tui.mcp.manager.listConfigured"), Meta: "sakura mcp list", Detail: "configured installed servers"},
 	} {
 		if mcpManagerItemMatches(item, query) {
 			items = append(items, item)
@@ -383,36 +383,36 @@ func (m model) mcpManagerOverlay(width int) string {
 
 	state := m.mcpViewState()
 	lines := []string{
-		fillPaletteLine(qgTheme.ink.Bold(true).Render(pluralCount(len(state.Servers), "server")), innerWidth, transparentSurface),
+		fillPaletteLine(sakuraTheme.ink.Bold(true).Render(pluralCount(len(state.Servers), "server")), innerWidth, transparentSurface),
 		fillPaletteLine(renderMCPManagerSearchLine(m.mcpManager.query, innerWidth), innerWidth, transparentSurface),
-		qgTheme.accent.Bold(true).Render(i18n.T("tui.mcp.manager.userTitle")),
+		sakuraTheme.accent.Bold(true).Render(i18n.T("tui.mcp.manager.userTitle")),
 	}
 	if len(state.Servers) == 0 {
-		lines = append(lines, qgTheme.faint.Render(i18n.T("tui.mcp.manager.noneConfigured")))
+		lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.mcp.manager.noneConfigured")))
 	}
 	itemLines, _ := m.renderMCPManagerItemLines(innerWidth, items)
 	lines = append(lines, itemLines...)
 	if detail := m.mcpManagerSelectionDetail(innerWidth); len(detail) > 0 {
-		lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)))
+		lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)))
 		lines = append(lines, detail...)
 	}
-	lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)))
-	lines = append(lines, fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.mcp.manager.footer")), innerWidth, transparentSurface))
-	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, i18n.T("tui.mcp.manager.title"), lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+	lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)))
+	lines = append(lines, fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.mcp.manager.footer")), innerWidth, transparentSurface))
+	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, i18n.T("tui.mcp.manager.title"), lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 }
 
 func renderMCPManagerSearchLine(query string, width int) string {
 	query = strings.TrimSpace(query)
-	prompt := qgTheme.userPrompt.Render(i18n.T("tui.mcp.manager.searchPrompt"))
+	prompt := sakuraTheme.userPrompt.Render(i18n.T("tui.mcp.manager.searchPrompt"))
 	if query == "" {
-		return fitStyledLine(prompt+qgTheme.faint.Render(i18n.T("tui.mcp.manager.searchPlaceholder")), width)
+		return fitStyledLine(prompt+sakuraTheme.faint.Render(i18n.T("tui.mcp.manager.searchPlaceholder")), width)
 	}
-	return fitStyledLine(prompt+qgTheme.ink.Render(query), width)
+	return fitStyledLine(prompt+sakuraTheme.ink.Render(query), width)
 }
 
 func (m model) renderMCPManagerItemLines(width int, items []mcpManagerItem) ([]string, []int) {
 	if len(items) == 0 {
-		return []string{fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.mcp.manager.noActions")), width, transparentSurface)}, []int{-1}
+		return []string{fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.mcp.manager.noActions")), width, transparentSurface)}, []int{-1}
 	}
 	maxVisible := minInt(mcpManagerMaxVisible, len(items))
 	start := m.mcpManager.scroll.resolve(len(items), maxVisible, m.mcpManager.selected)
@@ -423,23 +423,23 @@ func (m model) renderMCPManagerItemLines(width int, items []mcpManagerItem) ([]s
 	for offset, item := range visible {
 		index := start + offset
 		if group := mcpManagerItemGroup(item.Kind); group != "" && group != lastGroup {
-			lines = append(lines, qgTheme.accent.Bold(true).Render(group))
+			lines = append(lines, sakuraTheme.accent.Bold(true).Render(group))
 			itemRows = append(itemRows, -1)
 			lastGroup = group
 		}
 		surface := transparentSurface
-		marker := surface(qgTheme.faintest).Render("  ")
+		marker := surface(sakuraTheme.faintest).Render("  ")
 		if index == m.mcpManager.selected {
-			surface = qgTheme.onSel
-			marker = surface(qgTheme.accent).Render("› ")
+			surface = sakuraTheme.onSel
+			marker = surface(sakuraTheme.accent).Render("› ")
 		}
-		left := marker + surface(qgTheme.ink).Render(item.Label)
+		left := marker + surface(sakuraTheme.ink).Render(item.Label)
 		right := ""
 		if item.Meta != "" {
-			right = surface(qgTheme.faint).Render(item.Meta)
+			right = surface(sakuraTheme.faint).Render(item.Meta)
 		}
 		gap := width - lipgloss.Width(left) - lipgloss.Width(right)
-		line := left + surface(qgTheme.ink).Render(strings.Repeat(" ", maxInt(1, gap))) + right
+		line := left + surface(sakuraTheme.ink).Render(strings.Repeat(" ", maxInt(1, gap))) + right
 		lines = append(lines, fillPaletteLine(line, width, surface))
 		itemRows = append(itemRows, index)
 	}
@@ -469,19 +469,19 @@ func (m model) mcpManagerSelectionDetail(width int) []string {
 			return nil
 		}
 		state := m.mcpViewState()
-		header := qgTheme.ink.Bold(true).Render(server.Name) + " " +
-			qgTheme.faint.Render(server.Transport+" · "+server.State+" · "+i18n.T("tui.mcp.origin", displayValue(server.Origin, i18n.T("tui.mcp.origin.user"))))
+		header := sakuraTheme.ink.Bold(true).Render(server.Name) + " " +
+			sakuraTheme.faint.Render(server.Transport+" · "+server.State+" · "+i18n.T("tui.mcp.origin", displayValue(server.Origin, i18n.T("tui.mcp.origin.user"))))
 		lines := []string{
 			fillPaletteLine(header, width, transparentSurface),
 		}
 		if server.NeedsAuth {
-			lines = append(lines, fitStyledLine(qgTheme.faint.Render(i18n.T("tui.mcp.manager.authWarning", server.Name)), width))
+			lines = append(lines, fitStyledLine(sakuraTheme.faint.Render(i18n.T("tui.mcp.manager.authWarning", server.Name)), width))
 		}
 		if target := strings.TrimSpace(server.Target); target != "" {
-			lines = append(lines, fitStyledLine(qgTheme.faint.Render(target), width))
+			lines = append(lines, fitStyledLine(sakuraTheme.faint.Render(target), width))
 		}
 		if toolNames := mcpManagerServerToolNames(state.Tools, server.Name, 6); len(toolNames) > 0 {
-			lines = append(lines, fitStyledLine(qgTheme.faint.Render("tools: "+strings.Join(toolNames, ", ")), width))
+			lines = append(lines, fitStyledLine(sakuraTheme.faint.Render("tools: "+strings.Join(toolNames, ", ")), width))
 		}
 		disabled := strings.EqualFold(strings.TrimSpace(server.State), "disabled")
 		actionsKey := "tui.mcp.manager.actionsEnabled"
@@ -494,23 +494,23 @@ func (m model) mcpManagerSelectionDetail(width int) []string {
 			actionsKey = "tui.mcp.manager.actionsEnabledAuth"
 		}
 		actions := i18n.T(i18n.Key(actionsKey))
-		lines = append(lines, fillPaletteLine(qgTheme.faint.Render(actions), width, transparentSurface))
+		lines = append(lines, fillPaletteLine(sakuraTheme.faint.Render(actions), width, transparentSurface))
 		return lines
 	case mcpManagerItemMarketplace:
 		lines := []string{
-			fillPaletteLine(qgTheme.ink.Bold(true).Render(item.Label)+" "+qgTheme.faint.Render(item.Meta), width, transparentSurface),
+			fillPaletteLine(sakuraTheme.ink.Bold(true).Render(item.Label)+" "+sakuraTheme.faint.Render(item.Meta), width, transparentSurface),
 		}
 		if detail := firstMCPMarketplaceDetailLine(item); detail != "" {
-			lines = append(lines, fitStyledLine(qgTheme.faint.Render(detail), width))
+			lines = append(lines, fitStyledLine(sakuraTheme.faint.Render(detail), width))
 		}
-		lines = append(lines, fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.mcp.manager.fillEntry", item.InstallCommand)), width, transparentSurface))
+		lines = append(lines, fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.mcp.manager.fillEntry", item.InstallCommand)), width, transparentSurface))
 		return lines
 	case mcpManagerItemAddRemote:
-		return []string{fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.mcp.manager.fillRemote")), width, transparentSurface)}
+		return []string{fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.mcp.manager.fillRemote")), width, transparentSurface)}
 	case mcpManagerItemAddStdio:
-		return []string{fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.mcp.manager.fillStdio")), width, transparentSurface)}
+		return []string{fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.mcp.manager.fillStdio")), width, transparentSurface)}
 	case mcpManagerItemList:
-		return []string{fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.mcp.manager.fillList")), width, transparentSurface)}
+		return []string{fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.mcp.manager.fillList")), width, transparentSurface)}
 	default:
 		return nil
 	}

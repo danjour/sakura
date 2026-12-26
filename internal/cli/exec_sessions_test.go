@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 type capturedWireMessage struct {
@@ -59,7 +59,7 @@ func runOrqExec(t *testing.T, h *orqHarness, args ...string) (string, string) {
 	fullArgs := append([]string{"exec", "--cwd", h.workdir}, args...)
 	var stdout, stderr bytes.Buffer
 	if code := Run(fullArgs, &stdout, &stderr); code != 0 {
-		t.Fatalf("qg %s exit=%d\nstdout=%s\nstderr=%s", strings.Join(fullArgs, " "), code, stdout.String(), stderr.String())
+		t.Fatalf("sakura %s exit=%d\nstdout=%s\nstderr=%s", strings.Join(fullArgs, " "), code, stdout.String(), stderr.String())
 	}
 	return stdout.String(), stderr.String()
 }
@@ -72,12 +72,12 @@ func TestPreflightRejectsSideSessions(t *testing.T) {
 	}
 
 	err := preflightExecSessionWithStore(execOptions{resumeLatest: true}, nil)
-	if err == nil || !strings.Contains(err.Error(), "No QG sessions available to resume") {
+	if err == nil || !strings.Contains(err.Error(), "No Sakura sessions available to resume") {
 		t.Fatalf("preflightExecSessionWithStore error = %v, want no resumable sessions", err)
 	}
 
 	err = preflightExecSessionWithStore(execOptions{resume: "side"}, nil)
-	if err == nil || !strings.Contains(err.Error(), "QG session is not resumable: side") {
+	if err == nil || !strings.Contains(err.Error(), "Sakura session is not resumable: side") {
 		t.Fatalf("explicit side-session preflight error = %v, want non-resumable rejection", err)
 	}
 }
@@ -94,7 +94,7 @@ func TestSpecialistResumeRequiresOriginalParentAndRoute(t *testing.T) {
 		getwd:           func() (string, error) { return cwd, nil },
 		newSessionStore: func() *sessions.Store { return store },
 		resolveConfig:   func(string, config.Overrides) (config.ResolvedConfig, error) { return profile, nil },
-		newProvider:     func(config.ProviderProfile) (qgruntime.Provider, error) { return echoExecProvider{}, nil },
+		newProvider:     func(config.ProviderProfile) (sakuraruntime.Provider, error) { return echoExecProvider{}, nil },
 	}
 	run := func(args ...string) (int, string) {
 		var stdout, stderr bytes.Buffer
@@ -124,7 +124,7 @@ func TestSpecialistResumeRequiresOriginalParentAndRoute(t *testing.T) {
 	}
 	var history []string
 	for _, message := range snap.Messages {
-		if message.Role == qgruntime.MessageRoleUser {
+		if message.Role == sakuraruntime.MessageRoleUser {
 			history = append(history, message.Content)
 		}
 	}
@@ -172,7 +172,7 @@ func TestExecResumeSmallSessionReplaysHistoryAndPreservesCachePrefix(t *testing.
 		t.Fatalf("total requests after explicit resume = %d, want 3", len(afterExplicit))
 	}
 	resumedRaw := afterExplicit[2].raw
-	for _, banned := range []string{"Continuing QG session", "Previous session context:"} {
+	for _, banned := range []string{"Continuing Sakura session", "Previous session context:"} {
 		if strings.Contains(resumedRaw, banned) {
 			t.Fatalf("resumed 1st call must send real messages instead of textual summary (%q)", banned)
 		}
@@ -265,7 +265,7 @@ func TestExecResumeOversizedSessionFallsBackToSummary(t *testing.T) {
 			t.Fatalf("oversized fallback messages = %d, want 2 [system, summary+prompt]", len(reqs[0].messages))
 		}
 		userBody := reqs[0].messages[1].content
-		for _, want := range []string{"Continuing QG session sess_oversized_window.", "Previous session context:", "analisei o dump enorme.", "continue a análise"} {
+		for _, want := range []string{"Continuing Sakura session sess_oversized_window.", "Previous session context:", "analisei o dump enorme.", "continue a análise"} {
 			if !strings.Contains(userBody, want) {
 				t.Fatalf("fallback summary missing %q:\n%s", want, userBody)
 			}
@@ -370,9 +370,9 @@ func TestExecResumeCompactedSessionStartsFromRecordedSummary(t *testing.T) {
 		ModelID:   "orq-model",
 		Provider:  "orq",
 		EventSeq:  metaBefore.EventCount,
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "stale system"},
-			{Role: qgruntime.MessageRoleUser, Content: "pergunta antiga descartada"},
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "stale system"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "pergunta antiga descartada"},
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -400,7 +400,7 @@ func TestExecResumeCompactedSessionStartsFromRecordedSummary(t *testing.T) {
 	}
 	wire := decodeCapturedWire(t, reqs[0].raw)
 	for _, banned := range []string{
-		"Continuing QG session",
+		"Continuing Sakura session",
 		"Previous session context:",
 		"pergunta antiga descartada",
 		"DETALHE-ANTIGO-COMPACTADO",

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type MCPViewState struct {
@@ -341,15 +341,15 @@ func mcpServerActionLine(server MCPServerView) string {
 	if name == "" {
 		return ""
 	}
-	actions := []string{"qg mcp check " + name}
+	actions := []string{"sakura mcp check " + name}
 	if strings.EqualFold(strings.TrimSpace(server.State), "disabled") {
-		actions = append(actions, "qg mcp enable "+name)
+		actions = append(actions, "sakura mcp enable "+name)
 	} else {
-		actions = append(actions, "qg mcp disable "+name)
+		actions = append(actions, "sakura mcp disable "+name)
 	}
-	actions = append(actions, "qg mcp remove "+name)
+	actions = append(actions, "sakura mcp remove "+name)
 	if strings.EqualFold(strings.TrimSpace(server.Auth), "oauth") {
-		actions = append(actions, "qg mcp oauth login "+name)
+		actions = append(actions, "sakura mcp oauth login "+name)
 	}
 	return i18n.T("tui.mcp.view.actionsLine", strings.Join(actions, " | "))
 }
@@ -361,12 +361,12 @@ func mcpOAuthActionLine(server MCPOAuthServerView) string {
 	}
 	actions := []string{}
 	if server.HasToken {
-		actions = append(actions, "qg mcp oauth refresh "+name, "qg mcp oauth logout "+name)
+		actions = append(actions, "sakura mcp oauth refresh "+name, "sakura mcp oauth logout "+name)
 	} else {
-		actions = append(actions, "qg mcp oauth login "+name)
+		actions = append(actions, "sakura mcp oauth login "+name)
 	}
 	if server.Expired && !server.HasRefreshToken {
-		actions = append(actions, "qg mcp oauth refresh "+name)
+		actions = append(actions, "sakura mcp oauth refresh "+name)
 	}
 	return i18n.T("tui.mcp.view.actionsLine", strings.Join(dedupeStrings(actions), " | "))
 }

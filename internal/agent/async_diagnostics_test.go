@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/testutil"
+	"sakura/internal/tools"
 )
 
 func TestAsyncDiagnosticsNilCollectorNoOps(t *testing.T) {
@@ -141,16 +141,16 @@ func TestRunDeliversAsyncDiagnosticsNudgeNextTurn(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(changedFilesTool{})
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "fake_edit"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "fake_edit"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -179,13 +179,13 @@ func TestRunDeliversAsyncDiagnosticsNudgeNextTurn(t *testing.T) {
 	}
 
 	for _, message := range provider.requests[1].Messages {
-		if message.Role == qgruntime.MessageRoleTool && strings.Contains(message.Content, "boom") {
+		if message.Role == sakuraruntime.MessageRoleTool && strings.Contains(message.Content, "boom") {
 			t.Fatalf("diagnostics leaked into the tool result: %q", message.Content)
 		}
 	}
 	found := false
 	for _, message := range provider.requests[1].Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.HasPrefix(message.Content, asyncDiagnosticsNudge) {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.HasPrefix(message.Content, asyncDiagnosticsNudge) {
 			if !strings.Contains(message.Content, "boom") {
 				t.Fatalf("nudge missing diagnostics: %q", message.Content)
 			}
@@ -206,16 +206,16 @@ func TestRunDrainsAsyncDiagnosticsBeforeMaxTurnsFinalAnswer(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(changedFilesTool{})
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "fake_edit"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "fake_edit"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "summary"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "summary"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -239,7 +239,7 @@ func TestRunDrainsAsyncDiagnosticsBeforeMaxTurnsFinalAnswer(t *testing.T) {
 	}
 	found := false
 	for _, message := range provider.requests[1].Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.HasPrefix(message.Content, asyncDiagnosticsNudge) {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.HasPrefix(message.Content, asyncDiagnosticsNudge) {
 			found = true
 		}
 	}
@@ -271,20 +271,20 @@ func TestRunFinalizationGateDeliversLateDiagnostics(t *testing.T) {
 				secondOnce.Do(func() { close(secondRequest) })
 			}
 		},
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "fake_edit"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "fake_edit"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done after fix"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done after fix"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -309,7 +309,7 @@ func TestRunFinalizationGateDeliversLateDiagnostics(t *testing.T) {
 	}
 	found := false
 	for _, message := range provider.requests[2].Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.HasPrefix(message.Content, asyncDiagnosticsNudge) {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.HasPrefix(message.Content, asyncDiagnosticsNudge) {
 			if !strings.Contains(message.Content, "boom") {
 				t.Fatalf("nudge missing diagnostics: %q", message.Content)
 			}

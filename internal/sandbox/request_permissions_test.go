@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/testutil"
 )
 
 func TestGrantRequestPermissionsReadDoesNotGrantWrite(t *testing.T) {
@@ -73,7 +73,7 @@ func TestGrantRequestPermissionsNetworkOverlaysPolicyForTurn(t *testing.T) {
 		Backend: Backend{
 			Name:            BackendLinuxBwrap,
 			Available:       true,
-			Executable:      "/usr/bin/qg-linux-sandbox",
+			Executable:      "/usr/bin/sakura-linux-sandbox",
 			CommandWrapping: true,
 			NativeIsolation: true,
 		},

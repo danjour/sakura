@@ -3,8 +3,8 @@ package tui
 import (
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/i18n"
+	"sakura/internal/sessions"
 )
 
 type subchatState struct {
@@ -94,5 +94,5 @@ func renderSubchatNavBar(title string, width int) string {
 	if title != "" {
 		nav += "  ·  " + truncateRunes(title, width-40)
 	}
-	return qgTheme.accent.Render(nav)
+	return sakuraTheme.accent.Render(nav)
 }

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 var userStateEnvNames = []string{
@@ -20,7 +20,7 @@ func isolateCLIUserState(t *testing.T) {
 	for _, name := range userStateEnvNames {
 		t.Setenv(name, root)
 	}
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
 	for _, name := range providerEnvNames {
 		t.Setenv(name, "")
 	}
@@ -31,7 +31,7 @@ var providerEnvNames = []string{
 	"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL",
 	"GEMINI_API_KEY", "GEMINI_BASE_URL", "GEMINI_MODEL",
 	"GOOGLE_API_KEY", "GOOGLE_BASE_URL", "GOOGLE_MODEL",
-	"QUEBRAGALHO_API_KEY", "QG_PROVIDER",
+	"SAKURA_API_KEY", "SAKURA_PROVIDER",
 }
 
 func TestCLILaunchHelpersLeaveUserStateAlone(t *testing.T) {
@@ -75,7 +75,7 @@ func TestCLILaunchHelpersLeaveUserStateAlone(t *testing.T) {
 			if strings.HasPrefix(resolved, seedRoot) {
 				t.Errorf("user config still resolves inside the seeded root (%s): the helper installed no isolation", resolved)
 			}
-			if os.Getenv("QG_CRED_STORAGE") != "encrypted-file" {
+			if os.Getenv("SAKURA_CRED_STORAGE") != "encrypted-file" {
 				t.Error("the helper did not pin encrypted-file credential storage, so a migrated key can reach the host keychain")
 			}
 		})

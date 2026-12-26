@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/redaction"
 )
 
 func floatPointer(value float64) *float64 {

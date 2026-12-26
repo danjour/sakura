@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/repoinfo"
+	"sakura/internal/repoinfo"
 )
 
 func intPtr(n int) *int { return &n }

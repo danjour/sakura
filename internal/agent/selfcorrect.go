@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/verify"
+	"sakura/internal/redaction"
+	"sakura/internal/trace"
+	"sakura/internal/verify"
 )
 
 const defaultSelfCorrectMaxAttempts = 3

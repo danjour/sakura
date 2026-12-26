@@ -20,7 +20,7 @@ const (
 	DefaultDesktopDriver  = "agent-desktop"
 	DefaultTerminalDriver = "tuistory"
 	DefaultTimeout        = 30 * time.Second
-	EnvHelperManifest     = "QG_LOCAL_CONTROL_HELPERS"
+	EnvHelperManifest     = "SAKURA_LOCAL_CONTROL_HELPERS"
 )
 
 type HelperOptions struct {
@@ -281,7 +281,7 @@ func prepareLinuxSnapBrowserEnv(resolvedEnv []string) ([]string, error) {
 	if isSubpathOf(snapRoot, effectiveEnvValue(resolvedEnv, "TMPDIR")) {
 		return resolvedEnv, nil
 	}
-	tmpDir := filepath.Join(snapRoot, "common", "qg-agent-browser-tmp")
+	tmpDir := filepath.Join(snapRoot, "common", "sakura-agent-browser-tmp")
 	if err := os.MkdirAll(tmpDir, 0o700); err != nil {
 		return nil, fmt.Errorf("criar pasta temporária do navegador para o Chromium snap (%s): %w", tmpDir, err)
 	}

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerurl"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/providerurl"
+	"sakura/internal/trace"
 )
 
 const defaultMaxRetryAttempts = 6

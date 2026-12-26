@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agenteval"
+	"sakura/internal/agenteval"
 )
 
 func TestRecorderSpanAccumulates(t *testing.T) {
@@ -316,7 +316,7 @@ func TestCoverageExcludesDoubleCountAndCaps(t *testing.T) {
 func TestAttributionRatioZeroWall(t *testing.T) {
 	tr := &TurnTrace{}
 	if got := tr.AttributionRatio(); got != 0 {
-		t.Fatalf("qg-wall ratio = %v, want 0", got)
+		t.Fatalf("sakura-wall ratio = %v, want 0", got)
 	}
 	if got := tr.AttributedDuration(); got != 0 {
 		t.Fatalf("empty attributed = %v, want 0", got)

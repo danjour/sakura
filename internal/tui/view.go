@@ -11,10 +11,9 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/alecthomas/chroma/v2"
-	"github.com/charmbracelet/colorprofile"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
 )
 
 const (
@@ -50,308 +49,15 @@ func widthTier(width int) layoutTier {
 	}
 }
 
-const (
-	brandMiniMascotGap       = 2
-	brandMiniMascotMinHeight = 20
-)
-
-func (m model) titleBarShowsMiniMascot(width int) bool {
-	if !m.titleBrandBadgeVisible() || width < minStartupWidth {
-		return false
-	}
-	return m.height <= 0 || m.height >= brandMiniMascotMinHeight
-}
-
-func (m model) titleBarExtraRows(width int) int {
-	if m.titleBarShowsMiniMascot(width) {
-		return brandMiniMascotCellRows - 1
-	}
-	return 0
-}
-
-func (m model) titleBarRows(width int) int {
-	return 2 + m.titleBarExtraRows(width)
-}
-
-func (m model) titleBar(width int) string {
-	if m.titleBarShowsMiniMascot(width) {
-		return m.titleBarWithMiniMascot(width)
-	}
-	return m.titleBarCompact(width)
-}
-
-func (m model) titleBarWithMiniMascot(width int) string {
-	mascot := brandMiniMascotLines()
-	gap := strings.Repeat(" ", brandMiniMascotGap)
-	contentWidth := maxInt(0, width-brandMiniMascotWidth-brandMiniMascotGap)
-	middle := m.titleMiniMascotContentLine(contentWidth)
-
-	lines := make([]string, 0, len(mascot)+1)
-	for row, art := range mascot {
-		if row == 1 {
-			lines = append(lines, fitStyledLine(art+gap+middle, width))
-			continue
-		}
-		lines = append(lines, art+strings.Repeat(" ", maxInt(0, width-brandMiniMascotWidth)))
-	}
-	lines = append(lines, qgTheme.line.Render(strings.Repeat("─", maxInt(0, width))))
-	return strings.Join(lines, "\n")
-}
-
-func (m model) titleMiniMascotContentLine(width int) string {
-	wordmark := qgTheme.ink.Bold(true).Render("quebra") + qgTheme.accent.Bold(true).Render("galho")
-	brandFull := wordmark + " " + qgTheme.faint.Render(brandTitleName)
-	brandShort := qgTheme.accent.Bold(true).Render(brandTitleName)
-	workspace := m.titleWorkspaceSegment()
-
-	var candidates []headerCandidate
-	if workspace == "" {
-		candidates = []headerCandidate{
-			{left: brandFull},
-			{left: wordmark},
-			{left: brandShort},
-		}
-	} else {
-		workspaceShort := m.titleWorkspaceSegmentShort()
-		candidates = []headerCandidate{
-			{left: brandFull, right: workspace},
-			{left: wordmark, right: workspace},
-			{left: brandShort, right: workspace},
-			{left: brandShort, right: workspaceShort},
-			{left: brandShort, right: m.titleBranchSegment()},
-		}
-	}
-	return startupHeaderLine(width, candidates)
-}
-
-func (m model) titleBarCompact(width int) string {
-	brandFull := m.titleBrandFull()
-	brandPill := m.titleBrandPill()
-	brandCompact := m.titleBrandCompact()
-	workspace := m.titleWorkspaceSegment()
-
-	var candidates []headerCandidate
-	if workspace == "" {
-		candidates = []headerCandidate{
-			{left: brandFull},
-			{left: brandPill},
-			{left: brandCompact},
-		}
-	} else {
-		workspaceShort := m.titleWorkspaceSegmentShort()
-		candidates = []headerCandidate{
-			{left: brandFull, right: workspace},
-			{left: brandPill, right: workspace},
-			{left: brandPill, right: workspaceShort},
-			{left: brandCompact, right: workspaceShort},
-			{left: brandCompact, right: m.titleBranchSegment()},
-		}
-	}
-	line := startupHeaderLine(width, candidates)
-	return line + "\n" + qgTheme.line.Render(strings.Repeat("─", maxInt(0, width)))
-}
-
-func (m model) titleBrandBadgeVisible() bool {
-	return !m.noColor && lipgloss.Writer.Profile > colorprofile.Ascii
-}
-
-func (m model) titleBrandPill() string {
-	if !m.titleBrandBadgeVisible() {
-		return m.titleBrandCompact()
-	}
-	return qgTheme.badge.Render(" " + brandTitleGlyph + " " + brandTitleName + " ")
-}
-
-func (m model) titleBrandFull() string {
-	if !m.titleBrandBadgeVisible() {
-		return m.titleBrandCompact() + " " + qgTheme.faint.Render("·") + " " + qgTheme.muted.Render(brandTitleFullName)
-	}
-	return m.titleBrandPill() + " " + qgTheme.muted.Render(brandTitleFullName)
-}
-
-func (m model) titleBrandCompact() string {
-	return qgTheme.accent.Render(brandTitleGlyph) + " " + qgTheme.ink.Bold(true).Render(brandTitleName)
-}
-
-func (m model) titleWorkspaceSegment() string {
-	parts := []string{}
-	if branch := m.titleBranchSegment(); branch != "" {
-		parts = append(parts, branch)
-	}
-	if pr := m.titlePRSegment(); pr != "" {
-		parts = append(parts, pr)
-	}
-	if len(parts) > 0 {
-		return strings.Join(parts, "  ")
-	}
-	return ""
-}
-
-func (m model) titleWorkspaceSegmentShort() string {
-	parts := []string{}
-	branch := strings.TrimSpace(m.gitBranch)
-	if branch != "" {
-		icon := qgTheme.muted.Render("")
-		parts = append(parts, icon+" "+qgTheme.muted.Render(middleTruncate(branch, 22)))
-	}
-	if pr := m.titlePRSegment(); pr != "" {
-		parts = append(parts, pr)
-	}
-	if len(parts) > 0 {
-		return strings.Join(parts, "  ")
-	}
-	return ""
-}
-
-func (m model) titleBranchSegment() string {
-	branch := strings.TrimSpace(m.gitBranch)
-	if branch == "" {
-		return ""
-	}
-	return qgTheme.muted.Render("") + " " + qgTheme.muted.Render(branch)
-}
-
 func (m model) titlePRSegment() string {
 	return renderPRSegments(BuildPRSegments(m.prState, false))
 }
 
-func (m model) composerTopBorder(width int) string {
-	model := displayValue(m.activeModelLabel(), i18n.T(i18n.KeyTUIViewNoModel))
-	availableWidth := width
-	rateSeg, rateWidth := m.composerRateSegment()
-	padding := " "
-	if rateWidth+lipgloss.Width(model) > availableWidth-4 {
-		padding = ""
-	}
-	frameWidth := 2 + 2*len(padding)
-	modelBudget := availableWidth - frameWidth - rateWidth
-	if modelBudget < 8 && rateWidth > 0 {
-		rateSeg = ""
-		modelBudget = availableWidth - frameWidth
-	}
-	model = truncateDisplayWidth(model, maxInt(1, modelBudget))
-	meta := rateSeg + qgTheme.ink.Render(model)
-	metaWidth := lipgloss.Width(meta)
-	if width < 8 {
-		return qgTheme.lineStrong.Render(strings.Repeat("─", width))
-	}
-	if availableWidth < metaWidth+frameWidth {
-		line := qgTheme.lineStrong.Render("╭" + strings.Repeat("─", availableWidth-2) + "╮")
-		return line
-	}
-	rule := strings.Repeat("─", availableWidth-metaWidth-frameWidth)
-	line := qgTheme.lineStrong.Render("╭"+rule+padding) + meta + qgTheme.lineStrong.Render(padding+"╮")
-	return line
-}
-
-func (m model) composerRateSegment() (string, int) {
-	rate, live := m.rateText()
-	if rate == "" {
-		return "", 0
-	}
-	if live {
-		number, _, _ := strings.Cut(rate, " ")
-		segment := qgTheme.accent.Render("●") + " " + qgTheme.accent.Render(number) + qgTheme.faint.Render(" tok/s") + qgTheme.faint.Render(" · ")
-		return segment, lipgloss.Width("● " + rate + " · ")
-	}
-	segment := qgTheme.faint.Render(rate) + qgTheme.faint.Render(" · ")
-	return segment, lipgloss.Width(rate + " · ")
-}
-
 func (m model) composerDividerLine(width int) string {
 	if width < 8 {
-		return qgTheme.lineStrong.Render(strings.Repeat("─", width))
+		return sakuraTheme.lineStrong.Render(strings.Repeat("─", width))
 	}
 	return m.composerMeterLine(width)
-}
-
-func (m model) statusLine(width int) string {
-	if m.statuslineCfg.IsCustom() {
-		return m.statusLineCustom(width)
-	}
-	tier := widthTier(width)
-	separator := qgTheme.line.Render(" │ ")
-	prefix := "  "
-
-	modeText, modeStyle := m.modeLabel()
-	btwChip := ""
-	if m.btw.active {
-		btwChip = qgTheme.amber.Render("BTW") + qgTheme.muted.Render(" · ")
-	}
-	left := prefix + btwChip + qgTheme.accent.Render("●") + " " + modeStyle.Render(modeText)
-	left += qgTheme.muted.Render(" · ") + qgTheme.accent.Render(m.statusEffort())
-	if account := m.accountStatusLabel(); account != "" {
-		left += qgTheme.muted.Render(" · ") + qgTheme.accent.Render(i18n.T(i18n.KeyTUIStatuslineAccount, account))
-	}
-
-	if tier == tierTiny {
-		if m.exitConfirmActive {
-			return fitStyledLine(prefix+btwChip+qgTheme.amber.Render("●")+" "+qgTheme.amber.Render(ctrlCExitConfirmLabel()), width)
-		}
-		if m.cancelConfirmActive {
-			return fitStyledLine(prefix+btwChip+qgTheme.amber.Render("●")+" "+qgTheme.amber.Render(escCancelConfirmLabel()), width)
-		}
-		if m.clearConfirmActive {
-			return fitStyledLine(prefix+btwChip+qgTheme.amber.Render("●")+" "+qgTheme.amber.Render(escClearConfirmLabel()), width)
-		}
-		if dictation := m.dictationStatusChip(); dictation != "" {
-			return fitStyledLine(prefix+btwChip+dictation, width)
-		}
-		if goalSummary := m.goalFooterSummary(); goalSummary != "" {
-			left += qgTheme.muted.Render(" · ") + qgTheme.accent.Render("◎ ") + qgTheme.muted.Render(goalSummary)
-		}
-		return m.statusReadout(left, width)
-	}
-
-	showWorkspace := false
-	if m.exitConfirmActive {
-		left = prefix + btwChip + qgTheme.amber.Render("●") + " " + qgTheme.amber.Render(ctrlCExitConfirmLabel())
-	} else if m.cancelConfirmActive {
-		left = prefix + btwChip + qgTheme.amber.Render("●") + " " + qgTheme.amber.Render(escCancelConfirmLabel())
-	} else if m.clearConfirmActive {
-		left = prefix + btwChip + qgTheme.amber.Render("●") + " " + qgTheme.amber.Render(escClearConfirmLabel())
-	} else if m.dictation.downloading && (m.dictation.downloadStatus != "" || m.dictation.downloadLabel != "") {
-		left = prefix + btwChip + qgTheme.accent.Render("⬇ ") + qgTheme.muted.Render(m.dictationDownloadBarText(width, prefix, btwChip))
-	} else if dictation := m.dictationStatusChip(); dictation != "" && m.dictation.active() {
-		left = prefix + btwChip + dictation
-	} else {
-		showWorkspace = true
-		if voice := m.voiceModeIndicator(); voice != "" {
-			left += qgTheme.muted.Render(" · ") + voice
-		}
-		if summary := m.backgroundTerminalSummary(); summary != "" {
-			left += separator + qgTheme.muted.Render(summary)
-		}
-	}
-	if !m.exitConfirmActive && !m.cancelConfirmActive && !m.clearConfirmActive {
-		if goalSummary := m.goalFooterSummary(); goalSummary != "" {
-			left += separator + qgTheme.accent.Render("◎ ") + qgTheme.muted.Render(goalSummary)
-		}
-		if loopSummary := m.loopFooterSummary(); loopSummary != "" {
-			left += separator + qgTheme.accent.Render("↻ ") + qgTheme.muted.Render(loopSummary)
-		}
-	}
-
-	if showWorkspace {
-		return m.statusReadout(left, width)
-	}
-	return fitStyledLine(left, width)
-}
-
-func (m model) appendStatusWorkspace(left, right string, reserveAvail int) string {
-	cwd := strings.TrimSpace(m.cwd)
-	if cwd == "" {
-		return left
-	}
-	sepWidth := 0
-	if right != "" {
-		sepWidth = lipgloss.Width(qgTheme.line.Render(" │ "))
-	}
-	take := minInt(lipgloss.Width(shortenPath(cwd)), reserveAvail-3-sepWidth)
-	if take < 4 {
-		return left
-	}
-	return left + qgTheme.line.Render(" │ ") + qgTheme.faint.Render(truncateDisplayWidth(shortenPath(cwd), take))
 }
 
 func nextPermissionMode(mode agent.PermissionMode) agent.PermissionMode {
@@ -370,19 +76,19 @@ func nextPermissionMode(mode agent.PermissionMode) agent.PermissionMode {
 func (m model) modeLabel() (string, lipgloss.Style) {
 	switch m.permissionMode {
 	case agent.PermissionModeAuto:
-		return i18n.T(i18n.KeyTUIViewModeAuto), qgTheme.modeAuto
+		return i18n.T(i18n.KeyTUIViewModeAuto), sakuraTheme.modeAuto
 	case agent.PermissionModeAsk:
-		return i18n.T(i18n.KeyTUIViewModeAsk), qgTheme.modeAsk
+		return i18n.T(i18n.KeyTUIViewModeAsk), sakuraTheme.modeAsk
 	case agent.PermissionModeUnsafe:
-		return i18n.T(i18n.KeyTUIViewModeUnsafe), qgTheme.modeUnsafe
+		return i18n.T(i18n.KeyTUIViewModeUnsafe), sakuraTheme.modeUnsafe
 	case agent.PermissionModePlan:
-		return i18n.T(i18n.KeyTUIViewModePlan), qgTheme.modePlan
+		return i18n.T(i18n.KeyTUIViewModePlan), sakuraTheme.modePlan
 	default:
 		mode := strings.TrimSpace(string(m.permissionMode))
 		if mode == "" {
-			return i18n.T(i18n.KeyTUIViewModeAuto), qgTheme.modeAuto
+			return i18n.T(i18n.KeyTUIViewModeAuto), sakuraTheme.modeAuto
 		}
-		return mode, qgTheme.muted
+		return mode, sakuraTheme.muted
 	}
 }
 
@@ -537,27 +243,27 @@ func renderSuggestionPalette(items []selectableListItem, selected int, scroll li
 
 	lines := make([]string, 0, len(visible)+5)
 	searchInset := lipgloss.Width("❯ ")
-	searchPrefix := transparentSurface(qgTheme.ink).Render(strings.Repeat(" ", searchInset))
+	searchPrefix := transparentSurface(sakuraTheme.ink).Render(strings.Repeat(" ", searchInset))
 	lines = append(lines, fillPaletteLine(searchPrefix+renderSuggestionSearchLine(query, maxInt(1, innerWidth-searchInset)), innerWidth, transparentSurface))
-	lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)))
+	lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)))
 
 	for index, item := range visible {
 		absoluteIndex := start + index
 		surface := transparentSurface
-		marker := surface(qgTheme.faintest).Render("  ")
+		marker := surface(sakuraTheme.faintest).Render("  ")
 		if absoluteIndex == selected {
-			surface = qgTheme.onSel
-			marker = surface(qgTheme.accent).Render("❯ ")
+			surface = sakuraTheme.onSel
+			marker = surface(sakuraTheme.accent).Render("❯ ")
 		}
 
 		labelText := truncateRunes(item.Label, labelWidth)
-		label := surface(qgTheme.ink).Render(labelText)
-		pad := surface(qgTheme.ink).Render(strings.Repeat(" ", maxInt(0, labelWidth-lipgloss.Width(labelText))))
+		label := surface(sakuraTheme.ink).Render(labelText)
+		pad := surface(sakuraTheme.ink).Render(strings.Repeat(" ", maxInt(0, labelWidth-lipgloss.Width(labelText))))
 		line := marker + label + pad
 		if desc := strings.TrimSpace(item.Description); desc != "" {
 			descWidth := innerWidth - lipgloss.Width(marker) - labelWidth - 2
 			if truncated := truncateRunes(desc, maxInt(0, descWidth)); truncated != "" {
-				line += surface(qgTheme.faint).Render("  " + truncated)
+				line += surface(sakuraTheme.faint).Render("  " + truncated)
 			}
 		}
 		lines = append(lines, fillPaletteLine(line, innerWidth, surface))
@@ -567,19 +273,19 @@ func renderSuggestionPalette(items []selectableListItem, selected int, scroll li
 		if isFiles {
 			message = i18n.T("tui.final.view.noFile")
 		}
-		lines = append(lines, fillPaletteLine(searchPrefix+qgTheme.faint.Render(message), innerWidth, transparentSurface))
+		lines = append(lines, fillPaletteLine(searchPrefix+sakuraTheme.faint.Render(message), innerWidth, transparentSurface))
 	}
 
 	if footer = strings.TrimSpace(footer); footer != "" {
-		lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)))
-		line := qgTheme.faint.Render(footer)
+		lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)))
+		line := sakuraTheme.faint.Render(footer)
 		lines = append(lines, fillPaletteLine(line, innerWidth, transparentSurface))
 	}
-	return styledBlockFillTitle(paletteWidth, strings.TrimSpace(title), lines, qgTheme.lineStrong, lipgloss.NewStyle())
+	return styledBlockFillTitle(paletteWidth, strings.TrimSpace(title), lines, sakuraTheme.lineStrong, lipgloss.NewStyle())
 }
 
 func styledBlockFillTitle(width int, title string, lines []string, borderStyle lipgloss.Style, fill lipgloss.Style) string {
-	return styledBlockFillTitleStyled(width, title, lines, borderStyle, fill, qgTheme.ink.Bold(true))
+	return styledBlockFillTitleStyled(width, title, lines, borderStyle, fill, sakuraTheme.ink.Bold(true))
 }
 
 func styledBlockFillTitleStyled(width int, title string, lines []string, borderStyle lipgloss.Style, fill lipgloss.Style, titleStyle lipgloss.Style) string {
@@ -615,9 +321,9 @@ func styledBlockFillTitleStyled(width int, title string, lines []string, borderS
 
 func renderSuggestionSearchLine(query string, width int) string {
 	query = strings.TrimSpace(query)
-	label := qgTheme.userPrompt.Render(i18n.T("tui.final.view.searchPrompt"))
+	label := sakuraTheme.userPrompt.Render(i18n.T("tui.final.view.searchPrompt"))
 	valueWidth := maxInt(1, width-lipgloss.Width(label))
-	value := qgTheme.ink.Render(truncateRunes(query, valueWidth))
+	value := sakuraTheme.ink.Render(truncateRunes(query, valueWidth))
 	return fitStyledLine(label+value, width)
 }
 
@@ -629,7 +335,7 @@ func fillPaletteLine(line string, width int, surface func(lipgloss.Style) lipglo
 	line = fitStyledLine(line, width)
 	pad := maxInt(0, width-lipgloss.Width(line))
 	if pad > 0 {
-		line += surface(qgTheme.ink).Render(strings.Repeat(" ", pad))
+		line += surface(sakuraTheme.ink).Render(strings.Repeat(" ", pad))
 	}
 	return line
 }
@@ -734,9 +440,9 @@ func (m model) pickerOverlay(width int) string {
 		}
 	} else {
 		lines = append(lines, renderPickerSearchLine(m.picker.query, i18n.T("tui.final.view.filterHint"), innerWidth))
-		lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)))
+		lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)))
 		for _, headerLine := range m.picker.wrappedHeader(innerWidth) {
-			lines = append(lines, qgTheme.faint.Render(headerLine))
+			lines = append(lines, sakuraTheme.faint.Render(headerLine))
 		}
 		if upMore > 0 || downMore > 0 {
 			lines = append(lines, renderConfigPickerPagingLine(upMore, downMore, innerWidth))
@@ -745,28 +451,28 @@ func (m model) pickerOverlay(width int) string {
 		for index, item := range visible {
 			absoluteIndex := start + index
 			if item.Group != "" && item.Group != lastGroup {
-				lines = append(lines, qgTheme.accent.Render(pickerGroupLabel(item.Group)))
+				lines = append(lines, sakuraTheme.accent.Render(pickerGroupLabel(item.Group)))
 				lastGroup = item.Group
 			}
 			lines = append(lines, renderPickerItemLines(item, absoluteIndex == m.picker.selected, innerWidth, details)...)
 		}
 		if len(visible) == 0 {
 			if m.picker.loading {
-				lines = append(lines, qgTheme.faint.Render(i18n.T("tui.final.view.searchingModels")))
+				lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.final.view.searchingModels")))
 			} else {
-				lines = append(lines, qgTheme.faint.Render(i18n.T("tui.final.view.noItem")))
+				lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.final.view.noItem")))
 			}
 		}
 	}
 	if compact {
-		return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+		return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 	}
 	if m.picker.kind == pickerAccount && m.picker.accountConfirm {
 		confirmName := m.picker.accountConfirmID
 		if account, found := resolveAccountArg(m.picker.accountCatalogID, confirmName); found {
 			confirmName = displayValue(account.Name, account.ID)
 		}
-		lines = append(lines, qgTheme.muted.Render(i18n.T("tui.final.view.deleteAccount", confirmName, accountProviderName(m.picker.accountCatalogID))))
+		lines = append(lines, sakuraTheme.muted.Render(i18n.T("tui.final.view.deleteAccount", confirmName, accountProviderName(m.picker.accountCatalogID))))
 	}
 	if m.picker.kind == pickerSession && m.picker.deleteConfirmID != "" {
 		confirmLabel := m.picker.deleteConfirmID
@@ -783,17 +489,17 @@ func (m model) pickerOverlay(width int) string {
 				break
 			}
 		}
-		lines = append(lines, qgTheme.muted.Render(i18n.T("tui.final.sessionPicker.deleteConfirm", confirmLabel)))
+		lines = append(lines, sakuraTheme.muted.Render(i18n.T("tui.final.sessionPicker.deleteConfirm", confirmLabel)))
 	}
-	lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)))
-	footer := qgTheme.faint.Render(i18n.T("tui.final.view.footerSelect"))
+	lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)))
+	footer := sakuraTheme.faint.Render(i18n.T("tui.final.view.footerSelect"))
 	switch m.picker.kind {
 	case pickerAccount:
 		if m.picker.accountLevel == 2 {
 			if m.picker.accountConfirm {
-				footer = qgTheme.faint.Render(i18n.T("tui.final.view.footerDelete"))
+				footer = sakuraTheme.faint.Render(i18n.T("tui.final.view.footerDelete"))
 			} else {
-				footer = qgTheme.faint.Render(i18n.T("tui.final.view.footerAccount"))
+				footer = sakuraTheme.faint.Render(i18n.T("tui.final.view.footerAccount"))
 			}
 		}
 	case pickerConfig:
@@ -803,12 +509,12 @@ func (m model) pickerOverlay(width int) string {
 		if len(m.picker.items) > 0 {
 			position = clampInt(m.picker.selected, 0, len(m.picker.items)-1) + 1
 		}
-		count := qgTheme.faint.Render(fmt.Sprintf("%d / %d", position, len(m.picker.items)))
-		hint := qgTheme.faint.Render(i18n.T("tui.final.sessionPicker.deleteHint"))
+		count := sakuraTheme.faint.Render(fmt.Sprintf("%d / %d", position, len(m.picker.items)))
+		hint := sakuraTheme.faint.Render(i18n.T("tui.final.sessionPicker.deleteHint"))
 		footer = joinHeaderLine(footer, count+"  "+hint, innerWidth)
 	}
 	lines = append(lines, footer)
-	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 }
 
 func pickerShowsDetails(p *commandPicker, width int) bool {
@@ -873,33 +579,33 @@ func configPickerWindow(items []pickerItem, selected, maxRows int, showDetails b
 
 func renderPickerItemLines(item pickerItem, selected bool, innerWidth int, showDetails bool) []string {
 	surface := transparentSurface
-	marker := surface(qgTheme.faintest).Render("  ")
+	marker := surface(sakuraTheme.faintest).Render("  ")
 	if selected {
-		surface = qgTheme.onSel
-		marker = surface(qgTheme.accent).Render("❯ ")
+		surface = sakuraTheme.onSel
+		marker = surface(sakuraTheme.accent).Render("❯ ")
 	}
 	left := marker
 	switch {
 	case item.Local:
-		left += surface(qgTheme.blue).Render("● ")
+		left += surface(sakuraTheme.blue).Render("● ")
 	case item.Remote:
-		left += surface(qgTheme.accent).Render("● ")
+		left += surface(sakuraTheme.accent).Render("● ")
 	}
 	if item.Favorite {
-		left += surface(qgTheme.accent).Render("* ")
+		left += surface(sakuraTheme.accent).Render("* ")
 	}
-	left += surface(qgTheme.ink).Render(item.Label)
+	left += surface(sakuraTheme.ink).Render(item.Label)
 	right := ""
 	if item.Meta != "" {
-		right = surface(qgTheme.faintest).Render(item.Meta)
+		right = surface(sakuraTheme.faintest).Render(item.Meta)
 	}
 	gap := innerWidth - lipgloss.Width(left) - lipgloss.Width(right)
-	out := []string{fitStyledLine(left+surface(qgTheme.ink).Render(strings.Repeat(" ", maxInt(1, gap)))+right, innerWidth)}
+	out := []string{fitStyledLine(left+surface(sakuraTheme.ink).Render(strings.Repeat(" ", maxInt(1, gap)))+right, innerWidth)}
 	if showDetails && item.Detail != "" {
 		detailText := "  " + item.Detail
 		detailGap := innerWidth - lipgloss.Width(detailText)
-		detail := surface(qgTheme.faint).Render(detailText) +
-			surface(qgTheme.faint).Render(strings.Repeat(" ", maxInt(0, detailGap)))
+		detail := surface(sakuraTheme.faint).Render(detailText) +
+			surface(sakuraTheme.faint).Render(strings.Repeat(" ", maxInt(0, detailGap)))
 		out = append(out, fitStyledLine(detail, innerWidth))
 	}
 	return out
@@ -920,7 +626,7 @@ func renderConfigPickerPagingLine(upMore, downMore, innerWidth int) string {
 	if text == "" {
 		return ""
 	}
-	return fitStyledLine(qgTheme.faint.Render(text), innerWidth)
+	return fitStyledLine(sakuraTheme.faint.Render(text), innerWidth)
 }
 
 func (m model) configPickerPlan(width int, showDetails bool) (bool, int, []pickerItem, int, int, bool) {
@@ -980,7 +686,7 @@ func (m model) themePickerOverlay(width int) string {
 
 	lines := []string{
 		renderPickerSearchLine(m.picker.query, i18n.T("tui.final.themePicker.nameHint"), innerWidth),
-		qgTheme.line.Render(strings.Repeat("─", innerWidth)),
+		sakuraTheme.line.Render(strings.Repeat("─", innerWidth)),
 	}
 	listLines := m.themePickerListLines(listWidth)
 	previewLines := m.themePickerPreviewLines(previewWidth)
@@ -989,16 +695,16 @@ func (m model) themePickerOverlay(width int) string {
 	} else {
 		lines = append(lines, listLines...)
 		if item, ok := m.picker.current(); ok {
-			lines = append(lines, qgTheme.faint.Render(i18n.T("tui.final.themePicker.previewLine", item.Label)))
+			lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.final.themePicker.previewLine", item.Label)))
 		}
 	}
-	lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)))
-	lines = append(lines, qgTheme.faint.Render(i18n.T("tui.final.themePicker.footer")))
+	lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)))
+	lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.final.themePicker.footer")))
 	title := strings.TrimSpace(m.picker.title)
 	if title == "" {
 		title = i18n.T("tui.final.themePicker.choose")
 	}
-	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 }
 
 func themePickerColumnWidths(innerWidth int) (listWidth, previewWidth int, showPreview bool) {
@@ -1027,26 +733,26 @@ func (m model) themePickerListLines(width int) []string {
 	for index, item := range visible {
 		absoluteIndex := start + index
 		if item.Group != "" && item.Group != lastGroup {
-			lines = append(lines, fitStyledLine(qgTheme.accent.Render(pickerGroupLabel(item.Group)), width))
+			lines = append(lines, fitStyledLine(sakuraTheme.accent.Render(pickerGroupLabel(item.Group)), width))
 			lastGroup = item.Group
 		}
 		surface := transparentSurface
-		marker := surface(qgTheme.faintest).Render("  ")
+		marker := surface(sakuraTheme.faintest).Render("  ")
 		if absoluteIndex == m.picker.selected {
-			surface = qgTheme.onSel
-			marker = surface(qgTheme.accent).Render("❯ ")
+			surface = sakuraTheme.onSel
+			marker = surface(sakuraTheme.accent).Render("❯ ")
 		}
-		left := marker + surface(qgTheme.ink).Render(item.Label)
+		left := marker + surface(sakuraTheme.ink).Render(item.Label)
 		right := ""
 		if item.Meta != "" {
-			right = surface(qgTheme.faintest).Render(item.Meta)
+			right = surface(sakuraTheme.faintest).Render(item.Meta)
 		}
 		gap := width - lipgloss.Width(left) - lipgloss.Width(right)
-		line := left + surface(qgTheme.ink).Render(strings.Repeat(" ", maxInt(1, gap))) + right
+		line := left + surface(sakuraTheme.ink).Render(strings.Repeat(" ", maxInt(1, gap))) + right
 		lines = append(lines, fitStyledLine(line, width))
 	}
 	if len(visible) == 0 {
-		lines = append(lines, qgTheme.faint.Render(i18n.T("tui.final.themePicker.none")))
+		lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.final.themePicker.none")))
 	}
 	return lines
 }
@@ -1057,7 +763,7 @@ func (m model) themePickerPreviewLines(width int) []string {
 	}
 	item, ok := m.picker.current()
 	if !ok {
-		return []string{qgTheme.faint.Render(i18n.T("tui.final.themePicker.preview")), qgTheme.faint.Render(i18n.T("tui.final.themePicker.noneShort"))}
+		return []string{sakuraTheme.faint.Render(i18n.T("tui.final.themePicker.preview")), sakuraTheme.faint.Render(i18n.T("tui.final.themePicker.noneShort"))}
 	}
 	_, preview := themeForMode(themeMode(item.Value), m.hasDarkBg)
 	fill := func(line string) string {
@@ -1092,7 +798,7 @@ func joinThemePickerColumns(left, right []string, leftWidth, rightWidth int) []s
 		}
 		leftLine = fillPaletteLine(leftLine, leftWidth, transparentSurface)
 		rightLine = fillPaletteLine(rightLine, rightWidth, transparentSurface)
-		lines = append(lines, leftLine+qgTheme.line.Render(" │ ")+rightLine)
+		lines = append(lines, leftLine+sakuraTheme.line.Render(" │ ")+rightLine)
 	}
 	return lines
 }
@@ -1117,62 +823,62 @@ func (m model) modelPickerOverlay(width int) string {
 
 	lines := make([]string, 0, len(visible)+6)
 	searchInset := lipgloss.Width("❯ ")
-	searchPrefix := transparentSurface(qgTheme.ink).Render(strings.Repeat(" ", searchInset))
+	searchPrefix := transparentSurface(sakuraTheme.ink).Render(strings.Repeat(" ", searchInset))
 	lines = append(lines, fillPaletteLine(searchPrefix+renderModelPickerSearchLine(m.picker.query, maxInt(1, innerWidth-searchInset)), innerWidth, transparentSurface))
 	if status := strings.TrimSpace(m.modelPickerLoadError); status != "" {
-		lines = append(lines, fillPaletteLine(searchPrefix+qgTheme.faint.Render(status), innerWidth, transparentSurface))
+		lines = append(lines, fillPaletteLine(searchPrefix+sakuraTheme.faint.Render(status), innerWidth, transparentSurface))
 	}
-	lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)))
+	lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)))
 	lastGroup := ""
 	for index, item := range visible {
 		if item.Group != "" && item.Group != lastGroup {
-			lines = append(lines, fillPaletteLine(qgTheme.accent.Bold(true).Render(pickerGroupLabel(item.Group)), innerWidth, transparentSurface))
+			lines = append(lines, fillPaletteLine(sakuraTheme.accent.Bold(true).Render(pickerGroupLabel(item.Group)), innerWidth, transparentSurface))
 			lastGroup = item.Group
 		}
 		lines = append(lines, renderModelPickerRow(innerWidth, start+index == m.picker.selected, item))
 	}
 	if len(visible) == 0 {
-		lines = append(lines, fillPaletteLine(searchPrefix+qgTheme.faint.Render(i18n.T("tui.final.modelPickerView.none")), innerWidth, transparentSurface))
+		lines = append(lines, fillPaletteLine(searchPrefix+sakuraTheme.faint.Render(i18n.T("tui.final.modelPickerView.none")), innerWidth, transparentSurface))
 	}
 	if item, ok := m.picker.current(); ok {
 		if detail := modelPickerItemDetail(item); detail != "" {
-			lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)))
+			lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)))
 			value := strings.TrimSpace(item.Value)
 			label := strings.TrimSpace(item.Label)
 			meta := strings.TrimSpace(item.Meta)
 			both := value != "" && value != label && meta != ""
-			if !both || lipgloss.Width(searchPrefix+qgTheme.faint.Render(detail)) <= innerWidth {
-				lines = append(lines, fillPaletteLine(searchPrefix+qgTheme.faint.Render(detail), innerWidth, transparentSurface))
+			if !both || lipgloss.Width(searchPrefix+sakuraTheme.faint.Render(detail)) <= innerWidth {
+				lines = append(lines, fillPaletteLine(searchPrefix+sakuraTheme.faint.Render(detail), innerWidth, transparentSurface))
 			} else {
-				lines = append(lines, fillPaletteLine(searchPrefix+qgTheme.faint.Render(value), innerWidth, transparentSurface))
-				lines = append(lines, fillPaletteLine(searchPrefix+qgTheme.faint.Render(meta), innerWidth, transparentSurface))
+				lines = append(lines, fillPaletteLine(searchPrefix+sakuraTheme.faint.Render(value), innerWidth, transparentSurface))
+				lines = append(lines, fillPaletteLine(searchPrefix+sakuraTheme.faint.Render(meta), innerWidth, transparentSurface))
 			}
 		}
 	}
-	lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)))
+	lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)))
 	footer := i18n.T("tui.final.modelPickerView.footer")
-	lines = append(lines, fillPaletteLine(qgTheme.faint.Render(footer), innerWidth, transparentSurface))
+	lines = append(lines, fillPaletteLine(sakuraTheme.faint.Render(footer), innerWidth, transparentSurface))
 	title := strings.TrimSpace(m.picker.title)
 	if title == "" {
 		title = i18n.T("tui.final.modelPickerView.choose")
 	}
-	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 }
 
 func (m model) modelPickerLoadingOverlay(width int) string {
 	overlayWidth := modelPickerLoadingOverlayWidth(width)
 	innerWidth := maxInt(1, overlayWidth-4)
 	lines := []string{
-		fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.final.modelPickerView.checking")), innerWidth, transparentSurface),
-		fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.final.modelPickerView.internalList")), innerWidth, transparentSurface),
-		qgTheme.line.Render(strings.Repeat("─", innerWidth)),
-		fillPaletteLine(qgTheme.faint.Render(i18n.T("tui.final.modelPickerView.close")), innerWidth, transparentSurface),
+		fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.final.modelPickerView.checking")), innerWidth, transparentSurface),
+		fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.final.modelPickerView.internalList")), innerWidth, transparentSurface),
+		sakuraTheme.line.Render(strings.Repeat("─", innerWidth)),
+		fillPaletteLine(sakuraTheme.faint.Render(i18n.T("tui.final.modelPickerView.close")), innerWidth, transparentSurface),
 	}
 	title := strings.TrimSpace(m.picker.title)
 	if title == "" {
 		title = i18n.T("tui.final.modelPickerView.choose")
 	}
-	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 }
 
 func modelPickerLoadingOverlayWidth(terminalWidth int) int {
@@ -1224,20 +930,20 @@ func renderModelPickerSearchLine(query string, width int) string {
 
 func renderPickerSearchLine(query, placeholder string, width int) string {
 	query = strings.TrimSpace(query)
-	prompt := qgTheme.userPrompt.Render(i18n.T("tui.final.view.searchPrompt"))
-	cursor := qgTheme.accent.Render("▌")
+	prompt := sakuraTheme.userPrompt.Render(i18n.T("tui.final.view.searchPrompt"))
+	cursor := sakuraTheme.accent.Render("▌")
 	if query == "" {
-		return fitStyledLine(prompt+cursor+qgTheme.faint.Render(placeholder), width)
+		return fitStyledLine(prompt+cursor+sakuraTheme.faint.Render(placeholder), width)
 	}
-	return fitStyledLine(prompt+qgTheme.ink.Render(query)+cursor, width)
+	return fitStyledLine(prompt+sakuraTheme.ink.Render(query)+cursor, width)
 }
 
 func renderModelPickerRow(width int, selected bool, item pickerItem) string {
 	surface := transparentSurface
-	marker := surface(qgTheme.faintest).Render("  ")
+	marker := surface(sakuraTheme.faintest).Render("  ")
 	if selected {
-		surface = qgTheme.onSel
-		marker = surface(qgTheme.accent).Render("❯ ")
+		surface = sakuraTheme.onSel
+		marker = surface(sakuraTheme.accent).Render("❯ ")
 	}
 	label := strings.TrimSpace(item.Label)
 	if label == "" {
@@ -1247,7 +953,7 @@ func renderModelPickerRow(width int, selected bool, item pickerItem) string {
 	if item.Favorite {
 		prefix = "* "
 	}
-	left := marker + surface(qgTheme.ink).Render(prefix+label)
+	left := marker + surface(sakuraTheme.ink).Render(prefix+label)
 	return fillPaletteLine(left, width, surface)
 }
 

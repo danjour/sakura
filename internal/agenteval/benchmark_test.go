@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
+	"sakura/internal/streamjson"
 )
 
 func TestHarnessRunsSelectedTaskFromFixtureAndScoresResult(t *testing.T) {
@@ -84,7 +84,7 @@ func TestHarnessRunsAllTasksWhenTaskIDIsEmpty(t *testing.T) {
 				ID:                   "task-a",
 				Name:                 "Task A",
 				Prompt:               "change a",
-				WorkspaceFixture:     "fixtures/qg-mini",
+				WorkspaceFixture:     "fixtures/sakura-mini",
 				ExpectedChangedFiles: []string{"docs/STREAM_JSON_PROTOCOL.md"},
 				VerificationCommands: []Command{{ID: "verify-a", Name: "Verify A", Command: []string{"go", "test", "./..."}}},
 			},
@@ -92,7 +92,7 @@ func TestHarnessRunsAllTasksWhenTaskIDIsEmpty(t *testing.T) {
 				ID:                   "task-b",
 				Name:                 "Task B",
 				Prompt:               "change b",
-				WorkspaceFixture:     "fixtures/qg-mini",
+				WorkspaceFixture:     "fixtures/sakura-mini",
 				ExpectedChangedFiles: []string{"docs/NPM_WRAPPER_SMOKE.md"},
 				VerificationCommands: []Command{{ID: "verify-b", Name: "Verify B", Command: []string{"go", "test", "./..."}}},
 			},
@@ -147,7 +147,7 @@ func TestHarnessRunsEachSelectedTaskForEachModel(t *testing.T) {
 			ID:                   "task-a",
 			Name:                 "Task A",
 			Prompt:               "change a",
-			WorkspaceFixture:     "fixtures/qg-mini",
+			WorkspaceFixture:     "fixtures/sakura-mini",
 			ExpectedChangedFiles: []string{"docs/STREAM_JSON_PROTOCOL.md"},
 			VerificationCommands: []Command{{ID: "verify-a", Name: "Verify A", Command: []string{"go", "test", "./..."}}},
 		}},
@@ -200,7 +200,7 @@ func TestHarnessScoresTraceAndContextChecks(t *testing.T) {
 			ID:                   "task-a",
 			Name:                 "Task A",
 			Prompt:               "change a",
-			WorkspaceFixture:     "fixtures/qg-mini",
+			WorkspaceFixture:     "fixtures/sakura-mini",
 			ExpectedChangedFiles: []string{"docs/STREAM_JSON_PROTOCOL.md"},
 			RequiredTraceEvents:  []string{"tool:apply_patch", "tool:read_file"},
 			ContextChecks: ContextChecks{

@@ -14,7 +14,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/installtxn"
+	"sakura/internal/installtxn"
 )
 
 const manifestFileName = "plugin.json"
@@ -299,7 +299,7 @@ func fetchSource(ctx context.Context, source string, runner GitRunner) (string, 
 	if runner == nil {
 		runner = defaultGitRunner
 	}
-	temp, err := os.MkdirTemp("", "qg-plugin-fetch-")
+	temp, err := os.MkdirTemp("", "sakura-plugin-fetch-")
 	if err != nil {
 		return "", func() {}, fmt.Errorf("create temp dir: %w", err)
 	}

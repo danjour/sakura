@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
-	qgSandbox "github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuracommands"
+	sakuraSandbox "sakura/internal/sandbox"
 )
 
 type sandboxCheckOptions struct {
@@ -21,10 +21,10 @@ type sandboxCheckOptions struct {
 }
 
 type sandboxCheckReport struct {
-	Tool     string                               `json:"tool"`
-	Plan     qgcommands.SandboxPlanSnapshot       `json:"plan"`
-	Decision qgcommands.SandboxDecisionSnapshot   `json:"decision"`
-	Grant    qgcommands.SandboxGrantMatchSnapshot `json:"grant"`
+	Tool     string                                   `json:"tool"`
+	Plan     sakuracommands.SandboxPlanSnapshot       `json:"plan"`
+	Decision sakuracommands.SandboxDecisionSnapshot   `json:"decision"`
+	Grant    sakuracommands.SandboxGrantMatchSnapshot `json:"grant"`
 }
 
 func runSandboxCheck(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
@@ -39,7 +39,7 @@ func runSandboxCheck(args []string, stdout io.Writer, stderr io.Writer, deps app
 		return exitSuccess
 	}
 	if strings.TrimSpace(options.tool) == "" {
-		return writeExecUsageError(stderr, "tool name is required: qg sandbox check <tool> [flags]")
+		return writeExecUsageError(stderr, "tool name is required: sakura sandbox check <tool> [flags]")
 	}
 
 	workspaceRoot, err := resolveWorkspaceRoot("", deps)
@@ -54,8 +54,8 @@ func runSandboxCheck(args []string, stdout io.Writer, stderr io.Writer, deps app
 	if err != nil {
 		return writeAppError(stderr, err.Error(), exitProvider)
 	}
-	policy := applyConfiguredSandboxPolicy(qgSandbox.DefaultPolicy(), resolved.Sandbox)
-	backend := deps.selectSandboxBackend(qgSandbox.BackendOptions{})
+	policy := applyConfiguredSandboxPolicy(sakuraSandbox.DefaultPolicy(), resolved.Sandbox)
+	backend := deps.selectSandboxBackend(sakuraSandbox.BackendOptions{})
 	plan := backend.BuildPlan(workspaceRoot, policy)
 
 	sideEffect, err := parseSandboxCheckSideEffect(options.sideEffect)
@@ -73,11 +73,11 @@ func runSandboxCheck(args []string, stdout io.Writer, stderr io.Writer, deps app
 		}
 	}
 
-	scope, err := qgSandbox.NewScope(workspaceRoot, resolved.Sandbox.AdditionalWriteRoots)
+	scope, err := sakuraSandbox.NewScope(workspaceRoot, resolved.Sandbox.AdditionalWriteRoots)
 	if err != nil {
 		return writeAppError(stderr, err.Error(), exitProvider)
 	}
-	engine := qgSandbox.NewEngine(qgSandbox.EngineOptions{
+	engine := sakuraSandbox.NewEngine(sakuraSandbox.EngineOptions{
 		WorkspaceRoot: workspaceRoot,
 		Policy:        policy,
 		Store:         store,
@@ -86,11 +86,11 @@ func runSandboxCheck(args []string, stdout io.Writer, stderr io.Writer, deps app
 	})
 	ctx, stop := signalContext()
 	defer stop()
-	decision := engine.Evaluate(ctx, qgSandbox.Request{
+	decision := engine.Evaluate(ctx, sakuraSandbox.Request{
 		WorkspaceRoot:  workspaceRoot,
 		ToolName:       options.tool,
 		SideEffect:     sideEffect,
-		PermissionMode: qgSandbox.PermissionModeAsk,
+		PermissionMode: sakuraSandbox.PermissionModeAsk,
 		Args:           requestArgs,
 		Reason:         strings.TrimSpace(options.reason),
 	})
@@ -102,9 +102,9 @@ func runSandboxCheck(args []string, stdout io.Writer, stderr io.Writer, deps app
 
 	report := sandboxCheckReport{
 		Tool:     strings.TrimSpace(options.tool),
-		Plan:     qgcommands.SandboxPlanSnapshotFromPlan(plan),
-		Decision: qgcommands.SandboxDecisionSnapshotFromDecision(decision),
-		Grant:    qgcommands.SandboxGrantMatchSnapshotFromLookup(options.tool, lookup),
+		Plan:     sakuracommands.SandboxPlanSnapshotFromPlan(plan),
+		Decision: sakuracommands.SandboxDecisionSnapshotFromDecision(decision),
+		Grant:    sakuracommands.SandboxGrantMatchSnapshotFromLookup(options.tool, lookup),
 	}
 
 	if options.json {
@@ -176,18 +176,18 @@ func assignSandboxCheckFlag(options *sandboxCheckOptions, flag string, value str
 	}
 }
 
-func parseSandboxCheckSideEffect(value string) (qgSandbox.SideEffect, error) {
+func parseSandboxCheckSideEffect(value string) (sakuraSandbox.SideEffect, error) {
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "", "read":
-		return qgSandbox.SideEffectRead, nil
+		return sakuraSandbox.SideEffectRead, nil
 	case "write":
-		return qgSandbox.SideEffectWrite, nil
+		return sakuraSandbox.SideEffectWrite, nil
 	case "shell":
-		return qgSandbox.SideEffectShell, nil
+		return sakuraSandbox.SideEffectShell, nil
 	case "network":
-		return qgSandbox.SideEffectNetwork, nil
+		return sakuraSandbox.SideEffectNetwork, nil
 	case "none":
-		return qgSandbox.SideEffectNone, nil
+		return sakuraSandbox.SideEffectNone, nil
 	default:
 		return "", execUsageError{fmt.Sprintf("invalid --side-effect %q: expected read, write, shell, network, or none", value)}
 	}

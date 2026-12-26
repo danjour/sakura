@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/sandbox"
 )
 
 func denyReadFixture(t *testing.T) (string, *sandbox.Engine) {

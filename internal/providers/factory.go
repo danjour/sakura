@@ -3,17 +3,18 @@ package providers
 import (
 	"fmt"
 	"net/http"
+	"sakura/internal/gateway"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/anthropic"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/gemini"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/openai"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/providers/anthropic"
+	"sakura/internal/providers/gemini"
+	"sakura/internal/providers/openai"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
 )
 
 type Options struct {
@@ -23,9 +24,9 @@ type Options struct {
 	OAuthResolver providerio.TokenResolver
 }
 
-const QGConversationIDHeader = "X-QG-Conversation-ID"
+var SakuraConversationIDHeader = gateway.ConversationIDHeader
 
-func New(profile config.ProviderProfile, options Options) (qgruntime.Provider, error) {
+func New(profile config.ProviderProfile, options Options) (sakuraruntime.Provider, error) {
 	resolved, err := resolveProfile(profile, options)
 	if err != nil {
 		return nil, err
@@ -54,7 +55,7 @@ func New(profile config.ProviderProfile, options Options) (qgruntime.Provider, e
 			HTTPClient:            options.HTTPClient,
 			UserAgent:             options.UserAgent,
 			ParseThinkTags:        parseThinkTagsForProfile(profile, resolved),
-			DisablePromptCacheKey: resolved.providerKind == config.ProviderKindOpenAICompatible && !config.IsQGEndpoint(resolved.baseURL),
+			DisablePromptCacheKey: resolved.providerKind == config.ProviderKindOpenAICompatible && !config.IsSakuraEndpoint(resolved.baseURL),
 			SessionHeader:         conversationHeader(resolved.baseURL),
 			OAuthResolver:         options.OAuthResolver,
 			AuthHint:              resolved.authHint(),
@@ -96,34 +97,34 @@ func New(profile config.ProviderProfile, options Options) (qgruntime.Provider, e
 }
 
 func conversationHeader(baseURL string) string {
-	if !config.IsQGEndpoint(baseURL) {
+	if !config.IsSakuraEndpoint(baseURL) {
 		return ""
 	}
-	return QGConversationIDHeader
+	return SakuraConversationIDHeader
 }
 
-func resolveCapabilities(profile config.ProviderProfile, options Options) (qgruntime.ProviderCapabilities, error) {
+func resolveCapabilities(profile config.ProviderProfile, options Options) (sakuraruntime.ProviderCapabilities, error) {
 	resolved, err := resolveProfile(profile, options)
 	if err != nil {
-		return qgruntime.ProviderCapabilities{}, err
+		return sakuraruntime.ProviderCapabilities{}, err
 	}
-	caps := qgruntime.ProviderCapabilities{
+	caps := sakuraruntime.ProviderCapabilities{
 		Model:           resolved.apiModel,
 		MaxOutputTokens: resolved.maxOutputTokens,
 	}
-	if !resolved.qg {
+	if !resolved.sakura {
 		return caps, nil
 	}
 	registry, err := defaultRegistry(options.ModelRegistry)
 	if err != nil {
-		return qgruntime.ProviderCapabilities{}, err
+		return sakuraruntime.ProviderCapabilities{}, err
 	}
 	if entry, ok := registry.Get(strings.TrimSpace(profile.Model)); ok {
 		caps.ContextWindow = entry.ContextLimits.ContextWindow
 		caps.SupportsVision = entry.Supports(modelregistry.ModelCapabilityVision)
 		caps.SupportsReasoning = entry.Supports(modelregistry.ModelCapabilityReasoning)
 		caps.SupportsPromptCache = entry.Supports(modelregistry.ModelCapabilityPromptCache)
-		offer, _ := registry.EffortModel(entry.ID, modelregistry.ProviderQG)
+		offer, _ := registry.EffortModel(entry.ID, modelregistry.ProviderSakura)
 		for _, effort := range offer.Offered() {
 			caps.ReasoningEfforts = append(caps.ReasoningEfforts, string(effort))
 		}
@@ -171,11 +172,11 @@ type resolvedProfile struct {
 	apiModel        string
 	baseURL         string
 	maxOutputTokens int
-	qg              bool
+	sakura          bool
 }
 
 func (resolved resolvedProfile) authHint() string {
-	if resolved.qg {
+	if resolved.sakura {
 		return ""
 	}
 	return providerio.APIKeyAuthHint
@@ -235,8 +236,8 @@ func resolveProfile(profile config.ProviderProfile, options Options) (resolvedPr
 		baseURL = defaultBaseURL(providerKind)
 	}
 
-	qg := (hasDescriptor && descriptor.ID == providercatalog.QGID) || config.IsQGEndpoint(baseURL)
-	if qg {
+	sakura := (hasDescriptor && descriptor.ID == providercatalog.SakuraID) || config.IsSakuraEndpoint(baseURL)
+	if sakura {
 		registry, err := defaultRegistry(options.ModelRegistry)
 		if err != nil {
 			return resolvedProfile{}, err
@@ -248,21 +249,21 @@ func resolveProfile(profile config.ProviderProfile, options Options) (resolvedPr
 			}
 			if providerKind == config.ProviderKindOpenAICompatible {
 				if !entry.AllowsProvider(modelregistry.ProviderOpenAICompatible) {
-					return resolvedProfile{}, fmt.Errorf("qg model %s belongs to %s, not %s", entry.ID, entry.Provider, modelregistry.ProviderOpenAICompatible)
+					return resolvedProfile{}, fmt.Errorf("sakura model %s belongs to %s, not %s", entry.ID, entry.Provider, modelregistry.ProviderOpenAICompatible)
 				}
 			} else if providerKind == config.ProviderKindAnthropicCompat {
 				if !entry.AllowsProvider(modelregistry.ProviderAnthropic) {
-					return resolvedProfile{}, fmt.Errorf("qg model %s belongs to %s, not %s", entry.ID, entry.Provider, providerKind)
+					return resolvedProfile{}, fmt.Errorf("sakura model %s belongs to %s, not %s", entry.ID, entry.Provider, providerKind)
 				}
 			} else if providerKind != modelProvider {
-				return resolvedProfile{}, fmt.Errorf("qg model %s belongs to %s, not %s", entry.ID, entry.Provider, providerKind)
+				return resolvedProfile{}, fmt.Errorf("sakura model %s belongs to %s, not %s", entry.ID, entry.Provider, providerKind)
 			}
 			return resolvedProfile{
 				providerKind:    providerKind,
 				apiModel:        entry.APIModel,
 				baseURL:         baseURL,
 				maxOutputTokens: entry.ContextLimits.MaxOutputTokens,
-				qg:              true,
+				sakura:          true,
 			}, nil
 		}
 	}
@@ -274,7 +275,7 @@ func resolveProfile(profile config.ProviderProfile, options Options) (resolvedPr
 		providerKind: providerKind,
 		apiModel:     model,
 		baseURL:      baseURL,
-		qg:           qg,
+		sakura:       sakura,
 	}, nil
 }
 
@@ -287,7 +288,7 @@ func defaultBaseURL(kind config.ProviderKind) string {
 	case config.ProviderKindGoogle:
 		return config.GoogleBaseURL
 	default:
-		return config.QGBaseURL
+		return config.SakuraBaseURL
 	}
 }
 
@@ -304,7 +305,7 @@ func explicitProviderKind(profile config.ProviderProfile) (config.ProviderKind, 
 }
 
 func configKind(provider modelregistry.ProviderKind) config.ProviderKind {
-	if provider == modelregistry.ProviderQG {
+	if provider == modelregistry.ProviderSakura {
 		return config.ProviderKindOpenAICompatible
 	}
 	return config.ProviderKind(provider)

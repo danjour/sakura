@@ -7,11 +7,11 @@ import (
 )
 
 func TestLocalTranscribeRealBinary(t *testing.T) {
-	binary := os.Getenv("QG_STT_TEST_BINARY")
-	model := os.Getenv("QG_STT_TEST_MODEL")
-	wav := os.Getenv("QG_STT_TEST_WAV")
+	binary := os.Getenv("SAKURA_STT_TEST_BINARY")
+	model := os.Getenv("SAKURA_STT_TEST_MODEL")
+	wav := os.Getenv("SAKURA_STT_TEST_WAV")
 	if binary == "" || model == "" || wav == "" {
-		t.Skip("set QG_STT_TEST_BINARY, QG_STT_TEST_MODEL, QG_STT_TEST_WAV to run the real-engine smoke test")
+		t.Skip("set SAKURA_STT_TEST_BINARY, SAKURA_STT_TEST_MODEL, SAKURA_STT_TEST_WAV to run the real-engine smoke test")
 	}
 	audio, err := os.ReadFile(wav)
 	if err != nil {

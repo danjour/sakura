@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/providercatalog"
 )
 
 type Model struct {
@@ -23,21 +23,21 @@ type Model struct {
 	Source                 string
 }
 
-var qgCuratedModels = []Model{
-	{ID: "muse-ember-1.1", Description: "catalog default (QG default coding model)"},
-	{ID: "claude-haiku-5.5", Description: "QG model"},
-	{ID: "deepseek-v4-pro", Description: "QG model"},
-	{ID: "deepseek-v4.1-flash", Description: "QG model"},
-	{ID: "gemini-4-argon", Description: "QG model"},
-	{ID: "glm-5.2", Description: "QG model"},
-	{ID: "glm-5.3", Description: "QG model"},
-	{ID: "glm-5.3-flash", Description: "QG model"},
-	{ID: "gpt-6-luna", Description: "QG model"},
-	{ID: "gpt-6.1-terra", Description: "QG model"},
-	{ID: "grok-4.7", Description: "QG model"},
-	{ID: "kimi-k3", Description: "QG model"},
-	{ID: "kimi-k3.1-pro", Description: "QG model"},
-	{ID: "qwen3.8-omni-flash", Description: "QG model"},
+var sakuraCuratedModels = []Model{
+	{ID: "muse-ember-1.1", Description: "catalog default (Sakura default coding model)"},
+	{ID: "claude-haiku-5.5", Description: "Sakura model"},
+	{ID: "deepseek-v4-pro", Description: "Sakura model"},
+	{ID: "deepseek-v4.1-flash", Description: "Sakura model"},
+	{ID: "gemini-4-argon", Description: "Sakura model"},
+	{ID: "glm-5.2", Description: "Sakura model"},
+	{ID: "glm-5.3", Description: "Sakura model"},
+	{ID: "glm-5.3-flash", Description: "Sakura model"},
+	{ID: "gpt-6-luna", Description: "Sakura model"},
+	{ID: "gpt-6.1-terra", Description: "Sakura model"},
+	{ID: "grok-4.7", Description: "Sakura model"},
+	{ID: "kimi-k3", Description: "Sakura model"},
+	{ID: "kimi-k3.1-pro", Description: "Sakura model"},
+	{ID: "qwen3.8-omni-flash", Description: "Sakura model"},
 }
 
 var geminiCuratedModels = []Model{
@@ -51,7 +51,7 @@ var geminiCuratedModels = []Model{
 }
 
 var curatedModels = map[string][]Model{
-	"qg": qgCuratedModels,
+	"sakura": sakuraCuratedModels,
 	"openai": {
 		{ID: "gpt-4.1", Description: "catalog default"},
 		{ID: "gpt-5.5", Description: "frontier model"},

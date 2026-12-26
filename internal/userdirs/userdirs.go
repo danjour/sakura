@@ -135,13 +135,13 @@ func homePreferringHomeEnv(env Environment) (string, error) {
 type ConfigMode int
 
 const (
-	ConfigModeQG ConfigMode = iota
+	ConfigModeSakura ConfigMode = iota
 	ConfigModeManual
 	ConfigModeManualCwd
 )
 
 func ConfigHome(env Environment, mode ConfigMode) (string, error) {
-	if mode == ConfigModeQG {
+	if mode == ConfigModeSakura {
 		if env.goos() == "darwin" {
 			if xdg := strings.TrimSpace(env.lookup("XDG_CONFIG_HOME")); xdg != "" {
 				return xdg, nil

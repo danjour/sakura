@@ -8,23 +8,23 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
-func malformedCallTurn(id string, payload string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: id, ToolName: "read_file"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: id, ArgumentsFragment: payload},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: id},
-		{Type: qgruntime.StreamEventDone},
+func malformedCallTurn(id string, payload string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: id, ToolName: "read_file"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: id, ArgumentsFragment: payload},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: id},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
-func parseErrorSeenByModel(t *testing.T, request qgruntime.CompletionRequest) string {
+func parseErrorSeenByModel(t *testing.T, request sakuraruntime.CompletionRequest) string {
 	t.Helper()
 	for _, message := range request.Messages {
-		if message.Role == qgruntime.MessageRoleTool && strings.Contains(message.Content, "Failed to parse arguments for read_file") {
+		if message.Role == sakuraruntime.MessageRoleTool && strings.Contains(message.Content, "Failed to parse arguments for read_file") {
 			return message.Content
 		}
 	}
@@ -36,9 +36,9 @@ func TestRunShowsTheModelTheArgumentsItFailedToParse(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(t.TempDir(), nil))
 	const payload = `{"path":"README.md","limit":`
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		malformedCallTurn("call-1", payload),
-		{{Type: qgruntime.StreamEventText, Content: "recovered"}, {Type: qgruntime.StreamEventDone}},
+		{{Type: sakuraruntime.StreamEventText, Content: "recovered"}, {Type: sakuraruntime.StreamEventDone}},
 	}}
 
 	if _, err := Run(context.Background(), "read", provider, Options{Registry: registry, MaxTurns: 2}); err != nil {
@@ -50,7 +50,7 @@ func TestRunShowsTheModelTheArgumentsItFailedToParse(t *testing.T) {
 		t.Fatalf("the model must see the arguments it sent, got %q", seen)
 	}
 	for _, message := range provider.requests[1].Messages {
-		if message.Role == qgruntime.MessageRoleAssistant && len(message.ToolCalls) > 0 {
+		if message.Role == sakuraruntime.MessageRoleAssistant && len(message.ToolCalls) > 0 {
 			if got := message.ToolCalls[0].Arguments; !json.Valid([]byte(got)) || got != "{}" {
 				t.Fatalf("replayed call arguments must stay sanitized, got %q", got)
 			}
@@ -62,9 +62,9 @@ func TestRunCapsTheEchoOfUnparseableArguments(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(t.TempDir(), nil))
 	payload := `{"path":"HEAD-MARK` + strings.Repeat("x", 20000) + `TAIL-MARK`
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		malformedCallTurn("call-1", payload),
-		{{Type: qgruntime.StreamEventText, Content: "recovered"}, {Type: qgruntime.StreamEventDone}},
+		{{Type: sakuraruntime.StreamEventText, Content: "recovered"}, {Type: sakuraruntime.StreamEventDone}},
 	}}
 
 	if _, err := Run(context.Background(), "read", provider, Options{Registry: registry, MaxTurns: 2}); err != nil {
@@ -83,7 +83,7 @@ func TestRunCapsTheEchoOfUnparseableArguments(t *testing.T) {
 func TestRunStillStopsWhenEveryMalformedPayloadDiffers(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(t.TempDir(), nil))
-	turns := make([][]qgruntime.StreamEvent, 0, 10)
+	turns := make([][]sakuraruntime.StreamEvent, 0, 10)
 	for i := 0; i < 10; i++ {
 		turns = append(turns, malformedCallTurn("call-"+strconv.Itoa(i), `[`+strconv.Itoa(i)+`,"README.md"`))
 	}

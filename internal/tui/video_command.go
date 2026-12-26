@@ -10,10 +10,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediajobs"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/mediajobs"
+	"sakura/internal/sakuraaccount"
 )
 
 func (m model) handleVideoCommand(arg string) (model, tea.Cmd) {
@@ -179,7 +179,7 @@ func videoModelList(models []agent.MediaModel, active []mediajobs.Snapshot) stri
 			list.WriteString(i18n.T(i18n.TUIMediaPriceNotPublished))
 			continue
 		}
-		price, err := qgaccount.FormatBRL(entry.PricePerSecondBRL)
+		price, err := sakuraaccount.FormatBRL(entry.PricePerSecondBRL)
 		if err != nil {
 			list.WriteString(i18n.T(i18n.TUIMediaPriceNotPublished))
 			continue

@@ -2,8 +2,8 @@ package modelregistry
 
 import "testing"
 
-func qgOffer(registry Registry, id string) []ReasoningEffort {
-	model, _ := registry.EffortModel(id, ProviderQG)
+func sakuraOffer(registry Registry, id string) []ReasoningEffort {
+	model, _ := registry.EffortModel(id, ProviderSakura)
 	return model.Offered()
 }
 
@@ -35,7 +35,7 @@ func TestReasoningEffortsFallbackForGPT5AndOSeries(t *testing.T) {
 		{"nvidia/llama-3.1-nemotron-70b-instruct", nil},
 	}
 	for _, c := range cases {
-		got := qgOffer(reg, c.name)
+		got := sakuraOffer(reg, c.name)
 		if len(got) != len(c.want) {
 			t.Fatalf("%s: got %v, want %v", c.name, got, c.want)
 		}

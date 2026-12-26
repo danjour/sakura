@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/execution"
+	"sakura/internal/sandbox"
+	"sakura/internal/testutil"
 )
 
 type localNetworkProbeServer struct {

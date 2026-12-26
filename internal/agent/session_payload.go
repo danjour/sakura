@@ -1,6 +1,6 @@
 package agent
 
-import "github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+import "sakura/internal/sessions"
 
 func (event PermissionEvent) SessionPayloadInput() sessions.PermissionEventInput {
 	return sessions.PermissionEventInput{

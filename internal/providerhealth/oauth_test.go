@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestProbeAuthenticatesWithTheOAuthResolverAndRetriesOnceAfter401(t *testing.T) {

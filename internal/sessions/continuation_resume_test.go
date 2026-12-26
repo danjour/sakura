@@ -11,16 +11,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestRepairOrphanInsertsInlineBeforeNextMessage(t *testing.T) {
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleAssistant, Content: "one", ToolCalls: []qgruntime.ToolCall{{ID: "c1", Name: "read_it", Arguments: "{}"}}},
-		{Role: qgruntime.MessageRoleTool, Content: "ok", ToolCallID: "c1"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "two", ToolCalls: []qgruntime.ToolCall{{ID: "c2", Name: "write_file", Arguments: "{}"}, {ID: "c3", Name: "read_it", Arguments: "{}"}}},
-		{Role: qgruntime.MessageRoleTool, Content: "ok", ToolCallID: "c2"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "three"},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "one", ToolCalls: []sakuraruntime.ToolCall{{ID: "c1", Name: "read_it", Arguments: "{}"}}},
+		{Role: sakuraruntime.MessageRoleTool, Content: "ok", ToolCallID: "c1"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "two", ToolCalls: []sakuraruntime.ToolCall{{ID: "c2", Name: "write_file", Arguments: "{}"}, {ID: "c3", Name: "read_it", Arguments: "{}"}}},
+		{Role: sakuraruntime.MessageRoleTool, Content: "ok", ToolCallID: "c2"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "three"},
 	}
 	fixed := RepairOrphanToolCalls(msgs)
 	if len(fixed) != len(msgs)+1 {
@@ -29,10 +29,10 @@ func TestRepairOrphanInsertsInlineBeforeNextMessage(t *testing.T) {
 	synthetic := -1
 	c2results := 0
 	for i, m := range fixed {
-		if m.Role == qgruntime.MessageRoleTool && m.ToolCallID == "c3" {
+		if m.Role == sakuraruntime.MessageRoleTool && m.ToolCallID == "c3" {
 			synthetic = i
 		}
-		if m.Role == qgruntime.MessageRoleTool && m.ToolCallID == "c2" {
+		if m.Role == sakuraruntime.MessageRoleTool && m.ToolCallID == "c2" {
 			c2results++
 		}
 	}
@@ -45,9 +45,9 @@ func TestRepairOrphanInsertsInlineBeforeNextMessage(t *testing.T) {
 	if !fixed[synthetic].IsError {
 		t.Fatal("synthetic result must be IsError")
 	}
-	valid := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleAssistant, Content: "x", ToolCalls: []qgruntime.ToolCall{{ID: "c1", Name: "read_it", Arguments: "{}"}}},
-		{Role: qgruntime.MessageRoleTool, Content: "ok", ToolCallID: "c1"},
+	valid := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "x", ToolCalls: []sakuraruntime.ToolCall{{ID: "c1", Name: "read_it", Arguments: "{}"}}},
+		{Role: sakuraruntime.MessageRoleTool, Content: "ok", ToolCallID: "c1"},
 	}
 	if out := RepairOrphanToolCalls(valid); len(out) != len(valid) {
 		t.Fatalf("valid conversation must not grow: %#v", out)
@@ -82,10 +82,10 @@ func TestReconstructContinuationMessagesFiltersAndMerges(t *testing.T) {
 	if len(msgs) != 5 {
 		t.Fatalf("len = %d, want 5 (user, merged assistant, tool, tool, assistant; usage/error skipped)", len(msgs))
 	}
-	if msgs[0].Role != qgruntime.MessageRoleUser || msgs[0].Content != "do it" {
+	if msgs[0].Role != sakuraruntime.MessageRoleUser || msgs[0].Content != "do it" {
 		t.Fatalf("msg0 = %#v", msgs[0])
 	}
-	if msgs[1].Role != qgruntime.MessageRoleAssistant || len(msgs[1].ToolCalls) != 2 {
+	if msgs[1].Role != sakuraruntime.MessageRoleAssistant || len(msgs[1].ToolCalls) != 2 {
 		t.Fatalf("tool calls must merge into one assistant message: %#v", msgs[1])
 	}
 	if msgs[2].ToolCallID != "c1" || msgs[2].Content != "contents" || msgs[2].IsError {
@@ -108,10 +108,10 @@ func TestBackfillOrphanResultsAppendsMissingCallAndResult(t *testing.T) {
 	if _, err := store.AppendEvent(session.SessionID, AppendEventInput{Type: EventMessage, Payload: map[string]any{"role": "user", "content": "go"}}); err != nil {
 		t.Fatal(err)
 	}
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "go"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "", ToolCalls: []qgruntime.ToolCall{{ID: "c9", Name: "write_file", Arguments: "{}"}}},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "go"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "", ToolCalls: []sakuraruntime.ToolCall{{ID: "c9", Name: "write_file", Arguments: "{}"}}},
 	}
 	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 1, Messages: msgs}
 	added, err := store.BackfillOrphanResults(session.SessionID, &snap)
@@ -157,11 +157,11 @@ func TestBackfillOrphanResultsSkipsAnsweredCalls(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "go"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "", ToolCalls: []qgruntime.ToolCall{{ID: "c1", Name: "read_it", Arguments: "{}"}}},
-		{Role: qgruntime.MessageRoleTool, Content: "out", ToolCallID: "c1"},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "go"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "", ToolCalls: []sakuraruntime.ToolCall{{ID: "c1", Name: "read_it", Arguments: "{}"}}},
+		{Role: sakuraruntime.MessageRoleTool, Content: "out", ToolCallID: "c1"},
 	}
 	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 3, Messages: msgs}
 	added, err := store.BackfillOrphanResults(session.SessionID, &snap)
@@ -171,36 +171,36 @@ func TestBackfillOrphanResultsSkipsAnsweredCalls(t *testing.T) {
 }
 
 func TestValidateContinuationSnapshot(t *testing.T) {
-	valid := ContinuationSnapshot{Version: continuationVersion, SessionID: "s1", ModelID: "m", EventSeq: 2, Messages: []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "hi"},
+	valid := ContinuationSnapshot{Version: continuationVersion, SessionID: "s1", ModelID: "m", EventSeq: 2, Messages: []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
 	}}
 	if err := ValidateContinuationSnapshot("s1", &valid); err != nil {
 		t.Fatalf("valid snapshot rejected: %v", err)
 	}
 	userFirst := valid
-	userFirst.Messages = append([]qgruntime.Message(nil), valid.Messages[1:]...)
+	userFirst.Messages = append([]sakuraruntime.Message(nil), valid.Messages[1:]...)
 	if err := ValidateContinuationSnapshot("s1", &userFirst); err != nil {
 		t.Fatalf("user-first snapshot rejected: %v", err)
 	}
 	for name, mutate := range map[string]func(*ContinuationSnapshot){
 		"empty messages": func(s *ContinuationSnapshot) { s.Messages = nil },
 		"non-conversation opener": func(s *ContinuationSnapshot) {
-			s.Messages[0] = qgruntime.Message{Role: qgruntime.MessageRoleTool, Content: "x", ToolCallID: "c0"}
+			s.Messages[0] = sakuraruntime.Message{Role: sakuraruntime.MessageRoleTool, Content: "x", ToolCallID: "c0"}
 		},
 		"unknown role": func(s *ContinuationSnapshot) {
-			s.Messages = append(s.Messages, qgruntime.Message{Role: "wizard", Content: "hi"})
+			s.Messages = append(s.Messages, sakuraruntime.Message{Role: "wizard", Content: "hi"})
 		},
 		"tool result without call id": func(s *ContinuationSnapshot) {
-			s.Messages = append(s.Messages, qgruntime.Message{Role: qgruntime.MessageRoleTool, Content: "x"})
+			s.Messages = append(s.Messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleTool, Content: "x"})
 		},
 		"orphan call": func(s *ContinuationSnapshot) {
-			s.Messages = append(s.Messages, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{{ID: "zzz", Name: "x", Arguments: "{}"}}})
+			s.Messages = append(s.Messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{{ID: "zzz", Name: "x", Arguments: "{}"}}})
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			cp := valid
-			cp.Messages = append([]qgruntime.Message(nil), valid.Messages...)
+			cp.Messages = append([]sakuraruntime.Message(nil), valid.Messages...)
 			mutate(&cp)
 			if err := ValidateContinuationSnapshot("s1", &cp); err == nil {
 				t.Fatal("expected a validation error")
@@ -221,7 +221,7 @@ func TestReadContinuationRejectsForeignSessionID(t *testing.T) {
 	if _, err := os.ReadFile(filepath.Join(store.RootDir, a.SessionID, ContinuationFile)); err == nil {
 		t.Fatal("expected no snapshot yet")
 	}
-	snap := ContinuationSnapshot{SessionID: "sess_aaa", ModelID: "m", EventSeq: 0, Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "s"}}}
+	snap := ContinuationSnapshot{SessionID: "sess_aaa", ModelID: "m", EventSeq: 0, Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "s"}}}
 	if err := (&continuationV1Backend{store: store}).Write(snap); err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ func TestContinuationFreshRewindIsStale(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 99, Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "s"}}}
+	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 99, Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "s"}}}
 	fresh, _, err := store.CheckContinuationFresh(session.SessionID, &snap)
 	if err != nil {
 		t.Fatal(err)
@@ -259,13 +259,13 @@ func TestContinuationFreshRewindIsStale(t *testing.T) {
 }
 
 func TestFilterContinuationForModelDropsSystemAndReasoningOnSwitch(t *testing.T) {
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "frozen system of family A"},
-		{Role: qgruntime.MessageRoleUser, Content: "hi"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "working",
-			Reasoning: []qgruntime.ReasoningBlock{{Provider: "anthropic", Type: "thinking", Text: "family A thoughts", Signature: "sig-r"}},
-			ToolCalls: []qgruntime.ToolCall{{ID: "c1", Name: "read_it", Arguments: "{}", ProviderCallID: "native-1", Signature: "sig"}}},
-		{Role: qgruntime.MessageRoleTool, Content: "out", ToolCallID: "c1", ToolCallProviderID: "native-1"},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "frozen system of family A"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "working",
+			Reasoning: []sakuraruntime.ReasoningBlock{{Provider: "anthropic", Type: "thinking", Text: "family A thoughts", Signature: "sig-r"}},
+			ToolCalls: []sakuraruntime.ToolCall{{ID: "c1", Name: "read_it", Arguments: "{}", ProviderCallID: "native-1", Signature: "sig"}}},
+		{Role: sakuraruntime.MessageRoleTool, Content: "out", ToolCallID: "c1", ToolCallProviderID: "native-1"},
 	}
 	kept := FilterContinuationForModel(msgs, "model-a", "model-a")
 	if len(kept) != len(msgs) || kept[0].Content != "frozen system of family A" {
@@ -275,7 +275,7 @@ func TestFilterContinuationForModelDropsSystemAndReasoningOnSwitch(t *testing.T)
 		t.Fatal("same-model filter must keep reasoning blocks")
 	}
 	switched := FilterContinuationForModel(msgs, "model-a", "model-b")
-	if len(switched) == 0 || switched[0].Role == qgruntime.MessageRoleSystem {
+	if len(switched) == 0 || switched[0].Role == sakuraruntime.MessageRoleSystem {
 		t.Fatalf("switched wire must drop the frozen system, got %#v", switched[0])
 	}
 	for _, message := range switched {
@@ -287,7 +287,7 @@ func TestFilterContinuationForModelDropsSystemAndReasoningOnSwitch(t *testing.T)
 				t.Fatalf("provider-native ids must not cross families: %#v", call)
 			}
 		}
-		if message.Role == qgruntime.MessageRoleTool && message.ToolCallProviderID != "" {
+		if message.Role == sakuraruntime.MessageRoleTool && message.ToolCallProviderID != "" {
 			t.Fatalf("tool provider id must not cross families: %#v", message)
 		}
 	}
@@ -298,14 +298,14 @@ func TestFilterContinuationForModelDropsSystemAndReasoningOnSwitch(t *testing.T)
 				foundCall = true
 			}
 		}
-		if message.Role == qgruntime.MessageRoleTool && message.ToolCallID == "c1" && message.Content == "out" {
+		if message.Role == sakuraruntime.MessageRoleTool && message.ToolCallID == "c1" && message.Content == "out" {
 			foundResult = true
 		}
 	}
 	if !foundCall || !foundResult {
 		t.Fatal("switch must keep the conversation, only strip provider-native parts")
 	}
-	if msgs[0].Role != qgruntime.MessageRoleSystem || len(msgs[2].Reasoning) != 1 || msgs[2].ToolCalls[0].ProviderCallID != "native-1" {
+	if msgs[0].Role != sakuraruntime.MessageRoleSystem || len(msgs[2].Reasoning) != 1 || msgs[2].ToolCalls[0].ProviderCallID != "native-1" {
 		t.Fatal("filter must not mutate its input")
 	}
 }
@@ -319,11 +319,11 @@ func TestContinuationFreshCoversSameStepCallDrift(t *testing.T) {
 	if _, err := store.AppendEvent(session.SessionID, AppendEventInput{Type: EventMessage, Payload: map[string]any{"role": "user", "content": "go"}}); err != nil {
 		t.Fatal(err)
 	}
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "go"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "", ToolCalls: []qgruntime.ToolCall{{ID: "c1", Name: "bash", Arguments: "{}"}}},
-		{Role: qgruntime.MessageRoleTool, Content: interruptedToolResultNotice, ToolCallID: "c1", IsError: true},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "go"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "", ToolCalls: []sakuraruntime.ToolCall{{ID: "c1", Name: "bash", Arguments: "{}"}}},
+		{Role: sakuraruntime.MessageRoleTool, Content: interruptedToolResultNotice, ToolCallID: "c1", IsError: true},
 	}
 	snap := ContinuationSnapshot{SessionID: session.SessionID, ModelID: "m", EventSeq: 1, Messages: msgs}
 	if _, err := store.AppendEvent(session.SessionID, AppendEventInput{Type: EventToolCall, Payload: map[string]any{"id": "c1", "name": "bash", "arguments": "{}"}}); err != nil {
@@ -397,10 +397,10 @@ func TestSessionLockedErrorMessage(t *testing.T) {
 }
 
 func TestSessionLockRefusesOtherProcess(t *testing.T) {
-	if os.Getenv("QG_TEST_LOCK_CHILD") == "1" {
-		root := os.Getenv("QG_TEST_LOCK_ROOT")
-		sid := os.Getenv("QG_TEST_LOCK_SESSION")
-		ready := os.Getenv("QG_TEST_LOCK_READY")
+	if os.Getenv("SAKURA_TEST_LOCK_CHILD") == "1" {
+		root := os.Getenv("SAKURA_TEST_LOCK_ROOT")
+		sid := os.Getenv("SAKURA_TEST_LOCK_SESSION")
+		ready := os.Getenv("SAKURA_TEST_LOCK_READY")
 		store := NewStore(StoreOptions{RootDir: root})
 		lock, err := store.TryAcquireSessionLock(sid)
 		if err != nil {
@@ -421,10 +421,10 @@ func TestSessionLockRefusesOtherProcess(t *testing.T) {
 	ready := filepath.Join(t.TempDir(), "child-ready")
 	cmd := exec.Command(os.Args[0], "-test.run=TestSessionLockRefusesOtherProcess")
 	cmd.Env = append(os.Environ(),
-		"QG_TEST_LOCK_CHILD=1",
-		"QG_TEST_LOCK_ROOT="+root,
-		"QG_TEST_LOCK_SESSION="+session.SessionID,
-		"QG_TEST_LOCK_READY="+ready,
+		"SAKURA_TEST_LOCK_CHILD=1",
+		"SAKURA_TEST_LOCK_ROOT="+root,
+		"SAKURA_TEST_LOCK_SESSION="+session.SessionID,
+		"SAKURA_TEST_LOCK_READY="+ready,
 	)
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start child: %v", err)
@@ -469,12 +469,12 @@ func TestSessionLockRefusesOtherProcess(t *testing.T) {
 }
 
 func TestSessionLockChildSidecarHelper(t *testing.T) {
-	if os.Getenv("QG_TEST_PRESENCE_CHILD") != "1" {
+	if os.Getenv("SAKURA_TEST_PRESENCE_CHILD") != "1" {
 		t.Skip("child helper")
 	}
-	root := os.Getenv("QG_TEST_PRESENCE_ROOT")
-	sessionID := os.Getenv("QG_TEST_PRESENCE_SESSION")
-	ready := os.Getenv("QG_TEST_PRESENCE_READY")
+	root := os.Getenv("SAKURA_TEST_PRESENCE_ROOT")
+	sessionID := os.Getenv("SAKURA_TEST_PRESENCE_SESSION")
+	ready := os.Getenv("SAKURA_TEST_PRESENCE_READY")
 	store := NewStore(StoreOptions{RootDir: root})
 	lock, err := store.TryAcquireSessionLock(sessionID)
 	if err != nil {
@@ -492,10 +492,10 @@ func spawnLockSidecarChild(t *testing.T, root, sessionID string) (*exec.Cmd, int
 	ready := filepath.Join(t.TempDir(), "child-ready")
 	cmd := exec.Command(os.Args[0], "-test.run=TestSessionLockChildSidecarHelper")
 	cmd.Env = append(os.Environ(),
-		"QG_TEST_PRESENCE_CHILD=1",
-		"QG_TEST_PRESENCE_ROOT="+root,
-		"QG_TEST_PRESENCE_SESSION="+sessionID,
-		"QG_TEST_PRESENCE_READY="+ready,
+		"SAKURA_TEST_PRESENCE_CHILD=1",
+		"SAKURA_TEST_PRESENCE_ROOT="+root,
+		"SAKURA_TEST_PRESENCE_SESSION="+sessionID,
+		"SAKURA_TEST_PRESENCE_READY="+ready,
 	)
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start child: %v", err)
@@ -616,7 +616,7 @@ func TestReconstructContinuationMessagesSkipsDanglingToolResultAfterCompaction(t
 	}
 	msgs := ReconstructContinuationMessages(rehydrated)
 	for _, msg := range msgs {
-		if msg.Role == qgruntime.MessageRoleTool {
+		if msg.Role == sakuraruntime.MessageRoleTool {
 			t.Fatalf("dangling tool_result without preceding tool_call must be skipped: %#v", msgs)
 		}
 	}
@@ -640,17 +640,17 @@ func TestLoadResumeContinuationExactAndReconstructed(t *testing.T) {
 		}
 	}
 	meta, _ := store.Get(session.SessionID)
-	exactMsgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "frozen-sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "q1"},
+	exactMsgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "frozen-sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "q1"},
 		{
-			Role:      qgruntime.MessageRoleAssistant,
+			Role:      sakuraruntime.MessageRoleAssistant,
 			Content:   "",
-			Reasoning: []qgruntime.ReasoningBlock{{Provider: "p1", Type: "thinking", Text: "r", Signature: "sig-r"}},
-			ToolCalls: []qgruntime.ToolCall{{ID: "c1", Name: "read_file", Arguments: "{}", ProviderCallID: "fc_1", Signature: "sig-c"}},
+			Reasoning: []sakuraruntime.ReasoningBlock{{Provider: "p1", Type: "thinking", Text: "r", Signature: "sig-r"}},
+			ToolCalls: []sakuraruntime.ToolCall{{ID: "c1", Name: "read_file", Arguments: "{}", ProviderCallID: "fc_1", Signature: "sig-c"}},
 		},
-		{Role: qgruntime.MessageRoleTool, Content: "ok", ToolCallID: "c1", ToolCallProviderID: "fc_1"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "a1"},
+		{Role: sakuraruntime.MessageRoleTool, Content: "ok", ToolCallID: "c1", ToolCallProviderID: "fc_1"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "a1"},
 	}
 	if err := store.WriteContinuation(ContinuationSnapshot{
 		SessionID:   session.SessionID,
@@ -681,12 +681,12 @@ func TestLoadResumeContinuationExactAndReconstructed(t *testing.T) {
 		t.Fatalf("missing-provider same-model continuation must keep wire: (%v, %#v)", exactNoProv, noProvMsgs)
 	}
 	noProvModelSwitch, _, exactNoProvSwitch := LoadResumeContinuation(prepared, "m2", "", "")
-	if !exactNoProvSwitch || len(noProvModelSwitch) != 4 || noProvModelSwitch[0].Role == qgruntime.MessageRoleSystem {
+	if !exactNoProvSwitch || len(noProvModelSwitch) != 4 || noProvModelSwitch[0].Role == sakuraruntime.MessageRoleSystem {
 		t.Fatalf("missing-provider model switch must strip frozen system: (%v, %#v)", exactNoProvSwitch, noProvModelSwitch)
 	}
 
 	switched, _, exactSwitch := LoadResumeContinuation(prepared, "m1", "p2", "")
-	if !exactSwitch || len(switched) != 4 || switched[0].Role == qgruntime.MessageRoleSystem {
+	if !exactSwitch || len(switched) != 4 || switched[0].Role == sakuraruntime.MessageRoleSystem {
 		t.Fatalf("cross-provider same-model continuation must drop frozen system: %#v", switched)
 	}
 	if len(switched[1].Reasoning) != 0 || switched[1].ToolCalls[0].ProviderCallID != "" || switched[1].ToolCalls[0].Signature != "" || switched[2].ToolCallProviderID != "" {

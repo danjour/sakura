@@ -274,7 +274,7 @@ func TestCheckCaptureToolNative(t *testing.T) {
 }
 
 func TestCheckCaptureToolProgramOverride(t *testing.T) {
-	t.Setenv("QG_STT_CAPTURE", "program")
+	t.Setenv("SAKURA_STT_CAPTURE", "program")
 	for _, p := range []Platform{PlatformDarwin, PlatformWindows, PlatformLinux} {
 		var setupErr *SetupError
 		if err := CheckCaptureTool(p, missingLookPath); !errors.As(err, &setupErr) {

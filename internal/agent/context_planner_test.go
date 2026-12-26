@@ -4,18 +4,18 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestContextPlannerPreservesProviderRequest(t *testing.T) {
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "system"},
-		{Role: qgruntime.MessageRoleUser, Content: "inspect this", Images: []qgruntime.ImageBlock{{MediaType: "image/png", Data: []byte{1, 2, 3}}}},
-		{Role: qgruntime.MessageRoleAssistant, Content: "working", ToolCalls: []qgruntime.ToolCall{{ID: "call-1", Name: "read_file", Arguments: `{"path":"main.go"}`}}, Reasoning: []qgruntime.ReasoningBlock{{Provider: "test", Type: "thinking", Signature: "sig"}}},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "inspect this", Images: []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: []byte{1, 2, 3}}}},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "working", ToolCalls: []sakuraruntime.ToolCall{{ID: "call-1", Name: "read_file", Arguments: `{"path":"main.go"}`}}, Reasoning: []sakuraruntime.ReasoningBlock{{Provider: "test", Type: "thinking", Signature: "sig"}}},
 	}
-	toolDefs := []qgruntime.ToolDefinition{{
+	toolDefs := []sakuraruntime.ToolDefinition{{
 		Name: "read_file", Description: "Read a file",
-		Format: &qgruntime.ToolDefinitionFormat{Type: "grammar", Syntax: "lark", Definition: "start: PATH"},
+		Format: &sakuraruntime.ToolDefinitionFormat{Type: "grammar", Syntax: "lark", Definition: "start: PATH"},
 		Parameters: map[string]any{
 			"type":       "object",
 			"required":   []string{"path"},
@@ -30,7 +30,7 @@ func TestContextPlannerPreservesProviderRequest(t *testing.T) {
 	})
 
 	plan := planner.Plan(messages, toolDefs, "medium")
-	want := qgruntime.CompletionRequest{
+	want := sakuraruntime.CompletionRequest{
 		Messages:        copyMessages(messages),
 		Tools:           toolDefs,
 		ReasoningEffort: "medium",
@@ -73,10 +73,10 @@ func TestContextPlannerPreservesProviderRequest(t *testing.T) {
 
 func TestContextPlannerReportsInspectableBlocks(t *testing.T) {
 	planner := newContextPlanner(contextPlannerConfig{contextWindow: 100_000})
-	plan := planner.Plan([]qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: filler(400)},
-		{Role: qgruntime.MessageRoleUser, Content: filler(200)},
-	}, []qgruntime.ToolDefinition{{Name: "read_file", Description: "Read a file"}}, "")
+	plan := planner.Plan([]sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: filler(400)},
+		{Role: sakuraruntime.MessageRoleUser, Content: filler(200)},
+	}, []sakuraruntime.ToolDefinition{{Name: "read_file", Description: "Read a file"}}, "")
 
 	if plan.Breakdown.PrefixInvalidationReason != "initial" || plan.Breakdown.CompletePrefixHash == "" {
 		t.Fatalf("prefix evidence = %#v", plan.Breakdown)
@@ -101,9 +101,9 @@ func TestContextPlannerFingerprintsActualRequestSystemPrompt(t *testing.T) {
 	planner := newContextPlanner(contextPlannerConfig{promptParts: systemPromptParts{
 		prompt: "configured system", baseInstructions: "configured system",
 	}})
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "request-specific system"},
-		{Role: qgruntime.MessageRoleUser, Content: "task"},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "request-specific system"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "task"},
 	}
 
 	plan := planner.Plan(messages, nil, "")
@@ -119,8 +119,8 @@ func TestContextPlannerExplainsPrefixInvalidation(t *testing.T) {
 	planner := newContextPlanner(contextPlannerConfig{promptParts: systemPromptParts{
 		prompt: "system", baseInstructions: "base", projectContext: "project",
 	}})
-	messages := []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "system"}, {Role: qgruntime.MessageRoleUser, Content: "task"}}
-	tools := []qgruntime.ToolDefinition{{Name: "read_file", Description: "Read", Parameters: map[string]any{"type": "object"}}}
+	messages := []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "system"}, {Role: sakuraruntime.MessageRoleUser, Content: "task"}}
+	tools := []sakuraruntime.ToolDefinition{{Name: "read_file", Description: "Read", Parameters: map[string]any{"type": "object"}}}
 
 	if got := planner.Plan(messages, tools, "").Breakdown.PrefixInvalidationReason; got != "initial" {
 		t.Fatalf("first reason = %q, want initial", got)

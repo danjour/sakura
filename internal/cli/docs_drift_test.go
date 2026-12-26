@@ -18,13 +18,13 @@ func TestDocsCommandsAndFlagsDrift(t *testing.T) {
 	for _, file := range files {
 		for _, inv := range extractDocInvocations(t, file, tree) {
 			if _, ok := tree[inv.path]; !ok {
-				failures = append(failures, fmt.Sprintf("%s: unknown command %q", file, "qg "+inv.path))
+				failures = append(failures, fmt.Sprintf("%s: unknown command %q", file, "sakura "+inv.path))
 				continue
 			}
 			allowed := docFlagsFor(tree, inv.path)
 			for _, flag := range inv.flags {
 				if !allowed[flag] && docExceptionFlags[inv.path+" "+flag] == "" {
-					failures = append(failures, fmt.Sprintf("%s: unknown flag %q for `qg %s`", file, flag, inv.path))
+					failures = append(failures, fmt.Sprintf("%s: unknown flag %q for `sakura %s`", file, flag, inv.path))
 				}
 			}
 		}
@@ -45,7 +45,7 @@ func TestDocsEnvironmentVariablesDrift(t *testing.T) {
 		found[match] = true
 	}
 	if len(found) == 0 {
-		t.Fatal("no QG_* variables found in docs/ENVIRONMENT.md")
+		t.Fatal("no SAKURA_* variables found in docs/ENVIRONMENT.md")
 	}
 	sources := docGoSources(t)
 	var missing []string
@@ -70,7 +70,7 @@ func TestDocsEnvironmentVariablesDrift(t *testing.T) {
 	}
 }
 
-var docEnvVar = regexp.MustCompile(`QG_[A-Z0-9_]+`)
+var docEnvVar = regexp.MustCompile(`SAKURA_[A-Z0-9_]+`)
 
 func docGoSources(t *testing.T) []string {
 	t.Helper()
@@ -256,13 +256,13 @@ func parseDocInvocation(unit string, tree map[string]map[string]bool) (docInvoca
 	}
 	index := 0
 	if fields[0] == "go" {
-		if len(fields) < 4 || fields[1] != "run" || fields[2] != "./cmd/qg" {
+		if len(fields) < 4 || fields[1] != "run" || fields[2] != "./cmd/sakura" {
 			return docInvocation{}, false
 		}
 		index = 3
 	} else {
 		name := strings.TrimPrefix(fields[0], "./")
-		if name != "qg" {
+		if name != "sakura" {
 			return docInvocation{}, false
 		}
 		index = 1

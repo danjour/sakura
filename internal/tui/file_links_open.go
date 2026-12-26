@@ -2,11 +2,11 @@ package tui
 
 import (
 	"errors"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sakura/internal/i18n"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"

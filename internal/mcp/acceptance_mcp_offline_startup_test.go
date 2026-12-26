@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 const permanentFailureBound = time.Second
@@ -27,7 +27,7 @@ func TestAcceptanceMCPUnresolvableHostFailsTheInitialConnectAtOnce(t *testing.T)
 	for _, transport := range []string{"http", "sse"} {
 		t.Run(transport, func(t *testing.T) {
 			acceptanceHermeticEnv(t)
-			runtime, elapsed := timedRegister(t, `{"s":{"type":"`+transport+`","url":"https://mcp.qg-offline.invalid/`+transport+`"}}`)
+			runtime, elapsed := timedRegister(t, `{"s":{"type":"`+transport+`","url":"https://mcp.sakura-offline.invalid/`+transport+`"}}`)
 			reason, skipped := acceptanceSkippedReason(runtime, "s")
 			if !skipped {
 				t.Fatalf("server on an unresolvable host was not skipped")
@@ -35,8 +35,8 @@ func TestAcceptanceMCPUnresolvableHostFailsTheInitialConnectAtOnce(t *testing.T)
 			if elapsed >= permanentFailureBound {
 				t.Errorf("initial connect to an unresolvable %s server took %v, want under %v: a lookup failure must not be retried (reason %q)", transport, elapsed.Round(10*time.Millisecond), permanentFailureBound, reason)
 			}
-			if !strings.Contains(reason, "mcp.qg-offline.invalid") || !containsAnyFold(reason, "no such host", "lookup") {
-				t.Errorf("skipped reason = %q, want the lookup failure for mcp.qg-offline.invalid", reason)
+			if !strings.Contains(reason, "mcp.sakura-offline.invalid") || !containsAnyFold(reason, "no such host", "lookup") {
+				t.Errorf("skipped reason = %q, want the lookup failure for mcp.sakura-offline.invalid", reason)
 			}
 		})
 	}

@@ -19,11 +19,11 @@ import (
 )
 
 const (
-	probeEnvRole    = "QG_SANDBOX_PROBE_ROLE"
-	probeEnvControl = "QG_SANDBOX_PROBE_CONTROL"
-	probeEnvTarget  = "QG_SANDBOX_PROBE_TARGET"
-	probeEnvAllowed = "QG_SANDBOX_PROBE_ALLOWED"
-	probeEnvCover   = "QG_SANDBOX_PROBE_COVERDIR"
+	probeEnvRole    = "SAKURA_SANDBOX_PROBE_ROLE"
+	probeEnvControl = "SAKURA_SANDBOX_PROBE_CONTROL"
+	probeEnvTarget  = "SAKURA_SANDBOX_PROBE_TARGET"
+	probeEnvAllowed = "SAKURA_SANDBOX_PROBE_ALLOWED"
+	probeEnvCover   = "SAKURA_SANDBOX_PROBE_COVERDIR"
 )
 
 func TestSandboxPrivilegeProbe(t *testing.T) {

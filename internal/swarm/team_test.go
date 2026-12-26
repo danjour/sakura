@@ -3,7 +3,7 @@ package swarm
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func TestResolveModelInherit(t *testing.T) {

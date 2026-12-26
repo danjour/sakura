@@ -3,7 +3,7 @@ package acp
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
 
 func TestBuildPermissionOptions(t *testing.T) {

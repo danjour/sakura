@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/lockutil"
 )
 
 var ErrLockUnavailable = errors.New("config lock unavailable")

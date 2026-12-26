@@ -9,10 +9,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/termimage"
+	"sakura/internal/tools"
 )
 
 func TestMouseClickSelectsThenAppliesCommandSuggestionRow(t *testing.T) {
@@ -51,7 +51,7 @@ func TestMouseClickSelectsThenAppliesCommandSuggestionRow(t *testing.T) {
 func TestMouseClickSelectsThenAppliesPickerRow(t *testing.T) {
 	m := mouseTestModel()
 	m.modelName = "gpt-5.6-luna"
-	m.providerProfile.CatalogID = "qg"
+	m.providerProfile.CatalogID = "sakura"
 	m.picker = &commandPicker{
 		kind:  pickerEffort,
 		title: "select reasoning effort",
@@ -92,46 +92,11 @@ func TestMouseClickSelectsThenAppliesPickerRow(t *testing.T) {
 	}
 }
 
-func TestMouseClickSelectsThenContinuesSetupModelRow(t *testing.T) {
-	m := setupMouseTestModel()
-	m.mouseCapture = true
-	m.setup.stage = setupStageModel
-	m.setup.models = []providerWizardModel{
-		{ID: "alpha"},
-		{ID: "beta", Meta: "128K ctx"},
-	}
-	m.setup.modelForID = setupProviderDescriptor(m.setupProvider()).ID
-
-	width := m.chatColumnWidth()
-	height := normalizedStartupHeight(m.height)
-	rowWidth := setupModelBlockWidth(width, m.setup.models)
-	top := setupContentTop(height, len(m.setupModelLines(width, height)), m.setup.err != "")
-	click := testMouseClick(tea.MouseLeft, maxInt(0, (width-rowWidth)/2)+2, top+5)
-	updated, cmd := m.Update(click)
-	next := updated.(model)
-	if cmd != nil {
-		t.Fatal("first setup model click should not return a command")
-	}
-	if next.setup.modelIndex != 1 {
-		t.Fatalf("setup model selection = %d, want 1", next.setup.modelIndex)
-	}
-	if next.setup.stage != setupStageModel {
-		t.Fatalf("first setup model click advanced to %v", next.setup.stage)
-	}
-
-	updated, cmd = next.Update(click)
-	next = updated.(model)
-	_ = cmd
-	if next.setup.visible {
-		t.Fatal("second setup model click should complete setup and close the wizard")
-	}
-}
-
 func TestMouseCaptureOnlyWhileInteractiveSurfaceOpen(t *testing.T) {
 	m := mouseTestModel()
 	m.transcript = appendRow(m.transcript, rowUser, "hello")
 	if !m.wantsMouseCapture() {
-		t.Fatal("chat should capture mouse for QG-owned transcript selection")
+		t.Fatal("chat should capture mouse for Sakura-owned transcript selection")
 	}
 
 	m = typeRunes(t, m, "/")
@@ -155,7 +120,7 @@ func TestMouseCaptureOnEmptyChatSplash(t *testing.T) {
 
 	m.transcript = appendRow(m.transcript, rowUser, "hello")
 	if !m.wantsMouseCapture() {
-		t.Fatal("chat with transcript rows should keep mouse capture for QG-owned selection")
+		t.Fatal("chat with transcript rows should keep mouse capture for Sakura-owned selection")
 	}
 }
 
@@ -181,7 +146,7 @@ func TestComposerMouseClickMovesCursor(t *testing.T) {
 func TestComposerMouseClickMovesCursorBelowImageThumbnail(t *testing.T) {
 	m := mouseTestModel()
 	m.attachmentRenderers = []*termimage.ImageRenderer{termimage.NewImageRenderer(termimage.ImageSupport{Protocol: termimage.ImageProtocolKitty})}
-	m.pendingImages = []qgruntime.ImageBlock{previewImageBlock(t)}
+	m.pendingImages = []sakuraruntime.ImageBlock{previewImageBlock(t)}
 	cmd := m.refreshPendingImageThumbnail()
 	m = settleThumbnails(t, m, cmd)
 	m.input.SetValue("hello world")
@@ -788,25 +753,6 @@ func TestTranscriptCopyStatusUsesComposerSpacerWithoutFooterGrowth(t *testing.T)
 	}
 }
 
-func TestMouseCaptureOnlyDuringInteractiveSetupStages(t *testing.T) {
-	m := setupMouseTestModel()
-	stages := []struct {
-		stage setupStage
-		want  bool
-	}{
-		{setupStageWelcome, false},
-		{setupStageCredentials, false},
-		{setupStageModel, true},
-	}
-
-	for _, tt := range stages {
-		m.setup.stage = tt.stage
-		if got := m.wantsMouseCapture(); got != tt.want {
-			t.Fatalf("wantsMouseCapture at setup stage %v = %v, want %v", tt.stage, got, tt.want)
-		}
-	}
-}
-
 func TestComposerMouseSelectionBlockedInDetailedMode(t *testing.T) {
 	m := mouseTestModel()
 	m.input.SetValue("some text")
@@ -918,23 +864,6 @@ func TestParseTracerPidEmpty(t *testing.T) {
 	}
 }
 
-func setupMouseTestModel() model {
-	m := newModel(context.Background(), Options{
-		Setup: SetupOptions{
-			Visible: true,
-			Providers: []SetupProviderOption{
-				{ID: "openai", Name: "OpenAI", DefaultModel: "gpt-4.1", EnvVar: "OPENAI_API_KEY", RequiresAuth: true},
-				{ID: "anthropic", Name: "Anthropic", DefaultModel: "claude-sonnet-4.5", EnvVar: "ANTHROPIC_API_KEY", RequiresAuth: true},
-				{ID: "ollama", Name: "Ollama Local", DefaultModel: "llama3.1", Local: true},
-			},
-		},
-	})
-	m.width = 100
-	m.height = 30
-	m.altScreen = true
-	return m
-}
-
 func TestHoverWithoutButtonDoesNotSelectAfterPress(t *testing.T) {
 	m := withSidebarContent(mouseTestModel())
 	m.mouseCapture = true
@@ -954,29 +883,6 @@ func TestHoverWithoutButtonDoesNotSelectAfterPress(t *testing.T) {
 	}
 }
 
-func TestReleaseEndsDragEvenWhenSetupIntercepts(t *testing.T) {
-	m := withSidebarContent(mouseTestModel())
-	m.mouseCapture = true
-	m.transcript = appendRow(m.transcript, rowUser, "hello world")
-	textY := firstTranscriptTextMouseY(t, m)
-
-	updated, _ := m.Update(testMouseClick(tea.MouseLeft, 3, textY))
-	m = updated.(model)
-	if !m.transcriptSelection.dragging {
-		t.Fatal("sanity check failed: press should set dragging")
-	}
-	m.setup.visible = true
-	updated, _ = m.Update(testMouseRelease(tea.MouseNone, 8, textY))
-	m = updated.(model)
-	m.setup.visible = false
-	updated, _ = m.Update(testMouseMotion(tea.MouseNone, 10, textY))
-	m = updated.(model)
-
-	if m.transcriptSelection.dragging {
-		t.Fatal("dragging must be false after release, even when setup intercepted it")
-	}
-}
-
 func TestComposerHoverWithoutButtonDoesNotSelectAfterPress(t *testing.T) {
 	m := mouseTestModel()
 	m.input.SetValue("hello world")
@@ -993,30 +899,6 @@ func TestComposerHoverWithoutButtonDoesNotSelectAfterPress(t *testing.T) {
 
 	if got := m.selectedComposerText(); got != "" {
 		t.Fatalf("selectedComposerText() after buttonless hover = %q, want empty", got)
-	}
-}
-
-func TestComposerReleaseEndsDragEvenWhenSetupIntercepts(t *testing.T) {
-	m := mouseTestModel()
-	m.input.SetValue("hello world")
-	startX, y := composerMousePoint(t, m, 0)
-	midX, _ := composerMousePoint(t, m, 5)
-	endX, _ := composerMousePoint(t, m, 8)
-
-	updated, _ := m.Update(testMouseClick(tea.MouseLeft, startX, y))
-	m = updated.(model)
-	if !m.composerSelection.active {
-		t.Fatal("sanity check failed: press should start composer selection")
-	}
-	m.setup.visible = true
-	updated, _ = m.Update(testMouseRelease(tea.MouseNone, midX, y))
-	m = updated.(model)
-	m.setup.visible = false
-	updated, _ = m.Update(testMouseMotion(tea.MouseNone, endX, y))
-	m = updated.(model)
-
-	if got := m.selectedComposerText(); got != "" {
-		t.Fatalf("selectedComposerText() after intercepted release + hover = %q, want empty (drag must be over)", got)
 	}
 }
 
@@ -1270,49 +1152,5 @@ func TestScrolledMCPManagerClickKeepsScrollPosition(t *testing.T) {
 	target, ok := next.selectMCPManagerAtMouse(click)
 	if !ok || target.Index != 7 || target.Value != wantName {
 		t.Fatalf("second click hit %#v (ok=%v), want %q at index 7", target, ok, wantName)
-	}
-}
-
-func TestScrolledSetupModelLowTerminalDoubleClickHitsClickedRow(t *testing.T) {
-	m := setupMouseTestModel()
-	m.height = 17
-	m.mouseCapture = true
-	m.setup.stage = setupStageModel
-	models := make([]providerWizardModel, 10)
-	for i := range models {
-		models[i] = providerWizardModel{ID: fmt.Sprintf("setup-model-%02d", i)}
-	}
-	m.setup.models = models
-	m.setup.modelForID = setupProviderDescriptor(m.setupProvider()).ID
-
-	var savedModel string
-	m.setupSave = func(sel SetupSelection) (SetupResult, error) {
-		savedModel = sel.Model
-		return SetupResult{}, nil
-	}
-
-	width := m.chatColumnWidth()
-	height := normalizedStartupHeight(m.height)
-	rowWidth := setupModelBlockWidth(width, m.setup.models)
-	top := setupContentTop(height, len(m.setupModelLines(width, height)), m.setup.err != "")
-	click := testMouseClick(tea.MouseLeft, maxInt(0, (width-rowWidth)/2)+2, top+4+4)
-
-	updated, _ := m.Update(click)
-	next := updated.(model)
-	if next.setup.modelIndex != 4 {
-		t.Fatalf("setup modelIndex after first click = %d, want 4", next.setup.modelIndex)
-	}
-	linesAfter := next.setupModelLines(width, height)
-	if !strings.Contains(plainRender(t, linesAfter[4+4]), "setup-model-04") {
-		t.Fatalf("setup model row 4 jumped after first click:\n%s", plainRender(t, strings.Join(linesAfter, "\n")))
-	}
-
-	updated, _ = next.Update(click)
-	next = updated.(model)
-	if next.setup.visible {
-		t.Fatal("second click on setup-model-04 should complete setup")
-	}
-	if savedModel != "setup-model-04" {
-		t.Fatalf("completed setup with model %q, want setup-model-04", savedModel)
 	}
 }

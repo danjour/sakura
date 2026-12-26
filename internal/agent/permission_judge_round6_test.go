@@ -73,7 +73,7 @@ func TestPermissionJudgeRound6TtyValues(t *testing.T) {
 func TestPermissionJudgeRound6ProtectedCaseInsensitive(t *testing.T) {
 	skipWindowsShell(t)
 	root := round4Workspace(t)
-	for _, path := range []string{".Git/config", ".GITHUB/Workflows/ci.yml", ".QG/config.json"} {
+	for _, path := range []string{".Git/config", ".GITHUB/Workflows/ci.yml", ".Sakura/config.json"} {
 		requests, got := round5Probe(t, root, "cat "+path)
 		if atomic.LoadInt32(requests) != 0 {
 			t.Fatalf("%s eligible", path)

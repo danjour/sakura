@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func TestModelPickerPopupClickAccountsForGroupHeaders(t *testing.T) {
@@ -225,7 +225,7 @@ func TestSpecCommandRefusedDuringCompaction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create active returned error: %v", err)
 	}
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		submitSpecScript("call-1", "Review Flow", "# Goal\n\nAdd review flow."),
 	}}
 	m := newSpecModeTestModel(t.TempDir(), provider, store)

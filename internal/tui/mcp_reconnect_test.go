@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	internalmcp "github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
+	"sakura/internal/config"
+	internalmcp "sakura/internal/mcp"
 )
 
 func TestMCPManagerReconnectUsesSessionRuntime(t *testing.T) {

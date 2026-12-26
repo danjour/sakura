@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediagen"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/i18n"
+	"sakura/internal/imageinput"
+	"sakura/internal/mediagen"
+	"sakura/internal/sakuraaccount"
 )
 
 const videoTrackCancelTimeout = 10 * time.Second
@@ -26,14 +26,14 @@ type VideoJobTracker interface {
 }
 
 type GenerateVideoTool struct {
-	account       *qgaccount.Client
+	account       *sakuraaccount.Client
 	media         *mediagen.Client
 	workspaceRoot string
 	tracker       VideoJobTracker
 	quotes        mediaQuotes
 }
 
-func NewGenerateVideoTool(account *qgaccount.Client, workspaceRoot string, tracker VideoJobTracker) *GenerateVideoTool {
+func NewGenerateVideoTool(account *sakuraaccount.Client, workspaceRoot string, tracker VideoJobTracker) *GenerateVideoTool {
 	var media *mediagen.Client
 	if account != nil {
 		media = mediagen.NewClient(account)
@@ -44,10 +44,10 @@ func NewGenerateVideoTool(account *qgaccount.Client, workspaceRoot string, track
 func (t *GenerateVideoTool) Name() string { return GenerateVideoToolName }
 
 func (t *GenerateVideoTool) Description() string {
-	return "Generate a video with a QG video model and track it to completion. Call ONLY when the human explicitly named a video model in this turn's message; " +
+	return "Generate a video with a Sakura video model and track it to completion. Call ONLY when the human explicitly named a video model in this turn's message; " +
 		"pass that exact model id or display name as `model`. " +
 		"`seconds` is required: if the human did not give a duration, use the smallest the model accepts (for example 6 for minimax-h3, 5 for seedance-2.5). " +
-		"When the human asks to animate or start from an image (for example, an image generated under qg-media/), pass its workspace-relative path as `first_frame`. " +
+		"When the human asks to animate or start from an image (for example, an image generated under sakura-media/), pass its workspace-relative path as `first_frame`. " +
 		"If the human did not name a model, do NOT call this tool."
 }
 
@@ -72,7 +72,7 @@ func (t *GenerateVideoTool) Parameters() Schema {
 			},
 			"first_frame": {
 				Type:        "string",
-				Description: "Optional still image inside the workspace to use as the video's first frame. Set it when the human asks to animate or start from an image (for example, an image generated under qg-media/). Path relative to the workspace; PNG, JPEG, or WebP up to 10 MiB; symlinks are refused.",
+				Description: "Optional still image inside the workspace to use as the video's first frame. Set it when the human asks to animate or start from an image (for example, an image generated under sakura-media/). Path relative to the workspace; PNG, JPEG, or WebP up to 10 MiB; symlinks are refused.",
 			},
 		},
 		Required: []string{"model", "prompt", "seconds"},
@@ -93,7 +93,7 @@ func (t *GenerateVideoTool) MediaKind() string { return MediaKindVideo }
 
 func (t *GenerateVideoTool) SpendingApprovalReason(ctx context.Context, args map[string]any) (string, error) {
 	if t.tracker == nil {
-		return "", fmt.Errorf("geração de vídeo só funciona no terminal do qg (precisa acompanhar o progresso). Use o qg no terminal ou /video")
+		return "", fmt.Errorf("geração de vídeo só funciona no terminal do sakura (precisa acompanhar o progresso). Use o sakura no terminal ou /video")
 	}
 	framePath, _, frameHash, err := t.resolveFirstFrame(args)
 	if err != nil {
@@ -122,42 +122,42 @@ func (t *GenerateVideoTool) SpendingApprovalReason(ctx context.Context, args map
 	return approval, nil
 }
 
-func (t *GenerateVideoTool) resolveVideoInput(ctx context.Context, args map[string]any) (qgaccount.ModelInfo, string, string, int, error) {
+func (t *GenerateVideoTool) resolveVideoInput(ctx context.Context, args map[string]any) (sakuraaccount.ModelInfo, string, string, int, error) {
 	if t.account == nil {
-		return qgaccount.ModelInfo{}, "", "", 0, fmt.Errorf("geração de vídeo indisponível: sem conta do QG")
+		return sakuraaccount.ModelInfo{}, "", "", 0, fmt.Errorf("geração de vídeo indisponível: sem conta do Sakura")
 	}
 	modelID, _ := args["model"].(string)
 	modelID = strings.TrimSpace(modelID)
 	if modelID == "" {
-		return qgaccount.ModelInfo{}, "", "", 0, fmt.Errorf("geração de vídeo: informe o modelo (ex.: minimax-h3)")
+		return sakuraaccount.ModelInfo{}, "", "", 0, fmt.Errorf("geração de vídeo: informe o modelo (ex.: minimax-h3)")
 	}
 	prompt, _ := args["prompt"].(string)
 	if strings.TrimSpace(prompt) == "" {
-		return qgaccount.ModelInfo{}, "", "", 0, fmt.Errorf("geração de vídeo: descreva a cena")
+		return sakuraaccount.ModelInfo{}, "", "", 0, fmt.Errorf("geração de vídeo: descreva a cena")
 	}
 	aspectRatio, _ := args["aspect_ratio"].(string)
 	aspectRatio = strings.TrimSpace(aspectRatio)
 	if aspectRatio != "" && aspectRatio != "16:9" && aspectRatio != "9:16" && aspectRatio != "1:1" {
-		return qgaccount.ModelInfo{}, "", "", 0, fmt.Errorf("geração de vídeo: proporção inválida %q (use 16:9, 9:16 ou 1:1)", aspectRatio)
+		return sakuraaccount.ModelInfo{}, "", "", 0, fmt.Errorf("geração de vídeo: proporção inválida %q (use 16:9, 9:16 ou 1:1)", aspectRatio)
 	}
 	seconds, ok := parseVideoSeconds(args["seconds"])
 	if !ok {
-		return qgaccount.ModelInfo{}, "", "", 0, fmt.Errorf("geração de vídeo: duração inválida, informe os segundos (ex.: 6)")
+		return sakuraaccount.ModelInfo{}, "", "", 0, fmt.Errorf("geração de vídeo: duração inválida, informe os segundos (ex.: 6)")
 	}
 	models, err := t.account.Models(ctx)
 	if err != nil {
-		return qgaccount.ModelInfo{}, "", "", 0, fmt.Errorf("não foi possível consultar os modelos de vídeo: %v", err)
+		return sakuraaccount.ModelInfo{}, "", "", 0, fmt.Errorf("não foi possível consultar os modelos de vídeo: %v", err)
 	}
 	entry, found := matchVideoModel(models, modelID)
 	if !found {
-		return qgaccount.ModelInfo{}, "", "", 0, fmt.Errorf("o modelo %s não é um modelo de vídeo publicado (%s). Sem modelo publicado, o qg não gera", modelID, videoModelOptions(models))
+		return sakuraaccount.ModelInfo{}, "", "", 0, fmt.Errorf("o modelo %s não é um modelo de vídeo publicado (%s). Sem modelo publicado, o sakura não gera", modelID, videoModelOptions(models))
 	}
 	resolution, _ := args["resolution"].(string)
 	resolution = strings.TrimSpace(resolution)
 	if resolution == "" {
 		resolution = cheapestVideoResolution(entry)
 		if resolution == "" {
-			return qgaccount.ModelInfo{}, "", "", 0, fmt.Errorf("o modelo %s não tem preço publicado para vídeo. Sem preço, o qg não gera", modelLabel(entry))
+			return sakuraaccount.ModelInfo{}, "", "", 0, fmt.Errorf("o modelo %s não tem preço publicado para vídeo. Sem preço, o sakura não gera", modelLabel(entry))
 		}
 	}
 	return entry, entry.ID, resolution, seconds, nil
@@ -171,10 +171,10 @@ func (t *GenerateVideoTool) Run(ctx context.Context, args map[string]any) Result
 		return Result{Status: StatusError, Output: "Error: " + joinNoRetry(err.Error())}
 	}
 	if t.tracker == nil {
-		return fail(fmt.Errorf("geração de vídeo só funciona no terminal do qg (precisa acompanhar o progresso). Use o qg no terminal ou /video"))
+		return fail(fmt.Errorf("geração de vídeo só funciona no terminal do sakura (precisa acompanhar o progresso). Use o sakura no terminal ou /video"))
 	}
 	if t.account == nil || t.media == nil {
-		return fail(fmt.Errorf("geração de vídeo indisponível: sem conta do QG"))
+		return fail(fmt.Errorf("geração de vídeo indisponível: sem conta do Sakura"))
 	}
 	if strings.TrimSpace(t.workspaceRoot) == "" {
 		return fail(fmt.Errorf("geração de vídeo: pasta de trabalho indisponível"))
@@ -227,7 +227,7 @@ func (t *GenerateVideoTool) Run(ctx context.Context, args map[string]any) Result
 	}
 	return Result{
 		Status: StatusOK,
-		Output: fmt.Sprintf("Video generation started: job %s (model %s, %ds, %s, %s). I will tell you when it is done and save it under qg-media/. Do not call generate_video again for this request.",
+		Output: fmt.Sprintf("Video generation started: job %s (model %s, %ds, %s, %s). I will tell you when it is done and save it under sakura-media/. Do not call generate_video again for this request.",
 			job.ID, modelID, seconds, resolution, estimate.PriceBRL),
 		Meta: map[string]string{
 			MediaModelMetaKey:   displayName,
@@ -236,23 +236,23 @@ func (t *GenerateVideoTool) Run(ctx context.Context, args map[string]any) Result
 	}
 }
 
-func matchVideoModel(models []qgaccount.ModelInfo, idOrName string) (qgaccount.ModelInfo, bool) {
-	for _, entry := range qgaccount.VideoModels(models) {
+func matchVideoModel(models []sakuraaccount.ModelInfo, idOrName string) (sakuraaccount.ModelInfo, bool) {
+	for _, entry := range sakuraaccount.VideoModels(models) {
 		if entry.ID == idOrName {
 			return entry, true
 		}
 	}
-	for _, entry := range qgaccount.VideoModels(models) {
+	for _, entry := range sakuraaccount.VideoModels(models) {
 		if entry.DisplayName != nil && strings.EqualFold(strings.TrimSpace(*entry.DisplayName), idOrName) {
 			return entry, true
 		}
 	}
-	return qgaccount.ModelInfo{}, false
+	return sakuraaccount.ModelInfo{}, false
 }
 
-func videoModelOptions(models []qgaccount.ModelInfo) string {
+func videoModelOptions(models []sakuraaccount.ModelInfo) string {
 	names := make([]string, 0, len(models))
-	for _, entry := range qgaccount.VideoModels(models) {
+	for _, entry := range sakuraaccount.VideoModels(models) {
 		if entry.DisplayName != nil && strings.TrimSpace(*entry.DisplayName) != "" {
 			names = append(names, strings.TrimSpace(*entry.DisplayName))
 		} else if strings.TrimSpace(entry.ID) != "" {
@@ -262,14 +262,14 @@ func videoModelOptions(models []qgaccount.ModelInfo) string {
 	return strings.Join(names, ", ")
 }
 
-func modelLabel(entry qgaccount.ModelInfo) string {
+func modelLabel(entry sakuraaccount.ModelInfo) string {
 	if entry.DisplayName != nil && strings.TrimSpace(*entry.DisplayName) != "" {
 		return strings.TrimSpace(*entry.DisplayName)
 	}
 	return entry.ID
 }
 
-func cheapestVideoResolution(entry qgaccount.ModelInfo) string {
+func cheapestVideoResolution(entry sakuraaccount.ModelInfo) string {
 	best := ""
 	var bestPrice *big.Rat
 	for _, row := range entry.VideoPricingBRL {

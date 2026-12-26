@@ -56,7 +56,7 @@ func AgentBrowserAssetFor(goos, goarch string) (AgentBrowserAsset, bool) {
 }
 
 func DefaultAgentBrowserRoot() (string, error) {
-	return defaultQGToolRoot("agent-browser")
+	return defaultSakuraToolRoot("agent-browser")
 }
 
 func EnsureAgentBrowser(ctx context.Context, opts AgentBrowserInstallOptions) (string, error) {

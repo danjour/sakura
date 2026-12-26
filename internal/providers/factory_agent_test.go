@@ -3,8 +3,8 @@ package providers
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
+	"sakura/internal/config"
+	"sakura/internal/providers/acpagent"
 )
 
 func agentProfile() config.ProviderProfile {

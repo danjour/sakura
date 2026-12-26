@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
+	"sakura/internal/config"
+	"sakura/internal/providerhealth"
 )
 
 func decodeProvidersCheckJSON(t *testing.T, out string) map[string]any {
@@ -50,7 +50,7 @@ func TestProvidersCheckJSONStaysCanonicalEnglish(t *testing.T) {
 		}
 		payload := decodeProvidersCheckJSON(t, stdout.String())
 		got := providersCheckNextActionsJSON(t, payload)
-		want := []string{"run qg providers check work --connectivity"}
+		want := []string{"run sakura providers check work --connectivity"}
 		if len(got) != len(want) || got[0] != want[0] {
 			t.Fatalf("nextActions = %q, want %q", got, want)
 		}
@@ -73,7 +73,7 @@ func TestProvidersCheckJSONStaysCanonicalEnglish(t *testing.T) {
 		}
 		payload := decodeProvidersCheckJSON(t, stdout.String())
 		got := providersCheckNextActionsJSON(t, payload)
-		want := []string{`run qg exec "hello" --model gpt-4.1`}
+		want := []string{`run sakura exec "hello" --model gpt-4.1`}
 		if len(got) != len(want) || got[0] != want[0] {
 			t.Fatalf("nextActions = %q, want %q", got, want)
 		}
@@ -93,7 +93,7 @@ func TestProvidersCheckJSONStaysCanonicalEnglish(t *testing.T) {
 		}
 		payload := decodeProvidersCheckJSON(t, stdout.String())
 		got := providersCheckNextActionsJSON(t, payload)
-		want := []string{"review the warning, then rerun qg providers check work --connectivity"}
+		want := []string{"review the warning, then rerun sakura providers check work --connectivity"}
 		if len(got) != len(want) || got[0] != want[0] {
 			t.Fatalf("nextActions = %q, want %q", got, want)
 		}
@@ -126,7 +126,7 @@ func TestProvidersCheckJSONStaysCanonicalEnglish(t *testing.T) {
 		}
 		payload := decodeProvidersCheckJSON(t, stdout.String())
 		got := providersCheckNextActionsJSON(t, payload)
-		want := []string{"verify the API key, base URL, and model, then rerun qg providers check local --connectivity"}
+		want := []string{"verify the API key, base URL, and model, then rerun sakura providers check local --connectivity"}
 		if len(got) != len(want) || got[0] != want[0] {
 			t.Fatalf("nextActions = %q, want %q", got, want)
 		}
@@ -140,7 +140,7 @@ func TestProvidersCheckJSONStaysCanonicalEnglish(t *testing.T) {
 		deps := commandCenterDeps(t)
 		deps.resolveConfig = func(string, config.Overrides) (config.ResolvedConfig, error) {
 			profile := providerCheckGuidanceProfile()
-			return config.ResolvedConfig{ActiveProvider: "qg", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
+			return config.ResolvedConfig{ActiveProvider: "sakura", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
 		}
 		deps.probeProviderHealth = func(context.Context, providerhealth.Options) providerhealth.Result {
 			return providerhealth.Result{
@@ -148,12 +148,12 @@ func TestProvidersCheckJSONStaysCanonicalEnglish(t *testing.T) {
 				Checks: []providerhealth.Check{{ID: "provider.auth", Status: providerhealth.StatusFail, Message: "boom"}},
 			}
 		}
-		if code := runWithDeps([]string{"providers", "check", "qg", "--json", "--connectivity"}, &stdout, &stderr, deps); code != exitProvider {
+		if code := runWithDeps([]string{"providers", "check", "sakura", "--json", "--connectivity"}, &stdout, &stderr, deps); code != exitProvider {
 			t.Fatalf("exit = %d, want %d, stderr = %q", code, exitProvider, stderr.String())
 		}
 		payload := decodeProvidersCheckJSON(t, stdout.String())
 		got := providersCheckNextActionsJSON(t, payload)
-		want := []string{"set QG_API_KEY (or QUEBRAGALHO_API_KEY) in your environment or run `qg login`, then rerun qg providers check qg --connectivity"}
+		want := []string{"run `sakura providers connect custom --base-url <url> --name sakura`, then rerun sakura providers check sakura --connectivity"}
 		if len(got) != len(want) || got[0] != want[0] {
 			t.Fatalf("nextActions = %q, want %q", got, want)
 		}
@@ -169,7 +169,7 @@ func TestMCPCheckJSONStaysCanonicalEnglish(t *testing.T) {
 		getwd: func() (string, error) { return t.TempDir(), nil },
 		resolveMCPConfig: func(_ string, _ bool) (config.MCPConfig, error) {
 			return config.MCPConfig{Servers: map[string]config.MCPServerConfig{
-				"broken": {Type: "stdio", Command: "qg-definitely-not-a-real-binary-xyz"},
+				"broken": {Type: "stdio", Command: "sakura-definitely-not-a-real-binary-xyz"},
 			}}, nil
 		},
 	}

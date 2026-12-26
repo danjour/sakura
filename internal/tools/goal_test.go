@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sessions"
 )
 
 func TestGoalToolsAreBoundToTheirSession(t *testing.T) {

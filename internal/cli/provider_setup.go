@@ -3,17 +3,18 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"io"
 	"net/http"
+	"sakura/internal/i18n"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/provideronboarding"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
+	"sakura/internal/config"
+	"sakura/internal/envstr"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerconnect"
+	"sakura/internal/providerhealth"
+	"sakura/internal/provideronboarding"
+	"sakura/internal/sakuracommands"
 )
 
 type providerAddOptions struct {
@@ -69,7 +70,7 @@ func runProvidersAdd(args []string, stdout io.Writer, stderr io.Writer, deps app
 		if err := writePrettyJSON(stdout, map[string]any{
 			"configPath":     configPath,
 			"activeProvider": cfg.ActiveProvider,
-			"provider":       qgcommands.ProviderSnapshotFromProfile(profile, cfg.ActiveProvider == profile.Name),
+			"provider":       sakuracommands.ProviderSnapshotFromProfile(profile, cfg.ActiveProvider == profile.Name),
 		}); err != nil {
 			return exitCrash
 		}
@@ -119,7 +120,7 @@ func runProvidersCheck(args []string, stdout io.Writer, stderr io.Writer, deps a
 		}
 	}
 
-	snapshot := qgcommands.ProviderSnapshotFromProfile(profile, profile.Name == resolved.ActiveProvider)
+	snapshot := sakuracommands.ProviderSnapshotFromProfile(profile, profile.Name == resolved.ActiveProvider)
 	if options.json {
 		payload := map[string]any{"provider": snapshot, "status": "ok"}
 		if options.connectivity {
@@ -193,7 +194,7 @@ func providerCheckNextActions(profile config.ProviderProfile, connectivity bool,
 	switch health.Status {
 	case providerhealth.StatusFail:
 		if _, missing := profile.MissingCredentialEnv(); missing && !profile.HasConfiguredCredential() {
-			return []string{fmt.Sprintf("set %s in your environment or run `qg login`, then rerun %s", providercatalog.KeyEnvHint, checkCommand)}
+			return []string{fmt.Sprintf("run `%s`, then rerun %s", providerconnect.ReconnectCommand(profile), checkCommand)}
 		}
 		return []string{"verify the API key, base URL, and model, then rerun " + checkCommand}
 	case providerhealth.StatusWarn:
@@ -210,10 +211,6 @@ func providerCheckNextActions(profile config.ProviderProfile, connectivity bool,
 	}
 }
 
-func humanKeyEnvHint() string {
-	return strings.Replace(providercatalog.KeyEnvHint, "(or ", "(ou ", 1)
-}
-
 func providerCheckNextActionsHuman(profile config.ProviderProfile, connectivity bool, health providerhealth.Result) []string {
 	if i18n.Language() != i18n.PTBR {
 		return providerCheckNextActions(profile, connectivity, health)
@@ -226,7 +223,7 @@ func providerCheckNextActionsHuman(profile config.ProviderProfile, connectivity 
 	switch health.Status {
 	case providerhealth.StatusFail:
 		if _, missing := profile.MissingCredentialEnv(); missing && !profile.HasConfiguredCredential() {
-			return []string{fmt.Sprintf("defina %s no seu ambiente ou rode `qg login`, depois rode de novo %s", humanKeyEnvHint(), checkCommand)}
+			return []string{fmt.Sprintf("rode `%s`, depois rode de novo %s", providerconnect.ReconnectCommand(profile), checkCommand)}
 		}
 		return []string{"confira a chave de API, a URL base e o modelo, depois rode de novo " + checkCommand}
 	case providerhealth.StatusWarn:
@@ -251,7 +248,7 @@ func providerCheckMissingKeyNextAction(profile config.ProviderProfile) string {
 	if apiKeyEnv == "" {
 		return ""
 	}
-	return helpText(i18n.CLIErrorProviderCheckMissingKeyNext, providercatalog.DisplayKeyEnv(apiKeyEnv), providerCheckCommandOrActive(providerCheckName(profile), false))
+	return helpText(i18n.CLIErrorProviderCheckMissingKeyNext, apiKeyEnv, providerCheckCommandOrActive(providerCheckName(profile), false))
 }
 
 func providerCheckCommandOrActive(name string, connectivity bool) string {
@@ -259,9 +256,9 @@ func providerCheckCommandOrActive(name string, connectivity bool) string {
 		return command
 	}
 	if connectivity {
-		return "qg providers check --connectivity"
+		return "sakura providers check --connectivity"
 	}
-	return "qg providers check"
+	return "sakura providers check"
 }
 
 func providerExecModelCommand(model string) string {
@@ -269,7 +266,7 @@ func providerExecModelCommand(model string) string {
 	if quoted == "" {
 		return ""
 	}
-	return fmt.Sprintf("qg exec %q --model %s", "hello", quoted)
+	return fmt.Sprintf("sakura exec %q --model %s", "hello", quoted)
 }
 
 func providerCheckAPIKeyEnv(profile config.ProviderProfile) string {
@@ -447,7 +444,7 @@ func validateProviderRuntimeReady(profile config.ProviderProfile) error {
 	}
 	if envVar, missing := profile.MissingCredentialEnv(); missing {
 		if envVar != "" {
-			return errors.New(helpText(i18n.CLIErrorProviderAPINeedsKeySet, profile.Name, providercatalog.DisplayKeyEnv(envVar)))
+			return errors.New(helpText(i18n.CLIErrorProviderAPINeedsKeySet, profile.Name, envVar))
 		}
 		return errors.New(helpText(i18n.CLIErrorProviderAPINeedsKey, profile.Name))
 	}

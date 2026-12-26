@@ -118,7 +118,7 @@ func TestNormalizeAutoCompactLimit(t *testing.T) {
 }
 
 func TestSetAutoCompactLimit(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "qg.json")
+	path := filepath.Join(t.TempDir(), "sakura.json")
 	writeConfigFixture(t, path, FileConfig{
 		ActiveProvider: "openai",
 		Providers: []ProviderProfile{

@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/memory"
+	"sakura/internal/i18n"
+	"sakura/internal/memory"
 )
 
 type memoryScopeView struct {
@@ -88,7 +88,7 @@ func runMemoryList(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 	}
 	cwd, err := deps.getwd()
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	store := cliMemoryStore(deps)
@@ -96,7 +96,7 @@ func runMemoryList(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 	if showUser {
 		view, err := loadMemoryScopeView(store, memory.ScopeUser, cwd)
 		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+			_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 			return exitCrash
 		}
 		payload.User = &view
@@ -104,7 +104,7 @@ func runMemoryList(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 	if showProject {
 		view, err := loadMemoryScopeView(store, memory.ScopeProject, cwd)
 		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+			_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 			return exitCrash
 		}
 		payload.Project = &view
@@ -163,11 +163,11 @@ func runMemoryAdd(args []string, stdout io.Writer, stderr io.Writer, deps appDep
 	}
 	note := strings.TrimSpace(strings.Join(positional, " "))
 	if note == "" {
-		return writeExecUsageError(stderr, "usage: qg memory add [--user] <note>")
+		return writeExecUsageError(stderr, "usage: sakura memory add [--user] <note>")
 	}
 	cwd, err := deps.getwd()
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	store := cliMemoryStore(deps)
@@ -176,12 +176,12 @@ func runMemoryAdd(args []string, stdout io.Writer, stderr io.Writer, deps appDep
 		if errors.Is(err, memory.ErrEmptyNote) || errors.Is(err, memory.ErrNoteTooLong) {
 			return writeExecUsageError(stderr, err.Error())
 		}
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	path, err := store.Path(scope, cwd)
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	if jsonOutput {
@@ -232,7 +232,7 @@ func runMemoryRemove(args []string, stdout io.Writer, stderr io.Writer, deps app
 		return writeExecUsageError(stderr, "cannot specify both --user and --project")
 	}
 	if len(positional) != 1 {
-		return writeExecUsageError(stderr, "usage: qg memory rm [--user] <n>")
+		return writeExecUsageError(stderr, "usage: sakura memory rm [--user] <n>")
 	}
 	index, err := strconv.Atoi(positional[0])
 	if err != nil || index < 1 {
@@ -240,7 +240,7 @@ func runMemoryRemove(args []string, stdout io.Writer, stderr io.Writer, deps app
 	}
 	cwd, err := deps.getwd()
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	store := cliMemoryStore(deps)
@@ -249,12 +249,12 @@ func runMemoryRemove(args []string, stdout io.Writer, stderr io.Writer, deps app
 		if errors.Is(err, memory.ErrIndexOutOfRange) {
 			return writeExecUsageError(stderr, err.Error())
 		}
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	path, err := store.Path(scope, cwd)
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	if jsonOutput {
@@ -303,17 +303,17 @@ func runMemoryClear(args []string, stdout io.Writer, stderr io.Writer, deps appD
 	}
 	cwd, err := deps.getwd()
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	store := cliMemoryStore(deps)
 	if err := store.Clear(scope, cwd); err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	path, err := store.Path(scope, cwd)
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	if jsonOutput {
@@ -359,7 +359,7 @@ func runMemoryPath(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 	}
 	cwd, err := deps.getwd()
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 		return exitCrash
 	}
 	store := cliMemoryStore(deps)
@@ -367,7 +367,7 @@ func runMemoryPath(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 	if showUser {
 		path, err := store.Path(memory.ScopeUser, cwd)
 		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+			_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 			return exitCrash
 		}
 		payload.User = path
@@ -375,7 +375,7 @@ func runMemoryPath(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 	if showProject {
 		path, err := store.Path(memory.ScopeProject, cwd)
 		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "[qg] memory_error: %s\n", err)
+			_, _ = fmt.Fprintf(stderr, "[sakura] memory_error: %s\n", err)
 			return exitCrash
 		}
 		payload.Project = path

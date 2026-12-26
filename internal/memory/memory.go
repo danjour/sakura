@@ -11,10 +11,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/privatedir"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/fsutil"
+	"sakura/internal/privatedir"
+	"sakura/internal/redaction"
+	"sakura/internal/userdirs"
 )
 
 type Scope string
@@ -42,7 +42,7 @@ func (s Store) configDir() (string, error) {
 	if dir := strings.TrimSpace(s.ConfigDir); dir != "" {
 		return filepath.Clean(dir), nil
 	}
-	dir, err := userdirs.ConfigHome(userdirs.MapEnvironment(nil), userdirs.ConfigModeQG)
+	dir, err := userdirs.ConfigHome(userdirs.MapEnvironment(nil), userdirs.ConfigModeSakura)
 	if err != nil {
 		return "", fmt.Errorf("resolve user config directory: %w", err)
 	}
@@ -70,7 +70,7 @@ func (s Store) Path(scope Scope, workspaceRoot string) (string, error) {
 		return "", err
 	}
 	if normalized == ScopeUser {
-		return filepath.Join(cfgDir, "qg", "memory", "user.md"), nil
+		return filepath.Join(cfgDir, "sakura", "memory", "user.md"), nil
 	}
 	root, err := canonicalProjectRoot(workspaceRoot)
 	if err != nil {
@@ -78,7 +78,7 @@ func (s Store) Path(scope Scope, workspaceRoot string) (string, error) {
 	}
 	sum := sha256.Sum256([]byte(projectHashKey(root)))
 	filename := hex.EncodeToString(sum[:8]) + ".md"
-	return filepath.Join(cfgDir, "qg", "memory", "projects", filename), nil
+	return filepath.Join(cfgDir, "sakura", "memory", "projects", filename), nil
 }
 
 func (s Store) Entries(scope Scope, workspaceRoot string) ([]string, error) {

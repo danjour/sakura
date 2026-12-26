@@ -13,14 +13,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerurl"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/proxydial"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providers"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/providerurl"
+	"sakura/internal/proxydial"
+	"sakura/internal/redaction"
 )
 
 type Status string

@@ -53,7 +53,7 @@ func TestLinuxBwrapProbeRejectsBrokenBubblewrap(t *testing.T) {
 		t.Fatalf("write fake helper: %v", err)
 	}
 	restoreExe := osExecutable
-	osExecutable = func() (string, error) { return filepath.Join(t.TempDir(), "qg"), nil }
+	osExecutable = func() (string, error) { return filepath.Join(t.TempDir(), "sakura"), nil }
 	defer func() { osExecutable = restoreExe }()
 
 	backend := SelectBackend(BackendOptions{
@@ -70,7 +70,6 @@ func TestLinuxBwrapProbeRejectsBrokenBubblewrap(t *testing.T) {
 		"apparmor_restrict_unprivileged_userns",
 		"sysctl",
 		"loopback",
-		"https://github.com/quebragalho-dev/quebragalho-cli/blob/main/docs/INSTALL.md#linux--ubuntu-2404-ambiente-isolado",
 	} {
 		if !strings.Contains(backend.Message, want) {
 			t.Fatalf("backend message = %q, want it to contain %q", backend.Message, want)
@@ -87,7 +86,7 @@ func TestLinuxBwrapProbeAcceptsWorkingBubblewrap(t *testing.T) {
 		t.Fatalf("write fake helper: %v", err)
 	}
 	restoreExe := osExecutable
-	osExecutable = func() (string, error) { return filepath.Join(t.TempDir(), "qg"), nil }
+	osExecutable = func() (string, error) { return filepath.Join(t.TempDir(), "sakura"), nil }
 	defer func() { osExecutable = restoreExe }()
 
 	backend := SelectBackend(BackendOptions{

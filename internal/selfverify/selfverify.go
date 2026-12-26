@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/verify"
+	"sakura/internal/redaction"
+	"sakura/internal/verify"
 )
 
 type StopReason string

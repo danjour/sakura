@@ -3,7 +3,7 @@ package agent
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 type interleaveStage struct {
@@ -14,7 +14,7 @@ type interleaveStage struct {
 func (s *interleaveStage) drain() {
 	if s.options.InterleaveMessages != nil {
 		for _, message := range s.options.InterleaveMessages() {
-			if message.Role != qgruntime.MessageRoleUser {
+			if message.Role != sakuraruntime.MessageRoleUser {
 				continue
 			}
 			if strings.TrimSpace(message.Content) == "" {
@@ -27,7 +27,7 @@ func (s *interleaveStage) drain() {
 	}
 	if s.options.SystemInterleave != nil {
 		for _, message := range s.options.SystemInterleave() {
-			if message.Role != qgruntime.MessageRoleUser {
+			if message.Role != sakuraruntime.MessageRoleUser {
 				continue
 			}
 			if strings.TrimSpace(message.Content) == "" {

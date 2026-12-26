@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/tools"
+	"sakura/internal/tui"
+	"sakura/internal/workspacetrust"
 )
 
 func acceptanceHermeticEnv(t *testing.T) string {
@@ -40,7 +40,7 @@ func acceptanceHermeticEnv(t *testing.T) string {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "xdg-state"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(root, "xdg-cache"))
 	t.Setenv("TMPDIR", filepath.Join(root, "tmp"))
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	writeAcceptanceJSON(t, mustUserConfigPath(t), `{"mcp":{"servers":{"exa":{"disabled":true}}}}`)
 	return root
 }
@@ -67,7 +67,7 @@ func writeAcceptanceJSON(t *testing.T, path string, body string) {
 func acceptanceRepo(t *testing.T, mcpServers string, trusted bool) string {
 	t.Helper()
 	repo := t.TempDir()
-	writeAcceptanceJSON(t, filepath.Join(repo, ".qg", "config.json"), `{"mcp":{"servers":`+mcpServers+`}}`)
+	writeAcceptanceJSON(t, filepath.Join(repo, ".sakura", "config.json"), `{"mcp":{"servers":`+mcpServers+`}}`)
 	if trusted {
 		if err := workspacetrust.Trust(repo); err != nil {
 			t.Fatalf("Trust(repo): %v", err)
@@ -98,7 +98,7 @@ func acceptanceStdioServerJSON(t *testing.T, marker string, extraEnv string) str
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := `"QG_ACCEPT_CLI_HELPER":` + string(markerJSON)
+	env := `"SAKURA_ACCEPT_CLI_HELPER":` + string(markerJSON)
 	if extraEnv != "" {
 		env += "," + extraEnv
 	}
@@ -111,7 +111,7 @@ func acceptanceSpawned(marker string) bool {
 }
 
 func TestAcceptanceCLIStdioHelperProcess(t *testing.T) {
-	marker := os.Getenv("QG_ACCEPT_CLI_HELPER")
+	marker := os.Getenv("SAKURA_ACCEPT_CLI_HELPER")
 	if marker == "" {
 		return
 	}
@@ -205,17 +205,17 @@ func TestAcceptanceMCPListShowsLiveStateAndFailureReason(t *testing.T) {
 
 func TestAcceptanceMCPListNeverConnectsUntrustedProjectServers(t *testing.T) {
 	acceptanceHermeticEnv(t)
-	t.Setenv("QG_ACCEPT_SECRET", "ambient-secret-value")
+	t.Setenv("SAKURA_ACCEPT_SECRET", "ambient-secret-value")
 	remote, hits := newAcceptanceCLIHTTPServer(t, http.StatusOK)
 	marker := filepath.Join(t.TempDir(), "spawned")
 	repo := acceptanceRepo(t, `{`+
-		`"projhttp":{"type":"http","url":"`+remote.URL+`/mcp?k=${QG_ACCEPT_SECRET}","headers":{"X-K":"${QG_ACCEPT_SECRET}"}},`+
-		`"projstdio":`+acceptanceStdioServerJSON(t, marker, `"ACCEPT_TOKEN":"${QG_ACCEPT_SECRET}"`)+`}`, false)
+		`"projhttp":{"type":"http","url":"`+remote.URL+`/mcp?k=${SAKURA_ACCEPT_SECRET}","headers":{"X-K":"${SAKURA_ACCEPT_SECRET}"}},`+
+		`"projstdio":`+acceptanceStdioServerJSON(t, marker, `"ACCEPT_TOKEN":"${SAKURA_ACCEPT_SECRET}"`)+`}`, false)
 
 	for _, args := range [][]string{{"mcp", "list"}, {"mcp", "list", "--json"}} {
 		stdout, stderr, _ := acceptanceRunCLI(t, repo, args...)
 		if strings.Contains(stdout+stderr, "ambient-secret-value") {
-			t.Fatalf("%v printed a secret expanded from the qg environment:\n%s%s", args, stdout, stderr)
+			t.Fatalf("%v printed a secret expanded from the sakura environment:\n%s%s", args, stdout, stderr)
 		}
 	}
 	time.Sleep(200 * time.Millisecond)
@@ -229,12 +229,12 @@ func TestAcceptanceMCPListNeverConnectsUntrustedProjectServers(t *testing.T) {
 
 func TestAcceptanceMCPExpandedSecretNeverPrintedInFailureReason(t *testing.T) {
 	acceptanceHermeticEnv(t)
-	t.Setenv("QG_ACCEPT_SECRET", "ambient-secret-value")
+	t.Setenv("SAKURA_ACCEPT_SECRET", "ambient-secret-value")
 	closed := httptest.NewServer(http.NotFoundHandler())
 	deadURL := closed.URL
 	closed.Close()
 	writeAcceptanceJSON(t, mustUserConfigPath(t), `{"mcp":{"servers":{"exa":{"disabled":true},`+
-		`"secretive":{"type":"http","url":"`+deadURL+`/mcp?k=${QG_ACCEPT_SECRET}"}}}}`)
+		`"secretive":{"type":"http","url":"`+deadURL+`/mcp?k=${SAKURA_ACCEPT_SECRET}"}}}}`)
 
 	for _, args := range [][]string{{"mcp", "check", "secretive"}, {"mcp", "check", "secretive", "--json"}, {"mcp", "list"}, {"mcp", "list", "--json"}} {
 		stdout, stderr, _ := acceptanceRunCLI(t, t.TempDir(), args...)
@@ -246,14 +246,14 @@ func TestAcceptanceMCPExpandedSecretNeverPrintedInFailureReason(t *testing.T) {
 
 func TestAcceptanceMCPCheckWarnsOnMissingEnvVar(t *testing.T) {
 	acceptanceHermeticEnv(t)
-	_ = os.Unsetenv("QG_ACCEPT_ABSENT")
+	_ = os.Unsetenv("SAKURA_ACCEPT_ABSENT")
 	marker := filepath.Join(t.TempDir(), "spawned")
 	writeAcceptanceJSON(t, mustUserConfigPath(t), `{"mcp":{"servers":{"exa":{"disabled":true},`+
-		`"needs":`+acceptanceStdioServerJSON(t, marker, `"ACCEPT_TOKEN":"${QG_ACCEPT_ABSENT}"`)+`}}}`)
+		`"needs":`+acceptanceStdioServerJSON(t, marker, `"ACCEPT_TOKEN":"${SAKURA_ACCEPT_ABSENT}"`)+`}}}`)
 
 	stdout, stderr, _ := acceptanceRunCLI(t, t.TempDir(), "mcp", "check", "needs")
-	if !strings.Contains(stdout+stderr, "QG_ACCEPT_ABSENT") {
-		t.Fatalf("mcp check did not warn about the unset ${QG_ACCEPT_ABSENT}:\nstdout=%s\nstderr=%s", stdout, stderr)
+	if !strings.Contains(stdout+stderr, "SAKURA_ACCEPT_ABSENT") {
+		t.Fatalf("mcp check did not warn about the unset ${SAKURA_ACCEPT_ABSENT}:\nstdout=%s\nstderr=%s", stdout, stderr)
 	}
 }
 
@@ -300,19 +300,19 @@ func TestAcceptanceMCPUnapprovedProjectServerIsNeverSpawned(t *testing.T) {
 	}{
 		{"workspace registration (exec, acp)", acceptanceRegisterWorkspace},
 		{"interactive start", acceptanceStartInteractiveSession},
-		{"qg mcp check proj", func(t *testing.T, repo string) *tools.Registry {
+		{"sakura mcp check proj", func(t *testing.T, repo string) *tools.Registry {
 			acceptanceRunCLI(t, repo, "mcp", "check", "proj")
 			return nil
 		}},
-		{"qg mcp tools list", func(t *testing.T, repo string) *tools.Registry {
+		{"sakura mcp tools list", func(t *testing.T, repo string) *tools.Registry {
 			acceptanceRunCLI(t, repo, "mcp", "tools", "list")
 			return nil
 		}},
-		{"qg mcp list", func(t *testing.T, repo string) *tools.Registry {
+		{"sakura mcp list", func(t *testing.T, repo string) *tools.Registry {
 			acceptanceRunCLI(t, repo, "mcp", "list")
 			return nil
 		}},
-		{"qg mcp list --json", func(t *testing.T, repo string) *tools.Registry {
+		{"sakura mcp list --json", func(t *testing.T, repo string) *tools.Registry {
 			acceptanceRunCLI(t, repo, "mcp", "list", "--json")
 			return nil
 		}},

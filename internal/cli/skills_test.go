@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/tui"
 )
 
 func writeSkillFixture(t *testing.T, dir string, name string, content string) {

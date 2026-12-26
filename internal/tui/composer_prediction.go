@@ -5,8 +5,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/agent"
+	"sakura/internal/config"
 )
 
 const composerPredictionMaxRunes = 500

@@ -8,13 +8,13 @@ import (
 
 func DefaultDir() (string, error) {
 	if rt := strings.TrimSpace(os.Getenv("XDG_RUNTIME_DIR")); rt != "" {
-		return filepath.Join(rt, "qg"), nil
+		return filepath.Join(rt, "sakura"), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".qg"), nil
+	return filepath.Join(home, ".sakura"), nil
 }
 
 type Paths struct {

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/sakuraaccount"
 )
 
 func bigPNG(t *testing.T, n int) []byte {
@@ -68,7 +68,7 @@ func (fake *fakeMediaGateway) handler() http.Handler {
 
 const fakeMediaCatalog = `{"data":[{
 	"id": "gpt-image-2.6",
-	"owned_by": "qg",
+	"owned_by": "sakura",
 	"display_name": "GPT Image 2.6",
 	"type": "image",
 	"supported_endpoints": ["/v1/images/generations"],
@@ -91,7 +91,7 @@ func newFakeMediaToolWithImage(t *testing.T, catalog, balance string, workspace 
 	gateway := &fakeMediaGateway{catalog: catalog, balance: balance, calls: &calls, image: image}
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	return NewGenerateImageTool(account, workspace), &calls
 }
@@ -211,7 +211,7 @@ func TestGenerateImageGatewayErrorTellsModelNotToRetry(t *testing.T) {
 	gateway := &fakeMediaGateway{catalog: fakeMediaCatalog, balance: fakeMediaBalance, calls: &calls, image: tinyPNG, failGenerations: http.StatusServiceUnavailable}
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tool := NewGenerateImageTool(account, root)
 	if _, err := tool.SpendingApprovalReason(context.Background(), map[string]any{
@@ -255,8 +255,8 @@ func TestGenerateImageRunSavesInsideWorkspace(t *testing.T) {
 	}
 	if got := result.Meta[MediaPathMetaKey]; got == "" || filepath.IsAbs(got) {
 		t.Fatalf("Meta[%q] = %q, want caminho relativo", MediaPathMetaKey, got)
-	} else if !strings.HasSuffix(got, ".png") || !strings.HasPrefix(got, "qg-media"+string(filepath.Separator)) {
-		t.Fatalf("Meta[%q] = %q, want qg-media/<data>-<trecho>.png", MediaPathMetaKey, got)
+	} else if !strings.HasSuffix(got, ".png") || !strings.HasPrefix(got, "sakura-media"+string(filepath.Separator)) {
+		t.Fatalf("Meta[%q] = %q, want sakura-media/<data>-<trecho>.png", MediaPathMetaKey, got)
 	}
 	if got := result.Meta[MediaModelMetaKey]; got == "" {
 		t.Fatal("Meta[media_model] vazio")
@@ -299,7 +299,7 @@ func TestGenerateImageRefusesWhenPriceRisesAfterApproval(t *testing.T) {
 	gateway := &fakeMediaGateway{catalog: catalogLow, balance: fakeMediaBalance, calls: &calls, image: tinyPNG}
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tool := NewGenerateImageTool(account, t.TempDir())
 	args := map[string]any{"model": "gpt-image-2.6", "prompt": "um cavalo"}

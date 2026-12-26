@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/hooks"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 type characterizationLog struct {
@@ -105,11 +105,11 @@ func characterizationNormalizeSystem(content string) string {
 	return content[:start] + "<environment></environment>" + content[closeEnd:]
 }
 
-func characterizationCanonicalMessages(messages []qgruntime.Message) string {
+func characterizationCanonicalMessages(messages []sakuraruntime.Message) string {
 	var builder strings.Builder
 	for _, message := range messages {
 		content := message.Content
-		if message.Role == qgruntime.MessageRoleSystem {
+		if message.Role == sakuraruntime.MessageRoleSystem {
 			content = characterizationNormalizeSystem(content)
 		}
 		fmt.Fprintf(&builder, "role=%s;content_len=%d;content=%q;", message.Role, len(content), content)
@@ -131,9 +131,9 @@ func characterizationCanonicalMessages(messages []qgruntime.Message) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func characterizationReadableMessage(message qgruntime.Message) string {
+func characterizationReadableMessage(message sakuraruntime.Message) string {
 	content := message.Content
-	if message.Role == qgruntime.MessageRoleSystem {
+	if message.Role == sakuraruntime.MessageRoleSystem {
 		content = characterizationNormalizeSystem(content)
 	}
 	parts := []string{string(message.Role) + ":" + characterizationCompact(content)}
@@ -162,7 +162,7 @@ func characterizationReadableMessage(message qgruntime.Message) string {
 	return strings.Join(parts, " ")
 }
 
-func characterizationCanonicalRequest(request qgruntime.CompletionRequest) string {
+func characterizationCanonicalRequest(request sakuraruntime.CompletionRequest) string {
 	var builder strings.Builder
 	fmt.Fprintf(&builder, "reasoning_effort=%q;prompt_cache_key=%q;", request.ReasoningEffort, request.PromptCacheKey)
 	for _, tool := range request.Tools {
@@ -177,7 +177,7 @@ func characterizationCanonicalRequest(request qgruntime.CompletionRequest) strin
 	return hex.EncodeToString(sum[:])
 }
 
-func characterizationReadableRequest(request qgruntime.CompletionRequest) string {
+func characterizationReadableRequest(request sakuraruntime.CompletionRequest) string {
 	messages := make([]string, 0, len(request.Messages))
 	for _, message := range request.Messages {
 		messages = append(messages, characterizationReadableMessage(message))
@@ -193,12 +193,12 @@ type characterizationProvider struct {
 	name string
 	log  *characterizationLog
 	mockProvider
-	handler func(call int, request qgruntime.CompletionRequest) ([]qgruntime.StreamEvent, error)
+	handler func(call int, request sakuraruntime.CompletionRequest) ([]sakuraruntime.StreamEvent, error)
 	mu      sync.Mutex
 	calls   int
 }
 
-func (provider *characterizationProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *characterizationProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.mu.Lock()
 	var call int
 	handler := provider.handler
@@ -221,7 +221,7 @@ func (provider *characterizationProvider) StreamCompletion(ctx context.Context, 
 	return streamEvents(events), nil
 }
 
-func scriptedCharacterizationProvider(name string, log *characterizationLog, turns [][]qgruntime.StreamEvent) *characterizationProvider {
+func scriptedCharacterizationProvider(name string, log *characterizationLog, turns [][]sakuraruntime.StreamEvent) *characterizationProvider {
 	return &characterizationProvider{
 		name:         name,
 		log:          log,
@@ -259,7 +259,7 @@ func wireCharacterizationCallbacks(options *Options, log *characterizationLog) {
 		log.add("callback permission id=%s name=%s action=%s decision=%s granted=%t permission=%s mode=%s autonomy=%s side_effect=%s reason=%s scope=%s decision_reason=%s risk=%s categories=[%s] grant_matched=%t block=%t grant=%t command_prefix=[%s] judge_model=%s judge_probability=%g judge_note=%s", event.ToolCallID, event.ToolName, event.Action, event.DecisionAction, event.PermissionGranted, event.Permission, event.PermissionMode, event.Autonomy, event.SideEffect, characterizationCompact(event.Reason), characterizationCompact(event.Scope), characterizationCompact(event.DecisionReason), event.Risk.Level, strings.Join(event.Risk.Categories, ","), event.GrantMatched, event.Block != nil, event.Grant != nil, strings.Join(event.CommandPrefix, ","), event.JudgeModel, event.JudgeProbability, characterizationCompact(event.JudgeNote))
 	}
 	step := 0
-	options.OnStepMessages = func(messages []qgruntime.Message, loaded []string) {
+	options.OnStepMessages = func(messages []sakuraruntime.Message, loaded []string) {
 		step++
 		log.add("callback snapshot %d len=%d hash=%s loaded=[%s]", step, len(messages), characterizationCanonicalMessages(messages), strings.Join(loaded, ","))
 	}
@@ -348,26 +348,26 @@ func (tool *characterizationTool) Run(ctx context.Context, args map[string]any) 
 	return tools.Result{Status: tools.StatusOK, Output: tool.name + " ok"}
 }
 
-func characterizationCallEvents(callID, toolName, args string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: toolName},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: args},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: callID},
+func characterizationCallEvents(callID, toolName, args string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: toolName},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: args},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: callID},
 	}
 }
 
 func TestRunCharacterizationStreamRetry(t *testing.T) {
 	log := newCharacterizationLog(t)
 	options := newCharacterizationOptions(t, log)
-	provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{
+	provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventText, Content: "partial"},
-			{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"},
+			{Type: sakuraruntime.StreamEventText, Content: "partial"},
+			{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "final"},
-			{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{ModelID: "char-model", InputTokens: 11, OutputTokens: 3, CachedInputTokens: 2}},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "final"},
+			{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{ModelID: "char-model", InputTokens: 11, OutputTokens: 3, CachedInputTokens: 2}},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	})
 	options.RetrySleep = func(context.Context, time.Duration) error {
@@ -380,21 +380,21 @@ func TestRunCharacterizationStreamRetry(t *testing.T) {
 	assertCharacterizationGolden(t, "stream-retry", log)
 }
 
-func characterizationContinuation() []qgruntime.Message {
-	return []qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: strings.Repeat("u", 4000)},
-		{Role: qgruntime.MessageRoleAssistant, Content: strings.Repeat("a", 4000)},
-		{Role: qgruntime.MessageRoleUser, Content: "u2"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "a2"},
-		{Role: qgruntime.MessageRoleUser, Content: "u3"},
+func characterizationContinuation() []sakuraruntime.Message {
+	return []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: strings.Repeat("u", 4000)},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: strings.Repeat("a", 4000)},
+		{Role: sakuraruntime.MessageRoleUser, Content: "u2"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "a2"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "u3"},
 	}
 }
 
 func TestRunCharacterizationProactiveCompaction(t *testing.T) {
 	log := newCharacterizationLog(t)
 	options := newCharacterizationOptions(t, log)
-	provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{textTurn("compacted answer")})
-	summarizer := scriptedCharacterizationProvider("summary", log, [][]qgruntime.StreamEvent{textTurn("SUMMARY")})
+	provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{textTurn("compacted answer")})
+	summarizer := scriptedCharacterizationProvider("summary", log, [][]sakuraruntime.StreamEvent{textTurn("SUMMARY")})
 	options.Continuation = characterizationContinuation()
 	options.ContextWindow = 1000
 	options.CompactionPreserveLast = 2
@@ -411,11 +411,11 @@ func TestRunCharacterizationProactiveCompaction(t *testing.T) {
 func TestRunCharacterizationReactiveCompactionAfterError(t *testing.T) {
 	log := newCharacterizationLog(t)
 	options := newCharacterizationOptions(t, log)
-	provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{
-		{{Type: qgruntime.StreamEventError, Error: "This model's maximum context length is 1000 tokens. Please reduce the length of the messages."}},
+	provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{
+		{{Type: sakuraruntime.StreamEventError, Error: "This model's maximum context length is 1000 tokens. Please reduce the length of the messages."}},
 		textTurn("recovered"),
 	})
-	summarizer := scriptedCharacterizationProvider("summary", log, [][]qgruntime.StreamEvent{textTurn("REACTIVE SUMMARY")})
+	summarizer := scriptedCharacterizationProvider("summary", log, [][]sakuraruntime.StreamEvent{textTurn("REACTIVE SUMMARY")})
 	options.Continuation = characterizationContinuation()
 	options.ContextWindow = 100000
 	options.CompactionPreserveLast = 2
@@ -435,7 +435,7 @@ func TestRunCharacterizationReactiveCompactionAfterConnectError(t *testing.T) {
 	provider := &characterizationProvider{
 		name: "main",
 		log:  log,
-		handler: func(call int, _ qgruntime.CompletionRequest) ([]qgruntime.StreamEvent, error) {
+		handler: func(call int, _ sakuraruntime.CompletionRequest) ([]sakuraruntime.StreamEvent, error) {
 			if call == 1 {
 				return nil, errors.New("context_length_exceeded")
 			}
@@ -445,7 +445,7 @@ func TestRunCharacterizationReactiveCompactionAfterConnectError(t *testing.T) {
 			return nil, fmt.Errorf("unexpected scripted request %d", call)
 		},
 	}
-	summarizer := scriptedCharacterizationProvider("summary", log, [][]qgruntime.StreamEvent{textTurn("CONNECT SUMMARY")})
+	summarizer := scriptedCharacterizationProvider("summary", log, [][]sakuraruntime.StreamEvent{textTurn("CONNECT SUMMARY")})
 	options.Continuation = characterizationContinuation()
 	options.ContextWindow = 100000
 	options.CompactionPreserveLast = 2
@@ -462,11 +462,11 @@ func TestRunCharacterizationReactiveCompactionAfterConnectError(t *testing.T) {
 func TestRunCharacterizationDroppedToolCall(t *testing.T) {
 	log := newCharacterizationLog(t)
 	options := newCharacterizationOptions(t, log)
-	provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{
+	provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventText, Content: "Let me write the files."},
-			{Type: qgruntime.StreamEventToolCallDropped},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "Let me write the files."},
+			{Type: sakuraruntime.StreamEventToolCallDropped},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		textTurn("All done."),
 	})
@@ -481,7 +481,7 @@ func TestRunCharacterizationMalformedToolArguments(t *testing.T) {
 	options := newCharacterizationOptions(t, log)
 	tool := &characterizationTool{name: "char_read", sideEffect: tools.SideEffectRead, permission: tools.PermissionAllow}
 	options.Registry.Register(tool)
-	provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{
+	provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{
 		toolTurn("m1", "char_read", `{"path":`),
 		textTurn("recovered final"),
 	})
@@ -542,8 +542,8 @@ func TestRunCharacterizationParallelReadBatch(t *testing.T) {
 	tool := &characterizationBarrierReadTool{gate: make(chan struct{})}
 	options.Registry.Register(tool)
 	turn := append(probeCallEvents("p1", "char_barrier_read", "a"), probeCallEvents("p2", "char_barrier_read", "b")...)
-	turn = append(turn, qgruntime.StreamEvent{Type: qgruntime.StreamEventDone})
-	provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{
+	turn = append(turn, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone})
+	provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{
 		turn,
 		textTurn("batch done"),
 	})
@@ -588,7 +588,7 @@ func TestRunCharacterizationPermissionDecisions(t *testing.T) {
 				log.add("callback permission-request id=%s name=%s action=%s permission=%s mode=%s autonomy=%s side_effect=%s reason=%s scope=%s risk=%s categories=[%s] args_nil=%t args=%s grant_matched=%t block=%t grant=%t command_prefix=[%s] decisions=[%s] prefix_escalates=%t sandbox_escalation=%t judge_note=%s", request.ToolCallID, request.ToolName, request.Action, request.Permission, request.PermissionMode, request.Autonomy, request.SideEffect, characterizationCompact(request.Reason), characterizationCompact(request.Scope), request.Risk.Level, strings.Join(request.Risk.Categories, ","), request.Args == nil, stableStringify(request.Args), request.GrantMatched, request.Block != nil, request.Grant != nil, strings.Join(request.CommandPrefix, ","), joinPermissionDecisions(request.AvailableDecisions), request.PrefixApprovalEscalates, request.SandboxEscalation, characterizationCompact(request.JudgeNote))
 				return PermissionDecision{Action: testCase.decision, Reason: "decision from test"}, nil
 			}
-			provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{
+			provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{
 				toolTurn("perm1", "char_prompt", `{}`),
 				textTurn("after permission"),
 			})
@@ -687,8 +687,8 @@ func TestRunCharacterizationBeforeAfterHooks(t *testing.T) {
 		Cwd: options.Cwd,
 	})
 	turn := append(characterizationCallEvents("h1", "char_hook_read", `{}`), characterizationCallEvents("h2", "char_hook_write", `{}`)...)
-	turn = append(turn, qgruntime.StreamEvent{Type: qgruntime.StreamEventDone})
-	provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{
+	turn = append(turn, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone})
+	provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{
 		turn,
 		textTurn("hooks done"),
 	})
@@ -702,11 +702,11 @@ func TestRunCharacterizationBeforeAfterHooks(t *testing.T) {
 func TestRunCharacterizationContinuationSnapshots(t *testing.T) {
 	log := newCharacterizationLog(t)
 	options := newCharacterizationOptions(t, log)
-	options.Continuation = []qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: "prior question"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "prior answer"},
+	options.Continuation = []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: "prior question"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "prior answer"},
 	}
-	provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{textTurn("continued answer")})
+	provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{textTurn("continued answer")})
 
 	result, err := Run(context.Background(), "next question", provider, options)
 	characterizationLogRun(log, result, err)
@@ -718,7 +718,7 @@ func TestRunCharacterizationMaxTurnsFinalization(t *testing.T) {
 	options := newCharacterizationOptions(t, log)
 	options.MaxTurns = 1
 	options.Registry.Register(&characterizationTool{name: "char_read", sideEffect: tools.SideEffectRead, permission: tools.PermissionAllow})
-	provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{
+	provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{
 		toolTurn("max1", "char_read", `{}`),
 		textTurn("forced final answer"),
 	})
@@ -732,7 +732,7 @@ func TestRunCharacterizationCompletionGate(t *testing.T) {
 	log := newCharacterizationLog(t)
 	options := newCharacterizationOptions(t, log)
 	options.RequireCompletionSignal = true
-	provider := scriptedCharacterizationProvider("main", log, [][]qgruntime.StreamEvent{
+	provider := scriptedCharacterizationProvider("main", log, [][]sakuraruntime.StreamEvent{
 		textTurn("Let me read the file:"),
 		textTurn("Done. The file has 42 lines."),
 	})
@@ -748,10 +748,10 @@ func TestRunCharacterizationModelEscalation(t *testing.T) {
 	options.MaxTurns = 4
 	options.Model = "char-small"
 	options.Registry.Register(escalatingTool{target: "char-large"})
-	first := scriptedCharacterizationProvider("first", log, [][]qgruntime.StreamEvent{
+	first := scriptedCharacterizationProvider("first", log, [][]sakuraruntime.StreamEvent{
 		toolTurn("e1", "escalate", `{}`),
 	})
-	second := scriptedCharacterizationProvider("second", log, [][]qgruntime.StreamEvent{
+	second := scriptedCharacterizationProvider("second", log, [][]sakuraruntime.StreamEvent{
 		textTurn("answered on large"),
 	})
 	options.ModelSwitcher = func(_ context.Context, modelID string) (Provider, error) {

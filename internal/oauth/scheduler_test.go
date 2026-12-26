@@ -12,7 +12,7 @@ import (
 )
 
 func TestRefreshSchedulerNoRefreshTokenIsNoop(t *testing.T) {
-	m := managerFor(t, map[string]string{"QG_OAUTH_DEMO_CLIENT_ID": "c"})
+	m := managerFor(t, map[string]string{"SAKURA_OAUTH_DEMO_CLIENT_ID": "c"})
 	if err := m.store.Save(ProviderKey("demo"), Token{AccessToken: "a", ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
 		t.Fatalf("seed Save: %v", err)
 	}
@@ -22,7 +22,7 @@ func TestRefreshSchedulerNoRefreshTokenIsNoop(t *testing.T) {
 }
 
 func TestRefreshSchedulerRestartsAfterStop(t *testing.T) {
-	m := managerFor(t, map[string]string{"QG_OAUTH_DEMO_CLIENT_ID": "c"})
+	m := managerFor(t, map[string]string{"SAKURA_OAUTH_DEMO_CLIENT_ID": "c"})
 	if err := m.store.Save(ProviderKey("demo"), Token{AccessToken: "a", ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
 		t.Fatalf("seed Save: %v", err)
 	}
@@ -60,8 +60,8 @@ func TestRefreshSchedulerRefreshesBeforeExpiry(t *testing.T) {
 	m, err := NewManager(ManagerOptions{
 		Store: store,
 		Env: map[string]string{
-			"QG_OAUTH_DEMO_CLIENT_ID": "c",
-			"QG_OAUTH_DEMO_TOKEN_URL": server.URL,
+			"SAKURA_OAUTH_DEMO_CLIENT_ID": "c",
+			"SAKURA_OAUTH_DEMO_TOKEN_URL": server.URL,
 		},
 		RefreshBuffer: 10 * time.Millisecond,
 	})

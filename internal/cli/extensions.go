@@ -7,13 +7,13 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/hooks"
+	"sakura/internal/i18n"
+	"sakura/internal/mcp"
+	"sakura/internal/plugins"
+	"sakura/internal/redaction"
+	"sakura/internal/tools"
 )
 
 type pluginListOptions struct {
@@ -245,7 +245,7 @@ func emitMCPApprovalNotice(stderr io.Writer, runtime mcpToolRuntime) {
 		if !errors.As(skipped.Err, &pending) {
 			continue
 		}
-		fmt.Fprintln(stderr, "[qg] "+pending.Error())
+		fmt.Fprintln(stderr, "[sakura] "+pending.Error())
 	}
 }
 
@@ -456,7 +456,7 @@ func runMCPPermissionsRevoke(args []string, stdout io.Writer, stderr io.Writer, 
 		return exitSuccess
 	}
 	if len(positional) == 0 || len(positional) > 2 {
-		return writeExecUsageError(stderr, "usage: qg mcp permissions revoke <server> [<tool>] [--json]")
+		return writeExecUsageError(stderr, "usage: sakura mcp permissions revoke <server> [<tool>] [--json]")
 	}
 
 	store, err := deps.newMCPStore()

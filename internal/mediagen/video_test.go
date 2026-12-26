@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/sakuraaccount"
 )
 
 func videoGatewayFixture(t *testing.T, check func(t *testing.T, body map[string]any)) (*httptest.Server, *int) {
@@ -42,7 +42,7 @@ func videoGatewayFixture(t *testing.T, check func(t *testing.T, body map[string]
 }
 
 func videoTestClient(server *httptest.Server) *Client {
-	account := qgaccount.NewClient(testKey)
+	account := sakuraaccount.NewClient(testKey)
 	account.BaseURL = server.URL
 	return NewClient(account)
 }
@@ -105,7 +105,7 @@ func TestCreateVideoSendsExactJSON(t *testing.T) {
 }
 
 func TestCreateVideoRejectsBadInput(t *testing.T) {
-	client := NewClient(qgaccount.NewClient(testKey))
+	client := NewClient(sakuraaccount.NewClient(testKey))
 	for _, req := range []VideoRequest{
 		{Prompt: "x", Seconds: 6, Resolution: "768p"},
 		{Model: "minimax-h3", Seconds: 6, Resolution: "768p"},
@@ -537,19 +537,19 @@ func TestVideoJobIDValidationSkipsNetwork(t *testing.T) {
 	}
 }
 
-func videoPriceModel() qgaccount.ModelInfo {
+func videoPriceModel() sakuraaccount.ModelInfo {
 	display := "MiniMax H3"
-	return qgaccount.ModelInfo{
+	return sakuraaccount.ModelInfo{
 		ID:              "minimax-h3",
 		DisplayName:     &display,
 		AcceptsBonus:    false,
-		VideoPricing:    []qgaccount.VideoPriceEntry{{Resolution: "768p", Currency: "USD", PricePerSecond: "0.062"}},
-		VideoPricingBRL: []qgaccount.VideoPriceEntry{{Resolution: "768p", Currency: "BRL", PricePerSecond: "0.3193"}},
+		VideoPricing:    []sakuraaccount.VideoPriceEntry{{Resolution: "768p", Currency: "USD", PricePerSecond: "0.062"}},
+		VideoPricingBRL: []sakuraaccount.VideoPriceEntry{{Resolution: "768p", Currency: "BRL", PricePerSecond: "0.3193"}},
 	}
 }
 
 func TestEstimateVideoQuotesPerSecond(t *testing.T) {
-	estimate, err := EstimateVideo(videoPriceModel(), "768p", 6, qgaccount.Balance{Currency: "BRL", Available: "249.1", Default: "86.0", Bonus: "163.0"})
+	estimate, err := EstimateVideo(videoPriceModel(), "768p", 6, sakuraaccount.Balance{Currency: "BRL", Available: "249.1", Default: "86.0", Bonus: "163.0"})
 	if err != nil {
 		t.Fatalf("EstimateVideo: %v", err)
 	}
@@ -572,13 +572,13 @@ func TestEstimateVideoQuotesPerSecond(t *testing.T) {
 
 func TestEstimateVideoSeedanceExample(t *testing.T) {
 	display := "Seedance 2.5"
-	model := qgaccount.ModelInfo{
+	model := sakuraaccount.ModelInfo{
 		ID:              "seedance-2.5",
 		DisplayName:     &display,
-		VideoPricingBRL: []qgaccount.VideoPriceEntry{{Resolution: "720p", Currency: "BRL", PricePerSecond: "0.927"}},
-		VideoPricing:    []qgaccount.VideoPriceEntry{{Resolution: "720p", Currency: "USD", PricePerSecond: "0.18"}},
+		VideoPricingBRL: []sakuraaccount.VideoPriceEntry{{Resolution: "720p", Currency: "BRL", PricePerSecond: "0.927"}},
+		VideoPricing:    []sakuraaccount.VideoPriceEntry{{Resolution: "720p", Currency: "USD", PricePerSecond: "0.18"}},
 	}
-	estimate, err := EstimateVideo(model, "720p", 5, qgaccount.Balance{Currency: "BRL", Default: "86.0"})
+	estimate, err := EstimateVideo(model, "720p", 5, sakuraaccount.Balance{Currency: "BRL", Default: "86.0"})
 	if err != nil {
 		t.Fatalf("EstimateVideo: %v", err)
 	}
@@ -589,18 +589,18 @@ func TestEstimateVideoSeedanceExample(t *testing.T) {
 
 func TestEstimateVideoRejectsBadInput(t *testing.T) {
 	model := videoPriceModel()
-	balance := qgaccount.Balance{Currency: "BRL", Default: "86.0"}
+	balance := sakuraaccount.Balance{Currency: "BRL", Default: "86.0"}
 	for name, args := range map[string]struct {
 		resolution string
 		seconds    int
-		balance    qgaccount.Balance
+		balance    sakuraaccount.Balance
 	}{
 		"segundos zero":     {"768p", 0, balance},
 		"segundos negativo": {"768p", -1, balance},
 		"sem resolucao":     {"", 6, balance},
 		"sem preco":         {"1080p", 6, balance},
-		"saldo curto":       {"768p", 6, qgaccount.Balance{Currency: "BRL", Default: "0.10"}},
-		"saldo ilegivel":    {"768p", 6, qgaccount.Balance{}},
+		"saldo curto":       {"768p", 6, sakuraaccount.Balance{Currency: "BRL", Default: "0.10"}},
+		"saldo ilegivel":    {"768p", 6, sakuraaccount.Balance{}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := EstimateVideo(model, args.resolution, args.seconds, args.balance)
@@ -609,7 +609,7 @@ func TestEstimateVideoRejectsBadInput(t *testing.T) {
 			}
 		})
 	}
-	if _, err := EstimateVideo(model, "768p", 6, qgaccount.Balance{Currency: "BRL", Default: "0.10"}); !strings.Contains(fmt.Sprint(err), "para gerar o vídeo") {
+	if _, err := EstimateVideo(model, "768p", 6, sakuraaccount.Balance{Currency: "BRL", Default: "0.10"}); !strings.Contains(fmt.Sprint(err), "para gerar o vídeo") {
 		t.Fatalf("short balance must name video generation: %v", err)
 	}
 }

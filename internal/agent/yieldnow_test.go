@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/yieldnow"
+	"sakura/internal/execution"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/yieldnow"
 )
 
 type yieldBlockTool struct {
@@ -65,15 +65,15 @@ func TestYieldNowWakesToolWaitAndInterleavesSameTurn(t *testing.T) {
 	registry := tools.NewRegistry()
 	blocker := yieldBlockTool{parked: make(chan struct{}, 1)}
 	registry.Register(blocker)
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "yield_block"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "yield_block"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	signal := yieldnow.New()
@@ -88,12 +88,12 @@ func TestYieldNowWakesToolWaitAndInterleavesSameTurn(t *testing.T) {
 			Registry: registry,
 			Cwd:      t.TempDir(),
 			YieldNow: signal,
-			InterleaveMessages: func() []qgruntime.Message {
+			InterleaveMessages: func() []sakuraruntime.Message {
 				if interleaved {
 					return nil
 				}
 				interleaved = true
-				return []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "operator sends now"}}
+				return []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "operator sends now"}}
 			},
 		})
 		done <- runOut{result: result, err: err}
@@ -121,7 +121,7 @@ func TestYieldNowWakesToolWaitAndInterleavesSameTurn(t *testing.T) {
 	last := provider.requests[1].Messages
 	found := false
 	for _, message := range last {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "operator sends now") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "operator sends now") {
 			found = true
 		}
 	}
@@ -269,20 +269,20 @@ func TestYieldNowTwoRequestsDeliverBothMessagesSameTurn(t *testing.T) {
 	}
 	registry.Register(blocker)
 	signal := yieldnow.New()
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "yield_block"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "yield_block"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
 	var mu sync.Mutex
-	var armed []qgruntime.Message
+	var armed []sakuraruntime.Message
 	drained := false
 	type runOut struct {
 		result Result
@@ -295,7 +295,7 @@ func TestYieldNowTwoRequestsDeliverBothMessagesSameTurn(t *testing.T) {
 			Cwd:            t.TempDir(),
 			YieldNow:       signal,
 			PermissionMode: PermissionModeUnsafe,
-			InterleaveMessages: func() []qgruntime.Message {
+			InterleaveMessages: func() []sakuraruntime.Message {
 				mu.Lock()
 				defer mu.Unlock()
 				if drained {
@@ -310,7 +310,7 @@ func TestYieldNowTwoRequestsDeliverBothMessagesSameTurn(t *testing.T) {
 	arm := func(text string) {
 		mu.Lock()
 		defer mu.Unlock()
-		armed = append(armed, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: text})
+		armed = append(armed, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: text})
 	}
 
 	select {
@@ -346,10 +346,10 @@ func TestYieldNowTwoRequestsDeliverBothMessagesSameTurn(t *testing.T) {
 	last := provider.requests[1].Messages
 	one, two := -1, -1
 	for i, message := range last {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "operator message one") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "operator message one") {
 			one = i
 		}
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "operator message two") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "operator message two") {
 			two = i
 		}
 	}
@@ -371,24 +371,24 @@ func TestYieldNowTwoExecWaitsDeliverBothMessagesSameTurn(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewExecCommandTool(dir, manager))
 	signal := yieldnow.New()
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "exec_command"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "c1", ArgumentsFragment: `{"cmd":"sleep 30","yield_time_ms":30000}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c2", ToolName: "exec_command"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "c2", ArgumentsFragment: `{"cmd":"sleep 30","yield_time_ms":30000}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c2"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "exec_command"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "c1", ArgumentsFragment: `{"cmd":"sleep 30","yield_time_ms":30000}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c2", ToolName: "exec_command"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "c2", ArgumentsFragment: `{"cmd":"sleep 30","yield_time_ms":30000}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c2"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
 	var mu sync.Mutex
-	var armed []qgruntime.Message
+	var armed []sakuraruntime.Message
 	drained := false
 	type runOut struct {
 		result Result
@@ -401,7 +401,7 @@ func TestYieldNowTwoExecWaitsDeliverBothMessagesSameTurn(t *testing.T) {
 			Cwd:            dir,
 			YieldNow:       signal,
 			PermissionMode: PermissionModeUnsafe,
-			InterleaveMessages: func() []qgruntime.Message {
+			InterleaveMessages: func() []sakuraruntime.Message {
 				mu.Lock()
 				defer mu.Unlock()
 				if drained {
@@ -416,7 +416,7 @@ func TestYieldNowTwoExecWaitsDeliverBothMessagesSameTurn(t *testing.T) {
 	arm := func(text string) {
 		mu.Lock()
 		defer mu.Unlock()
-		armed = append(armed, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: text})
+		armed = append(armed, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: text})
 	}
 	waitParked := func(t *testing.T) {
 		t.Helper()
@@ -450,10 +450,10 @@ func TestYieldNowTwoExecWaitsDeliverBothMessagesSameTurn(t *testing.T) {
 	last := provider.requests[1].Messages
 	one, two := -1, -1
 	for i, message := range last {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "operator message one") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "operator message one") {
 			one = i
 		}
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "operator message two") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "operator message two") {
 			two = i
 		}
 	}

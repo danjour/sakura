@@ -8,19 +8,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/background"
+	"sakura/internal/sessions"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
 
 func TestTaskToolRunsForegroundSpecialist(t *testing.T) {
-	qg := 0
+	sakura := 0
 	var gotBinary string
 	var gotArgs []string
 	executor := Executor{
-		BinaryPath:   "/usr/local/bin/qg",
+		BinaryPath:   "/usr/local/bin/sakura",
 		NewSessionID: func() (string, error) { return "child_task", nil },
 		Load: func(LoadOptions) (LoadResult, error) {
 			return LoadResult{Specialists: []Manifest{{
@@ -40,7 +40,7 @@ func TestTaskToolRunsForegroundSpecialist(t *testing.T) {
 				Events: []streamjson.Event{
 					{Type: streamjson.EventRunStart, SessionID: "child_task"},
 					{Type: streamjson.EventFinal, Text: "child finished"},
-					{Type: streamjson.EventRunEnd, Status: "success", ExitCode: &qg},
+					{Type: streamjson.EventRunEnd, Status: "success", ExitCode: &sakura},
 				},
 			}, nil
 		},
@@ -68,7 +68,7 @@ func TestTaskToolRunsForegroundSpecialist(t *testing.T) {
 	if result.Meta["session_id"] != "child_task" {
 		t.Fatalf("session meta = %#v", result.Meta)
 	}
-	if gotBinary != "/usr/local/bin/qg" {
+	if gotBinary != "/usr/local/bin/sakura" {
 		t.Fatalf("binary = %q", gotBinary)
 	}
 	for _, want := range [][]string{
@@ -209,7 +209,7 @@ func TestTaskToolRunsBackgroundSpecialist(t *testing.T) {
 	var gotOutputFile string
 	var gotArgs []string
 	executor := Executor{
-		BinaryPath:        "/usr/local/bin/qg",
+		BinaryPath:        "/usr/local/bin/sakura",
 		BackgroundManager: manager,
 		NewSessionID:      func() (string, error) { return "child_task", nil },
 		Load: func(LoadOptions) (LoadResult, error) {
@@ -220,7 +220,7 @@ func TestTaskToolRunsBackgroundSpecialist(t *testing.T) {
 			}}}, nil
 		},
 		LaunchBackground: func(binaryPath string, args []string, outputFile string, onExit func(exitCode int)) (int, error) {
-			if binaryPath != "/usr/local/bin/qg" {
+			if binaryPath != "/usr/local/bin/sakura" {
 				t.Fatalf("binaryPath = %q", binaryPath)
 			}
 			gotArgs = append([]string(nil), args...)
@@ -275,7 +275,7 @@ func TestTaskToolInstantExitChildLaunchesSuccessfully(t *testing.T) {
 		t.Fatalf("NewManager returned error: %v", err)
 	}
 	executor := Executor{
-		BinaryPath:        "/usr/local/bin/qg",
+		BinaryPath:        "/usr/local/bin/sakura",
 		BackgroundManager: manager,
 		NewSessionID:      func() (string, error) { return "child_task", nil },
 		Load: func(LoadOptions) (LoadResult, error) {

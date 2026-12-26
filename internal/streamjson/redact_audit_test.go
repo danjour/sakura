@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/redaction"
 )
 
 func TestAuditRedactStringOpenAIParity(t *testing.T) {

@@ -2,6 +2,7 @@ package modelregistry
 
 import (
 	"fmt"
+	"sakura/internal/gateway"
 	"strings"
 	"sync"
 )
@@ -19,7 +20,7 @@ func AgentContextWindow(resolved int) int {
 
 const sourceLastVerified = "2026-11-02"
 
-const qgPricingSource = "https://api.quebragalho.dev/v1"
+var sakuraPricingSource = gateway.BaseURL
 
 type ListOptions struct {
 	IncludeDeprecated bool
@@ -40,23 +41,23 @@ func DefaultRegistry() (Registry, error) {
 
 func DefaultModelEntries() []ModelEntry {
 	entries := []ModelEntry{
-		qgModel("muse-ember-1.1", "Muse Ember 1.1", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.09, OutputPerMillion: 0.18, CachedInputPerMillion: 0.0018}, []string{"muse-ember"}),
-		qgModel("claude-haiku-5.5", "Claude Haiku 5.5", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.25, OutputPerMillion: 1.25, CachedInputPerMillion: 0.025}, nil),
-		qgModel("deepseek-v4-pro", "DeepSeek V4 Pro", 1_000_000, []ModelCapability{ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.32, OutputPerMillion: 0.97, CachedInputPerMillion: 0.033}, nil),
-		qgModel("deepseek-v4.1-flash", "DeepSeek V4.1 Flash", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.14, OutputPerMillion: 0.56, CachedInputPerMillion: 0.0028}, nil),
-		qgModel("gemini-4-argon", "Gemini 4 Argon", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 1.60, OutputPerMillion: 8.00, CachedInputPerMillion: 0.08}, nil),
-		qgModel("glm-5.2", "GLM 5.2", 1_000_000, []ModelCapability{ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.54, OutputPerMillion: 1.70, CachedInputPerMillion: 0.08}, nil),
-		qgModel("glm-5.3", "GLM 5.3", 1_000_000, []ModelCapability{ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.54, OutputPerMillion: 1.70, CachedInputPerMillion: 0.08}, nil),
-		qgModel("glm-5.3-flash", "GLM 5.3 Flash", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.05, OutputPerMillion: 0.17, CachedInputPerMillion: 0.009}, nil),
-		qgModel("gpt-6-luna", "GPT 6 Luna", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.03, OutputPerMillion: 0.15, CachedInputPerMillion: 0.003}, nil),
-		qgModel("gpt-6.1-terra", "GPT 6.1 Terra", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.40, OutputPerMillion: 2.00, CachedInputPerMillion: 0.02}, nil),
-		qgModel("grok-4.7", "Grok 4.7", 500_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.80, OutputPerMillion: 2.40, CachedInputPerMillion: 0.08}, nil),
-		qgDecisionModel("gpt-6-luna-decisions", "GPT 6 Luna Decisions", 128_000, ModelCost{InputPerMillion: 0.10, OutputPerMillion: 0, CachedInputPerMillion: 0}),
-		qgDecisionModel("jev-1.13", "Jev 1.13", 32_000, ModelCost{InputPerMillion: 0.0378, OutputPerMillion: 0, CachedInputPerMillion: 0}),
-		qgDecisionModel("jev-1.14", "Jev 1.14", 32_000, ModelCost{InputPerMillion: 0.042, OutputPerMillion: 0, CachedInputPerMillion: 0}),
-		qgModel("kimi-k3", "Kimi K3", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 1.19, OutputPerMillion: 6.20, CachedInputPerMillion: 0.15}, nil),
-		qgModel("kimi-k3.1-pro", "Kimi K3.1 Pro", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.80, OutputPerMillion: 4.00, CachedInputPerMillion: 0.08}, nil),
-		qgModel("qwen3.8-omni-flash", "Qwen 3.8 Omni Flash", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.063, OutputPerMillion: 0.198, CachedInputPerMillion: 0.0102}, nil),
+		sakuraModel("muse-ember-1.1", "Muse Ember 1.1", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.09, OutputPerMillion: 0.18, CachedInputPerMillion: 0.0018}, []string{"muse-ember"}),
+		sakuraModel("claude-haiku-5.5", "Claude Haiku 5.5", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.25, OutputPerMillion: 1.25, CachedInputPerMillion: 0.025}, nil),
+		sakuraModel("deepseek-v4-pro", "DeepSeek V4 Pro", 1_000_000, []ModelCapability{ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.32, OutputPerMillion: 0.97, CachedInputPerMillion: 0.033}, nil),
+		sakuraModel("deepseek-v4.1-flash", "DeepSeek V4.1 Flash", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.14, OutputPerMillion: 0.56, CachedInputPerMillion: 0.0028}, nil),
+		sakuraModel("gemini-4-argon", "Gemini 4 Argon", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 1.60, OutputPerMillion: 8.00, CachedInputPerMillion: 0.08}, nil),
+		sakuraModel("glm-5.2", "GLM 5.2", 1_000_000, []ModelCapability{ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.54, OutputPerMillion: 1.70, CachedInputPerMillion: 0.08}, nil),
+		sakuraModel("glm-5.3", "GLM 5.3", 1_000_000, []ModelCapability{ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.54, OutputPerMillion: 1.70, CachedInputPerMillion: 0.08}, nil),
+		sakuraModel("glm-5.3-flash", "GLM 5.3 Flash", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.05, OutputPerMillion: 0.17, CachedInputPerMillion: 0.009}, nil),
+		sakuraModel("gpt-6-luna", "GPT 6 Luna", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.03, OutputPerMillion: 0.15, CachedInputPerMillion: 0.003}, nil),
+		sakuraModel("gpt-6.1-terra", "GPT 6.1 Terra", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.40, OutputPerMillion: 2.00, CachedInputPerMillion: 0.02}, nil),
+		sakuraModel("grok-4.7", "Grok 4.7", 500_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.80, OutputPerMillion: 2.40, CachedInputPerMillion: 0.08}, nil),
+		sakuraDecisionModel("gpt-6-luna-decisions", "GPT 6 Luna Decisions", 128_000, ModelCost{InputPerMillion: 0.10, OutputPerMillion: 0, CachedInputPerMillion: 0}),
+		sakuraDecisionModel("jev-1.13", "Jev 1.13", 32_000, ModelCost{InputPerMillion: 0.0378, OutputPerMillion: 0, CachedInputPerMillion: 0}),
+		sakuraDecisionModel("jev-1.14", "Jev 1.14", 32_000, ModelCost{InputPerMillion: 0.042, OutputPerMillion: 0, CachedInputPerMillion: 0}),
+		sakuraModel("kimi-k3", "Kimi K3", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 1.19, OutputPerMillion: 6.20, CachedInputPerMillion: 0.15}, nil),
+		sakuraModel("kimi-k3.1-pro", "Kimi K3.1 Pro", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.80, OutputPerMillion: 4.00, CachedInputPerMillion: 0.08}, nil),
+		sakuraModel("qwen3.8-omni-flash", "Qwen 3.8 Omni Flash", 1_000_000, []ModelCapability{ModelCapabilityVision, ModelCapabilityReasoning}, ModelCost{InputPerMillion: 0.063, OutputPerMillion: 0.198, CachedInputPerMillion: 0.0102}, nil),
 	}
 	decorateModelDepth(entries)
 	return cloneModelEntries(entries)
@@ -143,7 +144,7 @@ func (registry Registry) ResolveID(pattern string) (string, bool) {
 func (registry Registry) Require(pattern string) (ModelEntry, error) {
 	model, ok := registry.Get(pattern)
 	if !ok {
-		return ModelEntry{}, fmt.Errorf("unknown QG model %q", pattern)
+		return ModelEntry{}, fmt.Errorf("unknown Sakura model %q", pattern)
 	}
 	return model, nil
 }
@@ -190,34 +191,34 @@ func (registry Registry) RequireProvider(pattern string, provider ProviderKind) 
 		return ModelEntry{}, err
 	}
 	if model.Provider != provider {
-		return ModelEntry{}, fmt.Errorf("qg model %s belongs to %s, not %s", model.ID, model.Provider, provider)
+		return ModelEntry{}, fmt.Errorf("sakura model %s belongs to %s, not %s", model.ID, model.Provider, provider)
 	}
 	return model, nil
 }
 
-func qgModel(id string, displayName string, window int, extraCapabilities []ModelCapability, cost ModelCost, extraAliases []string) ModelEntry {
+func sakuraModel(id string, displayName string, window int, extraCapabilities []ModelCapability, cost ModelCost, extraAliases []string) ModelEntry {
 	cost.Currency = "USD"
 	cost.Unit = "per_1m_tokens"
-	cost.Source = qgPricingSource
+	cost.Source = sakuraPricingSource
 	cost.SourceLastVerified = sourceLastVerified
-	aliases := append([]string{"qg:" + id}, extraAliases...)
+	aliases := append([]string{"sakura:" + id}, extraAliases...)
 	return ModelEntry{
 		ID:            id,
 		DisplayName:   displayName,
 		APIModel:      id,
-		Provider:      ProviderQG,
-		APIProviders:  []ProviderKind{ProviderQG, ProviderOpenAICompatible},
+		Provider:      ProviderSakura,
+		APIProviders:  []ProviderKind{ProviderSakura, ProviderOpenAICompatible},
 		ContextLimits: ContextLimits{ContextWindow: window},
 		Capabilities:  withBaseCapabilities(extraCapabilities...),
 		Cost:          cost,
 		Status:        ModelStatusActive,
 		Aliases:       aliases,
-		Description:   "QG model served by " + qgPricingSource + ".",
+		Description:   "Sakura model served by " + sakuraPricingSource + ".",
 	}
 }
 
-func qgDecisionModel(id string, displayName string, window int, cost ModelCost) ModelEntry {
-	entry := qgModel(id, displayName, window, nil, cost, nil)
+func sakuraDecisionModel(id string, displayName string, window int, cost ModelCost) ModelEntry {
+	entry := sakuraModel(id, displayName, window, nil, cost, nil)
 	entry.Type = ModelTypeDecision
 	return entry
 }

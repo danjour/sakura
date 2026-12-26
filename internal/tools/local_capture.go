@@ -4,16 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
 	"os"
 	"path/filepath"
 	"regexp"
+	"sakura/internal/imageinput"
+	"sakura/internal/sakuraruntime"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
+	"sakura/internal/localcontrol"
 )
 
 const defaultArtifactBaseName = "capture"
@@ -353,9 +353,9 @@ func captureOKResult(driver string, request captureArtifactRequest, path string,
 	if helperOutput != "" {
 		output += "\n\n" + helperOutput
 	}
-	var images []qgruntime.ImageBlock
+	var images []sakuraruntime.ImageBlock
 	if image, err := imageinput.LoadFile(path, ""); err == nil {
-		images = []qgruntime.ImageBlock{image}
+		images = []sakuraruntime.ImageBlock{image}
 	}
 	return Result{
 		Status: StatusOK,

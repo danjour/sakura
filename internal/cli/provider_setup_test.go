@@ -3,7 +3,7 @@ package cli
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestValidateProviderRuntimeReadyCredentialRules(t *testing.T) {
@@ -15,8 +15,8 @@ func TestValidateProviderRuntimeReadyCredentialRules(t *testing.T) {
 		{
 			name: "catalog provider missing key still errors",
 			profile: config.ProviderProfile{
-				Name:      "qg",
-				CatalogID: "qg",
+				Name:      "sakura",
+				CatalogID: "sakura",
 				Model:     "muse-spark-1.3-contributor",
 			},
 			wantErr: true,

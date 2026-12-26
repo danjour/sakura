@@ -8,29 +8,29 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestTUIRunControllerStreamCharacterization(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(&characterizationTool{name: "char_read", sideEffect: tools.SideEffectRead, permission: tools.PermissionAllow})
-	provider := &tuiCharacterizationProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &tuiCharacterizationProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventReasoning, Content: "think-"},
-			{Type: qgruntime.StreamEventReasoning, Content: "ing"},
-			{Type: qgruntime.StreamEventText, Content: "before "},
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_read", ToolName: "char_read"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_read", ArgumentsFragment: "{"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_read", ArgumentsFragment: "}"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_read"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventReasoning, Content: "think-"},
+			{Type: sakuraruntime.StreamEventReasoning, Content: "ing"},
+			{Type: sakuraruntime.StreamEventText, Content: "before "},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_read", ToolName: "char_read"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_read", ArgumentsFragment: "{"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_read", ArgumentsFragment: "}"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_read"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "after"},
-			{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 11, OutputTokens: 7, CachedInputTokens: 3}},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "after"},
+			{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 11, OutputTokens: 7, CachedInputTokens: 3}},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	h := newTUIRunCharacterization(t, provider, registry, nil)
@@ -40,14 +40,14 @@ func TestTUIRunControllerStreamCharacterization(t *testing.T) {
 }
 
 func TestTUIRunControllerRetryCharacterization(t *testing.T) {
-	provider := &tuiCharacterizationProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &tuiCharacterizationProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventText, Content: "partial"},
-			{Type: qgruntime.StreamEventError, Error: "503 service unavailable", Err: errors.New("503 service unavailable")},
+			{Type: sakuraruntime.StreamEventText, Content: "partial"},
+			{Type: sakuraruntime.StreamEventError, Error: "503 service unavailable", Err: errors.New("503 service unavailable")},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "recovered"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "recovered"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	h := newTUIRunCharacterization(t, provider, nil, func(m *model) {
@@ -63,9 +63,9 @@ func TestTUIRunControllerRetryCharacterization(t *testing.T) {
 
 type characterizationCancelProvider struct{}
 
-func (provider *characterizationCancelProvider) StreamCompletion(ctx context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent, 1)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "before cancel"}
+func (provider *characterizationCancelProvider) StreamCompletion(ctx context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent, 1)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "before cancel"}
 	go func() {
 		<-ctx.Done()
 		close(ch)
@@ -139,7 +139,7 @@ func pressCharacterizedKey(h *tuiRunCharacterization, label string, msg tea.KeyP
 func TestTUIRunControllerPermissionRoundTripCharacterization(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(&characterizationTool{name: "char_write", sideEffect: tools.SideEffectWrite, permission: tools.PermissionPrompt, reason: "writes workspace state"})
-	provider := &tuiCharacterizationProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &tuiCharacterizationProvider{scripts: [][]sakuraruntime.StreamEvent{
 		characterizationToolTurn("call_write", "char_write", `{}`),
 		characterizationTextTurn("write finished"),
 	}}
@@ -159,7 +159,7 @@ func TestTUIRunControllerPermissionRoundTripCharacterization(t *testing.T) {
 func TestTUIRunControllerPermissionDenyRoundTripCharacterization(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(&characterizationTool{name: "char_write", sideEffect: tools.SideEffectWrite, permission: tools.PermissionPrompt, reason: "writes workspace state"})
-	provider := &tuiCharacterizationProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &tuiCharacterizationProvider{scripts: [][]sakuraruntime.StreamEvent{
 		characterizationToolTurn("call_write", "char_write", `{}`),
 		characterizationTextTurn("write refused"),
 	}}
@@ -180,7 +180,7 @@ func TestTUIRunControllerAskUserRoundTripCharacterization(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewAskUserTool())
 	arguments := `{"questions":[{"question":"Pick one","header":"Choice","options":["Alpha","Beta"],"recommended":"Beta"}]}`
-	provider := &tuiCharacterizationProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &tuiCharacterizationProvider{scripts: [][]sakuraruntime.StreamEvent{
 		characterizationToolTurn("call_ask", "ask_user", arguments),
 		characterizationTextTurn("answer received"),
 	}}
@@ -224,7 +224,7 @@ func characterizeInterleavePlacement(t *testing.T, provider *tuiCharacterization
 func TestTUIRunControllerInterleaveCharacterization(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(&characterizationTool{name: "char_read", sideEffect: tools.SideEffectRead, permission: tools.PermissionAllow})
-	provider := &tuiCharacterizationProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &tuiCharacterizationProvider{scripts: [][]sakuraruntime.StreamEvent{
 		characterizationToolTurn("call_read", "char_read", `{}`),
 		characterizationTextTurn("interleave answered"),
 	}}

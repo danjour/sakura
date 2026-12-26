@@ -68,7 +68,7 @@ func transitionSpecRecord(session *Metadata, input RecordSpecInput, status SpecS
 	to := specPhaseOf(status)
 	hasImpl := strings.TrimSpace(session.SpecImplSessionID) != ""
 	if !specLegal(from, to, hasImpl) {
-		return "", fmt.Errorf("qg spec illegal transition %q -> %q", from, to)
+		return "", fmt.Errorf("sakura spec illegal transition %q -> %q", from, to)
 	}
 	if specID := strings.TrimSpace(input.SpecID); specID != "" {
 		session.SpecID = specID

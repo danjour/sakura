@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestIsRetryableModelErrorClassification(t *testing.T) {
@@ -151,7 +151,7 @@ type countingFailProvider struct {
 	err   error
 }
 
-func (p *countingFailProvider) StreamCompletion(_ context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *countingFailProvider) StreamCompletion(_ context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	atomic.AddInt32(&p.calls, 1)
 	return nil, p.err
 }
@@ -188,25 +188,25 @@ func TestRunExhaustsSingleBudgetOfTen(t *testing.T) {
 }
 
 func TestRunRetryBudgetResetsAfterSuccess(t *testing.T) {
-	p := &mockProvider{turns: [][]qgruntime.StreamEvent{
-		{{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"}},
-		{{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"}},
-		{{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"}},
-		{{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"}},
-		{{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"}},
-		{{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"}},
-		{{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"}},
-		{{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"}},
+	p := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
+		{{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"}},
+		{{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"}},
+		{{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"}},
+		{{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"}},
+		{{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"}},
+		{{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"}},
+		{{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"}},
+		{{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"}},
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "ping"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "ping"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
-		{{Type: qgruntime.StreamEventError, Error: "502 Bad Gateway"}},
-		{{Type: qgruntime.StreamEventError, Error: "502 Bad Gateway"}},
+		{{Type: sakuraruntime.StreamEventError, Error: "502 Bad Gateway"}},
+		{{Type: sakuraruntime.StreamEventError, Error: "502 Bad Gateway"}},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	registry := tools.NewRegistry()
@@ -249,19 +249,19 @@ func TestRunMidStreamFailureDiscardsPartialAndRunsToolOnce(t *testing.T) {
 	tool := &countingPingTool{}
 	registry := tools.NewRegistry()
 	registry.Register(tool)
-	p := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	p := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventText, Content: "partial-upstream-text"},
-			{Type: qgruntime.StreamEventError, Error: "provider stream error: upstream 502"},
+			{Type: sakuraruntime.StreamEventText, Content: "partial-upstream-text"},
+			{Type: sakuraruntime.StreamEventError, Error: "provider stream error: upstream 502"},
 		},
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "ping"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "ping"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "final"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "final"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	var notices []string

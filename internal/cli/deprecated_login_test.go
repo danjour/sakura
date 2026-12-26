@@ -6,14 +6,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
+	"sakura/internal/config"
+	"sakura/internal/oauth"
 )
 
 func TestResolveProviderOAuthRejectsDeprecatedLogin(t *testing.T) {
 	deps, _ := loginTestDeps(t, strings.NewReader(""))
-	t.Setenv("QG_OAUTH_STORAGE", "file")
-	t.Setenv("QG_OAUTH_TOKENS_PATH", filepath.Join(t.TempDir(), "oauth-tokens.json"))
+	t.Setenv("SAKURA_OAUTH_STORAGE", "file")
+	t.Setenv("SAKURA_OAUTH_TOKENS_PATH", filepath.Join(t.TempDir(), "oauth-tokens.json"))
 	store, err := newAuthStore(deps)
 	if err != nil {
 		t.Fatalf("store: %v", err)
@@ -32,7 +32,7 @@ func TestResolveProviderOAuthRejectsDeprecatedLogin(t *testing.T) {
 	if err == nil || token != "" {
 		t.Fatalf("credential = (%q, %v), want no token for a deprecated login", token, err)
 	}
-	if !strings.Contains(err.Error(), "não é mais aceito") || !strings.Contains(err.Error(), "qg providers connect openai") {
+	if !strings.Contains(err.Error(), "não é mais aceito") || !strings.Contains(err.Error(), "sakura providers connect openai") {
 		t.Fatalf("err = %q, want a reconnect hint for openai", err)
 	}
 	if strings.Contains(err.Error(), "at-legacy") {

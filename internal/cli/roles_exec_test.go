@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
 )
 
 func writeRoleExecConfig(t *testing.T, roles string) string {
@@ -29,7 +29,7 @@ func writeRoleExecConfig(t *testing.T, roles string) string {
 	return path
 }
 
-func roleExecDeps(t *testing.T, configPath string, provider qgruntime.Provider, built *[]config.ProviderProfile, activeModels *[]string) appDeps {
+func roleExecDeps(t *testing.T, configPath string, provider sakuraruntime.Provider, built *[]config.ProviderProfile, activeModels *[]string) appDeps {
 	t.Helper()
 	workspaceRoot := t.TempDir()
 	store := sessions.NewStore(sessions.StoreOptions{RootDir: t.TempDir(), Now: fixedCLISpecTime})
@@ -48,7 +48,7 @@ func roleExecDeps(t *testing.T, configPath string, provider qgruntime.Provider, 
 		resolveMCPConfig: func(string, bool) (config.MCPConfig, error) {
 			return config.MCPConfig{}, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			*built = append(*built, profile)
 			return provider, nil
 		},

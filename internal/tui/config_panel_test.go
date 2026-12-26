@@ -10,15 +10,15 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/localcontrol"
+	"sakura/internal/tools"
 )
 
 func configPanelTestModel() model {
 	m := newModel(context.Background(), Options{
-		ProviderName:  "qg",
+		ProviderName:  "sakura",
 		ModelName:     "muse-spark-1.3-contributor",
 		RecapsEnabled: true,
 		AgentOptions:  agent.Options{MaxTurns: 80},
@@ -76,7 +76,7 @@ func TestConfigPanelOpensWithRealValues(t *testing.T) {
 		t.Fatalf("section order wrong: %v", order)
 	}
 	wantMeta := map[string]string{
-		configRowProvider:    "qg",
+		configRowProvider:    "sakura",
 		configRowModel:       "muse-spark-1.3-contributor",
 		configRowEffort:      "automático",
 		configRowAutoCompact: "automático",
@@ -253,7 +253,7 @@ func TestConfigPanelToggleDesktopControlPersistsAndUpdatesRegistry(t *testing.T)
 		Browser:      localcontrol.BrowserOptions{Enabled: true},
 		Desktop:      desktopOpts,
 		Terminal:     localcontrol.TerminalOptions{Enabled: true},
-		ArtifactsDir: filepath.Join(cwd, ".qg", "artifacts"),
+		ArtifactsDir: filepath.Join(cwd, ".sakura", "artifacts"),
 	}) {
 		reg.Register(tool)
 	}
@@ -343,7 +343,7 @@ func TestConfigPanelToggleBrowserControlPersistsAndUpdatesRegistry(t *testing.T)
 		Browser:      browserOpts,
 		Desktop:      localcontrol.DesktopOptions{Enabled: true},
 		Terminal:     localcontrol.TerminalOptions{Enabled: true},
-		ArtifactsDir: filepath.Join(cwd, ".qg", "artifacts"),
+		ArtifactsDir: filepath.Join(cwd, ".sakura", "artifacts"),
 	}) {
 		reg.Register(tool)
 	}
@@ -446,7 +446,7 @@ func TestConfigPanelProviderRowsDelegate(t *testing.T) {
 		t.Fatal("API key row should close the panel")
 	}
 	got := transcriptText(next.transcript)
-	if !strings.Contains(got, "qg login") {
+	if !strings.Contains(got, "/connect") {
 		t.Fatalf("API key row should show the provider guide, got:\n%s", got)
 	}
 	if strings.Contains(got, "sk-") {

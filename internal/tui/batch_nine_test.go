@@ -2,9 +2,9 @@ package tui
 
 import (
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
 	"reflect"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -16,7 +16,7 @@ func TestBatchNineContextStatusSimple(t *testing.T) {
 		t.Run(tc.id, func(t *testing.T) {
 			m := batchThreeLiveModel(t)
 			m.modelName = tc.id
-			m.modelPickerLiveByProvider["qg"][0].ID = tc.id
+			m.modelPickerLiveByProvider["sakura"][0].ID = tc.id
 			for _, width := range []int{40, 57, 58, 79, 80, 99, 100, 120} {
 				got := plainRender(t, m.statusLine(width))
 				assertNotContains(t, got, "fallback/docs")
@@ -27,7 +27,7 @@ func TestBatchNineContextStatusSimple(t *testing.T) {
 				}
 			}
 			n := int64(131072)
-			m.modelPickerLiveByProvider["qg"][0].APIModel.ContextLength = &n
+			m.modelPickerLiveByProvider["sakura"][0].APIModel.ContextLength = &n
 			assertContains(t, plainRender(t, m.statusLine(120)), "janela 131.1k")
 			assertNotContains(t, plainRender(t, m.statusLine(120)), "fallback/docs")
 		})
@@ -55,7 +55,7 @@ func TestBatchNineProviderCommandsDiscoverable(t *testing.T) {
 	}
 }
 
-func TestBatchNineProviderInputsGuideQGLogin(t *testing.T) {
+func TestBatchNineProviderInputsGuideConnect(t *testing.T) {
 	for _, pending := range []bool{false, true} {
 		for _, input := range []string{"/provider", "/provider add", "/provider status", "/provider edit old", "/provider delete old", "/provider activate old", "/providers", "/PROVIDER add"} {
 			t.Run(fmt.Sprintf("%s/pending=%v", input, pending), func(t *testing.T) {
@@ -74,10 +74,8 @@ func TestBatchNineProviderInputsGuideQGLogin(t *testing.T) {
 				}
 				assertNotContains(t, plainRender(t, next.View()), "Provider setup")
 				got := transcriptText(next.transcript)
-				assertContains(t, got, "qg login")
-				assertContains(t, got, "QG_API_KEY")
-				assertContains(t, got, "QUEBRAGALHO_API_KEY")
-				for _, unwanted := range []string{"Provider setup", "browse providers", "qg providers", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"} {
+				assertContains(t, got, "/connect")
+				for _, unwanted := range []string{"Provider setup", "browse providers", "sakura providers", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"} {
 					assertNotContains(t, got, unwanted)
 				}
 				if !reflect.DeepEqual(next.providerProfile, before) || !reflect.DeepEqual(next.savedProviders, saved) {
@@ -88,7 +86,7 @@ func TestBatchNineProviderInputsGuideQGLogin(t *testing.T) {
 	}
 }
 
-func TestBatchNineDoctorFixGuidesLogin(t *testing.T) {
+func TestBatchNineDoctorFixGuidesConnect(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	m.providerProfile.Name = ""
 	m.providerName = ""
@@ -99,13 +97,13 @@ func TestBatchNineDoctorFixGuidesLogin(t *testing.T) {
 	if cmd != nil {
 		t.Error("doctor opened provider setup")
 	}
-	assertContains(t, transcriptText(next.transcript), "qg login")
+	assertContains(t, transcriptText(next.transcript), "/connect")
 }
 
 func TestBatchNineModelPickerOffersConnectedProviders(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	m.modelPickerLiveByProvider = nil
-	m.providerProfile.Name = "qg"
+	m.providerProfile.Name = "sakura"
 	m.savedProviders = []config.ProviderProfile{m.providerProfile, {Name: "legacy", Model: "foreign-model", APIKey: "fixture"}}
 	m.recentModels = []config.RecentModelEntry{{Provider: "legacy", Model: "foreign-model"}, {Provider: "gone", Model: "gone-model"}}
 	p := m.newModelPicker()
@@ -134,15 +132,15 @@ func TestBatchNinePanelModelChoiceSwitchesToOtherProvider(t *testing.T) {
 	} {
 		t.Run(key.name, func(t *testing.T) {
 			m := batchThreeLiveModel(t)
-			m.providerName = "qg"
-			m.providerProfile.Name = "qg"
-			m.providerProfile.CatalogID = "qg"
+			m.providerName = "sakura"
+			m.providerProfile.Name = "sakura"
+			m.providerProfile.CatalogID = "sakura"
 			m.savedProviders = []config.ProviderProfile{
-				{Name: "qg", CatalogID: "qg", Model: "muse-spark-1.3-contributor", APIKey: "fixture"},
+				{Name: "sakura", CatalogID: "sakura", Model: "muse-spark-1.3-contributor", APIKey: "fixture"},
 				{Name: "legacy", Model: "foreign-model", APIKey: "fixture"},
 			}
 			var built []config.ProviderProfile
-			m.newProvider = func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+			m.newProvider = func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 				built = append(built, profile)
 				return &fakeProvider{}, nil
 			}
@@ -170,7 +168,7 @@ func TestBatchNineStaleModelChoiceCannotActivateProvider(t *testing.T) {
 		t.Run(title, func(t *testing.T) {
 			m := batchThreeLiveModel(t)
 			m.savedProviders = nil
-			m.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+			m.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				t.Error("provider factory called")
 				return &fakeProvider{}, nil
 			}
@@ -185,7 +183,7 @@ func TestBatchNineStaleModelChoiceCannotActivateProvider(t *testing.T) {
 	}
 }
 
-func TestBatchNineTypedProviderReachesLogin(t *testing.T) {
+func TestBatchNineTypedProviderReachesConnect(t *testing.T) {
 	for _, input := range []string{"/provider", "/providers", "/provider add", "/provider status"} {
 		t.Run(input, func(t *testing.T) {
 			m := batchThreeLiveModel(t)
@@ -195,7 +193,7 @@ func TestBatchNineTypedProviderReachesLogin(t *testing.T) {
 			if cmd != nil {
 				t.Error("typed provider returned executable work")
 			}
-			assertContains(t, transcriptText(next.transcript), "qg login")
+			assertContains(t, transcriptText(next.transcript), "/connect")
 			if next.suggestionsActive() {
 				t.Error("legacy command kept command palette open")
 			}

@@ -5,9 +5,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
+	"sakura/internal/workspacetrust"
 )
 
 func runTrust(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
@@ -23,7 +23,7 @@ func runTrust(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) i
 		writeTrustUsage(stdout)
 		return exitSuccess
 	default:
-		if _, err := fmt.Fprintf(stderr, "qg trust: unknown subcommand %q\n\n", args[0]); err != nil {
+		if _, err := fmt.Fprintf(stderr, "sakura trust: unknown subcommand %q\n\n", args[0]); err != nil {
 			return exitCrash
 		}
 		writeTrustUsage(stderr)
@@ -118,7 +118,7 @@ func trustRemove(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 	case 1:
 		target = positional[0]
 	default:
-		if _, err := fmt.Fprintln(stderr, "usage: qg trust remove [path]"); err != nil {
+		if _, err := fmt.Fprintln(stderr, "usage: sakura trust remove [path]"); err != nil {
 			return exitCrash
 		}
 		return exitUsage

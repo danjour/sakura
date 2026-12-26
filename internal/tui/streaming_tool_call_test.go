@@ -57,7 +57,7 @@ func TestStreamingToolCallView(t *testing.T) {
 		t.Error("non-file tool should render nothing")
 	}
 	out := viewModel("write_file", `{"path":"a/b.go","content":"package main\n\nfunc main() {}\n"}`).streamingToolCallView(80)
-	for _, want := range []string{qgTheme.diffAdd.Render("+3"), qgTheme.diffDel.Render("-0")} {
+	for _, want := range []string{sakuraTheme.diffAdd.Render("+3"), sakuraTheme.diffDel.Render("-0")} {
 		if !strings.Contains(out, want) {
 			t.Errorf("live count tag should color additions/deletions, missing styled %q in:\n%s", want, out)
 		}

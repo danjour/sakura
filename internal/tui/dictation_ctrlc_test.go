@@ -321,7 +321,7 @@ func TestDictationCtrlCDuringSpaceHoldCancelsAndRestoresComposer(t *testing.T) {
 			cancelledSession := m.dictation.sessionID
 
 			*m = m.handleDictationPartial(sttPartialMsg{sessionID: cancelledSession, text: "texto ao vivo"})
-			dimStyle := qgTheme.faint.Inline(true)
+			dimStyle := sakuraTheme.faint.Inline(true)
 			if !strings.Contains(m.composerLine(80), dimStyle.Render(" texto ao vivo")) {
 				t.Fatalf("precondition: live partial should render dimmed, got %q", m.composerLine(80))
 			}

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
 
 func TestHumanExecMessageTable(t *testing.T) {
@@ -18,7 +18,7 @@ func TestHumanExecMessageTable(t *testing.T) {
 		{"permission mode unsafe", "Unsafe permissions are active for this run because --permission-mode unsafe was passed.", "Permissões sem confirmação ativas nesta execução (--permission-mode unsafe): os comandos rodam sem isolamento e com acesso total ao computador."},
 		{"cancelled", "run cancelled by signal", "execução cancelada por sinal"},
 		{"incomplete default", "run stopped with work unfinished", "execução parada com trabalho inacabado"},
-		{"truncation length", "Response was cut off at the output token limit and may be incomplete. Raise the model's max output tokens or ask qg to continue.", "A resposta foi cortada no limite de tokens de saída e pode estar incompleta. Aumente o máximo de tokens de saída do modelo ou peça ao qg para continuar."},
+		{"truncation length", "Response was cut off at the output token limit and may be incomplete. Raise the model's max output tokens or ask sakura to continue.", "A resposta foi cortada no limite de tokens de saída e pode estar incompleta. Aumente o máximo de tokens de saída do modelo ou peça ao sakura para continuar."},
 		{"truncation filter", "Response was withheld or cut by the provider's content filter and may be incomplete.", "A resposta foi retida ou cortada pelo filtro de conteúdo do provedor e pode estar incompleta."},
 		{"scratch plural", "This run left 2 new scratch/debug-like files untracked in git: a.py, b.py. Review before committing/staging.", "Esta execução deixou 2 arquivos temporários sem rastrear no git: a.py, b.py. Revise antes de fazer commit."},
 		{"scratch singular", "This run left 1 new scratch/debug-like file untracked in git: a.py. Review before committing/staging.", "Esta execução deixou 1 arquivo temporário sem rastrear no git: a.py. Revise antes de fazer commit."},

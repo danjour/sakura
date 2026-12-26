@@ -8,12 +8,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
+	"sakura/internal/usage"
 )
 
 func TestEscalatedRunAttributesUsageToTheModelInForce(t *testing.T) {
@@ -24,31 +24,31 @@ func TestEscalatedRunAttributesUsageToTheModelInForce(t *testing.T) {
 	}
 
 	const startModel = "deepseek-v4.1-flash"
-	starting := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 10, OutputTokens: 1}},
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "escalate", ToolName: "escalate_model"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "escalate", ArgumentsFragment: `{"reason":"harder than it looked"}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "escalate"},
-		{Type: qgruntime.StreamEventDone},
+	starting := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 10, OutputTokens: 1}},
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "escalate", ToolName: "escalate_model"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "escalate", ArgumentsFragment: `{"reason":"harder than it looked"}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "escalate"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
-	escalated := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "Done on the stronger model."},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 20, OutputTokens: 2}},
-		{Type: qgruntime.StreamEventDone},
+	escalated := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "Done on the stronger model."},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 20, OutputTokens: 2}},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewEscalateModelTool())
 
 	switchedTo := ""
 	m := newModel(context.Background(), Options{
-		ProviderName:    "qg",
+		ProviderName:    "sakura",
 		ModelName:       startModel,
 		Provider:        starting,
 		Registry:        registry,
 		SessionStore:    store,
 		AllowEscalation: true,
 		ProviderProfile: config.ProviderProfile{Model: startModel},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			switchedTo = profile.Model
 			return escalated, nil
 		},
@@ -95,7 +95,7 @@ func TestEscalatedRunAttributesUsageToTheModelInForce(t *testing.T) {
 }
 
 func TestUsageModelIDAtFallsBackToTheRunModel(t *testing.T) {
-	msg := agentResponseMsg{usageModelID: "gpt-4.1", usageEvents: make([]qgruntime.Usage, 2)}
+	msg := agentResponseMsg{usageModelID: "gpt-4.1", usageEvents: make([]sakuraruntime.Usage, 2)}
 	for index := range msg.usageEvents {
 		if got := msg.usageModelIDAt(index); got != "gpt-4.1" {
 			t.Fatalf("usageModelIDAt(%d) = %q, want the run-level model", index, got)
@@ -122,33 +122,33 @@ func TestEscalatedRunPricesPersistedUsageAtEachModel(t *testing.T) {
 	}
 
 	const startModel = "deepseek-v4.1-flash"
-	before := qgruntime.Usage{InputTokens: 10, OutputTokens: 1}
-	after := qgruntime.Usage{InputTokens: 20, OutputTokens: 2}
-	starting := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventUsage, Usage: before},
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "escalate", ToolName: "escalate_model"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "escalate", ArgumentsFragment: `{"reason":"harder than it looked"}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "escalate"},
-		{Type: qgruntime.StreamEventDone},
+	before := sakuraruntime.Usage{InputTokens: 10, OutputTokens: 1}
+	after := sakuraruntime.Usage{InputTokens: 20, OutputTokens: 2}
+	starting := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventUsage, Usage: before},
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "escalate", ToolName: "escalate_model"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "escalate", ArgumentsFragment: `{"reason":"harder than it looked"}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "escalate"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
-	escalated := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "Done on the stronger model."},
-		{Type: qgruntime.StreamEventUsage, Usage: after},
-		{Type: qgruntime.StreamEventDone},
+	escalated := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "Done on the stronger model."},
+		{Type: sakuraruntime.StreamEventUsage, Usage: after},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	toolRegistry := tools.NewRegistry()
 	toolRegistry.Register(tools.NewEscalateModelTool())
 
 	switchedTo := ""
 	m := newModel(context.Background(), Options{
-		ProviderName:    "qg",
+		ProviderName:    "sakura",
 		ModelName:       startModel,
 		Provider:        starting,
 		Registry:        toolRegistry,
 		SessionStore:    store,
 		AllowEscalation: true,
 		ProviderProfile: config.ProviderProfile{Model: startModel},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			switchedTo = profile.Model
 			return escalated, nil
 		},
@@ -201,7 +201,7 @@ func TestEscalatedRunPricesPersistedUsageAtEachModel(t *testing.T) {
 	expected := 0.0
 	for _, priced := range []struct {
 		modelID string
-		usage   qgruntime.Usage
+		usage   sakuraruntime.Usage
 	}{{startModel, before}, {switchedTo, after}} {
 		model, err := registry.Require(priced.modelID)
 		if err != nil {
@@ -218,7 +218,7 @@ func TestEscalatedRunPricesPersistedUsageAtEachModel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, event := range []qgruntime.Usage{before, after} {
+	for _, event := range []sakuraruntime.Usage{before, after} {
 		cost, err := modelregistry.CalculateCost(startingEntry, event)
 		if err != nil {
 			t.Fatal(err)
@@ -239,10 +239,10 @@ func TestUnescalatedRunPersistsCallModel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 10, OutputTokens: 1}},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 10, OutputTokens: 1}},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	m := newModel(context.Background(), Options{
 		ProviderName: "anthropic",

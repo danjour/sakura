@@ -10,9 +10,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/termimage"
+	"sakura/internal/tools"
 )
 
 func recordAttachmentOpens(t *testing.T) *[]string {
@@ -464,9 +464,9 @@ func TestEditRestoredFileImageOpensItsOriginal(t *testing.T) {
 	root := t.TempDir()
 	png := writeAttachmentPNG(t, filepath.Join(root, "tela.png"))
 	opened := recordAttachmentOpens(t)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		Cwd:          root,
@@ -477,7 +477,7 @@ func TestEditRestoredFileImageOpensItsOriginal(t *testing.T) {
 		SessionStore: testSessionStore(t),
 	})
 	m.agentOptions.OnText = func(string) {}
-	m.captureRunImages = func([]qgruntime.ImageBlock) {}
+	m.captureRunImages = func([]sakuraruntime.ImageBlock) {}
 	m.width, m.height = 100, 30
 	m.altScreen = true
 	m.headerPrinted = true

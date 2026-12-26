@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestProbeConfigOnlyMissingProviderFails(t *testing.T) {
@@ -115,7 +115,7 @@ func TestProbeResolvedKindRequiresAuthWhenUnset(t *testing.T) {
 	result := Probe(context.Background(), Options{
 		Profile: config.ProviderProfile{
 			Name:      "openai-test",
-			CatalogID: "qg",
+			CatalogID: "sakura",
 			Model:     "muse-spark-1.3-contributor",
 		},
 		Connectivity: true,

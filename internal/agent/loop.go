@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/jsonschema"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/jsonschema"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/trace"
 )
 
 const maxTurnsAnswer = "Agent reached maximum number of turns without a final answer."
@@ -87,10 +87,10 @@ func Run(ctx context.Context, prompt string, provider Provider, options Options)
 	defer lifecycle.cleanupPermissions()
 
 	promptParts := buildSystemPromptParts(options)
-	var providerPermissionRequest func(context.Context, qgruntime.PermissionRequest) (qgruntime.PermissionDecision, error)
+	var providerPermissionRequest func(context.Context, sakuraruntime.PermissionRequest) (sakuraruntime.PermissionDecision, error)
 	if options.OnPermissionRequest != nil {
 		permissionRequest := options.OnPermissionRequest
-		providerPermissionRequest = func(ctx context.Context, req qgruntime.PermissionRequest) (qgruntime.PermissionDecision, error) {
+		providerPermissionRequest = func(ctx context.Context, req sakuraruntime.PermissionRequest) (sakuraruntime.PermissionDecision, error) {
 			title := redaction.RedactString(req.Title, redaction.Options{})
 			detail := redaction.RedactString(req.Detail, redaction.Options{})
 			toolName := strings.TrimSpace(req.ToolName)
@@ -126,7 +126,7 @@ func Run(ctx context.Context, prompt string, provider Provider, options Options)
 					"detail":   detail,
 				},
 			})
-			return qgruntime.PermissionDecision{Action: string(decision.Action), Reason: decision.Reason}, err
+			return sakuraruntime.PermissionDecision{Action: string(decision.Action), Reason: decision.Reason}, err
 		}
 	}
 	planner := newContextPlanner(contextPlannerConfig{
@@ -237,8 +237,8 @@ func Run(ctx context.Context, prompt string, provider Provider, options Options)
 		collected, err := recovery.collect(ctx, lifecycle.provider, stream, request, exposed, callRetry, forwardingOpts)
 		if err != nil {
 			if len(collected.ClientTools) > 0 {
-				runTurn.appendAssistant(qgruntime.Message{
-					Role:        qgruntime.MessageRoleAssistant,
+				runTurn.appendAssistant(sakuraruntime.Message{
+					Role:        sakuraruntime.MessageRoleAssistant,
 					Content:     collected.Text,
 					ClientTools: collected.ClientTools,
 				}, options.SuggestNextMessage)
@@ -252,8 +252,8 @@ func Run(ctx context.Context, prompt string, provider Provider, options Options)
 
 		result.FinishReason = collected.FinishReason
 
-		runTurn.appendAssistant(qgruntime.Message{
-			Role:        qgruntime.MessageRoleAssistant,
+		runTurn.appendAssistant(sakuraruntime.Message{
+			Role:        sakuraruntime.MessageRoleAssistant,
 			Content:     collected.Text,
 			ToolCalls:   historySafeToolCalls(collected.ToolCalls),
 			ClientTools: collected.ClientTools,
@@ -414,10 +414,10 @@ func recordContextPlanTrace(recorder *trace.Recorder, plan contextPlan) {
 	})
 }
 
-func finalAnswerAfterMaxTurns(ctx context.Context, provider Provider, planner *contextPlanner, messages []qgruntime.Message, toolDefs []qgruntime.ToolDefinition, options Options) (string, []qgruntime.Message, string) {
+func finalAnswerAfterMaxTurns(ctx context.Context, provider Provider, planner *contextPlanner, messages []sakuraruntime.Message, toolDefs []sakuraruntime.ToolDefinition, options Options) (string, []sakuraruntime.Message, string) {
 	finalMessages := copyMessages(messages)
-	finalMessages = append(finalMessages, qgruntime.Message{
-		Role:    qgruntime.MessageRoleUser,
+	finalMessages = append(finalMessages, sakuraruntime.Message{
+		Role:    sakuraruntime.MessageRoleUser,
 		Content: maxTurnsFinalAnswerPrompt,
 	})
 	plan := planner.Plan(finalMessages, toolDefs, options.ReasoningEffort)
@@ -427,7 +427,7 @@ func finalAnswerAfterMaxTurns(ctx context.Context, provider Provider, planner *c
 		return "", messages, ""
 	}
 	finalGenSpan := options.Trace.Span(trace.SpanGeneration)
-	collected := qgruntime.CollectStreamWithOptions(ctx, stream, qgruntime.CollectOptions{
+	collected := sakuraruntime.CollectStreamWithOptions(ctx, stream, sakuraruntime.CollectOptions{
 		OnText:          options.OnText,
 		OnReasoning:     options.OnReasoning,
 		OnUsage:         options.OnUsage,
@@ -441,15 +441,15 @@ func finalAnswerAfterMaxTurns(ctx context.Context, provider Provider, planner *c
 			return "", messages, ""
 		}
 		preserved := copyMessages(messages)
-		preserved = append(preserved, qgruntime.Message{
-			Role:        qgruntime.MessageRoleAssistant,
+		preserved = append(preserved, sakuraruntime.Message{
+			Role:        sakuraruntime.MessageRoleAssistant,
 			Content:     storedAssistantText(collected.Text, options.SuggestNextMessage),
 			ClientTools: collected.ClientTools,
 		})
 		return "", preserved, ""
 	}
-	finalMessages = append(finalMessages, qgruntime.Message{
-		Role:        qgruntime.MessageRoleAssistant,
+	finalMessages = append(finalMessages, sakuraruntime.Message{
+		Role:        sakuraruntime.MessageRoleAssistant,
 		Content:     storedAssistantText(collected.Text, options.SuggestNextMessage),
 		ClientTools: collected.ClientTools,
 	})

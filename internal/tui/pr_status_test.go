@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/tools"
 )
 
 func TestPrServiceDetectsGitHubPRAndDiffStats(t *testing.T) {
@@ -30,7 +30,7 @@ func TestPrServiceDetectsGitHubPRAndDiffStats(t *testing.T) {
 			output: "42\t7\tinternal/tui/view.go\n",
 		},
 	}}
-	service := NewPrService("/workspace/qg")
+	service := NewPrService("/workspace/sakura")
 	service.run = runner.Run
 	service.lastBranch = "feat/duo"
 
@@ -71,7 +71,7 @@ func TestPrServiceFallsBackToGitLabMR(t *testing.T) {
 			output: "4\t5\ta.go\n5\t6\tb.go\n",
 		},
 	}}
-	service := NewPrService("/workspace/qg")
+	service := NewPrService("/workspace/sakura")
 	service.run = runner.Run
 	service.lastBranch = "feat/duo"
 
@@ -95,7 +95,7 @@ func TestGetLocalDiffStatsFallsBackToOriginBase(t *testing.T) {
 		},
 	}}
 
-	additions, deletions, err := getLocalDiffStats(context.Background(), "/workspace/qg", "main", runner.Run)
+	additions, deletions, err := getLocalDiffStats(context.Background(), "/workspace/sakura", "main", runner.Run)
 	if err != nil {
 		t.Fatalf("getLocalDiffStats returned error: %v", err)
 	}
@@ -135,7 +135,7 @@ func TestBuildPRSegments(t *testing.T) {
 
 func TestTitleBarShowsPRDiffStatsBesideBranch(t *testing.T) {
 	m := limeTestModel()
-	m.cwd = "/workspace/qg"
+	m.cwd = "/workspace/sakura"
 	m.gitBranch = "feat/title-polish"
 	m.prState = PrState{
 		Status:    PrFound,
@@ -145,9 +145,9 @@ func TestTitleBarShowsPRDiffStatsBesideBranch(t *testing.T) {
 		Deletions: 32,
 	}
 
-	rendered := m.titleBar(120)
+	rendered := m.statusLine(160)
 	plain := plainRender(t, rendered)
-	for _, want := range []string{" feat/title-polish", "+144", "-32", "#219"} {
+	for _, want := range []string{"feat/title-polish", "+144", "-32", "#219"} {
 		if !strings.Contains(plain, want) {
 			t.Fatalf("title bar = %q, missing %q", plain, want)
 		}
@@ -156,12 +156,6 @@ func TestTitleBarShowsPRDiffStatsBesideBranch(t *testing.T) {
 		t.Fatalf("title bar should include OSC 8 PR hyperlink: %q", rendered)
 	}
 
-	footer := plainRender(t, m.footerView(120))
-	for _, notWant := range []string{"+144", "-32", "#219"} {
-		if strings.Contains(footer, notWant) {
-			t.Fatalf("footer = %q, should not contain title-bar PR stat %q", footer, notWant)
-		}
-	}
 }
 
 type fakePRResult struct {
@@ -230,7 +224,7 @@ func TestPrServicePicksNewestOpenPrForBranch(t *testing.T) {
 			output: "42\t7\tinternal/tui/view.go\n",
 		},
 	}}
-	service := NewPrService("/workspace/qg")
+	service := NewPrService("/workspace/sakura")
 	service.run = runner.Run
 	service.lastBranch = "dev"
 
@@ -259,7 +253,7 @@ func TestPrServiceHidesWhenBranchHasNoOpenPr(t *testing.T) {
 			err: errors.New("no mr found"),
 		},
 	}}
-	service := NewPrService("/workspace/qg")
+	service := NewPrService("/workspace/sakura")
 	service.run = runner.Run
 	service.lastBranch = "feat/lonely"
 
@@ -350,7 +344,7 @@ func TestTitleBarRendersWithoutSubprocess(t *testing.T) {
 	service.run = runner.Run
 
 	m := limeTestModel()
-	m.cwd = "/workspace/qg"
+	m.cwd = "/workspace/sakura"
 	m.gitBranch = "feat/title-polish"
 	m.prService = service
 	m.prState = PrState{
@@ -361,8 +355,8 @@ func TestTitleBarRendersWithoutSubprocess(t *testing.T) {
 		Deletions: 32,
 	}
 
-	_ = plainRender(t, m.titleBar(120))
-	_ = plainRender(t, m.titleBar(120))
+	_ = plainRender(t, m.statusLine(160))
+	_ = plainRender(t, m.statusLine(160))
 	if len(runner.calls) != 0 {
 		t.Fatalf("title bar render must not shell out, ran: %v", runner.calls)
 	}
@@ -591,7 +585,7 @@ func TestPrStateWithoutOpenPrShowsDiffAgainstDefaultBase(t *testing.T) {
 			output: "8\t3\twork.go\n",
 		},
 	}}
-	service := NewPrService("/workspace/qg")
+	service := NewPrService("/workspace/sakura")
 	service.run = runner.Run
 	service.lastBranch = "dev"
 
@@ -634,7 +628,7 @@ func TestPrStateWithoutOpenPrFallsBackToOriginMain(t *testing.T) {
 			output: "1\t1\tfix.go\n",
 		},
 	}}
-	service := NewPrService("/workspace/qg")
+	service := NewPrService("/workspace/sakura")
 	service.run = runner.Run
 	service.lastBranch = "dev"
 
@@ -669,7 +663,7 @@ func TestPrServiceCachesMissingPrBriefly(t *testing.T) {
 			err: errors.New("unknown revision"),
 		},
 	}}
-	service := NewPrService("/workspace/qg")
+	service := NewPrService("/workspace/sakura")
 	service.run = runner.Run
 	service.lastBranch = "dev"
 

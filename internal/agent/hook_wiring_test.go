@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/hooks"
+	"sakura/internal/tools"
 )
 
 func TestAppendHookFeedbackFormatsOutput(t *testing.T) {

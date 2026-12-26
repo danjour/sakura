@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelref"
+	"sakura/internal/i18n"
+	"sakura/internal/providermodelref"
 )
 
 const (
@@ -33,7 +33,7 @@ var knownRoles = []RoleDefinition{
 	{
 		Name:        RolePlan,
 		Label:       "Plan",
-		Description: "Modelo dedicado para planejamento (qg exec --plan / /plan).",
+		Description: "Modelo dedicado para planejamento (sakura exec --plan / /plan).",
 	},
 	{
 		Name:        RoleCompaction,
@@ -43,7 +43,7 @@ var knownRoles = []RoleDefinition{
 	{
 		Name:        RoleSpec,
 		Label:       "Spec",
-		Description: "Modelo dedicado para rascunho de specs (qg exec --use-spec / /spec).",
+		Description: "Modelo dedicado para rascunho de specs (sakura exec --use-spec / /spec).",
 	},
 	{
 		Name:        RoleBTW,

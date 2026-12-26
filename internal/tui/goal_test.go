@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func TestGoalCommandCreatesPersistentGoalAndStartsRun(t *testing.T) {
@@ -103,9 +103,9 @@ func TestLoopRunExcludesGoalToolsAndInstructions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "Loop iteration complete."},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "Loop iteration complete."},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	m := newModel(context.Background(), Options{
 		Provider:     provider,
@@ -156,7 +156,7 @@ func TestLoopRunDoesNotConsumeGoalBudgetOrLaunchContinuation(t *testing.T) {
 	updated, _ := m.Update(agentResponseMsg{
 		runID:       1,
 		goalAware:   false,
-		usageEvents: []qgruntime.Usage{{InputTokens: 8, OutputTokens: 4}},
+		usageEvents: []sakuraruntime.Usage{{InputTokens: 8, OutputTokens: 4}},
 		rows:        []transcriptRow{{kind: rowAssistant, text: "loop result", final: true}},
 	})
 	next := updated.(model)
@@ -174,16 +174,16 @@ func TestLoopRunDoesNotConsumeGoalBudgetOrLaunchContinuation(t *testing.T) {
 
 func TestAgentCanCompleteGoalWithoutAnotherContinuation(t *testing.T) {
 	store := testSessionStore(t)
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "goal_done", ToolName: "update_goal"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "goal_done", ArgumentsFragment: `{"status":"complete"}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "goal_done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "goal_done", ToolName: "update_goal"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "goal_done", ArgumentsFragment: `{"status":"complete"}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "goal_done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "The goal is complete."},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "The goal is complete."},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	m := newModel(context.Background(), Options{
@@ -225,7 +225,7 @@ func TestGoalBudgetStopsAutomaticContinuation(t *testing.T) {
 	})
 	m.activeSession = session
 
-	m = m.reconcileGoalAfterRun([]qgruntime.Usage{{InputTokens: 12, OutputTokens: 8}}, nil)
+	m = m.reconcileGoalAfterRun([]sakuraruntime.Usage{{InputTokens: 12, OutputTokens: 8}}, nil)
 	if m.activeSession.Goal.Status != sessions.GoalStatusBudgetLimited {
 		t.Fatalf("budgeted goal status = %q", m.activeSession.Goal.Status)
 	}
@@ -408,12 +408,12 @@ func TestGoalStatusIsVisibleInNarrowFooter(t *testing.T) {
 }
 
 func TestGoalBudgetCountsManualCompactionSummaryTokens(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	store := testSessionStore(t)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "Resumo da meta."},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 1200, OutputTokens: 80}},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "Resumo da meta."},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 1200, OutputTokens: 80}},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		ModelName:    "muse-spark-1.3-contributor",
@@ -507,7 +507,7 @@ func TestGoalBudgetCountsCancelledAutoCompactionSummaryTokens(t *testing.T) {
 	updated, _ := m.Update(agentResponseMsg{
 		runID:     7,
 		goalAware: true,
-		usageEvents: []qgruntime.Usage{{
+		usageEvents: []sakuraruntime.Usage{{
 			InputTokens:  520,
 			OutputTokens: 80,
 			Summarizer:   true,

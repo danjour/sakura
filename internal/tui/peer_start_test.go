@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
+	"sakura/internal/peermsg"
 )
 
 func TestStartPeerServiceReturnsWithBlockingForward(t *testing.T) {

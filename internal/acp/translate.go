@@ -8,8 +8,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/tools"
 )
 
 func agentMessageChunk(delta string) ContentChunk {
@@ -71,7 +71,7 @@ func browserToolDetails(name string) (*BrowserToolDetails, bool) {
 	}
 }
 
-const zeroBrowserMetaKey = "github.com/quebragalho-dev/quebragalho-cli/browser"
+const zeroBrowserMetaKey = "sakura/browser"
 
 func attachBrowserToolDetails(update *ToolCallUpdate, name string) {
 	browser, ok := browserToolDetails(name)

@@ -9,13 +9,13 @@ import (
 	"os"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/daemon"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/daemon"
+	"sakura/internal/i18n"
 )
 
 const (
-	EnvToken     = "QG_DAEMON_REMOTE_TOKEN"
-	EnvTokenFile = "QG_DAEMON_REMOTE_TOKEN_FILE"
+	EnvToken     = "SAKURA_DAEMON_REMOTE_TOKEN"
+	EnvTokenFile = "SAKURA_DAEMON_REMOTE_TOKEN_FILE"
 )
 
 var ErrUnauthorized = errors.New("remote: não autorizado")

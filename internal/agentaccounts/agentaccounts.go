@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/i18n"
+	"sakura/internal/userdirs"
 )
 
 var ErrNotFound = i18n.LocalizedError{Key: i18n.AgentaccountsErrNotFound}
@@ -68,7 +68,7 @@ func Root() (string, error) {
 	if dataHome == "" {
 		return "", errors.New(i18n.T(i18n.AgentaccountsDataDirNotFound))
 	}
-	return filepath.Join(dataHome, "qg", "accounts"), nil
+	return filepath.Join(dataHome, "sakura", "accounts"), nil
 }
 
 func Slug(name string) string {

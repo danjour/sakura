@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestRunMCPDisableSeededExaDefault(t *testing.T) {
-	configPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	writeMCPCommandRawConfig(t, configPath, `{"activeProvider":"fast"}`)
 
 	var out, errBuf bytes.Buffer

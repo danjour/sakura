@@ -23,7 +23,7 @@ func WriteFileAtomicallyInDir(tempDir, path string, data []byte, perm os.FileMod
 	if err := os.MkdirAll(tempDir, 0o700); err != nil {
 		return err
 	}
-	tmp, err := atomicCreateTemp(tempDir, ".qg-atomic-*.tmp")
+	tmp, err := atomicCreateTemp(tempDir, ".sakura-atomic-*.tmp")
 	if err != nil {
 		return err
 	}

@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/doctor"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
+	"sakura/internal/config"
+	"sakura/internal/doctor"
+	"sakura/internal/providerhealth"
 )
 
 func TestParseDoctorCommandArgsRejectsFixWithConnectivity(t *testing.T) {
@@ -25,8 +25,8 @@ func TestParseDoctorCommandArgsRejectsFixWithConnectivity(t *testing.T) {
 
 func TestDoctorOptionsIncludeConfigPaths(t *testing.T) {
 	m := newModel(context.Background(), Options{
-		UserConfigPath:    "C:/qg/user.json",
-		ProjectConfigPath: "C:/repo/.qg/config.json",
+		UserConfigPath:    "C:/sakura/user.json",
+		ProjectConfigPath: "C:/repo/.sakura/config.json",
 		ProviderProfile: config.ProviderProfile{
 			Name:         "openai",
 			ProviderKind: config.ProviderKindOpenAI,
@@ -36,11 +36,11 @@ func TestDoctorOptionsIncludeConfigPaths(t *testing.T) {
 
 	options := m.doctorOptions(false)
 
-	if options.UserConfig != "C:/qg/user.json" {
-		t.Fatalf("UserConfig = %q, want %q", options.UserConfig, "C:/qg/user.json")
+	if options.UserConfig != "C:/sakura/user.json" {
+		t.Fatalf("UserConfig = %q, want %q", options.UserConfig, "C:/sakura/user.json")
 	}
-	if options.ProjectConfig != "C:/repo/.qg/config.json" {
-		t.Fatalf("ProjectConfig = %q, want %q", options.ProjectConfig, "C:/repo/.qg/config.json")
+	if options.ProjectConfig != "C:/repo/.sakura/config.json" {
+		t.Fatalf("ProjectConfig = %q, want %q", options.ProjectConfig, "C:/repo/.sakura/config.json")
 	}
 	if options.Connectivity {
 		t.Fatal("Connectivity = true, want false")
@@ -61,7 +61,7 @@ func TestDoctorOptionsConnectivityInvokesConfiguredProviderHealthProbe(t *testin
 	var gotOptions providerhealth.Options
 	m := newModel(context.Background(), Options{
 		ProviderProfile: profile,
-		UserAgent:       "qg-test",
+		UserAgent:       "sakura-test",
 		ProbeProviderHealth: func(_ context.Context, options providerhealth.Options) providerhealth.Result {
 			called++
 			gotOptions = options
@@ -85,8 +85,8 @@ func TestDoctorOptionsConnectivityInvokesConfiguredProviderHealthProbe(t *testin
 	if !gotOptions.Connectivity {
 		t.Fatal("probe Connectivity = false, want true")
 	}
-	if gotOptions.UserAgent != "qg-test" {
-		t.Fatalf("probe UserAgent = %q, want %q", gotOptions.UserAgent, "qg-test")
+	if gotOptions.UserAgent != "sakura-test" {
+		t.Fatalf("probe UserAgent = %q, want %q", gotOptions.UserAgent, "sakura-test")
 	}
 	if !reflect.DeepEqual(gotOptions.Profile, profile) {
 		t.Fatalf("probe Profile = %#v, want %#v", gotOptions.Profile, profile)
@@ -239,7 +239,7 @@ func TestDoctorConnectivityCommandAnimatesAndReplacesStatusRow(t *testing.T) {
 	}
 }
 
-func TestDoctorFixGuidesQGLoginWhenProviderMissing(t *testing.T) {
+func TestDoctorFixGuidesConnectWhenProviderMissing(t *testing.T) {
 	m := newModel(context.Background(), Options{})
 	m.input.SetValue("/doctor fix")
 
@@ -248,8 +248,8 @@ func TestDoctorFixGuidesQGLoginWhenProviderMissing(t *testing.T) {
 	if cmd != nil {
 		t.Fatal("expected /doctor fix provider setup path to be handled synchronously")
 	}
-	if !transcriptContains(next.transcript, "qg login") {
-		t.Fatalf("expected QG login guidance, got %#v", next.transcript)
+	if !transcriptContains(next.transcript, "/connect") {
+		t.Fatalf("expected /connect guidance, got %#v", next.transcript)
 	}
 }
 
@@ -275,12 +275,12 @@ func TestDoctorFixLinesUseSandboxRemedy(t *testing.T) {
 		Status:  doctor.StatusWarn,
 		Message: "Native sandbox backend unavailable on windows: Windows sandbox setup helper is not available.",
 		Details: map[string]any{
-			"remedy": "install the Windows sandbox command runner and setup helper together, then run `qg sandbox setup`",
+			"remedy": "install the Windows sandbox command runner and setup helper together, then run `sakura sandbox setup`",
 		},
 	}}})
 
 	text := strings.Join(lines, "\n")
-	if !strings.Contains(text, "qg sandbox setup") {
+	if !strings.Contains(text, "sakura sandbox setup") {
 		t.Fatalf("doctorFixLines missing sandbox setup remedy:\n%s", text)
 	}
 	if strings.Contains(text, "WSL2") || strings.Contains(text, "Linux container") {

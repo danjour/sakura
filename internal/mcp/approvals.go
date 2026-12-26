@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/config"
+	"sakura/internal/fsutil"
+	"sakura/internal/i18n"
+	"sakura/internal/userdirs"
 )
 
 type ProjectApproval struct {
@@ -58,7 +58,7 @@ func projectApprovalsPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(root, "qg", "mcp_approvals.json"), nil
+	return filepath.Join(root, "sakura", "mcp_approvals.json"), nil
 }
 
 func userStateDir() (string, error) {

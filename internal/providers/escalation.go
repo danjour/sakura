@@ -3,30 +3,30 @@ package providers
 import (
 	"context"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
 )
 
 func EscalationSwitchers(
 	profile config.ProviderProfile,
-	provider qgruntime.Provider,
-	newProvider func(config.ProviderProfile) (qgruntime.Provider, error),
+	provider sakuraruntime.Provider,
+	newProvider func(config.ProviderProfile) (sakuraruntime.Provider, error),
 	onSwitch func(modelID string),
 ) (
-	func(context.Context, string) (qgruntime.Provider, error),
-	func(context.Context, string) (qgruntime.TurnSessionProvider, error),
+	func(context.Context, string) (sakuraruntime.Provider, error),
+	func(context.Context, string) (sakuraruntime.TurnSessionProvider, error),
 ) {
 	if newProvider == nil {
 		return nil, nil
 	}
-	switchTo := func(modelID string) (config.ProviderProfile, qgruntime.Provider, error) {
+	switchTo := func(modelID string) (config.ProviderProfile, sakuraruntime.Provider, error) {
 		switched := profile
 		switched.Model = modelID
 		provider, err := newProvider(switched)
 		return switched, provider, err
 	}
 
-	modelSwitcher := func(_ context.Context, modelID string) (qgruntime.Provider, error) {
+	modelSwitcher := func(_ context.Context, modelID string) (sakuraruntime.Provider, error) {
 		_, switchedProvider, err := switchTo(modelID)
 		if err != nil {
 			return nil, err
@@ -45,7 +45,7 @@ func EscalationSwitchers(
 		return modelSwitcher, nil
 	}
 
-	sessionSwitcher := func(_ context.Context, modelID string) (qgruntime.TurnSessionProvider, error) {
+	sessionSwitcher := func(_ context.Context, modelID string) (sakuraruntime.TurnSessionProvider, error) {
 		switchedProfile, switchedProvider, err := switchTo(modelID)
 		if err != nil {
 			return nil, err

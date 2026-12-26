@@ -6,9 +6,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providerhealth"
 )
 
 // Validate the successor with the child's configuration before stopping a
@@ -39,7 +39,7 @@ func (deps appDeps) validateHandoffModel(cwd, model string) error {
 }
 
 // Resolve the reference while loading the providers, including any supplied by
-// QG_PROVIDER_COMMAND. Only the bare model goes through the alias registry.
+// SAKURA_PROVIDER_COMMAND. Only the bare model goes through the alias registry.
 func resolveConfigWithModel(deps configDeps, root string, overrides config.Overrides, raw string, registry modelregistry.Registry) (config.ResolvedConfig, string, error) {
 	raw = strings.TrimSpace(raw)
 	var notice string

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/cron"
+	"sakura/internal/cron"
 )
 
 type fakeExec struct {

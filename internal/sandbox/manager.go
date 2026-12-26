@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 const (
@@ -65,14 +65,14 @@ func runLinuxBwrapProbe(bwrapPath string) error {
 }
 
 var errWindowsSandboxNotInitialized = errors.New(
-	"the Windows sandbox is not initialized — run `qg sandbox setup` from an elevated (Administrator) terminal, " +
+	"the Windows sandbox is not initialized — run `sakura sandbox setup` from an elevated (Administrator) terminal, " +
 		"or drop `--sandbox require` to run with workspace path-confinement and per-command approval")
 
 const windowsSetupDowngradeReason = "Windows OS sandbox inactive — commands run with workspace path-confinement and " +
-	"per-command approval only. Run `qg sandbox setup` from an elevated (Administrator) terminal for full filesystem and network isolation."
+	"per-command approval only. Run `sakura sandbox setup` from an elevated (Administrator) terminal for full filesystem and network isolation."
 
 const windowsUnelevatedDowngradeReason = "Windows sandbox running unelevated — the filesystem write-jail is enforced, but network " +
-	"isolation still relies on per-command approval. Run `qg sandbox setup` from an elevated (Administrator) terminal for OS-level network enforcement."
+	"isolation still relies on per-command approval. Run `sakura sandbox setup` from an elevated (Administrator) terminal for OS-level network enforcement."
 
 func WindowsSandboxInitialized() bool {
 	return windowsSandboxInitialized()

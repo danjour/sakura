@@ -17,7 +17,7 @@ import (
 
 	"github.com/ebitengine/purego"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func FindSherpaCAPILibrary(binaryHint string) string {

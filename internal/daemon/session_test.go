@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/testutil"
 )
 
 func drain(t *testing.T, buffered []string, live <-chan string) []string {

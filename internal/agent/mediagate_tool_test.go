@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 type fakeToolGateway struct {
@@ -30,7 +30,7 @@ func (fake *fakeToolGateway) handler() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"data":[{
 			"id": "gpt-image-2.6",
-			"owned_by": "qg",
+			"owned_by": "sakura",
 			"display_name": "GPT Image 2.6",
 			"type": "image",
 			"supported_endpoints": ["/v1/images/generations"],
@@ -77,23 +77,23 @@ func toolTestServer(t *testing.T, gateway *fakeToolGateway) (*tools.GenerateImag
 	gateway.generationsHits = &generationsHits
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	return tools.NewGenerateImageTool(account, root), &modelsHits, &generationsHits, root
 }
 
 func toolTestProvider(toolArgs string) *mockProvider {
 	return &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-media", ToolName: tools.GenerateImageToolName},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-media", ArgumentsFragment: toolArgs},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-media"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-media", ToolName: tools.GenerateImageToolName},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-media", ArgumentsFragment: toolArgs},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-media"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "ok"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "ok"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -141,7 +141,7 @@ func TestGenerateImageRunSavesAndReports(t *testing.T) {
 	}
 	rel := got.Meta[tools.MediaPathMetaKey]
 	if rel == "" || filepath.IsAbs(rel) || !strings.HasSuffix(rel, ".png") {
-		t.Fatalf("Meta[media_path] = %q, want relativo qg-media/....png", rel)
+		t.Fatalf("Meta[media_path] = %q, want relativo sakura-media/....png", rel)
 	}
 	if got.Meta[tools.MediaModelMetaKey] == "" {
 		t.Fatal("Meta[media_model] vazio")

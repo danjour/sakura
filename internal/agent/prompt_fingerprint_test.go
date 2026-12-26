@@ -4,12 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestComputePrefixFingerprintStableAcrossCalls(t *testing.T) {
 	opts := Options{Cwd: t.TempDir(), SystemPrompt: "core"}
-	exposed := []qgruntime.ToolDefinition{
+	exposed := []sakuraruntime.ToolDefinition{
 		{Name: "read_file", Parameters: map[string]any{"type": "object"}},
 		{Name: "grep", Parameters: map[string]any{"type": "object"}},
 	}
@@ -25,11 +25,11 @@ func TestComputePrefixFingerprintStableAcrossCalls(t *testing.T) {
 
 func TestComputePrefixFingerprintToolsHashMatchesEmittedOrderAndDescriptions(t *testing.T) {
 	opts := Options{Cwd: t.TempDir(), SystemPrompt: "core"}
-	a := []qgruntime.ToolDefinition{
+	a := []sakuraruntime.ToolDefinition{
 		{Name: "read_file", Description: "read", Parameters: map[string]any{"schema": "schema-read"}},
 		{Name: "grep", Description: "search", Parameters: map[string]any{"schema": "schema-grep"}},
 	}
-	b := []qgruntime.ToolDefinition{
+	b := []sakuraruntime.ToolDefinition{
 		{Name: "grep", Description: "search", Parameters: map[string]any{"schema": "schema-grep"}},
 		{Name: "read_file", Description: "read", Parameters: map[string]any{"schema": "schema-read"}},
 	}
@@ -38,7 +38,7 @@ func TestComputePrefixFingerprintToolsHashMatchesEmittedOrderAndDescriptions(t *
 	if fpA.ToolsHash == fpB.ToolsHash {
 		t.Fatalf("ToolsHash must change when emitted order changes: a=%s b=%s", fpA.ToolsHash, fpB.ToolsHash)
 	}
-	c := append([]qgruntime.ToolDefinition(nil), a...)
+	c := append([]sakuraruntime.ToolDefinition(nil), a...)
 	c[0].Description = "read a file"
 	fpC := ComputePrefixFingerprint(opts, c)
 	if fpA.ToolsHash == fpC.ToolsHash {
@@ -48,10 +48,10 @@ func TestComputePrefixFingerprintToolsHashMatchesEmittedOrderAndDescriptions(t *
 
 func TestComputePrefixFingerprintSchemaChangeChangesSchemaHash(t *testing.T) {
 	opts := Options{Cwd: t.TempDir(), SystemPrompt: "core"}
-	a := []qgruntime.ToolDefinition{
+	a := []sakuraruntime.ToolDefinition{
 		{Name: "read_file", Parameters: map[string]any{"version": "v1"}},
 	}
-	b := []qgruntime.ToolDefinition{
+	b := []sakuraruntime.ToolDefinition{
 		{Name: "read_file", Parameters: map[string]any{"version": "v2"}},
 	}
 	fpA := ComputePrefixFingerprint(opts, a)
@@ -63,29 +63,29 @@ func TestComputePrefixFingerprintSchemaChangeChangesSchemaHash(t *testing.T) {
 
 func TestComputePrefixFingerprintIncludesToolTypeAndFormat(t *testing.T) {
 	opts := Options{Cwd: t.TempDir(), SystemPrompt: "core"}
-	base := qgruntime.ToolDefinition{Name: "apply_patch", Description: "Patch files"}
-	baseFingerprint := ComputePrefixFingerprint(opts, []qgruntime.ToolDefinition{base})
+	base := sakuraruntime.ToolDefinition{Name: "apply_patch", Description: "Patch files"}
+	baseFingerprint := ComputePrefixFingerprint(opts, []sakuraruntime.ToolDefinition{base})
 
 	typed := base
-	typed.Type = qgruntime.ToolDefinitionFreeform
-	if got := ComputePrefixFingerprint(opts, []qgruntime.ToolDefinition{typed}); got.ToolsHash == baseFingerprint.ToolsHash {
+	typed.Type = sakuraruntime.ToolDefinitionFreeform
+	if got := ComputePrefixFingerprint(opts, []sakuraruntime.ToolDefinition{typed}); got.ToolsHash == baseFingerprint.ToolsHash {
 		t.Fatal("ToolsHash must change when tool Type changes")
 	}
 
 	formatCases := []struct {
 		name   string
-		format qgruntime.ToolDefinitionFormat
+		format sakuraruntime.ToolDefinitionFormat
 	}{
-		{name: "type", format: qgruntime.ToolDefinitionFormat{Type: "grammar"}},
-		{name: "syntax", format: qgruntime.ToolDefinitionFormat{Syntax: "lark"}},
-		{name: "definition", format: qgruntime.ToolDefinitionFormat{Definition: "start: PATCH"}},
-		{name: "empty", format: qgruntime.ToolDefinitionFormat{}},
+		{name: "type", format: sakuraruntime.ToolDefinitionFormat{Type: "grammar"}},
+		{name: "syntax", format: sakuraruntime.ToolDefinitionFormat{Syntax: "lark"}},
+		{name: "definition", format: sakuraruntime.ToolDefinitionFormat{Definition: "start: PATCH"}},
+		{name: "empty", format: sakuraruntime.ToolDefinitionFormat{}},
 	}
 	for _, test := range formatCases {
 		t.Run(test.name, func(t *testing.T) {
 			withFormat := base
 			withFormat.Format = &test.format
-			got := ComputePrefixFingerprint(opts, []qgruntime.ToolDefinition{withFormat})
+			got := ComputePrefixFingerprint(opts, []sakuraruntime.ToolDefinition{withFormat})
 			if got.SchemaHash == baseFingerprint.SchemaHash {
 				t.Fatalf("SchemaHash must change for %s format input", test.name)
 			}
@@ -96,7 +96,7 @@ func TestComputePrefixFingerprintIncludesToolTypeAndFormat(t *testing.T) {
 func TestComputePrefixFingerprintSystemPromptChangeChangesBaseHash(t *testing.T) {
 	optsA := Options{Cwd: t.TempDir(), SystemPrompt: "core v1"}
 	optsB := Options{Cwd: t.TempDir(), SystemPrompt: "core v2"}
-	exposed := []qgruntime.ToolDefinition{{Name: "noop", Parameters: map[string]any{}}}
+	exposed := []sakuraruntime.ToolDefinition{{Name: "noop", Parameters: map[string]any{}}}
 	fpA := ComputePrefixFingerprint(optsA, exposed)
 	fpB := ComputePrefixFingerprint(optsB, exposed)
 	if fpA.BaseInstructionsHash == fpB.BaseInstructionsHash {
@@ -109,7 +109,7 @@ func TestComputePrefixFingerprintSystemPromptChangeChangesBaseHash(t *testing.T)
 
 func TestComputePrefixFingerprintCompleteIsAggregateOfSubHashes(t *testing.T) {
 	opts := Options{Cwd: t.TempDir(), SystemPrompt: "core"}
-	exposed := []qgruntime.ToolDefinition{{Name: "read_file", Parameters: map[string]any{"k": "v"}}}
+	exposed := []sakuraruntime.ToolDefinition{{Name: "read_file", Parameters: map[string]any{"k": "v"}}}
 	fp := ComputePrefixFingerprint(opts, exposed)
 	expected := sha256hex(strings.Join([]string{
 		fp.SystemPromptHash,

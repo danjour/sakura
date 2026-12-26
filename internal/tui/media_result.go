@@ -3,9 +3,9 @@ package tui
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/tools"
 )
 
 func mediaCaptionFromMeta(meta map[string]string) (string, bool) {
@@ -33,7 +33,7 @@ func mediaCostText(meta map[string]string) string {
 	if brl == "" {
 		return ""
 	}
-	formatted, err := qgaccount.FormatBRL(brl)
+	formatted, err := sakuraaccount.FormatBRL(brl)
 	if err != nil {
 		return ""
 	}

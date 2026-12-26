@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func TestAcceptanceMCPExpandedSecretInURLPathIsNeverShown(t *testing.T) {
 	acceptanceHermeticEnv(t)
 	const secret = "sk-path-secret-4242"
-	t.Setenv("QG_ACCEPT_SECRET", secret)
+	t.Setenv("SAKURA_ACCEPT_SECRET", secret)
 	var dead atomic.Bool
 	live := newAcceptanceHTTPServer(t, func(_ *acceptanceHTTPServer, _ rpcMessage, w http.ResponseWriter, _ *http.Request) bool {
 		if dead.Load() {
@@ -23,8 +23,8 @@ func TestAcceptanceMCPExpandedSecretInURLPathIsNeverShown(t *testing.T) {
 		}
 		return false
 	})
-	cfg := acceptanceConfig(t, `{"live":{"type":"http","url":"`+live.URL+`/${QG_ACCEPT_SECRET}/mcp"},`+
-		`"down":{"type":"http","url":"http://127.0.0.1:1/${QG_ACCEPT_SECRET}/mcp"}}`)
+	cfg := acceptanceConfig(t, `{"live":{"type":"http","url":"`+live.URL+`/${SAKURA_ACCEPT_SECRET}/mcp"},`+
+		`"down":{"type":"http","url":"http://127.0.0.1:1/${SAKURA_ACCEPT_SECRET}/mcp"}}`)
 	registry := tools.NewRegistry()
 	runtime, err := RegisterTools(context.Background(), registry, cfg, RegisterOptions{ConnectTimeout: 2 * time.Second})
 	if err != nil {
@@ -61,9 +61,9 @@ func TestAcceptanceMCPExpandedSecretInURLPathIsNeverShown(t *testing.T) {
 func TestAcceptanceMCPExpandedArgEchoedOnStderrIsNeverShown(t *testing.T) {
 	acceptanceHermeticEnv(t)
 	const secret = "sk-arg-secret-7777"
-	t.Setenv("QG_ACCEPT_SECRET", secret)
+	t.Setenv("SAKURA_ACCEPT_SECRET", secret)
 	server := newLifecycleServer(t, "echo-args")
-	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"s":`+server.configJSON(t, "${QG_ACCEPT_SECRET}")+`}`))
+	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"s":`+server.configJSON(t, "${SAKURA_ACCEPT_SECRET}")+`}`))
 
 	reason, skipped := acceptanceSkippedReason(runtime, "s")
 	if !skipped || !strings.Contains(reason, "bad credentials") {

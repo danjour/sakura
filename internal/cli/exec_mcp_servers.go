@@ -10,18 +10,18 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/tools"
 )
 
-// execMCPServersEnv carries per-run MCP servers for qg exec, in the same shape
+// execMCPServersEnv carries per-run MCP servers for sakura exec, in the same shape
 // as --mcp-config. It lets a host (an IDE, a chat frontend) attach its own
 // server to one run without rewriting the user's config directory.
-const execMCPServersEnv = "QG_MCP_SERVERS"
+const execMCPServersEnv = "SAKURA_MCP_SERVERS"
 
-// loadExecMCPServers reads the per-run MCP servers from QG_MCP_SERVERS and
+// loadExecMCPServers reads the per-run MCP servers from SAKURA_MCP_SERVERS and
 // every --mcp-config value. Each source is inline JSON (starts with "{") or a
 // path to a JSON file, shaped as {"mcpServers": {"<name>": {...}}}. Nothing is
 // written anywhere: the servers live only in this process.
@@ -196,7 +196,7 @@ func splitExecMCPServersByEnabledTools(run map[string]config.MCPServerConfig, en
 }
 
 // execMCPRuntimes joins the configured and the per-run MCP runtimes of one
-// qg exec run behind the single runtime the agent loop expects.
+// sakura exec run behind the single runtime the agent loop expects.
 type execMCPRuntimes []mcpToolRuntime
 
 func (runtimes execMCPRuntimes) Close() error {

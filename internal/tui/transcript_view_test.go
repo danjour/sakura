@@ -9,7 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func TestTranscriptCommandTogglesDetailedView(t *testing.T) {
@@ -111,7 +111,7 @@ func TestDetailedTranscriptSwallowsNormalChatSubmit(t *testing.T) {
 
 func transcriptViewTestModel() model {
 	m := newModel(context.Background(), Options{
-		Cwd:          "/work/qg",
+		Cwd:          "/work/sakura",
 		ProviderName: "openai",
 		ModelName:    "gpt-test",
 	})

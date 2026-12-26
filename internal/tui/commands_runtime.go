@@ -3,8 +3,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/i18n"
 )
 
 func (m model) dispatchExitCommand(command parsedCommand) (tea.Model, tea.Cmd) {
@@ -74,24 +73,6 @@ func (m model) dispatchDebugCommand(command parsedCommand) (tea.Model, tea.Cmd) 
 
 func (m model) dispatchDoctorCommand(command parsedCommand) (tea.Model, tea.Cmd) {
 	return m.startDoctorCommand(command.text)
-}
-
-func (m model) dispatchLogoutCommand(command parsedCommand) (tea.Model, tea.Cmd) {
-	if m.pending || m.loopActive() {
-		m.transcript = reduceTranscript(m.transcript, transcriptAction{kind: actionAppendError, text: i18n.T("tui.notice.cmd.logoutStopFirst")})
-		return m, nil
-	}
-	if m.logout == nil {
-		m.transcript = reduceTranscript(m.transcript, transcriptAction{kind: actionAppendError, text: i18n.T("tui.notice.cmd.logoutUnavailable")})
-		return m, nil
-	}
-	summary, err := m.logout()
-	if err != nil {
-		m.transcript = reduceTranscript(m.transcript, transcriptAction{kind: actionAppendError, text: redaction.ErrorMessage(err, redaction.Options{})})
-		return m, nil
-	}
-	m.farewell = summary.Message
-	return m.dispatchCommand(parsedCommand{kind: commandExit})
 }
 
 func (m model) dispatchAddDirCommand(command parsedCommand) (tea.Model, tea.Cmd) {

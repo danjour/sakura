@@ -12,12 +12,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
 	"golang.org/x/term"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/mcp"
+	"sakura/internal/redaction"
+	"sakura/internal/tools"
 )
 
 type mcpAddOptions struct {
@@ -39,7 +39,7 @@ func projectMCPConfigExists(workspaceRoot string) bool {
 	if workspaceRoot == "" {
 		return false
 	}
-	data, err := os.ReadFile(filepath.Join(workspaceRoot, ".qg", "config.json"))
+	data, err := os.ReadFile(filepath.Join(workspaceRoot, ".sakura", "config.json"))
 	if err != nil {
 		return false
 	}
@@ -138,7 +138,7 @@ func runMCPRemove(args []string, stdout io.Writer, stderr io.Writer, deps appDep
 		return exitSuccess
 	}
 	if len(positional) != 1 {
-		return writeExecUsageError(stderr, "usage: qg mcp remove <server> [--json]")
+		return writeExecUsageError(stderr, "usage: sakura mcp remove <server> [--json]")
 	}
 	serverName := positional[0]
 	if err := mcp.ValidateServerName(serverName); err != nil {
@@ -217,7 +217,7 @@ func runMCPToggle(args []string, stdout io.Writer, stderr io.Writer, deps appDep
 		return exitSuccess
 	}
 	if len(positional) != 1 {
-		return writeExecUsageError(stderr, fmt.Sprintf("usage: qg mcp %s <server> [--json]", commandName))
+		return writeExecUsageError(stderr, fmt.Sprintf("usage: sakura mcp %s <server> [--json]", commandName))
 	}
 	serverName := positional[0]
 	if err := mcp.ValidateServerName(serverName); err != nil {
@@ -307,7 +307,7 @@ func runMCPCheck(ctx context.Context, args []string, stdout io.Writer, stderr io
 		return exitSuccess
 	}
 	if len(positional) != 1 {
-		return writeExecUsageError(stderr, "usage: qg mcp check <server> [--json]")
+		return writeExecUsageError(stderr, "usage: sakura mcp check <server> [--json]")
 	}
 	serverName := positional[0]
 	if err := mcp.ValidateServerName(serverName); err != nil {
@@ -427,7 +427,7 @@ func runMCPApprove(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 			confirmYes = true
 		default:
 			if strings.HasPrefix(arg, "-") {
-				return writeExecUsageError(stderr, "usage: qg mcp approve [--yes] <server>")
+				return writeExecUsageError(stderr, "usage: sakura mcp approve [--yes] <server>")
 			}
 			positional = append(positional, arg)
 		}
@@ -436,7 +436,7 @@ func runMCPApprove(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 		return writeMCPApproveHelp(stdout)
 	}
 	if len(positional) != 1 {
-		return writeExecUsageError(stderr, "usage: qg mcp approve [--yes] <server>")
+		return writeExecUsageError(stderr, "usage: sakura mcp approve [--yes] <server>")
 	}
 	serverName := positional[0]
 	if err := mcp.ValidateServerName(serverName); err != nil {
@@ -616,7 +616,7 @@ func parseMCPAddArgs(args []string) (mcpAddOptions, bool, error) {
 			return options, true, nil
 		case options.serverName == "":
 			if strings.HasPrefix(arg, "-") {
-				return options, false, execUsageError{"usage: qg mcp add <server> [flags] -- <command> [args...]"}
+				return options, false, execUsageError{"usage: sakura mcp add <server> [flags] -- <command> [args...]"}
 			}
 			options.serverName = arg
 		case arg == "--":
@@ -704,7 +704,7 @@ func parseMCPAddArgs(args []string) (mcpAddOptions, bool, error) {
 
 	options.serverName = strings.TrimSpace(options.serverName)
 	if options.serverName == "" {
-		return options, false, execUsageError{"usage: qg mcp add <server> [flags] -- <command> [args...]"}
+		return options, false, execUsageError{"usage: sakura mcp add <server> [flags] -- <command> [args...]"}
 	}
 	if err := mcp.ValidateServerName(options.serverName); err != nil {
 		return options, false, err
@@ -725,7 +725,7 @@ func parseMCPAddArgs(args []string) (mcpAddOptions, bool, error) {
 			return options, false, execUsageError{"headers are only supported for http or sse transports"}
 		}
 		if len(command) == 0 {
-			return options, false, execUsageError{"usage: qg mcp add <server> [flags] -- <command> [args...]"}
+			return options, false, execUsageError{"usage: sakura mcp add <server> [flags] -- <command> [args...]"}
 		}
 		options.server.Command = command[0]
 		options.server.Args = append([]string{}, command[1:]...)
@@ -734,10 +734,10 @@ func parseMCPAddArgs(args []string) (mcpAddOptions, bool, error) {
 			return options, false, execUsageError{"env is only supported for stdio transport"}
 		}
 		if strings.TrimSpace(options.server.URL) == "" {
-			return options, false, execUsageError{fmt.Sprintf("qg mcp add --type %s requires --url", options.server.Type)}
+			return options, false, execUsageError{fmt.Sprintf("sakura mcp add --type %s requires --url", options.server.Type)}
 		}
 		if len(command) > 0 {
-			return options, false, execUsageError{fmt.Sprintf("qg mcp add --type %s does not accept a command", options.server.Type)}
+			return options, false, execUsageError{fmt.Sprintf("sakura mcp add --type %s does not accept a command", options.server.Type)}
 		}
 	default:
 		return options, false, execUsageError{fmt.Sprintf("unsupported MCP server type %q", options.server.Type)}
@@ -857,7 +857,7 @@ func writeMCPWritableConfig(path string, cfg mcpWritableConfig) error {
 	if err != nil {
 		return fmt.Errorf("encode config JSON: %w", err)
 	}
-	tmp, err := os.CreateTemp(dir, ".qg-config-*.tmp")
+	tmp, err := os.CreateTemp(dir, ".sakura-config-*.tmp")
 	if err != nil {
 		return fmt.Errorf("write config %s: %w", path, err)
 	}

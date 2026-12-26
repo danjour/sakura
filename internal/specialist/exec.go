@@ -18,15 +18,15 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelref"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/background"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providermodelref"
+	"sakura/internal/sessions"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
+	"sakura/internal/workspacetrust"
 )
 
 const (
@@ -661,7 +661,7 @@ func (executor Executor) binaryPath() (string, error) {
 	}
 	path, err := os.Executable()
 	if err != nil {
-		return "", fmt.Errorf("resolve qg executable: %w", err)
+		return "", fmt.Errorf("resolve sakura executable: %w", err)
 	}
 	return path, nil
 }
@@ -894,9 +894,9 @@ type knownProviderModel struct {
 }
 
 func knownProviderModels(profile config.ProviderProfile, recents []config.RecentModelEntry) []knownProviderModel {
-	isQG := providercatalog.NormalizeID(profile.CatalogID) == providercatalog.QGID || providercatalog.NormalizeID(profile.Name) == providercatalog.QGID
-	if descriptor, ok := providercatalog.Get(profile.CatalogID); ok && descriptor.ID == providercatalog.QGID {
-		isQG = true
+	isSakura := providercatalog.NormalizeID(profile.CatalogID) == providercatalog.SakuraID || providercatalog.NormalizeID(profile.Name) == providercatalog.SakuraID
+	if descriptor, ok := providercatalog.Get(profile.CatalogID); ok && descriptor.ID == providercatalog.SakuraID {
+		isSakura = true
 	}
 	models := []knownProviderModel{}
 	seen := map[string]struct{}{}
@@ -913,7 +913,7 @@ func knownProviderModels(profile config.ProviderProfile, recents []config.Recent
 		all := append([]string{id}, names...)
 		models = append(models, knownProviderModel{id: id, names: all})
 	}
-	if isQG {
+	if isSakura {
 		if registry, err := modelregistry.DefaultRegistry(); err == nil {
 			for _, entry := range registry.List(modelregistry.ListOptions{}) {
 				if !entry.ConversationUsable() {
@@ -1004,7 +1004,7 @@ func (executor Executor) providerModelHint() string {
 	suffix := "A lista de modelos é só um exemplo não exaustivo: um modelo fora da lista NÃO é recusado — o nome natural é normalizado (minúsculas, espaços viram hífen, ex.: \"muse ember 1.1\" → \"muse-ember-1.1\") e repassado ao provedor, que decide se existe; então tente chamar em vez de concluir que um modelo não existe só porque ele não aparece na lista. Se o provedor não existir, aí sim a chamada falha."
 	providers, recents, err := executor.configuredProviders()
 	if err != nil || len(providers) == 0 {
-		return "Modelo do subagente como \"<provedor>/<modelo>\", usando um provedor configurado no qg (ex.: \"codex-agent/gpt-6.3-astra\", \"quebragalho/muse ember 1.1\"). O provedor aceita o id ou nomes naturais (ex.: \"quebragalho\", \"Quebra Galho\", \"qg\", \"claude\" para claude-agent, \"codex\" para codex-agent). " + suffix
+		return "Modelo do subagente como \"<provedor>/<modelo>\", usando um provedor configurado no sakura (ex.: \"codex-agent/gpt-6.3-astra\", \"sakura/muse ember 1.1\"). O provedor aceita o id ou nomes naturais (ex.: \"sakura\", \"Sakura\", \"sakura\", \"claude\" para claude-agent, \"codex\" para codex-agent). " + suffix
 	}
 	parts := make([]string, 0, len(providers))
 	for _, profile := range providers {
@@ -1031,7 +1031,7 @@ func (executor Executor) providerModelHint() string {
 		}
 		if descriptor, ok := providercatalog.Get(profile.CatalogID); ok {
 			add(descriptor.DefaultModel)
-			if descriptor.ID == providercatalog.QGID {
+			if descriptor.ID == providercatalog.SakuraID {
 				if registry, regErr := modelregistry.DefaultRegistry(); regErr == nil {
 					for _, entry := range registry.List(modelregistry.ListOptions{}) {
 						add(entry.ID)
@@ -1046,9 +1046,9 @@ func (executor Executor) providerModelHint() string {
 		}
 	}
 	if len(parts) == 0 {
-		return "Modelo do subagente como \"<provedor>/<modelo>\", usando um provedor configurado no qg. " + suffix
+		return "Modelo do subagente como \"<provedor>/<modelo>\", usando um provedor configurado no sakura. " + suffix
 	}
-	return "Modelo do subagente como \"<provedor>/<modelo>\". Provedores configurados: " + strings.Join(parts, "; ") + ". O provedor aceita o id ou nomes naturais (nome de exibição e variações de caixa, espaços e hífens, ex.: \"quebragalho\", \"Quebra Galho\", \"qg\", \"claude\" para claude-agent, \"codex\" para codex-agent, \"antigravity\", \"devin\") e o modelo aceita o id exato ou o nome natural (ex.: \"muse ember 1.1\"). " + suffix
+	return "Modelo do subagente como \"<provedor>/<modelo>\". Provedores configurados: " + strings.Join(parts, "; ") + ". O provedor aceita o id ou nomes naturais (nome de exibição e variações de caixa, espaços e hífens, ex.: \"sakura\", \"Sakura\", \"sakura\", \"claude\" para claude-agent, \"codex\" para codex-agent, \"antigravity\", \"devin\") e o modelo aceita o id exato ou o nome natural (ex.: \"muse ember 1.1\"). " + suffix
 }
 
 func resolvedToolAllowlist(manifest Manifest) ([]string, error) {
@@ -1092,7 +1092,7 @@ func (executor Executor) writePromptFile(prompt string) (string, error) {
 }
 
 func writePromptFile(prompt string) (string, error) {
-	tmpDir, err := os.MkdirTemp("", "qg-specialist-")
+	tmpDir, err := os.MkdirTemp("", "sakura-specialist-")
 	if err != nil {
 		return "", fmt.Errorf("create specialist prompt temp dir: %w", err)
 	}
@@ -1111,7 +1111,7 @@ func cleanupPromptFile(promptFile string) {
 		return
 	}
 	dir := filepath.Dir(promptFile)
-	if strings.HasPrefix(filepath.Base(dir), "qg-specialist-") {
+	if strings.HasPrefix(filepath.Base(dir), "sakura-specialist-") {
 		_ = os.RemoveAll(dir)
 		return
 	}

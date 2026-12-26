@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
+	"sakura/internal/streamjson"
 )
 
 func ParseTraceEventKeys(stdout string) []string {

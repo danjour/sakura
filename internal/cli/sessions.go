@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuracommands"
+	"sakura/internal/sessions"
 )
 
 type sessionCommandOptions struct {
@@ -341,12 +341,12 @@ func runSessionsList(store *sessions.Store, options sessionCommandOptions, stdou
 	}
 	items = filterSessionsByKind(items, options.kind)
 	if options.json {
-		if err := writePrettyJSON(stdout, redaction.RedactValue(qgcommands.SessionSnapshots(items), redaction.Options{})); err != nil {
+		if err := writePrettyJSON(stdout, redaction.RedactValue(sakuracommands.SessionSnapshots(items), redaction.Options{})); err != nil {
 			return exitCrash
 		}
 		return exitSuccess
 	}
-	if _, err := fmt.Fprintln(stdout, formatSessionSnapshotsList(qgcommands.SessionSnapshots(items))); err != nil {
+	if _, err := fmt.Fprintln(stdout, formatSessionSnapshotsList(sakuracommands.SessionSnapshots(items))); err != nil {
 		return exitCrash
 	}
 	return exitSuccess
@@ -371,12 +371,12 @@ func runSessionsChildren(store *sessions.Store, sessionID string, options sessio
 		return writeSessionCommandError(stderr, err)
 	}
 	if options.json {
-		if err := writePrettyJSON(stdout, redaction.RedactValue(qgcommands.SessionSnapshots(items), redaction.Options{})); err != nil {
+		if err := writePrettyJSON(stdout, redaction.RedactValue(sakuracommands.SessionSnapshots(items), redaction.Options{})); err != nil {
 			return exitCrash
 		}
 		return exitSuccess
 	}
-	if _, err := fmt.Fprintln(stdout, formatSessionSnapshotsList(qgcommands.SessionSnapshots(items))); err != nil {
+	if _, err := fmt.Fprintln(stdout, formatSessionSnapshotsList(sakuracommands.SessionSnapshots(items))); err != nil {
 		return exitCrash
 	}
 	return exitSuccess
@@ -388,13 +388,13 @@ func runSessionsLineage(store *sessions.Store, sessionID string, options session
 		return writeSessionCommandError(stderr, err)
 	}
 	if options.json {
-		if err := writePrettyJSON(stdout, redaction.RedactValue(qgcommands.SessionSnapshots(lineage), redaction.Options{})); err != nil {
+		if err := writePrettyJSON(stdout, redaction.RedactValue(sakuracommands.SessionSnapshots(lineage), redaction.Options{})); err != nil {
 			return exitCrash
 		}
 		return exitSuccess
 	}
 	ids := make([]string, 0, len(lineage))
-	for _, session := range qgcommands.SessionSnapshots(lineage) {
+	for _, session := range sakuracommands.SessionSnapshots(lineage) {
 		ids = append(ids, redact(session.SessionID))
 	}
 	if _, err := fmt.Fprintln(stdout, strings.Join(ids, " -> ")); err != nil {
@@ -409,12 +409,12 @@ func runSessionsTree(store *sessions.Store, sessionID string, options sessionCom
 		return writeSessionCommandError(stderr, err)
 	}
 	if options.json {
-		if err := writePrettyJSON(stdout, redaction.RedactValue(qgcommands.SessionTreeSnapshotFromNode(tree), redaction.Options{})); err != nil {
+		if err := writePrettyJSON(stdout, redaction.RedactValue(sakuracommands.SessionTreeSnapshotFromNode(tree), redaction.Options{})); err != nil {
 			return exitCrash
 		}
 		return exitSuccess
 	}
-	if _, err := fmt.Fprint(stdout, formatSessionSnapshotTree(qgcommands.SessionTreeSnapshotFromNode(tree))); err != nil {
+	if _, err := fmt.Fprint(stdout, formatSessionSnapshotTree(sakuracommands.SessionTreeSnapshotFromNode(tree))); err != nil {
 		return exitCrash
 	}
 	return exitSuccess
@@ -503,24 +503,24 @@ func runSessionsCompactPlan(store *sessions.Store, sessionID string, options ses
 }
 
 func writeSessionCommandError(stderr io.Writer, err error) int {
-	message := strings.TrimPrefix(err.Error(), "qg session")
+	message := strings.TrimPrefix(err.Error(), "sakura session")
 	if message != err.Error() {
-		message = "QG session" + message
+		message = "Sakura session" + message
 	}
-	if strings.Contains(message, "not found") || strings.Contains(message, "invalid qg session id") {
+	if strings.Contains(message, "not found") || strings.Contains(message, "invalid sakura session id") {
 		return writeExecUsageError(stderr, formatSessionCommandError(message))
 	}
 	return writeAppError(stderr, message, exitCrash)
 }
 
 func formatSessionCommandError(message string) string {
-	if rest, ok := strings.CutPrefix(message, "QG session not found: "); ok {
+	if rest, ok := strings.CutPrefix(message, "Sakura session not found: "); ok {
 		return helpText(i18n.CLIErrorSessionNotFound, rest)
 	}
-	if rest, ok := strings.CutPrefix(message, "QG parent session not found: "); ok {
+	if rest, ok := strings.CutPrefix(message, "Sakura parent session not found: "); ok {
 		return helpText(i18n.CLIErrorSessionParentNotFound, rest)
 	}
-	if rest, ok := strings.CutPrefix(message, "invalid qg session id "); ok {
+	if rest, ok := strings.CutPrefix(message, "invalid sakura session id "); ok {
 		return helpText(i18n.CLIErrorSessionInvalidID, rest)
 	}
 	return message
@@ -552,7 +552,7 @@ func formatCompactionPlan(plan sessions.CompactionPlan) string {
 	return strings.Join(lines, "\n")
 }
 
-func formatSessionSnapshotsList(items []qgcommands.SessionSnapshot) string {
+func formatSessionSnapshotsList(items []sakuracommands.SessionSnapshot) string {
 	if len(items) == 0 {
 		return helpText(i18n.CLIOutputSessionsNoneFound)
 	}
@@ -563,20 +563,20 @@ func formatSessionSnapshotsList(items []qgcommands.SessionSnapshot) string {
 	return strings.Join(lines, "\n")
 }
 
-func formatSessionSnapshotTree(node qgcommands.SessionTreeSnapshot) string {
+func formatSessionSnapshotTree(node sakuracommands.SessionTreeSnapshot) string {
 	lines := []string{helpText(i18n.CLIOutputSessionsTreeTitle)}
 	appendSessionSnapshotTree(&lines, node, "")
 	return strings.Join(lines, "\n") + "\n"
 }
 
-func appendSessionSnapshotTree(lines *[]string, node qgcommands.SessionTreeSnapshot, prefix string) {
+func appendSessionSnapshotTree(lines *[]string, node sakuracommands.SessionTreeSnapshot, prefix string) {
 	*lines = append(*lines, prefix+formatSessionSnapshotLine(node.Session))
 	for _, child := range node.Children {
 		appendSessionSnapshotTree(lines, child, prefix+"  ")
 	}
 }
 
-func formatSessionSnapshotLine(session qgcommands.SessionSnapshot) string {
+func formatSessionSnapshotLine(session sakuracommands.SessionSnapshot) string {
 	parts := []string{"- " + redact(session.SessionID)}
 	if session.Kind != "" {
 		parts = append(parts, "["+redact(session.Kind)+"]")
@@ -677,7 +677,7 @@ func sessionDeleteFailureMessage(err error, sessionID string) (string, bool) {
 		return helpText(i18n.CLIErrorSessionsRmLocked, redact(sessionID)), false
 	case errors.Is(err, sessions.ErrSessionNotFound):
 		return helpText(i18n.CLIErrorSessionNotFound, redact(sessionID)), true
-	case strings.HasPrefix(err.Error(), "invalid qg session id"):
+	case strings.HasPrefix(err.Error(), "invalid sakura session id"):
 		return helpText(i18n.CLIErrorSessionInvalidID, redact(sessionID)), true
 	default:
 		return err.Error(), false

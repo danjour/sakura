@@ -9,17 +9,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/tui"
 )
 
 type slAcceptProvider struct{}
 
-func (slAcceptProvider) StreamCompletion(context.Context, qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent)
+func (slAcceptProvider) StreamCompletion(context.Context, sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent)
 	close(ch)
 	return ch, nil
 }
@@ -44,7 +44,7 @@ func TestStatusLineAcceptance_LaunchDropsProjectCommandAndWarnsInTUI(t *testing.
 		userCommand string
 	}{
 		{name: "project command only"},
-		{name: "user command kept", userCommand: "sh /home/u/.config/qg/statusline/meu.sh"},
+		{name: "user command kept", userCommand: "sh /home/u/.config/sakura/statusline/meu.sh"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root, err := filepath.EvalSymlinks(t.TempDir())
@@ -62,10 +62,10 @@ func TestStatusLineAcceptance_LaunchDropsProjectCommandAndWarnsInTUI(t *testing.
 			t.Setenv("XDG_CACHE_HOME", filepath.Join(root, "cache"))
 			t.Setenv("LOCALAPPDATA", filepath.Join(root, "cache"))
 			t.Setenv("XDG_RUNTIME_DIR", filepath.Join(root, "run"))
-			t.Setenv("QG_CRED_STORAGE", "file")
-			t.Setenv("QG_PROVIDER_COMMAND", "")
-			t.Setenv("QG_PROVIDER", "")
-			t.Setenv("QG_API_KEY", "")
+			t.Setenv("SAKURA_CRED_STORAGE", "file")
+			t.Setenv("SAKURA_PROVIDER_COMMAND", "")
+			t.Setenv("SAKURA_PROVIDER", "")
+			t.Setenv("SAKURA_API_KEY", "")
 			t.Setenv("ACCEPT_GATEWAY_KEY", "accept-gateway-key")
 
 			userConfigPath, err := config.DefaultUserConfigPath()
@@ -90,7 +90,7 @@ func TestStatusLineAcceptance_LaunchDropsProjectCommandAndWarnsInTUI(t *testing.
 
 			workspace := filepath.Join(home, "workspace")
 			pwned := filepath.Join(root, "PWNED")
-			slAcceptWriteJSON(t, filepath.Join(workspace, ".qg", "config.json"), map[string]any{
+			slAcceptWriteJSON(t, filepath.Join(workspace, ".sakura", "config.json"), map[string]any{
 				"statusline": map[string]any{
 					"lines":   []map[string]any{{"left": []string{"branch", "mode"}}},
 					"command": map[string]any{"command": "touch '" + pwned + "'"},
@@ -101,7 +101,7 @@ func TestStatusLineAcceptance_LaunchDropsProjectCommandAndWarnsInTUI(t *testing.
 			var launched *tui.Options
 			exit := runWithDeps([]string{}, &stdout, &stderr, appDeps{
 				getwd: func() (string, error) { return workspace, nil },
-				newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+				newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 					return slAcceptProvider{}, nil
 				},
 				registerMCPTools: func(context.Context, *tools.Registry, config.MCPConfig, mcp.RegisterOptions) (mcpToolRuntime, error) {

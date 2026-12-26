@@ -11,8 +11,8 @@ import (
 )
 
 var (
-	ErrSessionNotFound = errors.New("qg session not found")
-	ErrSessionLocked   = errors.New("qg session is locked")
+	ErrSessionNotFound = errors.New("sakura session not found")
+	ErrSessionLocked   = errors.New("sakura session is locked")
 )
 
 type PruneOptions struct {
@@ -34,7 +34,7 @@ type PruneResult struct {
 func (store *Store) Delete(sessionID string) error {
 	sessionID = strings.TrimSpace(sessionID)
 	if !ValidSessionID(sessionID) {
-		return fmt.Errorf("invalid qg session id %q", sessionID)
+		return fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	session, err := store.Get(sessionID)
 	if err != nil {
@@ -46,17 +46,17 @@ func (store *Store) Delete(sessionID string) error {
 	root := filepath.Clean(store.RootDir)
 	target := filepath.Clean(store.sessionPath(sessionID))
 	if target == root || !strings.HasPrefix(target, root+string(filepath.Separator)) {
-		return fmt.Errorf("refusing to delete qg session path outside root: %s", target)
+		return fmt.Errorf("refusing to delete sakura session path outside root: %s", target)
 	}
 	info, err := os.Lstat(target)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("%w: %s", ErrSessionNotFound, sessionID)
 		}
-		return fmt.Errorf("stat qg session directory: %w", err)
+		return fmt.Errorf("stat sakura session directory: %w", err)
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf("refusing to delete symlinked qg session directory: %s", sessionID)
+		return fmt.Errorf("refusing to delete symlinked sakura session directory: %s", sessionID)
 	}
 	mu := store.sessionLock(sessionID)
 	mu.Lock()
@@ -70,20 +70,20 @@ func (store *Store) Delete(sessionID string) error {
 	}
 	_ = fileLock.Release()
 	if err := os.RemoveAll(target); err != nil {
-		return fmt.Errorf("delete qg session directory: %w", err)
+		return fmt.Errorf("delete sakura session directory: %w", err)
 	}
 	if err := syncDir(root); err != nil {
-		return fmt.Errorf("sync qg session root: %w", err)
+		return fmt.Errorf("sync sakura session root: %w", err)
 	}
 	return nil
 }
 
 func (store *Store) Prune(options PruneOptions) (PruneResult, error) {
 	if options.OlderThan < 0 || options.Keep < 0 {
-		return PruneResult{}, fmt.Errorf("invalid qg sessions prune options")
+		return PruneResult{}, fmt.Errorf("invalid sakura sessions prune options")
 	}
 	if options.OlderThan <= 0 && options.Keep <= 0 {
-		return PruneResult{}, fmt.Errorf("qg sessions prune requires OlderThan or Keep")
+		return PruneResult{}, fmt.Errorf("sakura sessions prune requires OlderThan or Keep")
 	}
 	items, err := store.List()
 	if err != nil {

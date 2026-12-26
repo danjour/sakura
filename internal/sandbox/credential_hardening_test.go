@@ -22,9 +22,9 @@ func TestCredentialDenyReadPathsCoversIssue815Stores(t *testing.T) {
 	kubeDir := filepath.Join(home, ".kube")
 	dockerDir := filepath.Join(home, ".docker")
 	ghDir := filepath.Join(configHome, "gh")
-	qgDir := filepath.Join(configHome, "qg")
+	sakuraDir := filepath.Join(configHome, "sakura")
 
-	for _, dir := range []string{sshDir, gnupgDir, awsDir, azureDir, gcloudDir, kubeDir, dockerDir, ghDir, qgDir} {
+	for _, dir := range []string{sshDir, gnupgDir, awsDir, azureDir, gcloudDir, kubeDir, dockerDir, ghDir, sakuraDir} {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}
@@ -45,8 +45,8 @@ func TestCredentialDenyReadPathsCoversIssue815Stores(t *testing.T) {
 		filepath.Join(home, ".pypirc"),
 		filepath.Join(ghDir, "hosts.yml"),
 		filepath.Join(ghDir, "config.yml"),
-		filepath.Join(qgDir, "credentials.enc"),
-		filepath.Join(qgDir, "credentials.json"),
+		filepath.Join(sakuraDir, "credentials.enc"),
+		filepath.Join(sakuraDir, "credentials.json"),
 	}
 	for _, file := range files {
 		if err := os.WriteFile(file, []byte("secret\n"), 0o600); err != nil {
@@ -92,7 +92,7 @@ func TestCredentialDenyReadPathsCoversIssue815Stores(t *testing.T) {
 		filepath.Join(home, ".npmrc"),
 		filepath.Join(home, ".pypirc"),
 		ghDir,
-		qgDir,
+		sakuraDir,
 	}, files...) {
 		if !isCovered(target) {
 			t.Errorf("credential path %q is not denied in DenyReadIfExists = %#v", target, denied)
@@ -130,14 +130,14 @@ func TestScrubSensitiveEnvCoversIssue815TokensAndRedactionKeys(t *testing.T) {
 		"GH_TOKEN=gho_secret",
 		"NPM_TOKEN=npm_secret",
 		"NODE_AUTH_TOKEN=node_secret",
-		"QUEBRAGALHO_API_KEY=qg_secret",
-		"QG_API_KEY=qg_primary_secret",
+		"SAKURA_API_KEY=sakura_secret",
+		"SAKURA_API_KEY=sakura_primary_secret",
 		"AWS_SECRET_ACCESS_KEY=aws_secret",
 		"AWS_SESSION_TOKEN=aws_session",
 		"AZURE_CLIENT_SECRET=azure_secret",
 		"PYPI_TOKEN=pypi_secret",
 		"TWINE_PASSWORD=twine_secret",
-		"QG_OAUTH_STORAGE=file",
+		"SAKURA_OAUTH_STORAGE=file",
 	}
 
 	scrubbed := scrubSensitiveEnvWithHeuristic(inputEnv, true)
@@ -154,8 +154,8 @@ func TestScrubSensitiveEnvCoversIssue815TokensAndRedactionKeys(t *testing.T) {
 		"GH_TOKEN",
 		"NPM_TOKEN",
 		"NODE_AUTH_TOKEN",
-		"QUEBRAGALHO_API_KEY",
-		"QG_API_KEY",
+		"SAKURA_API_KEY",
+		"SAKURA_API_KEY",
 		"AWS_SECRET_ACCESS_KEY",
 		"AWS_SESSION_TOKEN",
 		"AZURE_CLIENT_SECRET",
@@ -166,7 +166,7 @@ func TestScrubSensitiveEnvCoversIssue815TokensAndRedactionKeys(t *testing.T) {
 			t.Errorf("scrubSensitiveEnv leaked %q in %v", leaked, got)
 		}
 	}
-	for _, keep := range []string{"PATH", "SAFE_VAR", "AWS_PROFILE", "QG_OAUTH_STORAGE"} {
+	for _, keep := range []string{"PATH", "SAFE_VAR", "AWS_PROFILE", "SAKURA_OAUTH_STORAGE"} {
 		if _, present := got[keep]; !present {
 			t.Errorf("scrubSensitiveEnv unexpectedly dropped %q in %v", keep, got)
 		}

@@ -7,11 +7,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelref"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
+	"sakura/internal/config"
+	"sakura/internal/providermodelref"
+	"sakura/internal/redaction"
+	"sakura/internal/sandbox"
+	"sakura/internal/streamjson"
 )
 
 type Registry struct {

@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func sizedTestModel(width int) model {
@@ -20,7 +20,7 @@ func sizedTestModel(width int) model {
 }
 
 func sizedAltScreenTestModel(width int) model {
-	m := newModel(context.Background(), Options{AltScreen: true, Cwd: "/work/qg"})
+	m := newModel(context.Background(), Options{AltScreen: true, Cwd: "/work/sakura"})
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: width, Height: 30})
 	return updated.(model)
 }

@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/yieldnow"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
+	"sakura/internal/trace"
+	"sakura/internal/yieldnow"
 )
 
 type toolExecutionPipeline struct {
@@ -478,11 +478,11 @@ func (p *toolExecutionPipeline) execute(ctx context.Context, call ToolCall) (Too
 	}, nil
 }
 
-func (p *toolExecutionPipeline) runBatch(ctx context.Context, collected qgruntime.CollectedStream, result *Result) (string, string, []string, bool, error) {
+func (p *toolExecutionPipeline) runBatch(ctx context.Context, collected sakuraruntime.CollectedStream, result *Result) (string, string, []string, bool, error) {
 	failureHint := ""
 	turnRequestedModel := ""
 	var changedFilesThisBatch []string
-	var toolImageMessages []qgruntime.Message
+	var toolImageMessages []sakuraruntime.Message
 	var precomputed []precomputedToolResult
 	precomputedStart, precomputedEnd := 0, 0
 	for index, call := range collected.ToolCalls {
@@ -523,8 +523,8 @@ func (p *toolExecutionPipeline) runBatch(ctx context.Context, collected qgruntim
 		if turnRequestedModel == "" && toolResult.RequestedModel != "" {
 			turnRequestedModel = toolResult.RequestedModel
 		}
-		p.turn.messages = append(p.turn.messages, qgruntime.Message{
-			Role:               qgruntime.MessageRoleTool,
+		p.turn.messages = append(p.turn.messages, sakuraruntime.Message{
+			Role:               sakuraruntime.MessageRoleTool,
 			Content:            toolResult.ModelOutput(),
 			ToolCallID:         toolResult.ToolCallID,
 			ToolCallProviderID: call.ProviderCallID,

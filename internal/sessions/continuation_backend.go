@@ -61,10 +61,10 @@ func (store *Store) InvalidateContinuation(sessionID string) error {
 
 func (backend *continuationV1Backend) Write(snap ContinuationSnapshot) error {
 	if !ValidSessionID(snap.SessionID) {
-		return fmt.Errorf("invalid qg session id %q", snap.SessionID)
+		return fmt.Errorf("invalid sakura session id %q", snap.SessionID)
 	}
 	if len(snap.Messages) == 0 {
-		return fmt.Errorf("qg continuation requires messages")
+		return fmt.Errorf("sakura continuation requires messages")
 	}
 	snap.Version = continuationVersion
 	if strings.TrimSpace(snap.SavedAt) == "" {
@@ -72,15 +72,15 @@ func (backend *continuationV1Backend) Write(snap ContinuationSnapshot) error {
 	}
 	data, err := json.Marshal(snap)
 	if err != nil {
-		return fmt.Errorf("encode qg continuation: %w", err)
+		return fmt.Errorf("encode sakura continuation: %w", err)
 	}
 	data = append(data, '\n')
 	path := backend.store.continuationPath(snap.SessionID)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return fmt.Errorf("create qg session dir: %w", err)
+		return fmt.Errorf("create sakura session dir: %w", err)
 	}
 	if err := backend.store.writeFileAtomicSync(path, data, 0o600); err != nil {
-		return fmt.Errorf("write qg continuation: %w", err)
+		return fmt.Errorf("write sakura continuation: %w", err)
 	}
 	return nil
 }
@@ -103,7 +103,7 @@ func (backend *continuationStoreBackend) Rewrite(snap ContinuationSnapshot) erro
 
 func (backend *continuationStoreBackend) Read(sessionID string) (*ContinuationSnapshot, error) {
 	if !ValidSessionID(sessionID) {
-		return nil, fmt.Errorf("invalid qg session id %q", sessionID)
+		return nil, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	data, err := os.ReadFile(backend.store.continuationPath(sessionID))
 	if err != nil {
@@ -116,13 +116,13 @@ func (backend *continuationStoreBackend) Read(sessionID string) (*ContinuationSn
 		Version int `json:"v"`
 	}
 	if err := json.Unmarshal(data, &envelope); err != nil {
-		return nil, fmt.Errorf("invalid qg continuation %s: %w", sessionID, err)
+		return nil, fmt.Errorf("invalid sakura continuation %s: %w", sessionID, err)
 	}
 	switch envelope.Version {
 	case continuationVersion:
 		var snap ContinuationSnapshot
 		if err := json.Unmarshal(data, &snap); err != nil {
-			return nil, fmt.Errorf("invalid qg continuation %s: %w", sessionID, err)
+			return nil, fmt.Errorf("invalid sakura continuation %s: %w", sessionID, err)
 		}
 		if err := ValidateContinuationSnapshot(sessionID, &snap); err != nil {
 			return nil, err
@@ -135,13 +135,13 @@ func (backend *continuationStoreBackend) Read(sessionID string) (*ContinuationSn
 		}
 		return backend.store.readContinuationV2(sessionID, manifest)
 	default:
-		return nil, fmt.Errorf("invalid qg continuation %s: unsupported version %d", sessionID, envelope.Version)
+		return nil, fmt.Errorf("invalid sakura continuation %s: unsupported version %d", sessionID, envelope.Version)
 	}
 }
 
 func (backend *continuationStoreBackend) Invalidate(sessionID string) error {
 	if !ValidSessionID(sessionID) {
-		return fmt.Errorf("invalid qg session id %q", sessionID)
+		return fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	backend.mu.Lock()
 	defer backend.mu.Unlock()
@@ -149,14 +149,14 @@ func (backend *continuationStoreBackend) Invalidate(sessionID string) error {
 	v1Err := backend.v1.Invalidate(sessionID)
 	v2Err := os.RemoveAll(backend.store.continuationV2RootPath(sessionID))
 	if v2Err != nil {
-		v2Err = fmt.Errorf("remove qg continuation v2: %w", v2Err)
+		v2Err = fmt.Errorf("remove sakura continuation v2: %w", v2Err)
 	}
 	return errors.Join(v1Err, v2Err)
 }
 
 func (backend *continuationV1Backend) Read(sessionID string) (*ContinuationSnapshot, error) {
 	if !ValidSessionID(sessionID) {
-		return nil, fmt.Errorf("invalid qg session id %q", sessionID)
+		return nil, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	data, err := os.ReadFile(backend.store.continuationPath(sessionID))
 	if err != nil {
@@ -167,7 +167,7 @@ func (backend *continuationV1Backend) Read(sessionID string) (*ContinuationSnaps
 	}
 	var snap ContinuationSnapshot
 	if err := json.Unmarshal(data, &snap); err != nil {
-		return nil, fmt.Errorf("invalid qg continuation %s: %w", sessionID, err)
+		return nil, fmt.Errorf("invalid sakura continuation %s: %w", sessionID, err)
 	}
 	if err := ValidateContinuationSnapshot(sessionID, &snap); err != nil {
 		return nil, err
@@ -177,7 +177,7 @@ func (backend *continuationV1Backend) Read(sessionID string) (*ContinuationSnaps
 
 func (backend *continuationV1Backend) Invalidate(sessionID string) error {
 	if !ValidSessionID(sessionID) {
-		return fmt.Errorf("invalid qg session id %q", sessionID)
+		return fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	err := os.Remove(backend.store.continuationPath(sessionID))
 	if err != nil && !errors.Is(err, os.ErrNotExist) {

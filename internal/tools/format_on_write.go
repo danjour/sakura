@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envbool"
+	"sakura/internal/envbool"
 )
 
 var formatOnWriteTimeout = 10 * time.Second
@@ -70,7 +70,7 @@ var formatterCommands = map[string][]string{
 }
 
 func formatOnWriteEnabled() bool {
-	return envbool.Loose(os.Getenv("QG_FORMAT_ON_WRITE"))
+	return envbool.Loose(os.Getenv("SAKURA_FORMAT_ON_WRITE"))
 }
 
 var runFormatOnWriteCommand = func(ctx context.Context, binaryPath string, arguments []string, directory string) error {

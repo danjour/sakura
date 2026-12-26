@@ -170,7 +170,7 @@ func TestComposerPredictionGhostAcceptsWithTabOrRightWithoutSending(t *testing.T
 	}
 	typed.composerCursorVisible = true
 	line := typed.composerLine(80)
-	if !strings.Contains(line, qgTheme.ink.Inline(true).Render("pode")) || !strings.Contains(line, qgTheme.faint.Inline(true).Render("abrir o PR")) {
+	if !strings.Contains(line, sakuraTheme.ink.Inline(true).Render("pode")) || !strings.Contains(line, sakuraTheme.faint.Inline(true).Render("abrir o PR")) {
 		t.Fatalf("draft must render as ink and the rest of the prediction dimmed, got %q", line)
 	}
 	for _, key := range []rune{tea.KeyTab, tea.KeyRight} {

@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
 
 func TestBuildArgsPrefersTaskRoleModelOverParentModel(t *testing.T) {
@@ -65,7 +65,7 @@ func TestTaskToolBareTaskRoleDoesNotInheritParentProvider(t *testing.T) {
 	exitOK := 0
 	var gotArgs []string
 	executor := Executor{
-		BinaryPath:   "/fake/qg",
+		BinaryPath:   "/fake/sakura",
 		NewSessionID: func() (string, error) { return "sess-e2e-bare-role", nil },
 		Load: func(LoadOptions) (LoadResult, error) {
 			return LoadResult{

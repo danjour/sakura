@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/verify"
+	"sakura/internal/redaction"
+	"sakura/internal/verify"
 )
 
 func TestRunStopsAfterPassingAttempt(t *testing.T) {

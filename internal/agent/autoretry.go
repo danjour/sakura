@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/errhint"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/errhint"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/trace"
 )
 
 const maxModelCallAttempts = 10
@@ -329,7 +329,7 @@ func (r *modelCallRetrier) settle() {
 	r.transition(retryEvSucceed)
 }
 
-func (r *modelCallRetrier) singleStream(ctx context.Context, provider Provider, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (r *modelCallRetrier) singleStream(ctx context.Context, provider Provider, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	r.used++
 	trace.FromContext(ctx).Counter(trace.CounterModelRequests, 1)
 	stream, err := provider.StreamCompletion(providerio.WithCallerRetry(ctx), request)
@@ -340,7 +340,7 @@ func (r *modelCallRetrier) singleStream(ctx context.Context, provider Provider, 
 	return nil, err
 }
 
-func (r *modelCallRetrier) openStream(ctx context.Context, provider Provider, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (r *modelCallRetrier) openStream(ctx context.Context, provider Provider, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	for {
 		stream, err := r.singleStream(ctx, provider, request)
 		if err == nil {

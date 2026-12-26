@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestStreamCompletionSurfacesMaxTokensStopReason(t *testing.T) {
@@ -20,7 +20,7 @@ func TestStreamCompletionSurfacesMaxTokensStopReason(t *testing.T) {
 	var doneReason string
 	var sawDone bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventDone {
+		if e.Type == sakuraruntime.StreamEventDone {
 			sawDone = true
 			doneReason = e.FinishReason
 		}
@@ -28,8 +28,8 @@ func TestStreamCompletionSurfacesMaxTokensStopReason(t *testing.T) {
 	if !sawDone {
 		t.Fatalf("no done event; events: %+v", events)
 	}
-	if doneReason != qgruntime.FinishReasonLength {
-		t.Fatalf("done FinishReason = %q, want %q", doneReason, qgruntime.FinishReasonLength)
+	if doneReason != sakuraruntime.FinishReasonLength {
+		t.Fatalf("done FinishReason = %q, want %q", doneReason, sakuraruntime.FinishReasonLength)
 	}
 }
 
@@ -44,7 +44,7 @@ func TestStreamCompletionNormalStopReasonHasNoFinishReason(t *testing.T) {
 	events := collectProviderEvents(t, provider)
 	var sawDone bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventDone {
+		if e.Type == sakuraruntime.StreamEventDone {
 			sawDone = true
 			if e.FinishReason != "" {
 				t.Fatalf("normal stop leaked FinishReason %q", e.FinishReason)

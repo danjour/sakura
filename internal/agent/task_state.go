@@ -10,10 +10,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/envstr"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/trace"
 )
 
 type taskStatus string
@@ -391,7 +391,7 @@ func removeString(values []string, target string) []string {
 	return out
 }
 
-func (state *taskState) observePlanParity(messages []qgruntime.Message) taskPlanParity {
+func (state *taskState) observePlanParity(messages []sakuraruntime.Message) taskPlanParity {
 	if state == nil {
 		return taskPlanParityUnknown
 	}
@@ -415,7 +415,7 @@ type completionContext struct {
 	PlanMatchesTranscript bool
 }
 
-func (state *taskState) completionContext(messages []qgruntime.Message, transcriptPlanPending bool) completionContext {
+func (state *taskState) completionContext(messages []sakuraruntime.Message, transcriptPlanPending bool) completionContext {
 	context := completionContext{PlanPending: transcriptPlanPending}
 	if state == nil {
 		return context
@@ -428,7 +428,7 @@ func (state *taskState) completionContext(messages []qgruntime.Message, transcri
 	return context
 }
 
-func (state *taskState) snapshotForCompaction(messages []qgruntime.Message) *taskStateSnapshot {
+func (state *taskState) snapshotForCompaction(messages []sakuraruntime.Message) *taskStateSnapshot {
 	if state == nil {
 		return nil
 	}
@@ -534,7 +534,7 @@ func summarizeTaskPlan(items []taskPlanItem) taskPlanState {
 	return plan
 }
 
-func latestTaskPlan(messages []qgruntime.Message) ([]taskPlanItem, bool, bool) {
+func latestTaskPlan(messages []sakuraruntime.Message) ([]taskPlanItem, bool, bool) {
 	for i := len(messages) - 1; i >= 0; i-- {
 		for j := len(messages[i].ToolCalls) - 1; j >= 0; j-- {
 			call := messages[i].ToolCalls[j]

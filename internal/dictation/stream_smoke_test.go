@@ -9,11 +9,11 @@ import (
 )
 
 func TestLocalStreamingRealBinary(t *testing.T) {
-	bin := os.Getenv("QG_STT_STREAM_BINARY")
-	model := os.Getenv("QG_STT_STREAM_MODEL")
-	wav := os.Getenv("QG_STT_STREAM_WAV")
+	bin := os.Getenv("SAKURA_STT_STREAM_BINARY")
+	model := os.Getenv("SAKURA_STT_STREAM_MODEL")
+	wav := os.Getenv("SAKURA_STT_STREAM_WAV")
 	if bin == "" || model == "" || wav == "" {
-		t.Skip("set QG_STT_STREAM_BINARY, QG_STT_STREAM_MODEL, QG_STT_STREAM_WAV to run the streaming smoke test")
+		t.Skip("set SAKURA_STT_STREAM_BINARY, SAKURA_STT_STREAM_MODEL, SAKURA_STT_STREAM_WAV to run the streaming smoke test")
 	}
 	raw, err := os.ReadFile(wav)
 	if err != nil {

@@ -1,8 +1,8 @@
 package agent
 
 import (
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func equalStringSlices(left []string, right []string) bool {
@@ -22,14 +22,14 @@ func parsePreservedState(summaryContent string) (string, []skillEntry) {
 	return state.Plan, preservedSkillsToEntries(state.Skills)
 }
 
-func partitionTools(registry *tools.Registry, permissionMode PermissionMode, options Options, loaded map[string]bool) ([]qgruntime.ToolDefinition, string) {
+func partitionTools(registry *tools.Registry, permissionMode PermissionMode, options Options, loaded map[string]bool) ([]sakuraruntime.ToolDefinition, string) {
 	return partitionToolsCached(registry, permissionMode, options, loaded, nil)
 }
 
-func buildPromptSubstrings(options Options, exposed []qgruntime.ToolDefinition) promptSubstrings {
+func buildPromptSubstrings(options Options, exposed []sakuraruntime.ToolDefinition) promptSubstrings {
 	return buildPromptSubstringsFromParts(buildSystemPromptParts(options), exposed)
 }
 
-func ComputePrefixFingerprint(options Options, exposed []qgruntime.ToolDefinition) prefixFingerprint {
+func ComputePrefixFingerprint(options Options, exposed []sakuraruntime.ToolDefinition) prefixFingerprint {
 	return computePrefixFingerprint(buildPromptSubstrings(options, exposed))
 }

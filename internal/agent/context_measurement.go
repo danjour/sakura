@@ -3,7 +3,7 @@ package agent
 import (
 	"encoding/json"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 type ContextBreakdown struct {
@@ -29,9 +29,9 @@ type ContextBlock struct {
 	Reason      string
 }
 
-func MeasureContext(messages []qgruntime.Message, tools []qgruntime.ToolDefinition, contextWindow int) ContextBreakdown {
+func MeasureContext(messages []sakuraruntime.Message, tools []sakuraruntime.ToolDefinition, contextWindow int) ContextBreakdown {
 	systemEnd := 0
-	for systemEnd < len(messages) && messages[systemEnd].Role == qgruntime.MessageRoleSystem {
+	for systemEnd < len(messages) && messages[systemEnd].Role == sakuraruntime.MessageRoleSystem {
 		systemEnd++
 	}
 
@@ -66,7 +66,7 @@ func MeasureContext(messages []qgruntime.Message, tools []qgruntime.ToolDefiniti
 	return breakdown
 }
 
-func estimateToolTokens(tools []qgruntime.ToolDefinition) int {
+func estimateToolTokens(tools []sakuraruntime.ToolDefinition) int {
 	total := 0
 	for _, tool := range tools {
 		total += ApproxTextTokens(tool.Name)

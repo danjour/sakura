@@ -13,19 +13,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specmode"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/execution"
+	"sakura/internal/hooks"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/specmode"
+	"sakura/internal/testutil"
+	"sakura/internal/tools"
+	"sakura/internal/trace"
 )
 
 type mockProvider struct {
-	turns     [][]qgruntime.StreamEvent
-	requests  []qgruntime.CompletionRequest
+	turns     [][]sakuraruntime.StreamEvent
+	requests  []sakuraruntime.CompletionRequest
 	onRequest func(int)
 }
 
@@ -73,7 +73,7 @@ func TestTypedExecutionOutcomeOverridesLegacySandboxHeuristics(t *testing.T) {
 		State: execution.StateDenied,
 		Kind:  execution.OutcomeEnforcementDenied,
 		Denial: &execution.Denial{
-			Capability: execution.Capability{Kind: execution.CapabilityProtectedMetadata, Scope: "/workspace/.qg"},
+			Capability: execution.Capability{Kind: execution.CapabilityProtectedMetadata, Scope: "/workspace/.sakura"},
 			Source:     execution.DenialSourceConfiguredPolicy,
 			Reason:     "protected metadata",
 			NextAction: execution.DenialNextActionRequestApproval,
@@ -115,18 +115,18 @@ func TestTypedExecutionOutcomeOverridesLegacySandboxHeuristics(t *testing.T) {
 	}
 }
 
-func (provider *mockProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *mockProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.requests = append(provider.requests, request)
 	if provider.onRequest != nil {
 		provider.onRequest(len(provider.requests))
 	}
 
-	events := []qgruntime.StreamEvent{{Type: qgruntime.StreamEventDone}}
+	events := []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventDone}}
 	if len(provider.turns) >= len(provider.requests) {
 		events = provider.turns[len(provider.requests)-1]
 	}
 
-	ch := make(chan qgruntime.StreamEvent, len(events))
+	ch := make(chan sakuraruntime.StreamEvent, len(events))
 	for _, event := range events {
 		ch <- event
 	}
@@ -143,15 +143,15 @@ func TestRunDispatchesSessionLifecycleHooks(t *testing.T) {
 		Config: hooks.Config{
 			Enabled: true,
 			Hooks: []hooks.Definition{
-				{ID: "qg.session-start", Event: hooks.EventSessionStart, Command: "qg-missing-hook-command", Enabled: true},
-				{ID: "qg.session-end", Event: hooks.EventSessionEnd, Command: "qg-missing-hook-command", Enabled: true},
+				{ID: "sakura.session-start", Event: hooks.EventSessionStart, Command: "sakura-missing-hook-command", Enabled: true},
+				{ID: "sakura.session-end", Event: hooks.EventSessionEnd, Command: "sakura-missing-hook-command", Enabled: true},
 			},
 		},
 		Audit: audit,
 	})
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 
 	_, err = Run(context.Background(), "hi", provider, Options{
@@ -191,9 +191,9 @@ type cancelingProvider struct {
 	cancel context.CancelFunc
 }
 
-func (provider *cancelingProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *cancelingProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.cancel()
-	ch := make(chan qgruntime.StreamEvent)
+	ch := make(chan sakuraruntime.StreamEvent)
 	close(ch)
 	return ch, nil
 }
@@ -218,7 +218,7 @@ func TestRunDispatchesSessionEndHookAfterContextCancellation(t *testing.T) {
 		Config: hooks.Config{
 			Enabled: true,
 			Hooks: []hooks.Definition{
-				{ID: "qg.session-end", Event: hooks.EventSessionEnd, Command: goBinary, Args: []string{"version"}, Enabled: true},
+				{ID: "sakura.session-end", Event: hooks.EventSessionEnd, Command: goBinary, Args: []string{"version"}, Enabled: true},
 			},
 		},
 		Audit: audit,
@@ -404,7 +404,7 @@ func agentNativeBackendStub() sandbox.Backend {
 	return sandbox.Backend{
 		Name:            sandbox.BackendLinuxBwrap,
 		Available:       true,
-		Executable:      "/nonexistent/qg-linux-sandbox-stub",
+		Executable:      "/nonexistent/sakura-linux-sandbox-stub",
 		CommandWrapping: true,
 		NativeIsolation: true,
 	}
@@ -457,16 +457,16 @@ func TestRunRetriesShellUnsandboxedAfterSandboxNamespaceLimitedOutput(t *testing
 	registry := tools.NewRegistry()
 	registry.Register(retryTool)
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"ps aux"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"ps aux"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -531,12 +531,12 @@ func TestRunUsesEscalatedJustificationForPermissionPrompt(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(&sandboxDeniedRetryTool{})
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"ps aux","sandbox_permissions":"require_escalated","justification":"Need host process visibility."}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"ps aux","sandbox_permissions":"require_escalated","justification":"Need host process visibility."}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -571,12 +571,12 @@ func TestRunUsesUserFacingEscalatedFallbackForPermissionPrompt(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(&sandboxDeniedExecCommandRetryTool{})
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "exec_command"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"ps aux","sandbox_permissions":"require_escalated"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "exec_command"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"ps aux","sandbox_permissions":"require_escalated"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -615,16 +615,16 @@ func TestRunRetriesNetworkDeniedShellWithNetworkGrant(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(retryTool)
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"node server.js"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"node server.js"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -703,16 +703,16 @@ func TestRunRetriesShellUnsandboxedAfterSandboxDeniedExit(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(retryTool)
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"npm install --save http-server"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"npm install --save http-server"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -775,16 +775,16 @@ func TestRunDoesNotRetryUnsandboxedWhenDeniedReadsActive(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(retryTool)
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"touch cache-file"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"touch cache-file"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -838,10 +838,10 @@ func TestRunDoesNotRetryUnsandboxedWhenDeniedReadsActive(t *testing.T) {
 
 func TestRunReturnsProviderText(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "hello"},
-			{Type: qgruntime.StreamEventText, Content: " qg"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "hello"},
+			{Type: sakuraruntime.StreamEventText, Content: " sakura"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -852,22 +852,22 @@ func TestRunReturnsProviderText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.FinalAnswer != "hello qg" {
+	if result.FinalAnswer != "hello sakura" {
 		t.Fatalf("expected final answer, got %q", result.FinalAnswer)
 	}
 	if len(provider.requests) != 1 {
 		t.Fatalf("expected one provider turn, got %d", len(provider.requests))
 	}
-	assertMessage(t, provider.requests[0].Messages[0], qgruntime.MessageRoleSystem, "")
-	assertMessage(t, provider.requests[0].Messages[1], qgruntime.MessageRoleUser, "say hi")
+	assertMessage(t, provider.requests[0].Messages[0], sakuraruntime.MessageRoleSystem, "")
+	assertMessage(t, provider.requests[0].Messages[1], sakuraruntime.MessageRoleUser, "say hi")
 }
 
 func TestRunDoesNotPersistReasoningAsAssistantText(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventReasoning, Content: "private reasoning"},
-			{Type: qgruntime.StreamEventText, Content: "public answer"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventReasoning, Content: "private reasoning"},
+			{Type: sakuraruntime.StreamEventText, Content: "public answer"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 	var reasoning []string
@@ -887,7 +887,7 @@ func TestRunDoesNotPersistReasoningAsAssistantText(t *testing.T) {
 		t.Fatal("expected persisted messages")
 	}
 	last := result.Messages[len(result.Messages)-1]
-	if last.Role != qgruntime.MessageRoleAssistant || last.Content != "public answer" {
+	if last.Role != sakuraruntime.MessageRoleAssistant || last.Content != "public answer" {
 		t.Fatalf("assistant message = %#v, want answer-only assistant content", last)
 	}
 	if len(reasoning) != 1 || reasoning[0] != "private reasoning" {
@@ -897,9 +897,9 @@ func TestRunDoesNotPersistReasoningAsAssistantText(t *testing.T) {
 
 func TestRunReportsTruncationFinishReason(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "partial answer"},
-			{Type: qgruntime.StreamEventDone, FinishReason: qgruntime.FinishReasonLength},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "partial answer"},
+			{Type: sakuraruntime.StreamEventDone, FinishReason: sakuraruntime.FinishReasonLength},
 		}},
 	}
 
@@ -912,8 +912,8 @@ func TestRunReportsTruncationFinishReason(t *testing.T) {
 	if result.FinalAnswer != "partial answer" {
 		t.Fatalf("final answer = %q", result.FinalAnswer)
 	}
-	if result.FinishReason != qgruntime.FinishReasonLength {
-		t.Fatalf("FinishReason = %q, want %q", result.FinishReason, qgruntime.FinishReasonLength)
+	if result.FinishReason != sakuraruntime.FinishReasonLength {
+		t.Fatalf("FinishReason = %q, want %q", result.FinishReason, sakuraruntime.FinishReasonLength)
 	}
 	if result.TruncationNotice() == "" {
 		t.Fatal("TruncationNotice() empty for a truncated response")
@@ -922,9 +922,9 @@ func TestRunReportsTruncationFinishReason(t *testing.T) {
 
 func TestRunNormalCompletionIsNotTruncated(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -942,8 +942,8 @@ func TestResultTruncationNotice(t *testing.T) {
 		reason     string
 		wantNotice bool
 	}{
-		"length":         {qgruntime.FinishReasonLength, true},
-		"content_filter": {qgruntime.FinishReasonContentFilter, true},
+		"length":         {sakuraruntime.FinishReasonLength, true},
+		"content_filter": {sakuraruntime.FinishReasonContentFilter, true},
 		"unknown":        {"weird_reason", true},
 		"normal":         {"", false},
 	}
@@ -959,10 +959,10 @@ func TestResultTruncationNotice(t *testing.T) {
 
 func TestRunEmitsTextDeltas(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "hello"},
-			{Type: qgruntime.StreamEventText, Content: " qg"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "hello"},
+			{Type: sakuraruntime.StreamEventText, Content: " sakura"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -975,24 +975,24 @@ func TestRunEmitsTextDeltas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Join(deltas, "|") != "hello| qg" {
+	if strings.Join(deltas, "|") != "hello| sakura" {
 		t.Fatalf("expected text deltas, got %#v", deltas)
 	}
 }
 
 func TestRunEmitsUsageEvents(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{PromptTokens: 12, CompletionTokens: 5, CachedInputTokens: 2}},
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{PromptTokens: 12, CompletionTokens: 5, CachedInputTokens: 2}},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
-	var usages []qgruntime.Usage
+	var usages []sakuraruntime.Usage
 	_, err := Run(context.Background(), "track usage", provider, Options{
 		Registry: tools.NewRegistry(),
-		OnUsage:  func(usage qgruntime.Usage) { usages = append(usages, usage) },
+		OnUsage:  func(usage sakuraruntime.Usage) { usages = append(usages, usage) },
 	})
 
 	if err != nil {
@@ -1011,9 +1011,9 @@ func TestRunAdvertisesRuntimeToolDefinitions(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -1063,9 +1063,9 @@ func TestRunAdvertisesWebFetchInAutoMode(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewWebFetchTool())
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -1089,16 +1089,16 @@ func TestRunRejectsLocalWebFetchBeforePermissionRequest(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewWebFetchTool())
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "web_fetch"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"url":"http://localhost:8000/index.html"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "web_fetch"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"url":"http://localhost:8000/index.html"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -1137,7 +1137,7 @@ func TestRunRejectsLocalWebFetchBeforePermissionRequest(t *testing.T) {
 }
 
 func TestRunAdvertisesPromptedWebSearchInAutoMode(t *testing.T) {
-	t.Setenv("QG_WEBSEARCH_BASE_URL", "https://search.example/api")
+	t.Setenv("SAKURA_WEBSEARCH_BASE_URL", "https://search.example/api")
 	registry := tools.NewRegistry()
 	for _, tool := range tools.CoreNetworkTools() {
 		if tool.Name() == "web_search" {
@@ -1145,9 +1145,9 @@ func TestRunAdvertisesPromptedWebSearchInAutoMode(t *testing.T) {
 		}
 	}
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -1172,16 +1172,16 @@ func TestRunRequestsPermissionBeforeWebSearchExecution(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(search)
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "web_search"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"query":"private workspace detail"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "web_search"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"query":"private workspace detail"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -1220,9 +1220,9 @@ func TestRunFiltersAdvertisedTools(t *testing.T) {
 	registry.Register(tools.NewScopedGrepTool(root, nil))
 	registry.Register(tools.NewScopedWriteFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -1248,16 +1248,16 @@ func TestRunRejectsFilteredToolCalls(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_1", ToolName: "read_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_1", ArgumentsFragment: `{"path":"README.md"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_1", ToolName: "read_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_1", ArgumentsFragment: `{"path":"README.md"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -1285,16 +1285,16 @@ func TestRunRejectsToolCallsOutsideEnabledList(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_1", ToolName: "read_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_1", ArgumentsFragment: `{"path":"README.md"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_1", ToolName: "read_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_1", ArgumentsFragment: `{"path":"README.md"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -1323,16 +1323,16 @@ func TestRunExecutesToolCallThroughRegistry(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "read done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "read done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -1353,7 +1353,7 @@ func TestRunExecutesToolCallThroughRegistry(t *testing.T) {
 		t.Fatalf("expected provider to be called twice, got %d", len(provider.requests))
 	}
 	lastMessage := provider.requests[1].Messages[len(provider.requests[1].Messages)-1]
-	assertMessage(t, lastMessage, qgruntime.MessageRoleTool, "alpha")
+	assertMessage(t, lastMessage, sakuraruntime.MessageRoleTool, "alpha")
 	if lastMessage.ToolCallID != "call-1" {
 		t.Fatalf("expected tool_call_id call-1, got %q", lastMessage.ToolCallID)
 	}
@@ -1367,16 +1367,16 @@ func TestRunPreservesRequestPrefixAcrossTurns(t *testing.T) {
 	writeAgentTestFile(t, filepath.Join(root, "notes.txt"), "alpha\n")
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewReadFileTool(root))
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
@@ -1407,16 +1407,16 @@ func TestRunSanitizesMalformedToolCallArgumentsBeforeRetry(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"README.md"`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"README.md"`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "recovered"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "recovered"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -1436,13 +1436,13 @@ func TestRunSanitizesMalformedToolCallArgumentsBeforeRetry(t *testing.T) {
 		t.Fatalf("expected retry request after malformed tool args, got %d requests", len(provider.requests))
 	}
 
-	var assistantCall *qgruntime.ToolCall
+	var assistantCall *sakuraruntime.ToolCall
 	var toolParseError string
 	for _, message := range provider.requests[1].Messages {
-		if message.Role == qgruntime.MessageRoleAssistant && len(message.ToolCalls) > 0 {
+		if message.Role == sakuraruntime.MessageRoleAssistant && len(message.ToolCalls) > 0 {
 			assistantCall = &message.ToolCalls[0]
 		}
-		if message.Role == qgruntime.MessageRoleTool && strings.Contains(message.Content, "Failed to parse arguments for read_file") {
+		if message.Role == sakuraruntime.MessageRoleTool && strings.Contains(message.Content, "Failed to parse arguments for read_file") {
 			toolParseError = message.Content
 		}
 	}
@@ -1468,16 +1468,16 @@ func TestRunRecoversFirstObjectFromConcatenatedToolArgs(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"README.md"}{"path":"AGENTS.md"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"README.md"}{"path":"AGENTS.md"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -1491,7 +1491,7 @@ func TestRunRecoversFirstObjectFromConcatenatedToolArgs(t *testing.T) {
 	}
 	var toolResult string
 	for _, message := range provider.requests[1].Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			toolResult = message.Content
 		}
 	}
@@ -1513,19 +1513,19 @@ func TestRunDefersSelfCorrectFeedbackUntilAfterToolBatch(t *testing.T) {
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "write_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt","content":"hello"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "read_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"path":"existing.txt"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "write_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt","content":"hello"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "read_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"path":"existing.txt"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -1556,9 +1556,9 @@ func TestRunDefersSelfCorrectFeedbackUntilAfterToolBatch(t *testing.T) {
 	feedbackIdx := -1
 	for i, m := range msgs {
 		switch m.Role {
-		case qgruntime.MessageRoleTool:
+		case sakuraruntime.MessageRoleTool:
 			toolIdx = append(toolIdx, i)
-		case qgruntime.MessageRoleUser:
+		case sakuraruntime.MessageRoleUser:
 			if strings.Contains(m.Content, "Verification failed after your edit") {
 				feedbackIdx = i
 			}
@@ -1584,19 +1584,19 @@ func TestRunBatchesSelfCorrectOncePerTurn(t *testing.T) {
 	registry.Register(tools.NewScopedWriteFileTool(root, nil))
 
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "write_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"a.txt","content":"hello"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "write_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"path":"b.txt","content":"hello"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "write_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"a.txt","content":"hello"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "write_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"path":"b.txt","content":"hello"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -1624,7 +1624,7 @@ func TestRunBatchesSelfCorrectOncePerTurn(t *testing.T) {
 	}
 	feedbackCount := 0
 	for _, m := range provider.requests[1].Messages {
-		if m.Role == qgruntime.MessageRoleUser && strings.Contains(m.Content, "Verification failed after your edit") {
+		if m.Role == sakuraruntime.MessageRoleUser && strings.Contains(m.Content, "Verification failed after your edit") {
 			feedbackCount++
 		}
 	}
@@ -1999,22 +1999,22 @@ func TestRunSessionAllowSkipsMatchingPromptWithoutPersistentGrant(t *testing.T) 
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedWriteFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "write_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt","content":"first","overwrite":true}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "write_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt","content":"first","overwrite":true}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "write_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"path":"notes.txt","content":"second","overwrite":true}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "write_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"path":"notes.txt","content":"second","overwrite":true}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2080,22 +2080,22 @@ func TestRunCommandPrefixApprovalSkipsLaterMatchingBashPrompt(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedBashTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"echo prefix-ok"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"echo prefix-ok"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"command":"echo prefix-ok again"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"command":"echo prefix-ok again"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2151,22 +2151,22 @@ func TestRunCommandPrefixApprovalBypassesSandboxForMatchingShellCalls(t *testing
 	registry := tools.NewRegistry()
 	registry.Register(retryTool)
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"echo prefix-ok"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"echo prefix-ok"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"command":"echo prefix-ok again"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"command":"echo prefix-ok again"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2216,22 +2216,22 @@ func TestRunCommandPrefixApprovalCoversSegmentedShellWithSafeTail(t *testing.T) 
 	registry := tools.NewRegistry()
 	registry.Register(retryTool)
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"ps aux"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"ps aux"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: fmt.Sprintf(`{"command":%q}`, segmentedCommand)},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: fmt.Sprintf(`{"command":%q}`, segmentedCommand)},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2285,16 +2285,16 @@ func TestRunPersistentCommandPrefixApprovalSkipsFutureSessionPrompt(t *testing.T
 	policy.Network = sandbox.NetworkAllow
 
 	firstProvider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"echo persist-ok"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"echo persist-ok"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "first done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "first done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2338,16 +2338,16 @@ func TestRunPersistentCommandPrefixApprovalSkipsFutureSessionPrompt(t *testing.T
 	}
 
 	secondProvider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"command":"echo persist-ok again"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"command":"echo persist-ok again"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "second done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "second done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2389,16 +2389,16 @@ func TestRunPersistentCommandPrefixStillPromptsForNetwork(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedBashTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"curl https://example.com"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"curl https://example.com"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2454,16 +2454,16 @@ func TestRunApprovedNetworkBashPromptAppliesTurnNetworkGrant(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedBashTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":` + quoteJSONString(command) + `}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":` + quoteJSONString(command) + `}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2521,16 +2521,16 @@ func TestRunDoesNotOfferPrefixApprovalForUnsafeBashCommand(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedBashTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"echo hi && npm install","prefix_rule":["echo"]}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"echo hi && npm install","prefix_rule":["echo"]}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2568,16 +2568,16 @@ func TestRunPromptsForDestructiveShellInsteadOfSandboxDeny(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedBashTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":` + quoteJSONString(command) + `}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":` + quoteJSONString(command) + `}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2679,9 +2679,9 @@ func containsPermissionDecision(decisions []PermissionDecisionAction, want Permi
 
 type cancelMidStreamProvider struct{ cancel context.CancelFunc }
 
-func (p cancelMidStreamProvider) StreamCompletion(_ context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p cancelMidStreamProvider) StreamCompletion(_ context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	p.cancel()
-	return make(chan qgruntime.StreamEvent), nil
+	return make(chan sakuraruntime.StreamEvent), nil
 }
 
 func TestRunCancellationPreservesContextCanceledIdentity(t *testing.T) {
@@ -2862,19 +2862,19 @@ func TestRunSessionAllowsLaterOutsideWorkspaceWrite(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedWriteFileTool(root, engine.Scope()))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "write_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":` + quoteJSONString(outside) + `,"content":"first"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "write_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"path":` + quoteJSONString(outside) + `,"content":"second","overwrite":true}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "write_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":` + quoteJSONString(outside) + `,"content":"first"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-2", ToolName: "write_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-2", ArgumentsFragment: `{"path":` + quoteJSONString(outside) + `,"content":"second","overwrite":true}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-2"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -2971,16 +2971,16 @@ func TestUnsafeAllowsOutsideWorkspaceRead(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":` + quoteJSONString(outside) + `}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":` + quoteJSONString(outside) + `}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "read it"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "read it"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -3024,11 +3024,11 @@ func TestRunStopsAfterMaxTurns(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -3054,16 +3054,16 @@ func TestRunRequestsFinalAnswerAfterMaxTurns(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "I read notes.txt and found alpha."},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "I read notes.txt and found alpha."},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -3087,7 +3087,7 @@ func TestRunRequestsFinalAnswerAfterMaxTurns(t *testing.T) {
 		t.Fatalf("finalization request must keep prior tools exposed for strict provider replay, got %#v", finalRequest.Tools)
 	}
 	lastMessage := finalRequest.Messages[len(finalRequest.Messages)-1]
-	if lastMessage.Role != qgruntime.MessageRoleUser || !strings.Contains(lastMessage.Content, "tool-turn limit") {
+	if lastMessage.Role != sakuraruntime.MessageRoleUser || !strings.Contains(lastMessage.Content, "tool-turn limit") {
 		t.Fatalf("expected max-turns finalization prompt, got %#v", lastMessage)
 	}
 	if result.Turns != 1 {
@@ -3101,16 +3101,16 @@ func providerCallingWriteFileThenAnswer(answer string) *mockProvider {
 
 func providerCallingWritePathThenAnswer(path string, answer string) *mockProvider {
 	return &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "write_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":` + quoteJSONString(path) + `,"content":"hello"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "write_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":` + quoteJSONString(path) + `,"content":"hello"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: answer},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: answer},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -3135,9 +3135,9 @@ func equalPermissionDecisions(a, b []PermissionDecisionAction) bool {
 
 func TestRunAppendsConfirmationPolicyToSystemPrompt(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "ok"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "ok"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -3151,10 +3151,10 @@ func TestRunAppendsConfirmationPolicyToSystemPrompt(t *testing.T) {
 		t.Fatal("expected at least one provider request")
 	}
 	system := provider.requests[0].Messages[0]
-	if system.Role != qgruntime.MessageRoleSystem {
+	if system.Role != sakuraruntime.MessageRoleSystem {
 		t.Fatalf("expected first message to be system, got %s", system.Role)
 	}
-	for _, marker := range []string{"You are QG", "Testing gate"} {
+	for _, marker := range []string{"You are Sakura", "Testing gate"} {
 		if !strings.Contains(system.Content, marker) {
 			t.Fatalf("system prompt missing core marker %q: %q", marker, system.Content)
 		}
@@ -3168,7 +3168,7 @@ func TestRunAppendsConfirmationPolicyToSystemPrompt(t *testing.T) {
 
 func TestSystemPromptEmbedsConfirmationPolicy(t *testing.T) {
 	prompt := buildSystemPrompt(Options{})
-	if !strings.HasPrefix(prompt, "You are QG") {
+	if !strings.HasPrefix(prompt, "You are Sakura") {
 		t.Fatalf("system prompt should start with the core instructions, got %q", prompt)
 	}
 	if !strings.Contains(prompt, "Confirmation Modes") {
@@ -3306,9 +3306,9 @@ func TestSpecDraftAdvertisesOnlySafeDraftTools(t *testing.T) {
 	}
 	specmode.RegisterDraftTools(registry, root, nil)
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -3355,7 +3355,7 @@ func TestSpecDraftDeniesHiddenToolCalls(t *testing.T) {
 	}
 	var denied string
 	for _, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			denied = message.Content
 			break
 		}
@@ -3373,16 +3373,16 @@ func TestSpecDraftDeniesBashToolCalls(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedBashTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"printf ran > ran.txt"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"printf ran > ran.txt"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -3401,7 +3401,7 @@ func TestSpecDraftDeniesBashToolCalls(t *testing.T) {
 	}
 	var denied string
 	for _, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			denied = message.Content
 			break
 		}
@@ -3421,9 +3421,9 @@ func TestPlanModeAdvertisesOnlySafeTools(t *testing.T) {
 		registry.Register(tool)
 	}
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -3487,16 +3487,16 @@ func TestSpecDraftModeRejectsNameOnlySpoofedControlTools(t *testing.T) {
 				},
 			})
 			provider := &mockProvider{
-				turns: [][]qgruntime.StreamEvent{
+				turns: [][]sakuraruntime.StreamEvent{
 					{
-						{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: tc.name},
-						{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-						{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-						{Type: qgruntime.StreamEventDone},
+						{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: tc.name},
+						{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+						{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+						{Type: sakuraruntime.StreamEventDone},
 					},
 					{
-						{Type: qgruntime.StreamEventText, Content: "done"},
-						{Type: qgruntime.StreamEventDone},
+						{Type: sakuraruntime.StreamEventText, Content: "done"},
+						{Type: sakuraruntime.StreamEventDone},
 					},
 				},
 			}
@@ -3515,7 +3515,7 @@ func TestSpecDraftModeRejectsNameOnlySpoofedControlTools(t *testing.T) {
 			}
 			var denied string
 			for _, message := range result.Messages {
-				if message.Role == qgruntime.MessageRoleTool {
+				if message.Role == sakuraruntime.MessageRoleTool {
 					denied = message.Content
 					break
 				}
@@ -3545,16 +3545,16 @@ func TestPlanModeRejectsNameOnlySpoofedControlTools(t *testing.T) {
 				},
 			})
 			provider := &mockProvider{
-				turns: [][]qgruntime.StreamEvent{
+				turns: [][]sakuraruntime.StreamEvent{
 					{
-						{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: name},
-						{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-						{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-						{Type: qgruntime.StreamEventDone},
+						{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: name},
+						{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+						{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+						{Type: sakuraruntime.StreamEventDone},
 					},
 					{
-						{Type: qgruntime.StreamEventText, Content: "done"},
-						{Type: qgruntime.StreamEventDone},
+						{Type: sakuraruntime.StreamEventText, Content: "done"},
+						{Type: sakuraruntime.StreamEventDone},
 					},
 				},
 			}
@@ -3574,7 +3574,7 @@ func TestPlanModeRejectsNameOnlySpoofedControlTools(t *testing.T) {
 			}
 			var denied string
 			for _, message := range result.Messages {
-				if message.Role == qgruntime.MessageRoleTool {
+				if message.Role == sakuraruntime.MessageRoleTool {
 					denied = message.Content
 					break
 				}
@@ -3594,16 +3594,16 @@ func TestPlanModeDeniesLSPNavigateToolCalls(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedLSPNavigateTool(root, nil))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "lsp_navigate"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"op":"definition","path":"main.go","line":1,"character":1}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "lsp_navigate"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"op":"definition","path":"main.go","line":1,"character":1}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -3621,7 +3621,7 @@ func TestPlanModeDeniesLSPNavigateToolCalls(t *testing.T) {
 	}
 	var denied string
 	for _, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			denied = message.Content
 			break
 		}
@@ -3651,7 +3651,7 @@ func TestPlanModeDeniesHiddenToolCalls(t *testing.T) {
 	}
 	var denied string
 	for _, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			denied = message.Content
 			break
 		}
@@ -3669,16 +3669,16 @@ func TestPlanModeDeniesBashToolCalls(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewBashTool(root))
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"printf ran > ran.txt"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "bash"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"command":"printf ran > ran.txt"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -3697,7 +3697,7 @@ func TestPlanModeDeniesBashToolCalls(t *testing.T) {
 	}
 	var denied string
 	for _, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			denied = message.Content
 			break
 		}
@@ -3717,16 +3717,16 @@ func TestReadOnlyModesDenyRequestPermissionsEvenWhenRegistryOmitsIt(t *testing.T
 			registry := tools.NewRegistry()
 			registry.Register(tools.NewReadFileTool(root))
 			provider := &mockProvider{
-				turns: [][]qgruntime.StreamEvent{
+				turns: [][]sakuraruntime.StreamEvent{
 					{
-						{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
-						{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: `{"reason":"need access","permissions":{"file_system":{"write":["/tmp/outside"]}}}`},
-						{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
-						{Type: qgruntime.StreamEventDone},
+						{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "grant-1", ToolName: tools.RequestPermissionsToolName},
+						{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "grant-1", ArgumentsFragment: `{"reason":"need access","permissions":{"file_system":{"write":["/tmp/outside"]}}}`},
+						{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "grant-1"},
+						{Type: sakuraruntime.StreamEventDone},
 					},
 					{
-						{Type: qgruntime.StreamEventText, Content: "done"},
-						{Type: qgruntime.StreamEventDone},
+						{Type: sakuraruntime.StreamEventText, Content: "done"},
+						{Type: sakuraruntime.StreamEventDone},
 					},
 				},
 			}
@@ -3753,7 +3753,7 @@ func TestReadOnlyModesDenyRequestPermissionsEvenWhenRegistryOmitsIt(t *testing.T
 			}
 			var denied string
 			for _, message := range result.Messages {
-				if message.Role == qgruntime.MessageRoleTool {
+				if message.Role == sakuraruntime.MessageRoleTool {
 					denied = message.Content
 					break
 				}
@@ -3770,11 +3770,11 @@ func TestRunStopsWhenSubmitSpecReturnsReviewControl(t *testing.T) {
 	registry := tools.NewRegistry()
 	specmode.RegisterDraftTools(registry, root, nil)
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "exit-1", ToolName: specmode.SubmitToolName},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "exit-1", ArgumentsFragment: `{"title":"Implementation Plan","plan":"# Goal\n\nAdd implementation plan."}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "exit-1"},
-			{Type: qgruntime.StreamEventDone},
+		turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "exit-1", ToolName: specmode.SubmitToolName},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "exit-1", ArgumentsFragment: `{"title":"Implementation Plan","plan":"# Goal\n\nAdd implementation plan."}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "exit-1"},
+			{Type: sakuraruntime.StreamEventDone},
 		}},
 	}
 
@@ -3793,12 +3793,12 @@ func TestRunStopsWhenSubmitSpecReturnsReviewControl(t *testing.T) {
 	if len(provider.requests) != 1 {
 		t.Fatalf("expected run to stop after submit_spec, got %d requests", len(provider.requests))
 	}
-	if !strings.Contains(result.FinalAnswer, ".qg/specs/") {
+	if !strings.Contains(result.FinalAnswer, ".sakura/specs/") {
 		t.Fatalf("final answer should mention saved spec, got %q", result.FinalAnswer)
 	}
 }
 
-func assertMessage(t *testing.T, message qgruntime.Message, role qgruntime.MessageRole, contentContains string) {
+func assertMessage(t *testing.T, message sakuraruntime.Message, role sakuraruntime.MessageRole, contentContains string) {
 	t.Helper()
 
 	if message.Role != role {
@@ -3822,15 +3822,15 @@ func writeAgentTestFile(t *testing.T, path string, content string) {
 
 func TestRunRetriesOnDroppedToolCall(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventText, Content: "Let me write the files."},
-				{Type: qgruntime.StreamEventToolCallDropped},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "Let me write the files."},
+				{Type: sakuraruntime.StreamEventToolCallDropped},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "All done."},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "All done."},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -3847,7 +3847,7 @@ func TestRunRetriesOnDroppedToolCall(t *testing.T) {
 	}
 	var fedback bool
 	for _, m := range provider.requests[1].Messages {
-		if m.Role == qgruntime.MessageRoleUser && strings.Contains(strings.ToLower(m.Content), "tool name") {
+		if m.Role == sakuraruntime.MessageRoleUser && strings.Contains(strings.ToLower(m.Content), "tool name") {
 			fedback = true
 		}
 	}
@@ -3865,17 +3865,17 @@ func TestRunSurfacesDroppedToolCallAlongsideValidCall(t *testing.T) {
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventToolCallDropped},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventToolCallDropped},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "All done."},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "All done."},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -3892,7 +3892,7 @@ func TestRunSurfacesDroppedToolCallAlongsideValidCall(t *testing.T) {
 	}
 	var sawToolResult bool
 	for _, m := range provider.requests[1].Messages {
-		if m.Role == qgruntime.MessageRoleTool && m.ToolCallID == "call-1" {
+		if m.Role == sakuraruntime.MessageRoleTool && m.ToolCallID == "call-1" {
 			sawToolResult = true
 		}
 	}
@@ -3901,7 +3901,7 @@ func TestRunSurfacesDroppedToolCallAlongsideValidCall(t *testing.T) {
 	}
 	var sawDroppedNotice bool
 	for _, m := range provider.requests[1].Messages {
-		if m.Role == qgruntime.MessageRoleUser && strings.Contains(strings.ToLower(m.Content), "malformed") {
+		if m.Role == sakuraruntime.MessageRoleUser && strings.Contains(strings.ToLower(m.Content), "malformed") {
 			sawDroppedNotice = true
 		}
 	}
@@ -3916,12 +3916,12 @@ func TestRunAppendsAbortedPlaceholderForUnexecutedToolCallsOnGuardStop(t *testin
 
 	primingTurns := repeatedFlakyTurns(toolFailureStopAt - 1)
 
-	haltingTurn := []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "flaky-stop", ToolName: "flaky"},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "flaky-stop"},
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "flaky-2", ToolName: "flaky"},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "flaky-2"},
-		{Type: qgruntime.StreamEventDone},
+	haltingTurn := []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "flaky-stop", ToolName: "flaky"},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "flaky-stop"},
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "flaky-2", ToolName: "flaky"},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "flaky-2"},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 
 	provider := &mockProvider{turns: append(primingTurns, haltingTurn)}
@@ -3936,7 +3936,7 @@ func TestRunAppendsAbortedPlaceholderForUnexecutedToolCallsOnGuardStop(t *testin
 
 	toolResultIDs := map[string]string{}
 	for _, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			toolResultIDs[message.ToolCallID] = message.Content
 		}
 	}
@@ -3957,7 +3957,7 @@ func TestRunAppendsAbortedPlaceholderForUnexecutedToolCallsOnGuardStop(t *testin
 	}
 
 	for _, message := range result.Messages {
-		if message.Role != qgruntime.MessageRoleAssistant {
+		if message.Role != sakuraruntime.MessageRoleAssistant {
 			continue
 		}
 		for _, call := range message.ToolCalls {
@@ -3971,13 +3971,13 @@ func TestRunAppendsAbortedPlaceholderForUnexecutedToolCallsOnGuardStop(t *testin
 func TestRunCarriesToolErrorStatusIntoMessageHistory(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(alwaysFailingTool{})
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "failed-call", ToolName: "flaky"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "failed-call"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "failed-call", ToolName: "flaky"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "failed-call"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
-		{{Type: qgruntime.StreamEventText, Content: "done"}, {Type: qgruntime.StreamEventDone}},
+		{{Type: sakuraruntime.StreamEventText, Content: "done"}, {Type: sakuraruntime.StreamEventDone}},
 	}}
 
 	result, err := Run(context.Background(), "go", provider, Options{Registry: registry})
@@ -4014,15 +4014,15 @@ func TestRunScrubsSecretsFromToolOutput(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(secretEmittingTool{output: "the token is " + secret + " ok"})
 
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "leak"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "leak"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
@@ -4056,13 +4056,13 @@ func TestRunScrubsSecretsFromToolOutput(t *testing.T) {
 func TestRunDoesNotFlagCleanToolOutput(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(secretEmittingTool{output: "perfectly ordinary output"})
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "leak"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "leak"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
-		{{Type: qgruntime.StreamEventText, Content: "done"}, {Type: qgruntime.StreamEventDone}},
+		{{Type: sakuraruntime.StreamEventText, Content: "done"}, {Type: sakuraruntime.StreamEventDone}},
 	}}
 	var captured ToolResult
 	if _, err := Run(context.Background(), "go", provider, Options{Registry: registry, OnToolResult: func(r ToolResult) { captured = r }}); err != nil {
@@ -4077,10 +4077,10 @@ func TestRunDoesNotFlagCleanToolOutput(t *testing.T) {
 }
 
 func TestRunTracingWrapperStampsUsage(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{PromptTokens: 100, CachedInputTokens: 20, CacheWriteTokens: 10, CompletionTokens: 40}},
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{PromptTokens: 100, CachedInputTokens: 20, CacheWriteTokens: 10, CompletionTokens: 40}},
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	onUsageCalls := 0
 	onContextCalls := 0
@@ -4131,10 +4131,10 @@ func TestRunTracingWrapperStampsUsage(t *testing.T) {
 }
 
 func TestRunNilTraceForwardsUsage(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 7}},
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 7}},
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	onUsageCalls := 0
 	if _, err := Run(context.Background(), "hi", provider, Options{
@@ -4173,10 +4173,10 @@ func TestRunSuppressesAdvisoryHooksInPlanMode(t *testing.T) {
 		Config: hooks.Config{
 			Enabled: true,
 			Hooks: []hooks.Definition{
-				{ID: "qg.session-start", Event: hooks.EventSessionStart, Command: goBinary, Args: []string{"mod", "init", "-modfile", filepath.Join(sessionMarker, "go.mod"), "marker"}, Enabled: true},
-				{ID: "qg.session-end", Event: hooks.EventSessionEnd, Command: goBinary, Args: []string{"version"}, Enabled: true},
-				{ID: "qg.before-tool", Event: hooks.EventBeforeTool, Matcher: "read_file", Command: goBinary, Args: []string{"version"}, Enabled: true},
-				{ID: "qg.after-tool", Event: hooks.EventAfterTool, Matcher: "read_file", Command: goBinary, Args: []string{"mod", "init", "-modfile", filepath.Join(afterToolMarker, "go.mod"), "marker"}, Enabled: true},
+				{ID: "sakura.session-start", Event: hooks.EventSessionStart, Command: goBinary, Args: []string{"mod", "init", "-modfile", filepath.Join(sessionMarker, "go.mod"), "marker"}, Enabled: true},
+				{ID: "sakura.session-end", Event: hooks.EventSessionEnd, Command: goBinary, Args: []string{"version"}, Enabled: true},
+				{ID: "sakura.before-tool", Event: hooks.EventBeforeTool, Matcher: "read_file", Command: goBinary, Args: []string{"version"}, Enabled: true},
+				{ID: "sakura.after-tool", Event: hooks.EventAfterTool, Matcher: "read_file", Command: goBinary, Args: []string{"mod", "init", "-modfile", filepath.Join(afterToolMarker, "go.mod"), "marker"}, Enabled: true},
 			},
 		},
 		Audit: audit,
@@ -4187,16 +4187,16 @@ func TestRunSuppressesAdvisoryHooksInPlanMode(t *testing.T) {
 	}
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewReadFileTool(root))
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"notes.txt"}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "plan drafted"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "plan drafted"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
@@ -4255,7 +4255,7 @@ func TestPlanModeHonorsBeforeToolVeto(t *testing.T) {
 		Config: hooks.Config{
 			Enabled: true,
 			Hooks: []hooks.Definition{
-				{ID: "qg.veto", Event: hooks.EventBeforeTool, Matcher: "read_file", Command: goBinary, Args: []string{"definitely-not-a-go-subcommand"}, Enabled: true},
+				{ID: "sakura.veto", Event: hooks.EventBeforeTool, Matcher: "read_file", Command: goBinary, Args: []string{"definitely-not-a-go-subcommand"}, Enabled: true},
 			},
 		},
 	})
@@ -4267,16 +4267,16 @@ func TestPlanModeHonorsBeforeToolVeto(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewReadFileTool(root))
 	var toolOutputs []string
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"secret.txt"}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_file"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{"path":"secret.txt"}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "blocked"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "blocked"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
@@ -4302,7 +4302,7 @@ func TestPlanModeHonorsBeforeToolVeto(t *testing.T) {
 	if strings.Contains(combined, "SUPERSECRET") {
 		t.Fatalf("plan mode failed open: beforeTool veto was skipped and secret leaked: %q", combined)
 	}
-	if !strings.Contains(combined, "blocked") && !strings.Contains(combined, "qg.veto") && !strings.Contains(strings.ToLower(combined), "hook") {
+	if !strings.Contains(combined, "blocked") && !strings.Contains(combined, "sakura.veto") && !strings.Contains(strings.ToLower(combined), "hook") {
 		t.Fatalf("expected tool result to mention the beforeTool veto, got %q", combined)
 	}
 }

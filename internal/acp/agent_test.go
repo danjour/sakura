@@ -17,24 +17,24 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 type fakeProvider struct{ text string }
 
-func (f fakeProvider) StreamCompletion(_ context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent, 4)
+func (f fakeProvider) StreamCompletion(_ context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent, 4)
 	go func() {
 		defer close(ch)
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: f.text}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: f.text}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	}()
 	return ch, nil
 }
@@ -56,14 +56,14 @@ func (acpDeferredPromptTool) Safety() tools.Safety {
 }
 
 type captureToolsProvider struct {
-	requests chan qgruntime.CompletionRequest
+	requests chan sakuraruntime.CompletionRequest
 }
 
-func (p captureToolsProvider) StreamCompletion(_ context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p captureToolsProvider) StreamCompletion(_ context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	p.requests <- request
-	ch := make(chan qgruntime.StreamEvent, 2)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch := make(chan sakuraruntime.StreamEvent, 2)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -82,8 +82,8 @@ func testDeps(t *testing.T) Deps {
 				MaxTurns: 4,
 			}, nil
 		},
-		NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
-			return fakeProvider{text: "Hello from QG"}, nil
+		NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
+			return fakeProvider{text: "Hello from Sakura"}, nil
 		},
 		RunAgent: agent.Run,
 		BuildWorkspace: func(context.Context, string, config.ResolvedConfig, agent.PermissionMode) (*Workspace, error) {
@@ -93,7 +93,7 @@ func testDeps(t *testing.T) Deps {
 		},
 		ResolveWorkspaceRoot: func(cwd string) (string, error) { return cwd, nil },
 		Store:                store,
-		AgentInfo:            Implementation{Name: "qg", Version: "test"},
+		AgentInfo:            Implementation{Name: "sakura", Version: "test"},
 	}
 }
 
@@ -205,7 +205,7 @@ func TestACPEndToEndPrompt(t *testing.T) {
 		t.Fatalf("stopReason = %q, want %q", promptRes.StopReason, StopEndTurn)
 	}
 
-	if got := drainText(t, h.updates); !strings.Contains(got, "Hello from QG") {
+	if got := drainText(t, h.updates); !strings.Contains(got, "Hello from Sakura") {
 		t.Fatalf("streamed text = %q, want it to contain the assistant message", got)
 	}
 }
@@ -382,7 +382,7 @@ func TestACPModelConfigOptionsCatalogSelectionAndLoad(t *testing.T) {
 			model = o.Provider.Model
 		}
 		return config.ResolvedConfig{Provider: config.ProviderProfile{
-			Name: "Quebra Galho", CatalogID: "qg", Model: model,
+			Name: "Sakura", CatalogID: "sakura", Model: model,
 		}}, nil
 	}
 	deps.DiscoverModels = func(_ context.Context, _ config.ProviderProfile) ([]providermodeldiscovery.Model, error) {
@@ -505,21 +505,21 @@ func TestACPCustomProviderAllowsUnadvertisedModel(t *testing.T) {
 	}
 }
 
-func TestACPModelDiscoveryFiltersQGConversationChoices(t *testing.T) {
+func TestACPModelDiscoveryFiltersSakuraConversationChoices(t *testing.T) {
 	a := &Agent{deps: Deps{
 		ResolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 			return config.ResolvedConfig{Provider: config.ProviderProfile{
-				CatalogID: "qg", Model: "muse-ember-1.1",
+				CatalogID: "sakura", Model: "muse-ember-1.1",
 			}}, nil
 		},
 		DiscoverModels: func(context.Context, config.ProviderProfile) ([]providermodeldiscovery.Model, error) {
 			return []providermodeldiscovery.Model{
 				{ID: "qwen3.8-max"},
-				{ID: "deepseek-v4.1-flash", APIModel: &qgaccount.ModelInfo{Type: new(qgaccount.ModelTypeChat)}},
+				{ID: "deepseek-v4.1-flash", APIModel: &sakuraaccount.ModelInfo{Type: new(sakuraaccount.ModelTypeChat)}},
 				{ID: "gpt-image-2"},
-				{ID: "canvas", APIModel: &qgaccount.ModelInfo{Type: new(qgaccount.ModelTypeImage)}},
-				{ID: "seedance", APIModel: &qgaccount.ModelInfo{Type: new(qgaccount.ModelTypeVideo)}},
-				{ID: "jev", APIModel: &qgaccount.ModelInfo{Type: new(qgaccount.ModelTypeDecision)}},
+				{ID: "canvas", APIModel: &sakuraaccount.ModelInfo{Type: new(sakuraaccount.ModelTypeImage)}},
+				{ID: "seedance", APIModel: &sakuraaccount.ModelInfo{Type: new(sakuraaccount.ModelTypeVideo)}},
+				{ID: "jev", APIModel: &sakuraaccount.ModelInfo{Type: new(sakuraaccount.ModelTypeDecision)}},
 			}, nil
 		},
 	}}
@@ -645,7 +645,7 @@ func TestACPSetModeUpdatesSession(t *testing.T) {
 func TestACPPlanModeWiresPermissionModeIntoAgentOptions(t *testing.T) {
 	deps := testDeps(t)
 	var captured agent.Options
-	deps.RunAgent = func(_ context.Context, _ string, _ qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(_ context.Context, _ string, _ sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		captured = opts
 		return agent.Result{FinalAnswer: "ok"}, nil
 	}
@@ -679,7 +679,7 @@ func TestACPRunTurnWiresSandboxAndScopedRegistry(t *testing.T) {
 		return &Workspace{Registry: reg, Sandbox: engine}, nil
 	}
 	var captured agent.Options
-	deps.RunAgent = func(_ context.Context, _ string, _ qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(_ context.Context, _ string, _ sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		captured = opts
 		return agent.Result{FinalAnswer: "ok"}, nil
 	}
@@ -715,9 +715,9 @@ func TestACPRunTurnUsesWorkspaceDeferThresholdAtProviderBoundary(t *testing.T) {
 		{name: "at threshold defers", threshold: 2, want: []string{tools.ToolSearchToolName}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			requests := make(chan qgruntime.CompletionRequest, 4)
+			requests := make(chan sakuraruntime.CompletionRequest, 4)
 			deps := testDeps(t)
-			deps.NewProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+			deps.NewProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				return captureToolsProvider{requests: requests}, nil
 			}
 			deps.BuildWorkspace = func(context.Context, string, config.ResolvedConfig, agent.PermissionMode) (*Workspace, error) {
@@ -770,7 +770,7 @@ func TestACPRunTurnEmitsWorkspaceSetupNotices(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := drainText(t, h.updates)
-	if !strings.Contains(got, "[qg warning] MCP server docs unavailable, skipped: timeout") || !strings.Contains(got, "Hello from QG") {
+	if !strings.Contains(got, "[sakura warning] MCP server docs unavailable, skipped: timeout") || !strings.Contains(got, "Hello from Sakura") {
 		t.Fatalf("streamed text = %q", got)
 	}
 }
@@ -794,7 +794,7 @@ func TestACPRunTurnClosesWorkspaceAfterSuccessAndFailure(t *testing.T) {
 					return nil
 				}}, nil
 			}
-			deps.RunAgent = func(context.Context, string, qgruntime.Provider, agent.Options) (agent.Result, error) {
+			deps.RunAgent = func(context.Context, string, sakuraruntime.Provider, agent.Options) (agent.Result, error) {
 				return agent.Result{FinalAnswer: "ok"}, tc.runErr
 			}
 			h := newHarness(t, deps)
@@ -864,7 +864,7 @@ func TestACPPromptWarnsWhenTurnPersistenceFails(t *testing.T) {
 		t.Fatalf("stopReason = %q, want %q", promptRes.StopReason, StopEndTurn)
 	}
 	got := drainTextUntil(t, h.updates, func(text string) bool {
-		return strings.Contains(text, "Hello from QG") &&
+		return strings.Contains(text, "Hello from Sakura") &&
 			strings.Contains(text, "Could not save session history")
 	})
 	if !strings.Contains(got, "Could not save session history") {
@@ -874,7 +874,7 @@ func TestACPPromptWarnsWhenTurnPersistenceFails(t *testing.T) {
 
 func TestACPHardTurnFailureDoesNotCommitHistory(t *testing.T) {
 	deps := testDeps(t)
-	deps.RunAgent = func(_ context.Context, _ string, _ qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(_ context.Context, _ string, _ sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		call := agent.ToolCall{ID: "failed-call", Name: "read_file", Arguments: `{"path":"a.go"}`}
 		opts.OnToolCall(call)
 		opts.OnToolResult(agent.ToolResult{ToolCallID: call.ID, Name: call.Name, Status: tools.StatusOK, Output: "content"})
@@ -921,7 +921,7 @@ func TestACPHardTurnFailureDoesNotCommitHistory(t *testing.T) {
 
 func TestACPCancelledTurnCommitsAtOutcomeBoundary(t *testing.T) {
 	deps := testDeps(t)
-	deps.RunAgent = func(context.Context, string, qgruntime.Provider, agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(context.Context, string, sakuraruntime.Provider, agent.Options) (agent.Result, error) {
 		return agent.Result{}, context.Canceled
 	}
 	h := newHarness(t, deps)
@@ -993,7 +993,7 @@ func TestACPSameConnectionReloadRefreshesRecoveredHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	prompts := make(chan string, 1)
-	deps.RunAgent = func(_ context.Context, prompt string, _ qgruntime.Provider, _ agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(_ context.Context, prompt string, _ sakuraruntime.Provider, _ agent.Options) (agent.Result, error) {
 		prompts <- prompt
 		return agent.Result{FinalAnswer: "continued"}, nil
 	}
@@ -1057,7 +1057,7 @@ func TestACPSameConnectionReloadRefreshesRecoveredHistory(t *testing.T) {
 func drainText(t *testing.T, ch <-chan string) string {
 	t.Helper()
 	return drainTextUntil(t, ch, func(text string) bool {
-		return strings.Contains(text, "Hello from QG")
+		return strings.Contains(text, "Hello from Sakura")
 	})
 }
 
@@ -1612,7 +1612,7 @@ func TestACPCompactedHistoryReplacesCompactedTurnsWithTheirSummary(t *testing.T)
 
 	prompts := make(chan string, 4)
 	realRun := deps.RunAgent
-	deps.RunAgent = func(ctx context.Context, prompt string, provider qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(ctx context.Context, prompt string, provider sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		prompts <- prompt
 		return realRun(ctx, prompt, provider, opts)
 	}
@@ -1770,7 +1770,7 @@ func TestACPLoadDisambiguatesRepeatedStoredToolIDs(t *testing.T) {
 
 func TestACPPromptPersistsToolActivityForFreshLoad(t *testing.T) {
 	deps := testDeps(t)
-	deps.RunAgent = func(_ context.Context, _ string, _ qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(_ context.Context, _ string, _ sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		call := agent.ToolCall{ID: "call-live", Name: "edit_file", Arguments: `{"path":"a.go"}`}
 		result := agent.ToolResult{
 			ToolCallID:   call.ID,
@@ -1869,7 +1869,7 @@ func TestACPPersistenceFailureCommitsNothingOfTheTurn(t *testing.T) {
 		batches++
 		return errors.New("injected append failure")
 	}
-	deps.RunAgent = func(_ context.Context, _ string, _ qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(_ context.Context, _ string, _ sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		call := agent.ToolCall{ID: "call-prefix", Name: "read_file", Arguments: `{"path":"a.go"}`}
 		opts.OnToolCall(call)
 		opts.OnToolResult(agent.ToolResult{ToolCallID: call.ID, Name: call.Name, Status: tools.StatusOK, Output: "content"})
@@ -1951,7 +1951,7 @@ func TestACPCompletedTurnsFromTwoInstancesStayContiguous(t *testing.T) {
 		_, err := deps.Store.AppendEvents(sessionID, inputs)
 		return err
 	}
-	deps.RunAgent = func(_ context.Context, prompt string, _ qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(_ context.Context, prompt string, _ sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		who := "A"
 		if strings.Contains(prompt, "prompt B") {
 			who = "B"
@@ -2030,7 +2030,7 @@ func TestACPCompletedTurnsFromTwoInstancesStayContiguous(t *testing.T) {
 	prompts := make(chan string, 1)
 	realRun := deps.RunAgent
 	_ = realRun
-	deps.RunAgent = func(ctx context.Context, prompt string, provider qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(ctx context.Context, prompt string, provider sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		prompts <- prompt
 		return agent.Result{FinalAnswer: "ok"}, nil
 	}
@@ -2086,7 +2086,7 @@ func TestACPCompactionFailureFallsBackToRawHistory(t *testing.T) {
 
 	prompts := make(chan string, 1)
 	realRun := deps.RunAgent
-	deps.RunAgent = func(ctx context.Context, prompt string, provider qgruntime.Provider, opts agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(ctx context.Context, prompt string, provider sakuraruntime.Provider, opts agent.Options) (agent.Result, error) {
 		prompts <- prompt
 		return realRun(ctx, prompt, provider, opts)
 	}

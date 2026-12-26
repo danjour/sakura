@@ -1,7 +1,7 @@
 # TUI Themes
 
-QG's TUI ships a set of built-in color themes. Pick one with `--theme <name>`,
-the `QG_THEME` environment variable, or the `/theme <name>` command while
+Sakura's TUI ships a set of built-in color themes. Pick one with `--theme <name>`,
+the `SAKURA_THEME` environment variable, or the `/theme <name>` command while
 running. `auto` (the default) follows the terminal's detected background.
 
 Run `/theme` with no argument to open a picker: move through the list to
@@ -47,7 +47,7 @@ which is the source of truth for every selectable name.
 Every theme is a `palette` (a table of color hex tokens) plus one entry in
 `themeRegistry`, both in `internal/tui/theme_palettes.go`. `buildTheme` in
 `internal/tui/theme.go` turns a `palette` into the resolved `lipgloss.Style`
-set every renderer reads from the active `qgTheme`. Adding a theme means
+set every renderer reads from the active `sakuraTheme`. Adding a theme means
 adding a new `palette{...}` literal, a `themeRegistry` entry, and test
 coverage for the new palette (see below).
 

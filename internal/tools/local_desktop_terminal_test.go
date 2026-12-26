@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
+	"sakura/internal/localcontrol"
 )
 
 func TestTerminalLaunchBuildsTuistoryArgs(t *testing.T) {

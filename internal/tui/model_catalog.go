@@ -5,26 +5,26 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/providers/acpagent"
 )
 
 func (m model) modelListText() string {
 	registry := m.modelCatalog
 	activeID := activeModelID(registry, m.modelName)
 	models := registry.List(modelregistry.ListOptions{})
-	qgModels := make([]modelregistry.ModelEntry, 0, len(models))
+	sakuraModels := make([]modelregistry.ModelEntry, 0, len(models))
 	for _, entry := range models {
 		if !entry.ConversationUsable() {
 			continue
 		}
-		if entry.Provider == modelregistry.ProviderQG {
-			qgModels = append(qgModels, entry)
+		if entry.Provider == modelregistry.ProviderSakura {
+			sakuraModels = append(sakuraModels, entry)
 		}
 	}
-	models = qgModels
+	models = sakuraModels
 	sort.SliceStable(models, func(i, j int) bool {
 		return models[i].ID < models[j].ID
 	})

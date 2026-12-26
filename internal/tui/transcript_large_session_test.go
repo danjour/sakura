@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func largeSessionEvents(turns int) []sessions.Event {
@@ -22,7 +22,7 @@ func largeSessionEvents(turns int) []sessions.Event {
 		}
 		events = append(events, sessions.Event{
 			ID:        fmt.Sprintf("evt_%06d", len(events)),
-			SessionID: "qg_large_session",
+			SessionID: "sakura_large_session",
 			Sequence:  len(events) + 1,
 			Type:      eventType,
 			CreatedAt: "2026-11-03T12:00:00Z",
@@ -34,7 +34,7 @@ func largeSessionEvents(turns int) []sessions.Event {
 			"role":    "user",
 			"content": fmt.Sprintf("Turno %d: ajuste o handler %d para validar o corpo antes de gravar e rode os testes do pacote.", turn, turn),
 		})
-		path := fmt.Sprintf("/work/qg/internal/server/handler_%d.go", turn)
+		path := fmt.Sprintf("/work/sakura/internal/server/handler_%d.go", turn)
 		calls := []struct {
 			name      string
 			arguments map[string]any
@@ -139,7 +139,7 @@ func largeSessionAnswer(turn int) string {
 
 func largeSessionModel(tb testing.TB, turns int) model {
 	tb.Helper()
-	m := newModel(context.Background(), Options{Cwd: "/work/qg"})
+	m := newModel(context.Background(), Options{Cwd: "/work/sakura"})
 	m.altScreen = true
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	m = next.(model)
@@ -247,7 +247,7 @@ func TestLargeSubchatFramesCostOnlyTheViewport(t *testing.T) {
 		m := largeSessionModel(t, 1)
 		m.subchat = subchatState{
 			active:            true,
-			childSessionID:    "qg_large_child",
+			childSessionID:    "sakura_large_child",
 			childSessionTitle: "especialista",
 			childRows:         transcriptRowsFromSessionEvents(largeSessionEvents(turns)),
 		}
@@ -289,7 +289,7 @@ func TestLargeSessionViewMatchesFullLayout(t *testing.T) {
 			m.chatScrollOffset = offset
 			header, footer := m.pinnedTitleBar(width), m.footerView(width)
 			if detailed {
-				header = detailedTranscriptHeader(width) + "\n" + qgTheme.line.Render(strings.Repeat("-", width))
+				header = detailedTranscriptHeader(width) + "\n" + sakuraTheme.line.Render(strings.Repeat("-", width))
 				footer = m.detailedTranscriptFooter(width)
 			}
 			fresh := m
@@ -343,7 +343,7 @@ func TestLargeSessionStaleSettledCacheMatchesFullLayout(t *testing.T) {
 
 func TestAltScreenBatchedSettledCacheMatchesFullLayoutLongRun(t *testing.T) {
 	skipSingleGoroutineLayoutTestUnderRace(t)
-	m := newModel(context.Background(), Options{AltScreen: true, Cwd: "/work/qg"})
+	m := newModel(context.Background(), Options{AltScreen: true, Cwd: "/work/sakura"})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	m = next.(model)
 	m.transcript = appendRow(m.transcript, rowUser, "execute uma exploração longa")
@@ -462,7 +462,7 @@ func BenchmarkLargeSessionResumeRebuild(b *testing.B) {
 		b.Run(fmt.Sprintf("turns=%d", turns), func(b *testing.B) {
 			b.ReportAllocs()
 			for i := 0; i < b.N; i++ {
-				m := newModel(context.Background(), Options{Cwd: "/work/qg"})
+				m := newModel(context.Background(), Options{Cwd: "/work/sakura"})
 				m.altScreen = true
 				next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 				m = next.(model)

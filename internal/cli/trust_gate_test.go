@@ -8,10 +8,10 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/hooks"
+	"sakura/internal/plugins"
+	"sakura/internal/tools"
+	"sakura/internal/workspacetrust"
 )
 
 func setTrustConfigRoot(t *testing.T) string {
@@ -47,9 +47,9 @@ func shellQuote(path string) string {
 
 func writeProjectHooks(t *testing.T, repo string, enabled bool, defs ...hooks.Definition) {
 	t.Helper()
-	path := filepath.Join(repo, ".qg", "hooks.json")
+	path := filepath.Join(repo, ".sakura", "hooks.json")
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		t.Fatalf("mkdir project .qg: %v", err)
+		t.Fatalf("mkdir project .sakura: %v", err)
 	}
 	if err := hooks.WriteConfig(path, hooks.Config{Enabled: enabled, Hooks: defs}); err != nil {
 		t.Fatalf("write project hooks.json: %v", err)
@@ -58,7 +58,7 @@ func writeProjectHooks(t *testing.T, repo string, enabled bool, defs ...hooks.De
 
 func writeUserHooks(t *testing.T, configRoot string, enabled bool, defs ...hooks.Definition) {
 	t.Helper()
-	path := filepath.Join(configRoot, "qg", "hooks.json")
+	path := filepath.Join(configRoot, "sakura", "hooks.json")
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatalf("mkdir user config dir: %v", err)
 	}
@@ -160,7 +160,7 @@ func TestHookGateEmptyTrustRootFailsClosed(t *testing.T) {
 
 func TestHookGateFailClosedOnStoreError(t *testing.T) {
 	configRoot := setTrustConfigRoot(t)
-	trustPath := filepath.Join(configRoot, "qg", "trust.json")
+	trustPath := filepath.Join(configRoot, "sakura", "trust.json")
 	if err := os.MkdirAll(trustPath, 0o700); err != nil {
 		t.Fatalf("create trust.json as a directory: %v", err)
 	}
@@ -244,7 +244,7 @@ func TestHookGateWorktreeInheritsTrust(t *testing.T) {
 func TestPluginGateUntrustedExcludesProject(t *testing.T) {
 	setTrustConfigRoot(t)
 	repo := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(repo, ".qg", "plugins"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(repo, ".sakura", "plugins"), 0o700); err != nil {
 		t.Fatalf("mkdir project plugins dir: %v", err)
 	}
 
@@ -264,7 +264,7 @@ func TestPluginGateUntrustedExcludesProject(t *testing.T) {
 		t.Fatalf("untrusted workspace must pass ExcludeProject=true to loadPlugins")
 	}
 	if !activation.excludedProjectConfig {
-		t.Fatalf("skip report should flag the excluded ./.qg/plugins dir")
+		t.Fatalf("skip report should flag the excluded ./.sakura/plugins dir")
 	}
 	if activation.trustCheckErrored {
 		t.Fatalf("a clean untrusted verdict is not a store-read error")
@@ -300,12 +300,12 @@ func TestPluginGateTrustedIncludesProject(t *testing.T) {
 
 func TestPluginGateFailClosedOnStoreError(t *testing.T) {
 	configRoot := setTrustConfigRoot(t)
-	trustPath := filepath.Join(configRoot, "qg", "trust.json")
+	trustPath := filepath.Join(configRoot, "sakura", "trust.json")
 	if err := os.MkdirAll(trustPath, 0o700); err != nil {
 		t.Fatalf("create trust.json as a directory: %v", err)
 	}
 	repo := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(repo, ".qg", "plugins"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(repo, ".sakura", "plugins"), 0o700); err != nil {
 		t.Fatalf("mkdir project plugins dir: %v", err)
 	}
 
@@ -339,8 +339,8 @@ func TestEmitTrustNoticeOneLineWhenSkipped(t *testing.T) {
 		if len(lines) != 1 {
 			t.Fatalf("expected exactly one notice line, got %d: %q", len(lines), buf.String())
 		}
-		if !bytes.Contains(buf.Bytes(), []byte("qg trust")) {
-			t.Fatalf("notice should point at 'qg trust', got %q", buf.String())
+		if !bytes.Contains(buf.Bytes(), []byte("sakura trust")) {
+			t.Fatalf("notice should point at 'sakura trust', got %q", buf.String())
 		}
 	})
 

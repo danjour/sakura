@@ -29,8 +29,8 @@ func TestRedactDoesNotMangleHelpText(t *testing.T) {
 
 func TestClassifiedErrorCuratesAuthFailure(t *testing.T) {
 	msg := ClassifiedError(http.StatusUnauthorized, "Incorrect API key provided: sk-bad. Visit https://platform.openai.com/account/api-keys", "sk-bad")
-	if !strings.Contains(msg, "qg setup") || !strings.Contains(msg, "QG_API_KEY") || !strings.Contains(msg, "QUEBRAGALHO_API_KEY") {
-		t.Errorf("401 message should point at setup/API key, got %q", msg)
+	if !strings.Contains(msg, "/connect") || !strings.Contains(msg, "sakura providers connect") {
+		t.Errorf("401 message should point at connecting a provider, got %q", msg)
 	}
 	if strings.Contains(msg, "auth openrouter") {
 		t.Errorf("401 message must not point at the removed auth subcommands, got %q", msg)
@@ -41,7 +41,7 @@ func TestClassifiedErrorCuratesAuthFailure(t *testing.T) {
 	if strings.Contains(msg, "sk-bad") {
 		t.Errorf("401 message leaked the key: %q", msg)
 	}
-	if got := ClassifiedError(http.StatusForbidden, "forbidden"); !strings.Contains(got, "qg setup") {
+	if got := ClassifiedError(http.StatusForbidden, "forbidden"); !strings.Contains(got, "/connect") {
 		t.Errorf("403 should also be curated, got %q", got)
 	}
 }

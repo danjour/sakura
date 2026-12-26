@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestCalculateCostCacheWritePremium(t *testing.T) {
@@ -12,7 +12,7 @@ func TestCalculateCostCacheWritePremium(t *testing.T) {
 		ID: "test-cw", Provider: ProviderAnthropic,
 		Cost: ModelCost{Currency: "USD", InputPerMillion: 10, OutputPerMillion: 30, CachedInputPerMillion: 1, CacheWritePerMillion: 12.5},
 	}
-	usage := qgruntime.Usage{InputTokens: 1_000_000, CachedInputTokens: 300_000, CacheWriteTokens: 100_000, OutputTokens: 200_000}
+	usage := sakuraruntime.Usage{InputTokens: 1_000_000, CachedInputTokens: 300_000, CacheWriteTokens: 100_000, OutputTokens: 200_000}
 	cost, err := CalculateCost(model, usage)
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +28,7 @@ func TestCalculateCostCacheWritePremium(t *testing.T) {
 
 func TestCalculateCostCacheWriteFallsBackToInputRate(t *testing.T) {
 	model := ModelEntry{ID: "test", Provider: ProviderOpenAI, Cost: ModelCost{Currency: "USD", InputPerMillion: 10, OutputPerMillion: 30}}
-	usage := qgruntime.Usage{InputTokens: 1_000_000, CacheWriteTokens: 100_000, OutputTokens: 0}
+	usage := sakuraruntime.Usage{InputTokens: 1_000_000, CacheWriteTokens: 100_000, OutputTokens: 0}
 	cost, err := CalculateCost(model, usage)
 	if err != nil {
 		t.Fatal(err)

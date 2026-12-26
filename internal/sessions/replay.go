@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuraruntime"
 )
 
 type EventRef struct {
@@ -78,14 +78,14 @@ const defaultCompactionMaxPromptChars = 8000
 
 func (store *Store) PlanRewind(sessionID string, options RewindOptions) (RewindPlan, error) {
 	if !ValidSessionID(sessionID) {
-		return RewindPlan{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return RewindPlan{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	events, err := store.ReadEvents(sessionID)
 	if err != nil {
 		return RewindPlan{}, err
 	}
 	if len(events) == 0 {
-		return RewindPlan{}, fmt.Errorf("qg session %s has no events to rewind", sessionID)
+		return RewindPlan{}, fmt.Errorf("sakura session %s has no events to rewind", sessionID)
 	}
 	targetIndex, err := findRewindTarget(events, options)
 	if err != nil {
@@ -146,7 +146,7 @@ func findRewindTarget(events []Event, options RewindOptions) (int, error) {
 
 func (store *Store) PlanCompaction(sessionID string, options CompactionOptions) (CompactionPlan, error) {
 	if !ValidSessionID(sessionID) {
-		return CompactionPlan{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return CompactionPlan{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	events, err := store.ReadEvents(sessionID)
 	if err != nil {
@@ -186,7 +186,7 @@ func (store *Store) PlanCompaction(sessionID string, options CompactionOptions) 
 
 func (store *Store) RecordCompaction(sessionID string, input RecordCompactionInput) (Event, error) {
 	if !ValidSessionID(sessionID) {
-		return Event{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Event{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	if strings.TrimSpace(input.Plan.SessionID) == "" {
 		return Event{}, fmt.Errorf("compaction plan session id is required")
@@ -231,7 +231,7 @@ func (store *Store) ReadRehydratedEvents(sessionID string) ([]Event, error) {
 
 func (store *Store) ReadRehydratedEventsWithPresence(sessionID string) ([]Event, bool, error) {
 	if !ValidSessionID(sessionID) {
-		return nil, false, fmt.Errorf("invalid qg session id %q", sessionID)
+		return nil, false, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	path := store.eventsPath(sessionID)
 	info, err := os.Stat(path)
@@ -239,7 +239,7 @@ func (store *Store) ReadRehydratedEventsWithPresence(sessionID string) ([]Event,
 		if errors.Is(err, os.ErrNotExist) {
 			return []Event{}, false, nil
 		}
-		return nil, false, fmt.Errorf("read qg session events: %w", err)
+		return nil, false, fmt.Errorf("read sakura session events: %w", err)
 	}
 	size := info.Size()
 	endsWithNewline := true
@@ -331,10 +331,10 @@ func rehydrateEventsWithCompaction(events []Event, compaction Event, payload Com
 
 func buildCompactionPrompt(events []Event, maxChars int) (string, bool) {
 	if len(events) == 0 {
-		return "No compactable QG session events.", false
+		return "No compactable Sakura session events.", false
 	}
 	lines := []string{
-		"Summarize these QG session events for future context.",
+		"Summarize these Sakura session events for future context.",
 		"Preserve user intent, tool outcomes, important files, blockers, and follow-up state.",
 	}
 	for _, event := range events {
@@ -350,8 +350,8 @@ func buildCompactionPrompt(events []Event, maxChars int) (string, bool) {
 	return prompt, false
 }
 
-func CompactionMessages(events []Event) []qgruntime.Message {
-	messages := make([]qgruntime.Message, 0, len(events))
+func CompactionMessages(events []Event) []sakuraruntime.Message {
+	messages := make([]sakuraruntime.Message, 0, len(events))
 	for _, event := range events {
 		var payload map[string]any
 		_ = json.Unmarshal(event.Payload, &payload)
@@ -365,51 +365,51 @@ func CompactionMessages(events []Event) []qgruntime.Message {
 			content := stringField("content")
 			switch role {
 			case "user":
-				messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: content})
+				messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: content})
 			case "assistant":
-				messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: content, ClientTools: clientToolsFromPayload(payload["clientTools"])})
+				messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: content, ClientTools: clientToolsFromPayload(payload["clientTools"])})
 			case "ask_user_answers":
 				if answers, ok := payload["answers"]; ok {
 					encoded, _ := json.Marshal(answers)
-					messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "User answers: " + redaction.RedactString(string(encoded), redaction.Options{})})
+					messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "User answers: " + redaction.RedactString(string(encoded), redaction.Options{})})
 				}
 			default:
 				if content != "" {
-					messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: content})
+					messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: content})
 				}
 			}
 		case EventToolCall:
-			messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{{
+			messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{{
 				ID: firstSessionString(stringField("toolCallId"), stringField("id")), Name: firstSessionString(stringField("name"), stringField("toolName")), Arguments: stringField("arguments"),
 			}}})
 		case EventToolResult:
 			status := strings.ToLower(stringField("status"))
-			messages = append(messages, qgruntime.Message{
-				Role: qgruntime.MessageRoleTool, ToolCallID: firstSessionString(stringField("toolCallId"), stringField("id")),
+			messages = append(messages, sakuraruntime.Message{
+				Role: sakuraruntime.MessageRoleTool, ToolCallID: firstSessionString(stringField("toolCallId"), stringField("id")),
 				Content: stringField("output"), IsError: status != "" && status != "ok", ChangedFiles: sessionStringSlice(payload["changedFiles"]),
 			})
 		case EventCompaction:
 			if summary := stringField("summary"); summary != "" {
-				messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "[Summary of earlier conversation]\n" + summary})
+				messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "[Summary of earlier conversation]\n" + summary})
 			}
 		case EventProviderUsage, EventSessionCheckpoint:
 			continue
 		default:
 			preview := shapedPayloadPreview(event)
 			if strings.TrimSpace(preview) != "" && preview != "{}" {
-				messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: fmt.Sprintf("[%s] %s", event.Type, preview)})
+				messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: fmt.Sprintf("[%s] %s", event.Type, preview)})
 			}
 		}
 	}
 	return messages
 }
 
-func clientToolsFromPayload(value any) []qgruntime.ClientToolUse {
+func clientToolsFromPayload(value any) []sakuraruntime.ClientToolUse {
 	raw, ok := value.([]any)
 	if !ok {
 		return nil
 	}
-	tools := make([]qgruntime.ClientToolUse, 0, len(raw))
+	tools := make([]sakuraruntime.ClientToolUse, 0, len(raw))
 	for _, item := range raw {
 		entry, ok := item.(map[string]any)
 		if !ok {
@@ -417,9 +417,9 @@ func clientToolsFromPayload(value any) []qgruntime.ClientToolUse {
 		}
 		title, _ := entry["title"].(string)
 		status, _ := entry["status"].(string)
-		tools = append(tools, qgruntime.ClientToolUse{Title: title, Status: status})
+		tools = append(tools, sakuraruntime.ClientToolUse{Title: title, Status: status})
 	}
-	return qgruntime.NormalizeClientToolUses(tools)
+	return sakuraruntime.NormalizeClientToolUses(tools)
 }
 
 func firstSessionString(values ...string) string {

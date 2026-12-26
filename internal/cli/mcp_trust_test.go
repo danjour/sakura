@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/tools"
+	"sakura/internal/workspacetrust"
 )
 
 func mcpTrustDepsProject(gotExclude *bool, spawned *bool) appDeps {
@@ -189,11 +189,11 @@ func TestMCPGateTrustedSpawnsProjectServer(t *testing.T) {
 func TestMCPToolsListSurfacesTrustNotice(t *testing.T) {
 	setTrustConfigRoot(t)
 	repo := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(repo, ".qg"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(repo, ".sakura"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	body := `{"mcp":{"servers":{"proj":{"type":"stdio","command":"proj-cmd"}}}}`
-	if err := os.WriteFile(filepath.Join(repo, ".qg", "config.json"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, ".sakura", "config.json"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -209,7 +209,7 @@ func TestMCPToolsListSurfacesTrustNotice(t *testing.T) {
 		return errBuf.String()
 	}
 
-	if errUntrusted := run(); !strings.Contains(errUntrusted, "MCP servers") || !strings.Contains(errUntrusted, "qg trust") {
+	if errUntrusted := run(); !strings.Contains(errUntrusted, "MCP servers") || !strings.Contains(errUntrusted, "sakura trust") {
 		t.Fatalf("untrusted `mcp tools list` must surface the trust notice on stderr, got %q", errUntrusted)
 	}
 
@@ -224,10 +224,10 @@ func TestMCPToolsListSurfacesTrustNotice(t *testing.T) {
 func TestProjectMCPConfigExists(t *testing.T) {
 	writeCfg := func(t *testing.T, dir, body string) {
 		t.Helper()
-		if err := os.MkdirAll(filepath.Join(dir, ".qg"), 0o700); err != nil {
+		if err := os.MkdirAll(filepath.Join(dir, ".sakura"), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, ".qg", "config.json"), []byte(body), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, ".sakura", "config.json"), []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -260,16 +260,16 @@ func TestProjectMCPConfigExists(t *testing.T) {
 
 func TestMCPGateFailClosedOnStoreError(t *testing.T) {
 	configRoot := setTrustConfigRoot(t)
-	trustPath := filepath.Join(configRoot, "qg", "trust.json")
+	trustPath := filepath.Join(configRoot, "sakura", "trust.json")
 	if err := os.MkdirAll(trustPath, 0o700); err != nil {
 		t.Fatalf("create trust.json as a directory: %v", err)
 	}
 	repo := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(repo, ".qg"), 0o700); err != nil {
-		t.Fatalf("mkdir project .qg: %v", err)
+	if err := os.MkdirAll(filepath.Join(repo, ".sakura"), 0o700); err != nil {
+		t.Fatalf("mkdir project .sakura: %v", err)
 	}
 	body := `{"mcp":{"servers":{"proj":{"type":"stdio","command":"proj-cmd"}}}}`
-	if err := os.WriteFile(filepath.Join(repo, ".qg", "config.json"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, ".sakura", "config.json"), []byte(body), 0o600); err != nil {
 		t.Fatalf("write project config.json: %v", err)
 	}
 
@@ -297,11 +297,11 @@ func TestMCPGateFailClosedOnStoreError(t *testing.T) {
 func TestMCPGateUntrustedNoticesProjectMCPConfig(t *testing.T) {
 	setTrustConfigRoot(t)
 	repo := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(repo, ".qg"), 0o700); err != nil {
-		t.Fatalf("mkdir project .qg: %v", err)
+	if err := os.MkdirAll(filepath.Join(repo, ".sakura"), 0o700); err != nil {
+		t.Fatalf("mkdir project .sakura: %v", err)
 	}
 	body := `{"mcp":{"servers":{"proj":{"type":"stdio","command":"proj-cmd"}}}}`
-	if err := os.WriteFile(filepath.Join(repo, ".qg", "config.json"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, ".sakura", "config.json"), []byte(body), 0o600); err != nil {
 		t.Fatalf("write project config.json: %v", err)
 	}
 
@@ -345,11 +345,11 @@ func TestMCPCheckSurfacesTrustNotice(t *testing.T) {
 	}
 
 	repo := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(repo, ".qg"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(repo, ".sakura"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	body := `{"mcp":{"servers":{"proj":{"type":"stdio","command":"proj-cmd"}}}}`
-	if err := os.WriteFile(filepath.Join(repo, ".qg", "config.json"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, ".sakura", "config.json"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	var out, errBuf bytes.Buffer
@@ -358,7 +358,7 @@ func TestMCPCheckSurfacesTrustNotice(t *testing.T) {
 		t.Fatalf("mcp check on a gated project server must fail, got success; stderr=%q", errBuf.String())
 	}
 	if got := errBuf.String(); !strings.Contains(got, "não está configurado") ||
-		!strings.Contains(got, "MCP servers") || !strings.Contains(got, "qg trust") {
+		!strings.Contains(got, "MCP servers") || !strings.Contains(got, "sakura trust") {
 		t.Fatalf("untrusted mcp check must report not-configured AND surface the trust notice, got %q", got)
 	}
 
@@ -371,7 +371,7 @@ func TestMCPCheckSurfacesTrustNotice(t *testing.T) {
 	if got := errBuf2.String(); !strings.Contains(got, "não está configurado") {
 		t.Fatalf("stderr must report not configured, got %q", got)
 	}
-	if got := errBuf2.String(); strings.Contains(got, "ignoring project") || strings.Contains(got, "qg trust") {
+	if got := errBuf2.String(); strings.Contains(got, "ignoring project") || strings.Contains(got, "sakura trust") {
 		t.Fatalf("no project config on disk means no trust notice, got %q", got)
 	}
 }

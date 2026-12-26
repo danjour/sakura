@@ -41,7 +41,7 @@ func TestNext(t *testing.T) {
 func TestNextImpossibleReturnsZero(t *testing.T) {
 	got := mustParse(t, "0 0 30 2 *").Next(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
 	if !got.IsZero() {
-		t.Fatalf("impossible schedule should return qg time, got %v", got)
+		t.Fatalf("impossible schedule should return sakura time, got %v", got)
 	}
 }
 

@@ -13,9 +13,9 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sessions"
 )
 
 var (
@@ -50,9 +50,9 @@ func sub8Env(t *testing.T) {
 	for _, key := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"} {
 		t.Setenv(key, filepath.Join(root, key))
 	}
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	t.Setenv("TERMUX_VERSION", "")
-	t.Setenv("QG_REDUCED_MOTION", "1")
+	t.Setenv("SAKURA_REDUCED_MOTION", "1")
 	t.Setenv("NO_COLOR", "1")
 	for _, key := range []string{"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"} {
 		t.Setenv(key, "http://127.0.0.1:1")
@@ -87,7 +87,7 @@ func sub8Model(t *testing.T) (model, *sub8Clock) {
 	}
 	m := newModel(context.Background(), Options{
 		Cwd:          t.TempDir(),
-		ProviderName: "qg",
+		ProviderName: "sakura",
 		ModelName:    sub8ModelID,
 		SessionStore: store,
 	})
@@ -97,12 +97,12 @@ func sub8Model(t *testing.T) (model, *sub8Clock) {
 	m.now = func() time.Time { return clock.now }
 	m.activeSession = sessions.Metadata{SessionID: sub8Parent}
 	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{
-		"qg": {{
+		"sakura": {{
 			ID: sub8ModelID, Source: "live",
 			ReasoningEfforts: []string{"low", "medium", "high"},
-			APIModel: &qgaccount.ModelInfo{
+			APIModel: &sakuraaccount.ModelInfo{
 				ID: sub8ModelID,
-				PricingBRL: qgaccount.ModelPricing{
+				PricingBRL: sakuraaccount.ModelPricing{
 					Currency: "BRL", Input: "0.5", Output: "1", CachedInput: "0.05",
 				},
 			},
@@ -347,7 +347,7 @@ func sub8WantConversation(t *testing.T, view string, child sub8Child, position i
 	if !strings.Contains(view, child.marker) {
 		t.Fatalf("a conversa aberta deve ser a de %s (mensagem %q); View=%q", child.name, child.marker, view)
 	}
-	if header := sub8Line(view, "qg ›"); !strings.Contains(header, "qg › ● "+child.name+" · "+child.desc) {
+	if header := sub8Line(view, "sakura ›"); !strings.Contains(header, "sakura › ● "+child.name+" · "+child.desc) {
 		t.Fatalf("o cabeçalho deve nomear o subagente aberto (%s · %s); got %q", child.name, child.desc, header)
 	}
 	if index, total, ok := sub8Paging(view); !ok || index != position || total != 3 {
@@ -372,28 +372,26 @@ func TestAcceptSubagents_CompactLineMatchesDiscretoFrame(t *testing.T) {
 	}
 }
 
-func TestAcceptSubagents_CompactLineSitsBetweenComposerAndStatusline(t *testing.T) {
+func TestAcceptSubagents_CompactLineSitsBelowComposer(t *testing.T) {
 	m, _ := sub8FrameModel(t)
 	lines := strings.Split(sub8View(m), "\n")
-	prompt, compact, status := -1, -1, -1
+	prompt, compact := -1, -1
 	for i, line := range lines {
 		switch {
-		case strings.Contains(line, "descreva uma tarefa para o qg"):
+		case strings.Contains(line, "descreva uma tarefa para o sakura"):
 			prompt = i
 		case sub8CompactRe.MatchString(line):
 			compact = i
-		case strings.Contains(line, "automático ·"):
-			status = i
 		}
 	}
 	if compact < 0 {
 		t.Fatalf("linha compacta ausente; View=%q", strings.Join(lines, "\n"))
 	}
-	if prompt < 0 || status < 0 {
-		t.Fatalf("fixture: composer ou statusline não encontrados; View=%q", strings.Join(lines, "\n"))
+	if prompt < 0 {
+		t.Fatalf("fixture: composer não encontrado; View=%q", strings.Join(lines, "\n"))
 	}
-	if compact != prompt+2 || compact != status-1 {
-		t.Fatalf("a linha compacta deve ficar logo abaixo da borda do composer e logo acima da statusline (composer=%d compacta=%d status=%d)", prompt, compact, status)
+	if compact != prompt+2 {
+		t.Fatalf("a linha compacta deve ficar logo abaixo da borda do composer (composer=%d compacta=%d)", prompt, compact)
 	}
 }
 
@@ -758,7 +756,7 @@ func TestAcceptSubagents_ConversationChromeMatchesChatSubFrame(t *testing.T) {
 	if !strings.Contains(view, sub8Explorer.marker) {
 		t.Fatalf("Enter na linha do explorer deve abrir a conversa dele; View=%q", view)
 	}
-	sub8Want(t, "ChatSub", view, "qg › ● explorer · mapear o módulo de pagamentos", "só leitura", sub8ChatSubFooter)
+	sub8Want(t, "ChatSub", view, "sakura › ● explorer · mapear o módulo de pagamentos", "só leitura", sub8ChatSubFooter)
 	sub8WantRe(t, "ChatSub", view, `rodando · ⏱ 25s · 12,0k tok · `+sub8Money)
 	sub8WantRe(t, "ChatSub", view, `\d de 3 · ←→ outro subagente`)
 }
@@ -867,7 +865,7 @@ func TestAcceptSubagents_OpenConversationKeepsItsChromeWhenTheChildFinishes(t *t
 	if !strings.Contains(view, order[0].marker) {
 		t.Fatalf("a conversa aberta continua na tela quando o filho termina; View=%q", view)
 	}
-	if header := sub8Line(view, "qg ›"); !strings.Contains(header, "qg › ✓ "+order[0].name+" · "+order[0].desc) || !strings.Contains(header, "pronto") {
+	if header := sub8Line(view, "sakura ›"); !strings.Contains(header, "sakura › ✓ "+order[0].name+" · "+order[0].desc) || !strings.Contains(header, "pronto") {
 		t.Fatalf("quando o filho aberto termina, o cabeçalho do quadro ChatSub continua e passa a '✓ … pronto'; got %q (1ª linha %q)", header, strings.SplitN(view, "\n", 2)[0])
 	}
 	if index, total, ok := sub8Paging(view); !ok || index != 1 || total != 3 {
@@ -885,7 +883,7 @@ func TestAcceptSubagents_RightOpensASiblingThatFinishedAfterTheDrillIn(t *testin
 	if !strings.Contains(view, order[1].marker) {
 		t.Fatalf("→ deve abrir a conversa de %s, que terminou depois da entrada e segue visível na retenção; View=%q", order[1].name, view)
 	}
-	if header := sub8Line(view, "qg ›"); !strings.Contains(header, "qg › ✓ "+order[1].name+" · "+order[1].desc) {
+	if header := sub8Line(view, "sakura ›"); !strings.Contains(header, "sakura › ✓ "+order[1].name+" · "+order[1].desc) {
 		t.Fatalf("o cabeçalho deve nomear %s, já pronto; got %q", order[1].name, header)
 	}
 	if index, total, ok := sub8Paging(view); !ok || index != 2 || total != 3 {

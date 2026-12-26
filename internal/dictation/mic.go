@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type micStream interface {
@@ -187,5 +187,5 @@ func CheckMicrophone(ctx context.Context, opts RecorderOptions, d time.Duration)
 }
 
 func nativeCaptureEnv() bool {
-	return os.Getenv("QG_STT_CAPTURE") == "program"
+	return os.Getenv("SAKURA_STT_CAPTURE") == "program"
 }

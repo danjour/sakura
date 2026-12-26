@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
 
 func TestParseExecSelfCorrectFlag(t *testing.T) {

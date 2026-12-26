@@ -5,7 +5,7 @@ package dictation
 import (
 	"os"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 var localeEnv = os.Getenv

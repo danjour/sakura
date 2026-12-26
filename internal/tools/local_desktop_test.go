@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/localcontrol"
+	"sakura/internal/sandbox"
 )
 
 type fakeDesktopRunner struct {

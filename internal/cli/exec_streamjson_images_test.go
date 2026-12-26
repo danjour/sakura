@@ -8,28 +8,28 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
 )
 
 type capturingImageProvider struct {
 	mu     sync.Mutex
-	images []qgruntime.ImageBlock
+	images []sakuraruntime.ImageBlock
 }
 
-func (provider *capturingImageProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *capturingImageProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.mu.Lock()
 	for index := len(request.Messages) - 1; index >= 0; index-- {
-		if request.Messages[index].Role == qgruntime.MessageRoleUser {
-			provider.images = append([]qgruntime.ImageBlock(nil), request.Messages[index].Images...)
+		if request.Messages[index].Role == sakuraruntime.MessageRoleUser {
+			provider.images = append([]sakuraruntime.ImageBlock(nil), request.Messages[index].Images...)
 			break
 		}
 	}
 	provider.mu.Unlock()
 
-	ch := make(chan qgruntime.StreamEvent, 2)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "ok"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch := make(chan sakuraruntime.StreamEvent, 2)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "ok"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -74,7 +74,7 @@ func TestRunExecStreamJSONImageReachesAgent(t *testing.T) {
 				MaxTurns: 3,
 			}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return provider, nil
 		},
 	})
@@ -136,7 +136,7 @@ func TestRunExecStreamJSONImageOnlyMessageProceeds(t *testing.T) {
 				MaxTurns: 3,
 			}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return provider, nil
 		},
 	})

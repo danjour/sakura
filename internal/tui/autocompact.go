@@ -6,10 +6,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
 )
 
 func (m model) handleAutoCompactCommand(arg string) (model, tea.Cmd) {
@@ -197,38 +197,38 @@ func (m model) autoCompactPromptOverlay(width int) string {
 	if overlayWidth < pickerOverlayMinWidth {
 		overlayWidth = width
 	}
-	value := qgTheme.accent.Render("▌") + qgTheme.faint.Render("400k")
+	value := sakuraTheme.accent.Render("▌") + sakuraTheme.faint.Render("400k")
 	if p.input != "" {
-		value = qgTheme.ink.Render(p.input) + qgTheme.accent.Render("▌")
+		value = sakuraTheme.ink.Render(p.input) + sakuraTheme.accent.Render("▌")
 	}
-	input := qgTheme.userPrompt.Render(i18n.T("tui.final.autocompact.prompt")) + value
+	input := sakuraTheme.userPrompt.Render(i18n.T("tui.final.autocompact.prompt")) + value
 	lines := []string{
-		qgTheme.ink.Render(i18n.T("tui.final.autocompact.line1")),
-		qgTheme.ink.Render(i18n.T("tui.final.autocompact.line2")),
-		qgTheme.ink.Render(i18n.T("tui.final.autocompact.line3")),
-		qgTheme.ink.Render(i18n.T("tui.final.autocompact.example")),
+		sakuraTheme.ink.Render(i18n.T("tui.final.autocompact.line1")),
+		sakuraTheme.ink.Render(i18n.T("tui.final.autocompact.line2")),
+		sakuraTheme.ink.Render(i18n.T("tui.final.autocompact.line3")),
+		sakuraTheme.ink.Render(i18n.T("tui.final.autocompact.example")),
 		"",
 	}
 	current, note := m.autoCompactSummaryParts()
-	lines = append(lines, qgTheme.ink.Render(i18n.T("tui.final.autocompact.current", current)))
+	lines = append(lines, sakuraTheme.ink.Render(i18n.T("tui.final.autocompact.current", current)))
 	if note != "" {
-		lines = append(lines, qgTheme.faint.Render("("+note+")"))
+		lines = append(lines, sakuraTheme.faint.Render("("+note+")"))
 	}
 	lines = append(lines, "", input)
 	if p.err != "" {
-		lines = append(lines, qgTheme.red.Render(p.err), "")
+		lines = append(lines, sakuraTheme.red.Render(p.err), "")
 	} else if limit := p.current(); limit >= config.MinAutoCompactLimit && limit < autoCompactStep {
 		lines = append(lines,
-			qgTheme.amber.Render(autoCompactLowLimitLine1Text()),
-			qgTheme.amber.Render(autoCompactLowLimitLine2Text()),
+			sakuraTheme.amber.Render(autoCompactLowLimitLine1Text()),
+			sakuraTheme.amber.Render(autoCompactLowLimitLine2Text()),
 			"",
 		)
 	} else {
 		lines = append(lines, "")
 	}
 	lines = append(lines,
-		qgTheme.faint.Render(i18n.T("tui.final.autocompact.footerStep")),
-		qgTheme.faint.Render(i18n.T("tui.final.autocompact.footerSave")),
+		sakuraTheme.faint.Render(i18n.T("tui.final.autocompact.footerStep")),
+		sakuraTheme.faint.Render(i18n.T("tui.final.autocompact.footerSave")),
 	)
-	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, "Auto-compact", lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, "Auto-compact", lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 }

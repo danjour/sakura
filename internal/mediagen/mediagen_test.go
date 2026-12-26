@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/sakuraaccount"
 )
 
-const testKey = "qg-sk-test-0123456789abcdef"
+const testKey = "sakura-sk-test-0123456789abcdef"
 
 func gatewayFixture(t *testing.T, check func(t *testing.T, body map[string]any), downloadHandler http.HandlerFunc) *httptest.Server {
 	t.Helper()
@@ -69,7 +69,7 @@ func jsonString(value string) string {
 }
 
 func testClient(server *httptest.Server) *Client {
-	account := qgaccount.NewClient(testKey)
+	account := sakuraaccount.NewClient(testKey)
 	account.BaseURL = server.URL
 	return NewClient(account)
 }
@@ -135,7 +135,7 @@ func TestPost200FailuresAreCharged(t *testing.T) {
 				_, _ = w.Write([]byte(tc.body))
 			}))
 			defer server.Close()
-			account := qgaccount.NewClient(testKey)
+			account := sakuraaccount.NewClient(testKey)
 			account.BaseURL = server.URL
 			_, err := NewClient(account).GenerateImage(context.Background(), "gpt-image-2.6", "um cavalo", "1K")
 			if err == nil || !strings.Contains(err.Error(), "cobrada") {
@@ -146,7 +146,7 @@ func TestPost200FailuresAreCharged(t *testing.T) {
 }
 
 func TestGenerateImageRejectsBlankInput(t *testing.T) {
-	client := NewClient(qgaccount.NewClient(testKey))
+	client := NewClient(sakuraaccount.NewClient(testKey))
 	if _, err := client.GenerateImage(context.Background(), "", "prompt", "1K"); err == nil {
 		t.Fatal("empty model must fail")
 	}
@@ -281,19 +281,19 @@ func TestGatewayErrorsMapToPortuguese(t *testing.T) {
 	}
 }
 
-func imageTestModel() qgaccount.ModelInfo {
+func imageTestModel() sakuraaccount.ModelInfo {
 	display := "Nano Banana 2"
-	return qgaccount.ModelInfo{
+	return sakuraaccount.ModelInfo{
 		ID:              "nano-banana-2",
 		DisplayName:     &display,
 		AcceptsBonus:    false,
-		ImagePricing:    []qgaccount.ImagePriceEntry{{Operation: "generate", Resolution: "1K", Currency: "USD", Price: "0.09"}},
-		ImagePricingBRL: []qgaccount.ImagePriceEntry{{Operation: "generate", Resolution: "1K", Currency: "BRL", Price: "0.4635"}},
+		ImagePricing:    []sakuraaccount.ImagePriceEntry{{Operation: "generate", Resolution: "1K", Currency: "USD", Price: "0.09"}},
+		ImagePricingBRL: []sakuraaccount.ImagePriceEntry{{Operation: "generate", Resolution: "1K", Currency: "BRL", Price: "0.4635"}},
 	}
 }
 
 func TestEstimateGenerateQuotesBothCurrencies(t *testing.T) {
-	estimate, err := EstimateGenerate(imageTestModel(), "1K", qgaccount.Balance{Currency: "BRL", Available: "249.1", Default: "86.0", Bonus: "163.0"})
+	estimate, err := EstimateGenerate(imageTestModel(), "1K", sakuraaccount.Balance{Currency: "BRL", Available: "249.1", Default: "86.0", Bonus: "163.0"})
 	if err != nil {
 		t.Fatalf("EstimateGenerate: %v", err)
 	}
@@ -319,7 +319,7 @@ func TestEstimateGenerateQuotesBothCurrencies(t *testing.T) {
 
 func TestEstimateGenerateFailsWithoutPriceOrBalance(t *testing.T) {
 	full := imageTestModel()
-	balance := qgaccount.Balance{Currency: "BRL", Default: "86.0"}
+	balance := sakuraaccount.Balance{Currency: "BRL", Default: "86.0"}
 	if _, err := EstimateGenerate(full, "4K", balance); err == nil {
 		t.Fatal("missing resolution price must fail")
 	}
@@ -328,10 +328,10 @@ func TestEstimateGenerateFailsWithoutPriceOrBalance(t *testing.T) {
 	if _, err := EstimateGenerate(onlyUSD, "1K", balance); err == nil {
 		t.Fatal("missing BRL price must fail")
 	}
-	if _, err := EstimateGenerate(full, "1K", qgaccount.Balance{}); err == nil {
+	if _, err := EstimateGenerate(full, "1K", sakuraaccount.Balance{}); err == nil {
 		t.Fatal("unreadable balance must fail")
 	}
-	poor := qgaccount.Balance{Currency: "BRL", Default: "0.10"}
+	poor := sakuraaccount.Balance{Currency: "BRL", Default: "0.10"}
 	if _, err := EstimateGenerate(full, "1K", poor); err == nil {
 		t.Fatal("short balance must fail")
 	} else if !strings.Contains(err.Error(), "saldo recarregado insuficiente") {

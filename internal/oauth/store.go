@@ -19,11 +19,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/keyring"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/securefile"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/envstr"
+	"sakura/internal/fsutil"
+	"sakura/internal/keyring"
+	"sakura/internal/securefile"
+	"sakura/internal/userdirs"
 )
 
 const (
@@ -87,7 +87,7 @@ type KeyringClient interface {
 }
 
 const (
-	keyringService = "qg"
+	keyringService = "sakura"
 	keyringAccount = "oauth-tokens"
 )
 
@@ -114,7 +114,7 @@ type storeFile struct {
 
 func ResolveStorePath(env map[string]string) (string, error) {
 	environment := userdirs.MapEnvironment(env)
-	override, err := userdirs.OverridePath(envstr.Value(env, "QG_OAUTH_TOKENS_PATH"))
+	override, err := userdirs.OverridePath(envstr.Value(env, "SAKURA_OAUTH_TOKENS_PATH"))
 	if err != nil {
 		return "", err
 	}
@@ -128,12 +128,12 @@ func ResolveStorePath(env map[string]string) (string, error) {
 		}
 		return "", err
 	}
-	return filepath.Join(configHome, "qg", "oauth-tokens.json"), nil
+	return filepath.Join(configHome, "sakura", "oauth-tokens.json"), nil
 }
 
 func ResolveKeyringLockPath(env map[string]string) (string, error) {
 	environment := userdirs.MapEnvironment(env)
-	override, err := userdirs.OverridePath(envstr.Value(env, "QG_OAUTH_KEYRING_LOCK_PATH"))
+	override, err := userdirs.OverridePath(envstr.Value(env, "SAKURA_OAUTH_KEYRING_LOCK_PATH"))
 	if err != nil {
 		return "", err
 	}
@@ -147,7 +147,7 @@ func ResolveKeyringLockPath(env map[string]string) (string, error) {
 	if resolved, err := filepath.EvalSymlinks(home); err == nil {
 		home = resolved
 	}
-	return filepath.Join(home, ".qg", "oauth-keyring.lockfile"), nil
+	return filepath.Join(home, ".sakura", "oauth-keyring.lockfile"), nil
 }
 
 func NewStore(options StoreOptions) (*Store, error) {
@@ -157,7 +157,7 @@ func NewStore(options StoreOptions) (*Store, error) {
 	}
 	storage := strings.ToLower(strings.TrimSpace(options.Storage))
 	if storage == "" {
-		storage = strings.ToLower(strings.TrimSpace(envstr.Value(options.Env, "QG_OAUTH_STORAGE")))
+		storage = strings.ToLower(strings.TrimSpace(envstr.Value(options.Env, "SAKURA_OAUTH_STORAGE")))
 	}
 	if storage == "" && options.Encrypted {
 		storage = "encrypted-file"
@@ -500,7 +500,7 @@ type keyringManifest struct {
 }
 
 func (b keyringBlob) corruptError(detail string) error {
-	return fmt.Errorf("oauth: keyring token data at %s (account %q) %s; run `qg auth reset --confirm` (clears all OAuth logins and shared MCP tokens) or remove entries %q, %q.a.0..%d, and %q.b.0..%d to recover",
+	return fmt.Errorf("oauth: keyring token data at %s (account %q) %s; run `sakura auth reset --confirm` (clears all OAuth logins and shared MCP tokens) or remove entries %q, %q.a.0..%d, and %q.b.0..%d to recover",
 		b.location(), b.account, detail, b.account, b.account, keyringMaxChunks-1, b.account, keyringMaxChunks-1)
 }
 

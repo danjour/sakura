@@ -18,10 +18,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/lockutil"
+	"sakura/internal/redaction"
 )
 
 func TestPromptHistorySaveLoadRoundTripAndRules(t *testing.T) {
@@ -38,8 +38,8 @@ func TestPromptHistorySaveLoadRoundTripAndRules(t *testing.T) {
 		"alpha",
 		"alpha",
 		multiline,
-		"/logout",
-		"  /LOGOUT  ",
+		"/btw hi",
+		"  /BTW hi  ",
 		"beta",
 		"beta",
 		"alpha",
@@ -113,7 +113,7 @@ func TestPromptHistoryCorruptJSONLLinesTolerated(t *testing.T) {
 		`{"text":`,
 		``,
 		`{"text":"line one\nline two"}`,
-		`{"text":"/logout"}`,
+		`{"text":"/btw hi"}`,
 		`{"text":"   "}`,
 		`{"text":"third prompt"}`,
 	}, "\n") + "\n"
@@ -129,13 +129,12 @@ func TestPromptHistoryCorruptJSONLLinesTolerated(t *testing.T) {
 	}
 }
 
-func TestPromptHistoryNeverPersistsLogoutOrBTW(t *testing.T) {
+func TestPromptHistoryNeverPersistsBTW(t *testing.T) {
 	historyPath := filepath.Join(t.TempDir(), "history.jsonl")
 	first := newModel(context.Background(), Options{ModelName: "gpt-4o", PromptHistoryPath: historyPath})
-	// strings.Fields splits on U+00A0, so these reach the command parser as
-	// /logout and /btw; the filter has to agree with it.
+	// strings.Fields splits on U+00A0, so this reaches the command parser as
+	// /btw; the filter has to agree with it.
 	for _, input := range []string{
-		"/logout\u00a0agora",
 		"/btw what is the answer",
 		"/BTW\u00a0hello",
 		"keep me",
@@ -224,7 +223,7 @@ func TestDefaultPromptHistoryPath(t *testing.T) {
 	if p1 != p2 {
 		t.Fatalf("canonical paths differed: %q vs %q", p1, p2)
 	}
-	wantDir := filepath.Join(stateDir, "qg", "history")
+	wantDir := filepath.Join(stateDir, "sakura", "history")
 	if filepath.Dir(p1) != wantDir {
 		t.Fatalf("dir = %q, want %q", filepath.Dir(p1), wantDir)
 	}
@@ -393,12 +392,6 @@ func TestCtrlRBlockedWhenModalsOrSubchatActive(t *testing.T) {
 			},
 		},
 		{
-			name: "onboarding",
-			setup: func(m *model) {
-				m.setup.visible = true
-			},
-		},
-		{
 			name: "subchat",
 			setup: func(m *model) {
 				m.subchat.active = true
@@ -439,7 +432,7 @@ func TestPromptHistoryPersistsAcrossModelRestarts(t *testing.T) {
 	first.rememberInput("fix flaky test")
 	first.rememberInput("fix flaky test")
 	first.rememberInput("multi\nline\nprompt")
-	first.rememberInput("/logout")
+	first.rememberInput("/btw hi")
 	first.rememberInput("token " + secretToken)
 
 	second := newModel(context.Background(), Options{

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
 )
 
 func sandboxDisabledPtr() *bool {
@@ -18,7 +18,7 @@ func sandboxDisabledPtr() *bool {
 
 func TestSandboxUnavailableSessionWarning(t *testing.T) {
 	unavailable := sandbox.Backend{Name: sandbox.BackendUnavailable, Platform: "linux", Fallback: true, Message: "broken"}
-	available := sandbox.Backend{Name: sandbox.BackendLinuxBwrap, Available: true, Platform: "linux", Executable: "/usr/bin/qg-linux-sandbox"}
+	available := sandbox.Backend{Name: sandbox.BackendLinuxBwrap, Available: true, Platform: "linux", Executable: "/usr/bin/sakura-linux-sandbox"}
 
 	tests := []struct {
 		name    string
@@ -40,7 +40,7 @@ func TestSandboxUnavailableSessionWarning(t *testing.T) {
 				t.Fatalf("expected silence, got %q", got)
 			}
 			if tc.want {
-				for _, want := range []string{"Ambiente isolado", "isolamento nativo", "Rode `qg doctor`"} {
+				for _, want := range []string{"Ambiente isolado", "isolamento nativo", "Rode `sakura doctor`"} {
 					if !strings.Contains(got, want) {
 						t.Fatalf("warning = %q, want it to contain %q", got, want)
 					}
@@ -75,7 +75,7 @@ func runExecWithStubSandboxBackend(t *testing.T, args []string, backend sandbox.
 	code := runWithDeps(args, &stdout, &stderr, appDeps{
 		getwd:         func() (string, error) { return t.TempDir(), nil },
 		resolveConfig: resolve,
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return toolThenTextProvider{toolName: "glob"}, nil
 		},
 		selectSandboxBackend: func(sandbox.BackendOptions) sandbox.Backend { return backend },
@@ -88,7 +88,7 @@ func unavailableStubBackend() sandbox.Backend {
 }
 
 func availableStubBackend() sandbox.Backend {
-	return sandbox.Backend{Name: sandbox.BackendLinuxBwrap, Available: true, Platform: "linux", Executable: "/usr/bin/qg-linux-sandbox"}
+	return sandbox.Backend{Name: sandbox.BackendLinuxBwrap, Available: true, Platform: "linux", Executable: "/usr/bin/sakura-linux-sandbox"}
 }
 
 func availableSandboxBackendStub(sandbox.BackendOptions) sandbox.Backend {
@@ -150,12 +150,12 @@ func TestExecStaysSilentWithWorkingBackendOrDisabledSandbox(t *testing.T) {
 func TestSandboxSetupPendingWarning(t *testing.T) {
 	windowsBackend := sandbox.Backend{Name: sandbox.BackendWindowsRestrictedToken, Available: true, Platform: "windows"}
 	pendingHome := t.TempDir()
-	t.Setenv("QG_WINDOWS_SANDBOX_HOME", pendingHome)
+	t.Setenv("SAKURA_WINDOWS_SANDBOX_HOME", pendingHome)
 
 	if got := sandboxSetupPendingWarning(true, windowsBackend, "windows"); got == "" {
 		t.Fatal("expected the setup-pending warning with no marker on disk")
 	} else {
-		for _, want := range []string{"Sandbox do Windows", "isolamento completo está desligado", "só rodam depois de aprovação", "ficam bloqueados", "modo unsafe", "sem isolamento de rede", "qg sandbox setup", "terminal de administrador"} {
+		for _, want := range []string{"Sandbox do Windows", "isolamento completo está desligado", "só rodam depois de aprovação", "ficam bloqueados", "modo unsafe", "sem isolamento de rede", "sakura sandbox setup", "terminal de administrador"} {
 			if !strings.Contains(got, want) {
 				t.Fatalf("warning = %q, want it to contain %q", got, want)
 			}
@@ -192,7 +192,7 @@ func TestSandboxSetupPendingWarning(t *testing.T) {
 
 	t.Run("initialized stays silent", func(t *testing.T) {
 		home := t.TempDir()
-		t.Setenv("QG_WINDOWS_SANDBOX_HOME", home)
+		t.Setenv("SAKURA_WINDOWS_SANDBOX_HOME", home)
 		workspace := t.TempDir()
 		if _, err := sandbox.WriteWindowsSandboxSetupMarker(sandbox.WindowsSandboxSetupConfig{
 			SandboxHome:    home,

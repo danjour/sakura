@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
+	"sakura/internal/envstr"
 )
 
 type FileSystemPolicyKind string
@@ -50,9 +50,9 @@ type NetworkPolicy struct {
 	Mode NetworkMode `json:"mode"`
 }
 
-var protectedMetadataNames = []string{".git", ".qg", ".agents"}
+var protectedMetadataNames = []string{".git", ".sakura", ".agents"}
 
-var sandboxFullyProtectedMetadataNames = []string{".qg", ".agents"}
+var sandboxFullyProtectedMetadataNames = []string{".sakura", ".agents"}
 
 func gitMetadataWriteCarveouts(root string) []string {
 	return gitMetadataWriteCarveoutsWithLstat(root, os.Lstat)
@@ -358,9 +358,9 @@ func credentialPathOptionsFromEnvironment(baseDirs []string, env []string) crede
 		DockerConfigDirs:   dedupeStrings(dockerConfigDirs),
 		KubeConfigs:        dedupeStrings(kubeConfigs),
 		GnuPGHomes:         dedupeStrings(gnupgHomes),
-		OAuthTokens:        resolveCredentialOverridePaths(credentialEnvValue(env, "QG_OAUTH_TOKENS_PATH"), baseDirs),
-		OAuthStorage:       strings.TrimSpace(credentialEnvValue(env, "QG_OAUTH_STORAGE")),
-		MCPOAuthTokens:     resolveCredentialOverridePaths(credentialEnvValue(env, "QG_MCP_OAUTH_TOKENS_PATH"), baseDirs),
+		OAuthTokens:        resolveCredentialOverridePaths(credentialEnvValue(env, "SAKURA_OAUTH_TOKENS_PATH"), baseDirs),
+		OAuthStorage:       strings.TrimSpace(credentialEnvValue(env, "SAKURA_OAUTH_STORAGE")),
+		MCPOAuthTokens:     resolveCredentialOverridePaths(credentialEnvValue(env, "SAKURA_MCP_OAUTH_TOKENS_PATH"), baseDirs),
 	}
 }
 
@@ -455,7 +455,7 @@ func credentialDenyReadPathsIn(options credentialPathOptions, allowRead []string
 			continue
 		}
 		candidates = append(candidates, filepath.Join(configDir, "git", "credentials"))
-		zeroDir := normalizeProfilePath(filepath.Join(configDir, "qg"))
+		zeroDir := normalizeProfilePath(filepath.Join(configDir, "sakura"))
 		if zeroDir == "" {
 			continue
 		}

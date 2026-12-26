@@ -7,13 +7,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/acp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/acp"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/execution"
+	"sakura/internal/i18n"
+	"sakura/internal/mcp"
+	"sakura/internal/redaction"
 )
 
 var acpSignalContext = signalContext
@@ -41,7 +41,7 @@ func runACP(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int
 		ResolveWorkspaceRoot: acpWorkspaceRootResolver(deps),
 		ResolveTrust:         resolveTrust,
 		Store:                deps.newSessionStore(),
-		AgentInfo:            acp.Implementation{Name: "qg", Version: version},
+		AgentInfo:            acp.Implementation{Name: "sakura", Version: version},
 	})
 
 	ctx, stop := acpSignalContext()
@@ -127,9 +127,9 @@ func acpMCPSetupNotices(skip trustSkip, runtime mcpToolRuntime) []string {
 	var notices []string
 	if skip.excludedProjectConfig {
 		if skip.trustCheckErrored {
-			notices = append(notices, "The workspace-trust store could not be read; project MCP servers were ignored (fail-closed). Run 'qg trust' to enable them.")
+			notices = append(notices, "The workspace-trust store could not be read; project MCP servers were ignored (fail-closed). Run 'sakura trust' to enable them.")
 		} else {
-			notices = append(notices, "Project MCP servers were ignored in this untrusted workspace. Run 'qg trust' to enable them.")
+			notices = append(notices, "Project MCP servers were ignored in this untrusted workspace. Run 'sakura trust' to enable them.")
 		}
 	}
 	if runtime == nil {

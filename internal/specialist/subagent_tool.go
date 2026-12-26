@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 const SubagentToolName = "subagent"
@@ -100,13 +100,13 @@ func (tool *SubagentTool) Description() string {
 	var description string
 	switch strings.TrimSpace(tool.permissionMode) {
 	case "plan", "spec-draft":
-		description = "Launch a QG specialist sub-agent, optionally on another configured provider/model. Read-only: this server's permission mode does not allow edits or commands."
+		description = "Launch a Sakura specialist sub-agent, optionally on another configured provider/model. Read-only: this server's permission mode does not allow edits or commands."
 	case "unsafe":
-		description = "Launch a QG specialist sub-agent, optionally on another configured provider/model. Bypass mode: the sub-agent runs with the same permissions as the parent."
+		description = "Launch a Sakura specialist sub-agent, optionally on another configured provider/model. Bypass mode: the sub-agent runs with the same permissions as the parent."
 	case "ask", "auto", "member-auto", "member":
-		description = "Launch a QG specialist sub-agent, optionally on another configured provider/model. Automatic mode: the sub-agent can edit files in the workspace and run commands under the sandbox rules (approval already happened on the client)."
+		description = "Launch a Sakura specialist sub-agent, optionally on another configured provider/model. Automatic mode: the sub-agent can edit files in the workspace and run commands under the sandbox rules (approval already happened on the client)."
 	default:
-		description = "Launch a QG specialist sub-agent, optionally on another configured provider/model."
+		description = "Launch a Sakura specialist sub-agent, optionally on another configured provider/model."
 	}
 	return description + " Waits up to 180 seconds; if the sub-agent is still running, the call returns its id — keep waiting with subagent_wait using that id."
 }
@@ -141,7 +141,7 @@ func (tool *SubagentTool) Safety() tools.Safety {
 	return tools.Safety{
 		SideEffect:      tools.SideEffectShell,
 		Permission:      tools.PermissionAllow,
-		Reason:          "Spawns a QG specialist sub-agent process.",
+		Reason:          "Spawns a Sakura specialist sub-agent process.",
 		AdvertiseInAuto: true,
 	}
 }
@@ -383,7 +383,7 @@ func (tool *SubagentWaitTool) Safety() tools.Safety {
 	return tools.Safety{
 		SideEffect:      tools.SideEffectShell,
 		Permission:      tools.PermissionAllow,
-		Reason:          "Waits for a QG specialist sub-agent started by subagent.",
+		Reason:          "Waits for a Sakura specialist sub-agent started by subagent.",
 		AdvertiseInAuto: true,
 	}
 }

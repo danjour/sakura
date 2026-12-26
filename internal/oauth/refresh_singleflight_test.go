@@ -10,8 +10,8 @@ import (
 func TestRefreshSingleflightsConcurrentCallers(t *testing.T) {
 	fp := newFakeProvider(t, `{"access_token":"fresh-at","expires_in":3600}`)
 	env := map[string]string{
-		"QG_OAUTH_DEMO_CLIENT_ID": "client",
-		"QG_OAUTH_DEMO_TOKEN_URL": fp.server.URL + "/token",
+		"SAKURA_OAUTH_DEMO_CLIENT_ID": "client",
+		"SAKURA_OAUTH_DEMO_TOKEN_URL": fp.server.URL + "/token",
 	}
 	m := managerFor(t, env)
 	if err := m.store.Save(ProviderKey("demo"), Token{AccessToken: "stale", RefreshToken: "rt", ExpiresAt: time.Now().Add(-time.Hour)}); err != nil {

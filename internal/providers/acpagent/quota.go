@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/acpclient"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerquota"
+	"sakura/internal/acpclient"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/providerquota"
 )
 
 var ErrQuotaUnsupported = errors.New("quota not supported")
@@ -77,7 +77,7 @@ func QuotaFromACP(ctx context.Context, options Options) (providerquota.Snapshot,
 	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	tmp, err := os.MkdirTemp("", "qg-quota-")
+	tmp, err := os.MkdirTemp("", "sakura-quota-")
 	if err != nil {
 		return providerquota.Snapshot{}, err
 	}
@@ -119,7 +119,7 @@ func QuotaFromCommand(ctx context.Context, options Options, usageArgs []string, 
 	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	tmp, err := os.MkdirTemp("", "qg-quota-")
+	tmp, err := os.MkdirTemp("", "sakura-quota-")
 	if err != nil {
 		return providerquota.Snapshot{}, err
 	}

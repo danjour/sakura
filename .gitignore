@@ -37,19 +37,17 @@ logs
 
 .cursor
 
-/qg
-/quebragalho
-/qg.exe
-/qg-windows-command-runner.exe
-/qg-windows-sandbox-setup.exe
-/.qg-binary-version
+/sakura
+/sakura.exe
+/sakura-windows-command-runner.exe
+/sakura-windows-sandbox-setup.exe
 
 # Superpowers skill artifacts (brainstorm mockups, specs, plans) — local only
 docs/superpowers/
 
 # Termux/Android build artifacts
-/qg-linux-sandbox
-/qg-seccomp
+/sakura-linux-sandbox
+/sakura-seccomp
 
 # Local disposable caches (lint/build scratch)
 .tmp-*/

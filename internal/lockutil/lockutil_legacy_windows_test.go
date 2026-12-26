@@ -20,7 +20,7 @@ import (
 func TestLegacyWindowsLockRangeConflictsWithLegacyProcess(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "lock")
 	cmd := exec.Command(os.Args[0], "-test.run=^TestLegacyWindowsLockRangeHelperProcess$")
-	cmd.Env = append(os.Environ(), "QG_LOCKUTIL_LEGACY_HELPER=1", "QG_LOCKUTIL_LEGACY_PATH="+path)
+	cmd.Env = append(os.Environ(), "SAKURA_LOCKUTIL_LEGACY_HELPER=1", "SAKURA_LOCKUTIL_LEGACY_PATH="+path)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -57,10 +57,10 @@ func TestLegacyWindowsLockRangeConflictsWithLegacyProcess(t *testing.T) {
 }
 
 func TestLegacyWindowsLockRangeHelperProcess(t *testing.T) {
-	if os.Getenv("QG_LOCKUTIL_LEGACY_HELPER") != "1" {
+	if os.Getenv("SAKURA_LOCKUTIL_LEGACY_HELPER") != "1" {
 		return
 	}
-	file, err := os.OpenFile(os.Getenv("QG_LOCKUTIL_LEGACY_PATH"), os.O_CREATE|os.O_RDWR, 0o600)
+	file, err := os.OpenFile(os.Getenv("SAKURA_LOCKUTIL_LEGACY_PATH"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)

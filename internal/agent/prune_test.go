@@ -4,33 +4,33 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
-func bigToolResult(id string, tokens int) qgruntime.Message {
-	return qgruntime.Message{
-		Role:       qgruntime.MessageRoleTool,
+func bigToolResult(id string, tokens int) sakuraruntime.Message {
+	return sakuraruntime.Message{
+		Role:       sakuraruntime.MessageRoleTool,
 		ToolCallID: id,
 		Content:    strings.Repeat("x", tokens*4),
 	}
 }
 
-func toolCallMsg(id, name string) qgruntime.Message {
-	return qgruntime.Message{
-		Role:      qgruntime.MessageRoleAssistant,
-		ToolCalls: []qgruntime.ToolCall{{ID: id, Name: name}},
+func toolCallMsg(id, name string) sakuraruntime.Message {
+	return sakuraruntime.Message{
+		Role:      sakuraruntime.MessageRoleAssistant,
+		ToolCalls: []sakuraruntime.ToolCall{{ID: id, Name: name}},
 	}
 }
 
-func toolCallWithArgs(id, name, args string) qgruntime.Message {
-	return qgruntime.Message{
-		Role:      qgruntime.MessageRoleAssistant,
-		ToolCalls: []qgruntime.ToolCall{{ID: id, Name: name, Arguments: args}},
+func toolCallWithArgs(id, name, args string) sakuraruntime.Message {
+	return sakuraruntime.Message{
+		Role:      sakuraruntime.MessageRoleAssistant,
+		ToolCalls: []sakuraruntime.ToolCall{{ID: id, Name: name, Arguments: args}},
 	}
 }
 
 func TestPruneSkipsSmallSessions(t *testing.T) {
-	msgs := []qgruntime.Message{
+	msgs := []sakuraruntime.Message{
 		toolCallMsg("c1", "read_file"),
 		bigToolResult("c1", 5000),
 	}
@@ -44,13 +44,13 @@ func TestPruneSkipsSmallSessions(t *testing.T) {
 }
 
 func TestPrunePreservesRecentAndPrunesOld(t *testing.T) {
-	msgs := []qgruntime.Message{
+	msgs := []sakuraruntime.Message{
 		toolCallMsg("old", "grep"),
 		bigToolResult("old", 60000), // old, big → prunable
 		toolCallMsg("mid", "read_file"),
 		bigToolResult("mid", 45000), // protected by the 40k recent window
-		qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: "thinking"},
-		qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "next"},
+		sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: "thinking"},
+		sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "next"},
 	}
 	out, reclaimed := pruneStaleToolOutput(msgs, 2)
 	if reclaimed <= 0 {
@@ -62,7 +62,7 @@ func TestPrunePreservesRecentAndPrunesOld(t *testing.T) {
 	if !strings.Contains(out[1].Content, "grep") {
 		t.Fatalf("placeholder should name the tool, got %q", out[1].Content)
 	}
-	if out[1].ToolCallID != "old" || out[1].Role != qgruntime.MessageRoleTool {
+	if out[1].ToolCallID != "old" || out[1].Role != sakuraruntime.MessageRoleTool {
 		t.Fatal("pruned message must keep its role and ToolCallID for replay")
 	}
 	if isPrunedPlaceholder(out[3].Content) {
@@ -71,12 +71,12 @@ func TestPrunePreservesRecentAndPrunesOld(t *testing.T) {
 }
 
 func TestPruneIsIdempotent(t *testing.T) {
-	msgs := []qgruntime.Message{
+	msgs := []sakuraruntime.Message{
 		toolCallMsg("old", "bash"),
 		bigToolResult("old", 60000),
 		toolCallMsg("mid", "read_file"),
 		bigToolResult("mid", 45000),
-		qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "go"},
+		sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "go"},
 	}
 	once, r1 := pruneStaleToolOutput(msgs, 1)
 	if r1 == 0 {
@@ -89,9 +89,9 @@ func TestPruneIsIdempotent(t *testing.T) {
 }
 
 func TestPruneNeverTouchesNonToolMessages(t *testing.T) {
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: strings.Repeat("u ", 60000)},
-		{Role: qgruntime.MessageRoleAssistant, Content: strings.Repeat("a ", 60000)},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: strings.Repeat("u ", 60000)},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: strings.Repeat("a ", 60000)},
 	}
 	out, reclaimed := pruneStaleToolOutput(msgs, 0)
 	if reclaimed != 0 {
@@ -103,12 +103,12 @@ func TestPruneNeverTouchesNonToolMessages(t *testing.T) {
 }
 
 func TestPruneDoesNotMutateInput(t *testing.T) {
-	msgs := []qgruntime.Message{
+	msgs := []sakuraruntime.Message{
 		toolCallMsg("old", "grep"),
 		bigToolResult("old", 60000),
 		toolCallMsg("mid", "read_file"),
 		bigToolResult("mid", 45000),
-		qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: "go"},
+		sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: "go"},
 	}
 	original := msgs[1].Content
 	_, reclaimed := pruneStaleToolOutput(msgs, 1)
@@ -122,13 +122,13 @@ func TestPruneDoesNotMutateInput(t *testing.T) {
 
 func TestPruneSupersededReadResultsOnlyDropsIdenticalOlderReads(t *testing.T) {
 	body := strings.Repeat("same source line\n", 1000)
-	messages := []qgruntime.Message{
+	messages := []sakuraruntime.Message{
 		toolCallWithArgs("old", "read_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "old", Content: body},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "old", Content: body},
 		toolCallWithArgs("different", "read_file", `{"path":"b.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "different", Content: body},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "different", Content: body},
 		toolCallWithArgs("new", "read_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "new", Content: body},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "new", Content: body},
 	}
 	out, reclaimed := pruneSupersededReadResults(messages)
 	if reclaimed <= 0 || !strings.Contains(out[1].Content, "superseded identical") {
@@ -143,15 +143,15 @@ func TestPruneSupersededReadResultsOnlyDropsIdenticalOlderReads(t *testing.T) {
 }
 
 func TestPruneSupersededReadResultsKeepsChangedAndMutatingResults(t *testing.T) {
-	messages := []qgruntime.Message{
+	messages := []sakuraruntime.Message{
 		toolCallWithArgs("r1", "read_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "r1", Content: "version one"},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "r1", Content: "version one"},
 		toolCallWithArgs("r2", "read_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "r2", Content: "version two"},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "r2", Content: "version two"},
 		toolCallWithArgs("e1", "edit_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "e1", Content: "edited"},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "e1", Content: "edited"},
 		toolCallWithArgs("e2", "edit_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "e2", Content: "edited"},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "e2", Content: "edited"},
 	}
 	out, reclaimed := pruneSupersededReadResults(messages)
 	if reclaimed != 0 {
@@ -167,13 +167,13 @@ func TestPruneSupersededReadResultsKeepsChangedAndMutatingResults(t *testing.T) 
 func TestPruneSupersededReadResultsFindsMatchingBodyAcrossChangedRead(t *testing.T) {
 	bodyA := strings.Repeat("version a\n", 100)
 	bodyB := strings.Repeat("version b\n", 100)
-	messages := []qgruntime.Message{
+	messages := []sakuraruntime.Message{
 		toolCallWithArgs("old-a", "read_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "old-a", Content: bodyA},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "old-a", Content: bodyA},
 		toolCallWithArgs("middle-b", "read_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "middle-b", Content: bodyB},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "middle-b", Content: bodyB},
 		toolCallWithArgs("new-a", "read_file", `{"path":"a.go"}`),
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "new-a", Content: bodyA},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "new-a", Content: bodyA},
 	}
 
 	out, reclaimed := pruneSupersededReadResults(messages)

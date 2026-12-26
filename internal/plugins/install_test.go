@@ -11,7 +11,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/installtxn"
+	"sakura/internal/installtxn"
 )
 
 func initGitPluginRepo(t *testing.T, manifest map[string]any) string {
@@ -45,14 +45,14 @@ func TestInstallFromRealLocalGitRepo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Install from git: %v", err)
 	}
-	if result.ID != "qg.demo" {
-		t.Fatalf("ID = %q, want qg.demo", result.ID)
+	if result.ID != "sakura.demo" {
+		t.Fatalf("ID = %q, want sakura.demo", result.ID)
 	}
 	loaded, err := Load(LoadOptions{Roots: []Root{{Source: SourceUser, Path: destDir}}})
 	if err != nil || len(loaded.Plugins) != 1 {
 		t.Fatalf("installed git plugin not discoverable: err=%v plugins=%#v", err, loaded.Plugins)
 	}
-	if _, err := os.Stat(filepath.Join(destDir, "qg.demo", ".git")); err == nil {
+	if _, err := os.Stat(filepath.Join(destDir, "sakura.demo", ".git")); err == nil {
 		t.Fatalf(".git metadata must not be copied into the plugins dir")
 	}
 }
@@ -75,8 +75,8 @@ func writeSourcePlugin(t *testing.T, dir string, manifest map[string]any) string
 func validManifest() map[string]any {
 	return map[string]any{
 		"schemaVersion": float64(1),
-		"id":            "qg.demo",
-		"name":          "QG Demo",
+		"id":            "sakura.demo",
+		"name":          "Sakura Demo",
 		"version":       "0.1.0",
 		"description":   "Demo plugin",
 	}
@@ -90,8 +90,8 @@ func TestInstallCopiesLocalPluginAndRecordsHash(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Install returned error: %v", err)
 	}
-	if result.ID != "qg.demo" {
-		t.Fatalf("ID = %q, want qg.demo", result.ID)
+	if result.ID != "sakura.demo" {
+		t.Fatalf("ID = %q, want sakura.demo", result.ID)
 	}
 	if result.Hash == "" {
 		t.Fatalf("expected a recorded content hash")
@@ -101,7 +101,7 @@ func TestInstallCopiesLocalPluginAndRecordsHash(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if len(loaded.Plugins) != 1 || loaded.Plugins[0].ID != "qg.demo" {
+	if len(loaded.Plugins) != 1 || loaded.Plugins[0].ID != "sakura.demo" {
 		t.Fatalf("installed plugin not discoverable: %#v", loaded.Plugins)
 	}
 
@@ -109,8 +109,8 @@ func TestInstallCopiesLocalPluginAndRecordsHash(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadLock: %v", err)
 	}
-	if entries["qg.demo"].Hash != result.Hash || entries["qg.demo"].Source != canonicalSource(src) {
-		t.Fatalf("lockfile entry unexpected: %#v", entries["qg.demo"])
+	if entries["sakura.demo"].Hash != result.Hash || entries["sakura.demo"].Source != canonicalSource(src) {
+		t.Fatalf("lockfile entry unexpected: %#v", entries["sakura.demo"])
 	}
 }
 
@@ -188,7 +188,7 @@ func TestConcurrentInstallsPreserveEveryLockEntry(t *testing.T) {
 	sources := make([]string, count)
 	for index := range count {
 		manifest := validManifest()
-		manifest["id"] = fmt.Sprintf("qg.concurrent.%02d", index)
+		manifest["id"] = fmt.Sprintf("sakura.concurrent.%02d", index)
 		sources[index] = writeSourcePlugin(t, filepath.Join(t.TempDir(), "src"), manifest)
 	}
 
@@ -219,7 +219,7 @@ func TestInstallReinstallDetectsNestedFileChange(t *testing.T) {
 	src := filepath.Join(t.TempDir(), "src")
 	writeSourcePlugin(t, src, map[string]any{
 		"schemaVersion": float64(1),
-		"id":            "qg.tool",
+		"id":            "sakura.tool",
 		"name":          "Tool",
 		"version":       "0.1.0",
 		"tools": []any{map[string]any{
@@ -274,8 +274,8 @@ func TestInstallNameClashWarnsAndDoesNotOverwriteWithoutForce(t *testing.T) {
 		t.Fatalf("forced reinstall: %v", err)
 	}
 	entries, _ := ReadLock(destDir)
-	if entries["qg.demo"].Source != canonicalSource(srcB) {
-		t.Fatalf("forced overwrite did not update source: %#v", entries["qg.demo"])
+	if entries["sakura.demo"].Source != canonicalSource(srcB) {
+		t.Fatalf("forced overwrite did not update source: %#v", entries["sakura.demo"])
 	}
 }
 
@@ -296,8 +296,8 @@ func TestInstallSameLocalSourceDifferentSpellingIsNotAClash(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadLock: %v", err)
 	}
-	if entries["qg.demo"].Source != canonicalSource(abs) {
-		t.Fatalf("lockfile should record the canonical source %q, got %q", canonicalSource(abs), entries["qg.demo"].Source)
+	if entries["sakura.demo"].Source != canonicalSource(abs) {
+		t.Fatalf("lockfile should record the canonical source %q, got %q", canonicalSource(abs), entries["sakura.demo"].Source)
 	}
 }
 
@@ -320,7 +320,7 @@ func TestInstallGitSourceUsesRunner(t *testing.T) {
 	if !used {
 		t.Fatalf("git runner not invoked for URL source")
 	}
-	if result.ID != "qg.demo" {
+	if result.ID != "sakura.demo" {
 		t.Fatalf("ID = %q", result.ID)
 	}
 }
@@ -332,7 +332,7 @@ func TestRemoveDeletesPluginAndLockEntry(t *testing.T) {
 		t.Fatalf("install: %v", err)
 	}
 
-	if err := Remove(destDir, "qg.demo"); err != nil {
+	if err := Remove(destDir, "sakura.demo"); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
 	loaded, _ := Load(LoadOptions{Roots: []Root{{Source: SourceUser, Path: destDir}}})
@@ -340,7 +340,7 @@ func TestRemoveDeletesPluginAndLockEntry(t *testing.T) {
 		t.Fatalf("plugin still present after Remove: %#v", loaded.Plugins)
 	}
 	entries, _ := ReadLock(destDir)
-	if _, ok := entries["qg.demo"]; ok {
+	if _, ok := entries["sakura.demo"]; ok {
 		t.Fatalf("lockfile entry survived Remove")
 	}
 }
@@ -355,7 +355,7 @@ func TestInstallCopiesEntireTree(t *testing.T) {
 	destDir := t.TempDir()
 	src := writeSourcePlugin(t, filepath.Join(t.TempDir(), "src"), map[string]any{
 		"schemaVersion": float64(1),
-		"id":            "qg.tool",
+		"id":            "sakura.tool",
 		"name":          "Tool",
 		"version":       "0.1.0",
 		"tools": []any{map[string]any{
@@ -394,19 +394,19 @@ func TestInstallRecoversAPluginLeftByAnInterruptedCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	workspace := filepath.Dir(staged)
-	writeWorkspaceMarker(t, workspace, "qg.demo")
-	if err := os.Rename(filepath.Join(dir, "qg.demo"), filepath.Join(workspace, "previous")); err != nil {
+	writeWorkspaceMarker(t, workspace, "sakura.demo")
+	if err := os.Rename(filepath.Join(dir, "sakura.demo"), filepath.Join(workspace, "previous")); err != nil {
 		t.Fatal(err)
 	}
 
 	other := validManifest()
-	other["id"] = "qg.other"
+	other["id"] = "sakura.other"
 	src2 := writeSourcePlugin(t, filepath.Join(t.TempDir(), "src2"), other)
 	if _, err := Install(context.Background(), InstallOptions{Source: src2, Dir: dir}); err != nil {
 		t.Fatalf("second install: %v", err)
 	}
 
-	if _, err := os.Stat(filepath.Join(dir, "qg.demo", manifestFileName)); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "sakura.demo", manifestFileName)); err != nil {
 		t.Fatalf("the interrupted install was not put back: %v", err)
 	}
 	loaded, err := Load(LoadOptions{Roots: []Root{{Source: SourceUser, Path: dir}}})
@@ -436,23 +436,23 @@ func TestRemoveLeavesNothingARecoveryCanResurrect(t *testing.T) {
 		t.Fatal(err)
 	}
 	workspace := filepath.Dir(staged)
-	writeWorkspaceMarker(t, workspace, "qg.demo")
-	if err := os.Rename(filepath.Join(dir, "qg.demo"), filepath.Join(workspace, "previous")); err != nil {
+	writeWorkspaceMarker(t, workspace, "sakura.demo")
+	if err := os.Rename(filepath.Join(dir, "sakura.demo"), filepath.Join(workspace, "previous")); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := Remove(dir, "qg.demo"); err != nil {
+	if err := Remove(dir, "sakura.demo"); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
 
 	other := validManifest()
-	other["id"] = "qg.other"
+	other["id"] = "sakura.other"
 	src2 := writeSourcePlugin(t, filepath.Join(t.TempDir(), "src2"), other)
 	if _, err := Install(context.Background(), InstallOptions{Source: src2, Dir: dir}); err != nil {
 		t.Fatalf("later install: %v", err)
 	}
 
-	if _, err := os.Stat(filepath.Join(dir, "qg.demo")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, "sakura.demo")); !os.IsNotExist(err) {
 		t.Errorf("a removed plugin was put back on disk: %v", err)
 	}
 	loaded, err := Load(LoadOptions{Roots: []Root{{Source: SourceUser, Path: dir}}})
@@ -460,7 +460,7 @@ func TestRemoveLeavesNothingARecoveryCanResurrect(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range loaded.Plugins {
-		if p.ID == "qg.demo" {
+		if p.ID == "sakura.demo" {
 			t.Errorf("a removed plugin is loadable again")
 		}
 	}
@@ -478,12 +478,12 @@ func TestRemoveLeavesNoSupersededBackupARecoveryCanResurrect(t *testing.T) {
 		t.Fatal(err)
 	}
 	workspace := filepath.Dir(staged)
-	writeWorkspaceMarker(t, workspace, "qg.demo")
+	writeWorkspaceMarker(t, workspace, "sakura.demo")
 	previous := filepath.Join(workspace, "previous")
 	if err := os.MkdirAll(previous, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	manifest, err := os.ReadFile(filepath.Join(dir, "qg.demo", manifestFileName))
+	manifest, err := os.ReadFile(filepath.Join(dir, "sakura.demo", manifestFileName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -491,18 +491,18 @@ func TestRemoveLeavesNoSupersededBackupARecoveryCanResurrect(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := Remove(dir, "qg.demo"); err != nil {
+	if err := Remove(dir, "sakura.demo"); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
 
 	other := validManifest()
-	other["id"] = "qg.other"
+	other["id"] = "sakura.other"
 	src2 := writeSourcePlugin(t, filepath.Join(t.TempDir(), "src2"), other)
 	if _, err := Install(context.Background(), InstallOptions{Source: src2, Dir: dir}); err != nil {
 		t.Fatalf("later install: %v", err)
 	}
 
-	if _, err := os.Stat(filepath.Join(dir, "qg.demo")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, "sakura.demo")); !os.IsNotExist(err) {
 		t.Errorf("a removed plugin was put back on disk: %v", err)
 	}
 	loaded, err := Load(LoadOptions{Roots: []Root{{Source: SourceUser, Path: dir}}})
@@ -510,7 +510,7 @@ func TestRemoveLeavesNoSupersededBackupARecoveryCanResurrect(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range loaded.Plugins {
-		if p.ID == "qg.demo" {
+		if p.ID == "sakura.demo" {
 			t.Errorf("a removed plugin is loadable again")
 		}
 	}
@@ -518,15 +518,15 @@ func TestRemoveLeavesNoSupersededBackupARecoveryCanResurrect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := lock["qg.demo"]; ok {
+	if _, ok := lock["sakura.demo"]; ok {
 		t.Errorf("the lockfile still names a removed plugin")
 	}
 }
 
 func writeWorkspaceMarker(t *testing.T, workspace string, id string) {
 	t.Helper()
-	marker := []byte("qg-install-txn v1\ntarget " + id + "\n")
-	if err := os.WriteFile(filepath.Join(workspace, ".qg-install-txn"), marker, 0o600); err != nil {
+	marker := []byte("sakura-install-txn v1\ntarget " + id + "\n")
+	if err := os.WriteFile(filepath.Join(workspace, ".sakura-install-txn"), marker, 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -582,12 +582,12 @@ func (u interruptedUpdate) plantWorkspace(t *testing.T) string {
 		t.Fatal(err)
 	}
 	workspace := filepath.Dir(staged)
-	writeWorkspaceMarker(t, workspace, "qg.demo")
+	writeWorkspaceMarker(t, workspace, "sakura.demo")
 	return workspace
 }
 
 func (u interruptedUpdate) target() string {
-	return filepath.Join(u.dir, "qg.demo")
+	return filepath.Join(u.dir, "sakura.demo")
 }
 
 func (u interruptedUpdate) mustRename(t *testing.T, from string, to string) {
@@ -603,7 +603,7 @@ func (u interruptedUpdate) publishNewEntry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lock["qg.demo"] = LockEntry{Source: u.newSource, Hash: u.newHash}
+	lock["sakura.demo"] = LockEntry{Source: u.newSource, Hash: u.newHash}
 	if err := writeLock(u.dir, lock); err != nil {
 		t.Fatal(err)
 	}
@@ -702,7 +702,7 @@ func assertRecovered(t *testing.T, u interruptedUpdate, workspace string, want r
 	if err != nil {
 		t.Fatal(err)
 	}
-	entry := lock["qg.demo"]
+	entry := lock["sakura.demo"]
 	if entry.Source != want.source {
 		t.Errorf("lock source = %q, want %q", entry.Source, want.source)
 	}
@@ -715,7 +715,7 @@ func assertRecovered(t *testing.T, u interruptedUpdate, workspace string, want r
 	}
 	found := false
 	for _, plugin := range loaded.Plugins {
-		if plugin.ID != "qg.demo" {
+		if plugin.ID != "sakura.demo" {
 			continue
 		}
 		found = true
@@ -737,14 +737,14 @@ func assertRecovered(t *testing.T, u interruptedUpdate, workspace string, want r
 
 func assertRemovedForGood(t *testing.T, dir string) {
 	t.Helper()
-	if _, err := os.Stat(filepath.Join(dir, "qg.demo")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, "sakura.demo")); !os.IsNotExist(err) {
 		t.Errorf("a removed plugin is on disk again: %v", err)
 	}
 	lock, err := ReadLock(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := lock["qg.demo"]; ok {
+	if _, ok := lock["sakura.demo"]; ok {
 		t.Errorf("the lockfile still names a removed plugin")
 	}
 	loaded, err := Load(LoadOptions{Roots: []Root{{Source: SourceUser, Path: dir}}})
@@ -752,7 +752,7 @@ func assertRemovedForGood(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 	for _, plugin := range loaded.Plugins {
-		if plugin.ID == "qg.demo" {
+		if plugin.ID == "sakura.demo" {
 			t.Errorf("a removed plugin is loadable again")
 		}
 	}
@@ -764,12 +764,12 @@ func TestInstallResolvesEveryInterruptedUpdateState(t *testing.T) {
 			u := seedInterruptedUpdate(t)
 			workspace := state.plant(t, u)
 
-			if err := installOther(t, u.dir, "qg.other"); err != nil {
+			if err := installOther(t, u.dir, "sakura.other"); err != nil {
 				t.Fatalf("install after the interrupted update: %v", err)
 			}
 			assertRecovered(t, u, workspace, state.want(u))
 
-			if err := installOther(t, u.dir, "qg.third"); err != nil {
+			if err := installOther(t, u.dir, "sakura.third"); err != nil {
 				t.Fatalf("second recovery pass: %v", err)
 			}
 			assertRecovered(t, u, workspace, state.want(u))
@@ -783,12 +783,12 @@ func TestRemoveResolvesEveryInterruptedUpdateStateAndSticks(t *testing.T) {
 			u := seedInterruptedUpdate(t)
 			state.plant(t, u)
 
-			if err := Remove(u.dir, "qg.demo"); err != nil {
+			if err := Remove(u.dir, "sakura.demo"); err != nil {
 				t.Fatalf("remove after the interrupted update: %v", err)
 			}
 			assertRemovedForGood(t, u.dir)
 
-			if err := installOther(t, u.dir, "qg.other"); err != nil {
+			if err := installOther(t, u.dir, "sakura.other"); err != nil {
 				t.Fatalf("install after the removal: %v", err)
 			}
 			assertRemovedForGood(t, u.dir)
@@ -809,13 +809,13 @@ func assertUntouched(t *testing.T, u interruptedUpdate, generation string, want 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lock["qg.demo"] != want {
-		t.Errorf("lock entry = %+v, want %+v", lock["qg.demo"], want)
+	if lock["sakura.demo"] != want {
+		t.Errorf("lock entry = %+v, want %+v", lock["sakura.demo"], want)
 	}
-	if _, ok := lock["qg.other"]; ok {
+	if _, ok := lock["sakura.other"]; ok {
 		t.Errorf("the aborted install still published its own entry")
 	}
-	if _, err := os.Stat(filepath.Join(u.dir, "qg.other")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(u.dir, "sakura.other")); !os.IsNotExist(err) {
 		t.Errorf("the aborted install still wrote its tree: %v", err)
 	}
 }
@@ -830,16 +830,16 @@ func TestInterruptedUpdateMatchingNeitherTreeAbortsBothCallers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lock["qg.demo"] = unmatched
+	lock["sakura.demo"] = unmatched
 	if err := writeLock(u.dir, lock); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := installOther(t, u.dir, "qg.other"); err == nil {
+	if err := installOther(t, u.dir, "sakura.other"); err == nil {
 		t.Errorf("Install did not report the unresolved transaction")
 	}
 	assertUntouched(t, u, "new", unmatched)
-	if err := Remove(u.dir, "qg.demo"); err == nil {
+	if err := Remove(u.dir, "sakura.demo"); err == nil {
 		t.Errorf("Remove did not report the unresolved transaction")
 	}
 	assertUntouched(t, u, "new", unmatched)
@@ -857,10 +857,10 @@ func TestInterruptedUpdateWithAnUnreadableLockAbortsBothCallers(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := installOther(t, u.dir, "qg.other"); err == nil {
+	if err := installOther(t, u.dir, "sakura.other"); err == nil {
 		t.Errorf("Install did not report the unresolved transaction")
 	}
-	if err := Remove(u.dir, "qg.demo"); err == nil {
+	if err := Remove(u.dir, "sakura.demo"); err == nil {
 		t.Errorf("Remove did not report the unresolved transaction")
 	}
 	data, err := os.ReadFile(filepath.Join(u.target(), "generation.txt"))
@@ -892,10 +892,10 @@ func TestAFailedRestoreAbortsBothCallers(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(workspace, 0o755) })
 
-	if err := installOther(t, u.dir, "qg.other"); err == nil {
+	if err := installOther(t, u.dir, "sakura.other"); err == nil {
 		t.Errorf("Install did not report the failed restore")
 	}
-	if err := Remove(u.dir, "qg.demo"); err == nil {
+	if err := Remove(u.dir, "sakura.demo"); err == nil {
 		t.Errorf("Remove did not report the failed restore")
 	}
 	if _, err := os.Stat(u.target()); !os.IsNotExist(err) {
@@ -905,10 +905,10 @@ func TestAFailedRestoreAbortsBothCallers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lock["qg.demo"] != (LockEntry{Source: u.oldSource, Hash: u.oldHash}) {
-		t.Errorf("lock entry = %+v, want the untouched old entry", lock["qg.demo"])
+	if lock["sakura.demo"] != (LockEntry{Source: u.oldSource, Hash: u.oldHash}) {
+		t.Errorf("lock entry = %+v, want the untouched old entry", lock["sakura.demo"])
 	}
-	if _, ok := lock["qg.other"]; ok {
+	if _, ok := lock["sakura.other"]; ok {
 		t.Errorf("the aborted install still published its own entry")
 	}
 	if _, err := os.Stat(filepath.Join(workspace, "previous")); err != nil {
@@ -925,11 +925,11 @@ func TestInterruptedUpdateWithNoLockEntryAbortsTheCaller(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	delete(lock, "qg.demo")
+	delete(lock, "sakura.demo")
 	if err := writeLock(u.dir, lock); err != nil {
 		t.Fatal(err)
 	}
-	err = installOther(t, u.dir, "qg.other")
+	err = installOther(t, u.dir, "sakura.other")
 
 	if err == nil {
 		t.Fatal("a live tree the lockfile does not describe must stop the caller")
@@ -939,23 +939,23 @@ func TestInterruptedUpdateWithNoLockEntryAbortsTheCaller(t *testing.T) {
 
 func TestAnUnrelatedTreeAtTheTargetIsNeverReplaced(t *testing.T) {
 	dir := t.TempDir()
-	workspace, err := os.MkdirTemp(dir, ".qg-install-txn-")
+	workspace, err := os.MkdirTemp(dir, ".sakura-install-txn-")
 	if err != nil {
 		t.Fatal(err)
 	}
-	marker := []byte("qg-install-txn v1\ntarget qg.demo\n")
-	if err := os.WriteFile(filepath.Join(workspace, ".qg-install-txn"), marker, 0o600); err != nil {
+	marker := []byte("sakura-install-txn v1\ntarget sakura.demo\n")
+	if err := os.WriteFile(filepath.Join(workspace, ".sakura-install-txn"), marker, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	backup := filepath.Join(workspace, "previous")
 	writeSourcePlugin(t, backup, validManifest())
-	mine := filepath.Join(dir, "qg.demo")
+	mine := filepath.Join(dir, "sakura.demo")
 	writeSourcePlugin(t, mine, validManifest())
 	if err := os.WriteFile(filepath.Join(mine, "mycode.txt"), []byte("my work"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	err = installOther(t, dir, "qg.other")
+	err = installOther(t, dir, "sakura.other")
 
 	if err == nil {
 		t.Fatal("recovery must not act on a tree the lockfile does not describe")
@@ -975,12 +975,12 @@ func TestInterruptedUpdateWithAHashlessLockEntryAbortsTheCaller(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lock["qg.demo"] = hashless
+	lock["sakura.demo"] = hashless
 	if err := writeLock(u.dir, lock); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := installOther(t, u.dir, "qg.other"); err == nil {
+	if err := installOther(t, u.dir, "sakura.other"); err == nil {
 		t.Errorf("Install did not report the unresolved transaction")
 	}
 	assertUntouched(t, u, "new", hashless)
@@ -993,8 +993,8 @@ type interruptedCaller struct {
 
 func interruptedCallers() []interruptedCaller {
 	return []interruptedCaller{
-		{name: "install", run: func(t *testing.T, dir string) error { return installOther(t, dir, "qg.other") }},
-		{name: "remove", run: func(t *testing.T, dir string) error { return Remove(dir, "qg.demo") }},
+		{name: "install", run: func(t *testing.T, dir string) error { return installOther(t, dir, "sakura.other") }},
+		{name: "remove", run: func(t *testing.T, dir string) error { return Remove(dir, "sakura.demo") }},
 	}
 }
 
@@ -1022,7 +1022,7 @@ func TestAFailedRetirementAbortsBothCallers(t *testing.T) {
 
 func TestRecoveryLeavesAPrefixCollidingDirectoryAlone(t *testing.T) {
 	dir := t.TempDir()
-	collided := filepath.Join(dir, ".qg-install-txn-notes")
+	collided := filepath.Join(dir, ".sakura-install-txn-notes")
 	previous := filepath.Join(collided, "previous")
 	if err := os.MkdirAll(previous, 0o755); err != nil {
 		t.Fatal(err)
@@ -1030,11 +1030,11 @@ func TestRecoveryLeavesAPrefixCollidingDirectoryAlone(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(previous, "SKILL.md"), []byte("notes\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(collided, "target"), []byte("qg.demo"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(collided, "target"), []byte("sakura.demo"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := installOther(t, dir, "qg.other"); err != nil {
+	if err := installOther(t, dir, "sakura.other"); err != nil {
 		t.Fatalf("install alongside a prefix colliding directory: %v", err)
 	}
 	data, err := os.ReadFile(filepath.Join(previous, "SKILL.md"))
@@ -1044,7 +1044,7 @@ func TestRecoveryLeavesAPrefixCollidingDirectoryAlone(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(collided, "target")); err != nil {
 		t.Errorf("the colliding directory lost a file: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "qg.demo")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, "sakura.demo")); !os.IsNotExist(err) {
 		t.Errorf("recovery published content it does not own: %v", err)
 	}
 }

@@ -11,7 +11,7 @@ type EffortModel struct {
 	API       []ReasoningEffort
 }
 
-func defaultQGReasoningEfforts() []ReasoningEffort {
+func defaultSakuraReasoningEfforts() []ReasoningEffort {
 	return []ReasoningEffort{ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortHigh, ReasoningEffortXHigh, ReasoningEffortMax}
 }
 
@@ -56,14 +56,14 @@ func (model EffortModel) Offered() []ReasoningEffort {
 		return append([]ReasoningEffort{}, model.API...)
 	case len(model.Declared) > 0:
 		return append([]ReasoningEffort{}, model.Declared...)
-	case model.Provider != ProviderQG:
+	case model.Provider != ProviderSakura:
 		return nil
 	}
 	if efforts := reasoningEffortsForModelName(model.ID); len(efforts) > 0 {
 		return efforts
 	}
 	if model.Reasoning {
-		return defaultQGReasoningEfforts()
+		return defaultSakuraReasoningEfforts()
 	}
 	return nil
 }

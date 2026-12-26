@@ -8,42 +8,42 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/tools"
 )
 
 func TestRunMCPCheckWarnsMissingEnv(t *testing.T) {
-	os.Unsetenv("QG_TEST_EXPAND_DEFINITELY_MISSING")
+	os.Unsetenv("SAKURA_TEST_EXPAND_DEFINITELY_MISSING")
 	cwd := t.TempDir()
 	var stdout, stderr bytes.Buffer
 	exitCode := runWithDeps([]string{"mcp", "check", "srv"}, &stdout, &stderr, appDeps{
 		getwd: func() (string, error) { return cwd, nil },
 		resolveMCPConfig: func(workspaceRoot string, _ bool) (config.MCPConfig, error) {
 			return config.MCPConfig{Servers: map[string]config.MCPServerConfig{
-				"srv": {Type: "http", URL: "https://${QG_TEST_EXPAND_DEFINITELY_MISSING}/mcp"},
+				"srv": {Type: "http", URL: "https://${SAKURA_TEST_EXPAND_DEFINITELY_MISSING}/mcp"},
 			}}, nil
 		},
 	})
 	if exitCode != exitCrash {
 		t.Fatalf("exitCode = %d, want crash with missing-var report", exitCode)
 	}
-	if !strings.Contains(stderr.String(), "QG_TEST_EXPAND_DEFINITELY_MISSING") {
+	if !strings.Contains(stderr.String(), "SAKURA_TEST_EXPAND_DEFINITELY_MISSING") {
 		t.Fatalf("stderr does not name the missing variable:\n%s", stderr.String())
 	}
 }
 
 func TestRegisterExpandsMissingEnvToEmpty(t *testing.T) {
-	os.Unsetenv("QG_TEST_EXPAND_DEFINITELY_MISSING")
+	os.Unsetenv("SAKURA_TEST_EXPAND_DEFINITELY_MISSING")
 	cwd := t.TempDir()
 	registered := config.MCPConfig{}
 	runtime, _, err := registerMCPToolsForWorkspace(context.Background(), t.TempDir(), tools.NewRegistry(), appDeps{
 		userConfigPath: func() (string, error) {
-			return filepath.Join(t.TempDir(), "qg", "config.json"), nil
+			return filepath.Join(t.TempDir(), "sakura", "config.json"), nil
 		},
 		resolveMCPConfig: func(workspaceRoot string, _ bool) (config.MCPConfig, error) {
 			return config.MCPConfig{Servers: map[string]config.MCPServerConfig{
-				"r": {Type: "http", URL: "http://127.0.0.1:1/mcp", Headers: map[string]string{"X-K": "${QG_TEST_EXPAND_DEFINITELY_MISSING:-dflt}"}},
+				"r": {Type: "http", URL: "http://127.0.0.1:1/mcp", Headers: map[string]string{"X-K": "${SAKURA_TEST_EXPAND_DEFINITELY_MISSING:-dflt}"}},
 			}}, nil
 		},
 		newMCPStore: func() (*mcp.PermissionStore, error) { return nil, nil },

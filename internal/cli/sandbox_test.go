@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/config"
+	"sakura/internal/sandbox"
+	"sakura/internal/testutil"
 )
 
 func TestRunSandboxGrantsAllowListDenyRevokeAndClear(t *testing.T) {
@@ -307,7 +307,7 @@ func TestRunSandboxPolicyInspectTextAndJSON(t *testing.T) {
 			} else {
 				output := stdout.String()
 				for _, want := range []string{
-					"QG sandbox policy",
+					"Sakura sandbox policy",
 					"backend: unavailable",
 					"target_backend: windows-restricted-token",
 					"support_level: unavailable",
@@ -468,7 +468,7 @@ func TestRunSandboxPolicyJSONGoldenIncludesManagerBaselineFields(t *testing.T) {
 	t.Setenv("TMPDIR", "")
 	t.Setenv("TEMP", "")
 	t.Setenv("TMP", "")
-	t.Setenv("QG_OAUTH_STORAGE", "")
+	t.Setenv("SAKURA_OAUTH_STORAGE", "")
 	t.Setenv("HOME", emptyHome)
 	t.Setenv("USERPROFILE", emptyHome)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(emptyHome, ".config"))
@@ -483,8 +483,8 @@ func TestRunSandboxPolicyJSONGoldenIncludesManagerBaselineFields(t *testing.T) {
 	t.Setenv("DOCKER_CONFIG", "")
 	t.Setenv("KUBECONFIG", "")
 	t.Setenv("GNUPGHOME", "")
-	t.Setenv("QG_OAUTH_TOKENS_PATH", "")
-	t.Setenv("QG_MCP_OAUTH_TOKENS_PATH", "")
+	t.Setenv("SAKURA_OAUTH_TOKENS_PATH", "")
+	t.Setenv("SAKURA_MCP_OAUTH_TOKENS_PATH", "")
 	store := newSandboxTestStore(t)
 	workspace := t.TempDir()
 	deps := appDeps{
@@ -570,7 +570,7 @@ func normalizeSandboxPolicyFileSystem(t *testing.T, fileSystem map[string]any, t
 			filepath.Join(credentialHome, ".docker", "config.json"),
 			filepath.Join(credentialHome, ".config", "gh"),
 			filepath.Join(credentialHome, ".config", "gcloud"),
-			filepath.Join(credentialHome, ".config", "qg"),
+			filepath.Join(credentialHome, ".config", "sakura"),
 		}
 	}
 	gotDenyRead := jsonStringSlice(fileSystem["denyReadIfExists"])
@@ -582,7 +582,7 @@ func normalizeSandboxPolicyFileSystem(t *testing.T, fileSystem map[string]any, t
 	wantCarveouts := []string(nil)
 	wantEnsureDirs := []string(nil)
 	{
-		zeroDir := filepath.Join(credentialHome, ".config", "qg")
+		zeroDir := filepath.Join(credentialHome, ".config", "sakura")
 		wantCarveouts = []string{
 			filepath.Join(zeroDir, "plugins"),
 			filepath.Join(zeroDir, "specialists"),
@@ -768,7 +768,7 @@ func TestRunSandboxPolicyEffectiveTextAndJSON(t *testing.T) {
 		}
 		output := stdout.String()
 		for _, want := range []string{
-			"QG effective sandbox policy",
+			"Sakura effective sandbox policy",
 			"mode: enforce",
 			"network: deny",
 			"enforce_workspace: true",
@@ -1127,7 +1127,7 @@ func TestNormalizeSandboxPolicyFileSystemWithoutTempRoots(t *testing.T) {
 		"writeRoots": []any{map[string]any{
 			"root":                   "$WORKSPACE",
 			"readOnlySubpaths":       []any{`$WORKSPACE\.git\hooks`},
-			"protectedMetadataNames": []any{".qg", ".agents"},
+			"protectedMetadataNames": []any{".sakura", ".agents"},
 		}},
 		"denyReadIfExists": []any{
 			filepath.Join(home, ".ssh"),
@@ -1143,14 +1143,14 @@ func TestNormalizeSandboxPolicyFileSystemWithoutTempRoots(t *testing.T) {
 			filepath.Join(home, ".docker", "config.json"),
 			filepath.Join(home, ".config", "gh"),
 			filepath.Join(home, ".config", "gcloud"),
-			filepath.Join(home, ".config", "qg"),
+			filepath.Join(home, ".config", "sakura"),
 		},
 		"denyReadCarveouts": []any{
-			filepath.Join(home, ".config", "qg", "plugins"),
-			filepath.Join(home, ".config", "qg", "specialists"),
-			filepath.Join(home, ".config", "qg", "commands"),
+			filepath.Join(home, ".config", "sakura", "plugins"),
+			filepath.Join(home, ".config", "sakura", "specialists"),
+			filepath.Join(home, ".config", "sakura", "commands"),
 		},
-		"ensureDenyReadDirs":   []any{filepath.Join(home, ".config", "qg")},
+		"ensureDenyReadDirs":   []any{filepath.Join(home, ".config", "sakura")},
 		"includePlatformRoots": true,
 		"allowTemp":            true,
 	}

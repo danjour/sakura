@@ -4,9 +4,9 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/config"
+	"sakura/internal/envstr"
+	"sakura/internal/providercatalog"
 )
 
 type Action struct {
@@ -29,7 +29,7 @@ func SetupCommandWithModel(descriptor providercatalog.Descriptor, name string, m
 }
 
 func setupCommand(descriptor providercatalog.Descriptor, name string, model string, setActive bool) string {
-	parts := []string{"qg", "providers", "add", strings.TrimSpace(descriptor.ID)}
+	parts := []string{"sakura", "providers", "add", strings.TrimSpace(descriptor.ID)}
 	if name = strings.TrimSpace(name); name != "" {
 		parts = append(parts, "--name", name)
 	}
@@ -52,7 +52,7 @@ func setupCommand(descriptor providercatalog.Descriptor, name string, model stri
 }
 
 func UseCommand(name string) string {
-	parts := []string{"qg", "providers", "use"}
+	parts := []string{"sakura", "providers", "use"}
 	if name = strings.TrimSpace(name); name != "" {
 		parts = append(parts, name)
 	}
@@ -60,7 +60,7 @@ func UseCommand(name string) string {
 }
 
 func CheckCommand(name string, connectivity bool) string {
-	parts := []string{"qg", "providers", "check"}
+	parts := []string{"sakura", "providers", "check"}
 	if name = strings.TrimSpace(name); name != "" {
 		parts = append(parts, name)
 	}
@@ -82,7 +82,7 @@ func MissingCredentialAction(profile config.ProviderProfile) (Action, bool) {
 	detail := "Set an API key before using this provider."
 	command := "set API_KEY in your shell"
 	if advice.envVar != "" {
-		display := providercatalog.DisplayKeyEnv(advice.envVar)
+		display := advice.envVar
 		detail = "Set " + display + " to your provider API key before using this provider."
 		command = "set " + display + " in your shell"
 	}

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/repoinfo"
+	"sakura/internal/repoinfo"
 )
 
 func BuildPrompt(ctx context.Context, cwd string, now time.Time) string {

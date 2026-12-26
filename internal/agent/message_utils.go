@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuraruntime"
 )
 
 func isImageRejectionError(err error) bool {
@@ -59,8 +59,8 @@ func scrubInterceptedOutput(output string) (string, bool) {
 
 func appendAbortedToolResults(messages []Message, remaining []ToolCall) []Message {
 	for _, call := range remaining {
-		messages = append(messages, qgruntime.Message{
-			Role:               qgruntime.MessageRoleTool,
+		messages = append(messages, sakuraruntime.Message{
+			Role:               sakuraruntime.MessageRoleTool,
 			Content:            abortedToolResultNotice,
 			ToolCallID:         call.ID,
 			ToolCallProviderID: call.ProviderCallID,
@@ -78,57 +78,57 @@ func copyMessages(messages []Message) []Message {
 			copied[index].ToolCalls = append([]ToolCall{}, message.ToolCalls...)
 		}
 		if message.Reasoning != nil {
-			copied[index].Reasoning = append([]qgruntime.ReasoningBlock{}, message.Reasoning...)
+			copied[index].Reasoning = append([]sakuraruntime.ReasoningBlock{}, message.Reasoning...)
 		}
 		if message.ChangedFiles != nil {
 			copied[index].ChangedFiles = append([]string(nil), message.ChangedFiles...)
 		}
 		if message.ClientTools != nil {
-			copied[index].ClientTools = append([]qgruntime.ClientToolUse(nil), message.ClientTools...)
+			copied[index].ClientTools = append([]sakuraruntime.ClientToolUse(nil), message.ClientTools...)
 		}
-		copied[index].Images = qgruntime.CloneImageBlocks(message.Images)
+		copied[index].Images = sakuraruntime.CloneImageBlocks(message.Images)
 	}
 	return copied
 }
 
-func toolResultImageMessage(result ToolResult) (qgruntime.Message, bool) {
-	images := make([]qgruntime.ImageBlock, 0, len(result.Images))
+func toolResultImageMessage(result ToolResult) (sakuraruntime.Message, bool) {
+	images := make([]sakuraruntime.ImageBlock, 0, len(result.Images))
 	for _, image := range result.Images {
 		if len(image.Data) == 0 {
 			continue
 		}
-		mediaType := qgruntime.NormalizeImageMediaType(image.MediaType)
+		mediaType := sakuraruntime.NormalizeImageMediaType(image.MediaType)
 		if mediaType == "" {
 			continue
 		}
-		images = append(images, qgruntime.ImageBlock{MediaType: mediaType, Data: image.Data})
+		images = append(images, sakuraruntime.ImageBlock{MediaType: mediaType, Data: image.Data})
 	}
 	if len(images) == 0 {
-		return qgruntime.Message{}, false
+		return sakuraruntime.Message{}, false
 	}
 	label := result.Name
 	if label == "" {
 		label = "tool"
 	}
-	return qgruntime.Message{
-		Role:    qgruntime.MessageRoleUser,
+	return sakuraruntime.Message{
+		Role:    sakuraruntime.MessageRoleUser,
 		Content: "Image output from " + label + ":",
 		Images:  images,
 	}, true
 }
 
-func seedRunMessages(promptParts systemPromptParts, prompt string, options Options) []qgruntime.Message {
-	messages := qgruntime.SeedMessagesWithImages(promptParts.prompt, prompt, options.Images)
+func seedRunMessages(promptParts systemPromptParts, prompt string, options Options) []sakuraruntime.Message {
+	messages := sakuraruntime.SeedMessagesWithImages(promptParts.prompt, prompt, options.Images)
 	if len(options.Continuation) > 0 {
-		if options.Continuation[0].Role == qgruntime.MessageRoleSystem {
+		if options.Continuation[0].Role == sakuraruntime.MessageRoleSystem {
 			messages = append(copyMessages(options.Continuation), continuationUserMessage(promptParts, options, prompt))
 		} else {
-			messages = append([]qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: promptParts.prompt}}, copyMessages(options.Continuation)...)
-			messages = append(messages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: prompt, Images: qgruntime.CloneImageBlocks(options.Images)})
+			messages = append([]sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: promptParts.prompt}}, copyMessages(options.Continuation)...)
+			messages = append(messages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: prompt, Images: sakuraruntime.CloneImageBlocks(options.Images)})
 		}
 	}
 	for _, message := range options.ExtraUserMessages {
-		if message.Role != qgruntime.MessageRoleUser {
+		if message.Role != sakuraruntime.MessageRoleUser {
 			continue
 		}
 		if strings.TrimSpace(message.Content) == "" {

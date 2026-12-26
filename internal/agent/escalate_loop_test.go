@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestOptionsModelSwitcherFieldExists(t *testing.T) {
@@ -36,7 +36,7 @@ func TestToolResultRequestedModelFieldExists(t *testing.T) {
 	if result.RequestedModel != "claude-opus-4.1" {
 		t.Fatalf("expected RequestedModel to round-trip, got %q", result.RequestedModel)
 	}
-	_ = qgruntime.MessageRoleAssistant
+	_ = sakuraruntime.MessageRoleAssistant
 }
 
 type escalatingTool struct {
@@ -97,16 +97,16 @@ func TestExecuteToolCallNoEscalationMetaLeavesRequestedModelEmpty(t *testing.T) 
 	}
 }
 
-func escalateThenAnswerTurns(answer string) [][]qgruntime.StreamEvent {
-	return [][]qgruntime.StreamEvent{
+func escalateThenAnswerTurns(answer string) [][]sakuraruntime.StreamEvent {
+	return [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "escalate"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "escalate"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: answer},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: answer},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}
 }
@@ -116,10 +116,10 @@ func TestRunSwitchesProviderOnEscalationRequest(t *testing.T) {
 	registry.Register(escalatingTool{target: "claude-opus-4.1"})
 
 	firstProvider := &mockProvider{turns: escalateThenAnswerTurns("done")}
-	secondProvider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	secondProvider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventText, Content: "answered on the upgraded model"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "answered on the upgraded model"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
@@ -202,7 +202,7 @@ func TestRunEscalationSwitcherErrorIsNonFatal(t *testing.T) {
 	}
 	var sawNote bool
 	for _, m := range provider.requests[1].Messages {
-		if m.Role == qgruntime.MessageRoleUser && strings.Contains(strings.ToLower(m.Content), "could not switch") {
+		if m.Role == sakuraruntime.MessageRoleUser && strings.Contains(strings.ToLower(m.Content), "could not switch") {
 			sawNote = true
 		}
 	}
@@ -245,19 +245,19 @@ func TestRunSwitchesAtMostOncePerTurn(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(escalatingTool{target: "claude-opus-4.1"})
 
-	firstProvider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	firstProvider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "escalate"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c2", ToolName: "escalate"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c2"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "escalate"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c2", ToolName: "escalate"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c2"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
-	secondProvider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	secondProvider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 

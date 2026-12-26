@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 type probeTool struct {
@@ -86,11 +86,11 @@ func (tool *probeTool) Run(_ context.Context, args map[string]any) tools.Result 
 	return tools.Result{Status: tools.StatusOK, Output: "probe " + id}
 }
 
-func probeCallEvents(callID, toolName, id string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: toolName},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: fmt.Sprintf(`{"id":%q}`, id)},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: callID},
+func probeCallEvents(callID, toolName, id string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: toolName},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: fmt.Sprintf(`{"id":%q}`, id)},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: callID},
 	}
 }
 
@@ -205,11 +205,11 @@ func TestRunExecutesConsecutiveReadsConcurrently(t *testing.T) {
 
 	turnOne := append(probeCallEvents("call-1", "probe_read", "a"), probeCallEvents("call-2", "probe_read", "b")...)
 	turnOne = append(turnOne, probeCallEvents("call-3", "probe_read", "c")...)
-	turnOne = append(turnOne, qgruntime.StreamEvent{Type: qgruntime.StreamEventDone})
+	turnOne = append(turnOne, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone})
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			turnOne,
-			{{Type: qgruntime.StreamEventText, Content: "done"}, {Type: qgruntime.StreamEventDone}},
+			{{Type: sakuraruntime.StreamEventText, Content: "done"}, {Type: sakuraruntime.StreamEventDone}},
 		},
 	}
 
@@ -230,7 +230,7 @@ func TestRunExecutesConsecutiveReadsConcurrently(t *testing.T) {
 	messages := provider.requests[1].Messages
 	var toolOrder []string
 	for _, message := range messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			toolOrder = append(toolOrder, message.ToolCallID)
 		}
 	}
@@ -251,11 +251,11 @@ func TestRunParallelReadsNeverSpanMutatingCall(t *testing.T) {
 	turnOne = append(turnOne, probeCallEvents("call-3", "probe_write", "w")...)
 	turnOne = append(turnOne, probeCallEvents("call-4", "probe_read", "r3")...)
 	turnOne = append(turnOne, probeCallEvents("call-5", "probe_read", "r4")...)
-	turnOne = append(turnOne, qgruntime.StreamEvent{Type: qgruntime.StreamEventDone})
+	turnOne = append(turnOne, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone})
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			turnOne,
-			{{Type: qgruntime.StreamEventText, Content: "done"}, {Type: qgruntime.StreamEventDone}},
+			{{Type: sakuraruntime.StreamEventText, Content: "done"}, {Type: sakuraruntime.StreamEventDone}},
 		},
 	}
 

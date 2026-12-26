@@ -9,8 +9,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/i18n"
+	"sakura/internal/tools"
 )
 
 func (m model) sidebarHasContent() bool {
@@ -65,7 +65,7 @@ func (m model) sidebarAgentHeader(width int) string {
 	if n == 0 {
 		return sidebarHeader(label, width)
 	}
-	return sidebarHeaderWithCount(label, fmt.Sprintf("%d", n), qgTheme.muted, width)
+	return sidebarHeaderWithCount(label, fmt.Sprintf("%d", n), sakuraTheme.muted, width)
 }
 
 var swarmSpawnRe = regexp.MustCompile(`as task (\S+) on team`)
@@ -196,24 +196,24 @@ func (m model) sidebarAgentRows(width int) ([]string, []sidebarAgentHit) {
 		var icon string
 		switch a.status {
 		case specialistRunning:
-			icon = qgTheme.accent.Render(m.spinnerGlyph())
+			icon = sakuraTheme.accent.Render(m.spinnerGlyph())
 		case specialistError:
-			icon = qgTheme.red.Render("✗")
+			icon = sakuraTheme.red.Render("✗")
 		default:
-			icon = qgTheme.green.Render("✓")
+			icon = sakuraTheme.green.Render("✓")
 		}
 		name := strings.TrimSpace(a.name)
 		if name == "" {
 			name = i18n.T("tui.notice.sidebar.agentFallback")
 		}
-		nameStyle := qgTheme.ink
+		nameStyle := sakuraTheme.ink
 		if a.status != specialistRunning && m.agentExitFading(a.completedAt) {
 			glyph := "✓"
 			if a.status == specialistError {
 				glyph = "✗"
 			}
-			icon = qgTheme.faint.Render(glyph)
-			nameStyle = qgTheme.faint
+			icon = sakuraTheme.faint.Render(glyph)
+			nameStyle = sakuraTheme.faint
 		}
 		lines = append(lines, " "+icon+" "+nameStyle.Render(truncateStep(name, room)))
 		if a.status != specialistRunning {
@@ -231,7 +231,7 @@ func (m model) sidebarAgentRows(width int) ([]string, []sidebarAgentHit) {
 			detail = i18n.T("tui.notice.sidebar.toolsCount", a.toolCount)
 		}
 		if detail != "" {
-			lines = append(lines, "   "+qgTheme.faint.Render("↳ "+truncateStep(detail, maxInt(2, room-2))))
+			lines = append(lines, "   "+sakuraTheme.faint.Render("↳ "+truncateStep(detail, maxInt(2, room-2))))
 		}
 	}
 	style := m.swarmNameStyle()
@@ -240,11 +240,11 @@ func (m model) sidebarAgentRows(width int) ([]string, []sidebarAgentHit) {
 			hits = append(hits, sidebarAgentHit{lineOffset: len(lines), sessionID: a.sessionID, title: a.name})
 		}
 		if a.finishing {
-			icon := qgTheme.green.Render("✓")
-			nameStyle := qgTheme.muted
+			icon := sakuraTheme.green.Render("✓")
+			nameStyle := sakuraTheme.muted
 			if m.agentExitFading(a.finishedAt) {
-				icon = qgTheme.faint.Render("✓")
-				nameStyle = qgTheme.faint
+				icon = sakuraTheme.faint.Render("✓")
+				nameStyle = sakuraTheme.faint
 			}
 			lines = append(lines, " "+icon+" "+nameStyle.Render(truncateStep(a.name, room)))
 			continue
@@ -252,10 +252,10 @@ func (m model) sidebarAgentRows(width int) ([]string, []sidebarAgentHit) {
 		nameRoom := room
 		suffix := ""
 		if st := strings.TrimSpace(a.state); st != "" && st != "running" {
-			suffix = " " + qgTheme.faint.Render(st)
+			suffix = " " + sakuraTheme.faint.Render(st)
 			nameRoom = maxInt(4, room-len(st)-1)
 		}
-		lines = append(lines, " "+qgTheme.accent.Render("•")+" "+style.Render(truncateStep(a.name, nameRoom))+suffix)
+		lines = append(lines, " "+sakuraTheme.accent.Render("•")+" "+style.Render(truncateStep(a.name, nameRoom))+suffix)
 	}
 	return lines, hits
 }
@@ -266,11 +266,11 @@ func (m model) agentExitFading(finishedAt time.Time) bool {
 
 func (m model) swarmNameStyle() lipgloss.Style {
 	if m.reducedMotion {
-		return qgTheme.blue
+		return sakuraTheme.blue
 	}
 	styles := swarmPulseStyles()
 	if len(styles) == 0 {
-		return qgTheme.blue
+		return sakuraTheme.blue
 	}
 	n := len(styles)
 	period := 2 * (n - 1)
@@ -286,11 +286,8 @@ func (m model) swarmNameStyle() lipgloss.Style {
 }
 
 func swarmPulseStyles() []lipgloss.Style {
-	fg := qgTheme.blue.GetForeground()
-	dim := qgTheme.muted.GetForeground()
-	if fg == nil || dim == nil {
-		return nil
-	}
+	fg := sakuraTheme.blue.GetForeground()
+	dim := sakuraTheme.muted.GetForeground()
 	blend := lipgloss.Blend1D(12, fg, dim)
 	if len(blend) > 5 {
 		blend = blend[:5]
@@ -335,11 +332,11 @@ var nameFillerWords = map[string]bool{
 }
 
 func sidebarHeader(label string, _ int) string {
-	return qgTheme.muted.Bold(true).Render(strings.ToUpper(label))
+	return sakuraTheme.muted.Bold(true).Render(strings.ToUpper(label))
 }
 
 func sidebarHeaderWithCount(label, count string, countStyle lipgloss.Style, width int) string {
-	left := qgTheme.muted.Bold(true).Render(strings.ToUpper(label))
+	left := sakuraTheme.muted.Bold(true).Render(strings.ToUpper(label))
 	right := countStyle.Render(count)
 	gap := width - lipgloss.Width(left) - lipgloss.Width(right)
 	if gap < 1 {
@@ -361,9 +358,9 @@ func (m model) sidebarPlanHeader(width int) string {
 			done++
 		}
 	}
-	countStyle := qgTheme.accent
+	countStyle := sakuraTheme.accent
 	if done == total {
-		countStyle = qgTheme.green
+		countStyle = sakuraTheme.green
 	}
 	return sidebarHeaderWithCount(label, fmt.Sprintf("%d/%d", done, total), countStyle, width)
 }
@@ -379,17 +376,17 @@ func (m model) sidebarPlanLines(width int) []string {
 		var icon, body string
 		switch step.status {
 		case "completed":
-			icon = qgTheme.green.Render("✓")
-			body = qgTheme.muted.Render(truncateStep(step.content, room))
+			icon = sakuraTheme.green.Render("✓")
+			body = sakuraTheme.muted.Render(truncateStep(step.content, room))
 		case "in_progress":
-			icon = qgTheme.accent.Render("•")
-			body = qgTheme.ink.Render(truncateStep(step.content, room))
+			icon = sakuraTheme.accent.Render("•")
+			body = sakuraTheme.ink.Render(truncateStep(step.content, room))
 		case "failed":
-			icon = qgTheme.red.Render("✗")
-			body = qgTheme.muted.Render(truncateStep(step.content, room))
+			icon = sakuraTheme.red.Render("✗")
+			body = sakuraTheme.muted.Render(truncateStep(step.content, room))
 		default:
-			icon = qgTheme.faint.Render("○")
-			body = qgTheme.faint.Render(truncateStep(step.content, room))
+			icon = sakuraTheme.faint.Render("○")
+			body = sakuraTheme.faint.Render(truncateStep(step.content, room))
 		}
 		lines = append(lines, " "+icon+" "+body)
 	}
@@ -414,11 +411,11 @@ func (m model) sidebarActivityLines(width, budget int) []string {
 		if row.kind != rowToolResult || !isPlanWorkTool(row.tool) {
 			continue
 		}
-		glyph := qgTheme.green.Render("✓")
+		glyph := sakuraTheme.green.Render("✓")
 		if row.status == tools.StatusError {
-			glyph = qgTheme.red.Render("✗")
+			glyph = sakuraTheme.red.Render("✗")
 		}
-		work = append(work, " "+glyph+" "+qgTheme.muted.Render(truncateStep(m.activitySummary(row), room)))
+		work = append(work, " "+glyph+" "+sakuraTheme.muted.Render(truncateStep(m.activitySummary(row), room)))
 	}
 	live := ""
 	if m.activeRunID != 0 {
@@ -426,7 +423,7 @@ func (m model) sidebarActivityLines(width, budget int) []string {
 		if hint := m.quietGenerationHint(); hint != "" {
 			label = hint
 		}
-		live = " " + qgTheme.accent.Render("›") + " " + qgTheme.faint.Render(truncateStep(label, room))
+		live = " " + sakuraTheme.accent.Render("›") + " " + sakuraTheme.faint.Render(truncateStep(label, room))
 	}
 	lines := make([]string, 0, len(work)+1)
 	if live != "" {

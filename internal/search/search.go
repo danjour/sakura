@@ -11,10 +11,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/fsutil"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
+	"sakura/internal/sessions"
 )
 
 const (
@@ -195,7 +195,7 @@ func extendIndex(store *sessions.Store, session sessions.Metadata, index Index, 
 		now = time.Now
 	}
 	if index.SchemaVersion != indexSchema || index.SessionID != session.SessionID {
-		return Index{}, fmt.Errorf("qg search index cannot be extended")
+		return Index{}, fmt.Errorf("sakura search index cannot be extended")
 	}
 	lastSequence := 0
 	startOffset := int64(0)
@@ -210,18 +210,18 @@ func extendIndex(store *sessions.Store, session sessions.Metadata, index Index, 
 			startOffset = index.Entries[len(index.Entries)-2].EndOffset
 		}
 		if startOffset < 0 || anchorEndOffset <= startOffset {
-			return Index{}, fmt.Errorf("qg search index cannot be extended")
+			return Index{}, fmt.Errorf("sakura search index cannot be extended")
 		}
 	}
 	if index.SessionEventCount != lastSequence || session.EventCount <= lastSequence {
-		return Index{}, fmt.Errorf("qg search index cannot be extended")
+		return Index{}, fmt.Errorf("sakura search index cannot be extended")
 	}
 	records, err := store.ReadEventRecords(session.SessionID, startOffset)
 	if err != nil {
 		return Index{}, err
 	}
 	if len(records) == 0 {
-		return Index{}, fmt.Errorf("qg search index cannot be extended")
+		return Index{}, fmt.Errorf("sakura search index cannot be extended")
 	}
 	newRecords := records
 	if len(index.Entries) > 0 {
@@ -230,16 +230,16 @@ func extendIndex(store *sessions.Store, session sessions.Metadata, index Index, 
 		if anchor.Event.ID != anchorID || anchor.Event.Sequence != lastSequence || anchor.EndOffset != anchorEndOffset ||
 			anchor.Event.Type != last.Type || anchor.Event.CreatedAt != last.CreatedAt ||
 			ExtractText(redactedPayload(anchor.Event.Payload)) != last.Text {
-			return Index{}, fmt.Errorf("qg search index cannot be extended")
+			return Index{}, fmt.Errorf("sakura search index cannot be extended")
 		}
 		newRecords = records[1:]
 	}
 	if len(newRecords) == 0 || newRecords[len(newRecords)-1].Event.Sequence != session.EventCount {
-		return Index{}, fmt.Errorf("qg search index cannot be extended")
+		return Index{}, fmt.Errorf("sakura search index cannot be extended")
 	}
 	for index, record := range newRecords {
 		if record.Event.Sequence != lastSequence+1+index {
-			return Index{}, fmt.Errorf("qg search index cannot be extended")
+			return Index{}, fmt.Errorf("sakura search index cannot be extended")
 		}
 	}
 	extended := index
@@ -272,10 +272,10 @@ func indexEntry(sessionID string, record sessions.EventRecord) IndexEntry {
 func writeIndex(store *sessions.Store, index Index) error {
 	data, err := json.MarshalIndent(index, "", "  ")
 	if err != nil {
-		return fmt.Errorf("encode QG search index: %w", err)
+		return fmt.Errorf("encode Sakura search index: %w", err)
 	}
 	if err := fsutil.WriteFileAtomically(indexPath(store, index.SessionID), append(data, '\n'), 0o600); err != nil {
-		return fmt.Errorf("write QG search index: %w", err)
+		return fmt.Errorf("write Sakura search index: %w", err)
 	}
 	return nil
 }
@@ -400,7 +400,7 @@ func resolveSessions(store *sessions.Store, sessionID string) ([]sessions.Metada
 		return []sessions.Metadata{}, err
 	}
 	if session == nil {
-		return []sessions.Metadata{}, fmt.Errorf("qg session not found: %s", sessionID)
+		return []sessions.Metadata{}, fmt.Errorf("sakura session not found: %s", sessionID)
 	}
 	return []sessions.Metadata{*session}, nil
 }

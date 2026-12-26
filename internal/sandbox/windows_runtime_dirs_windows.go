@@ -34,10 +34,10 @@ func ensureWindowsSandboxRuntimeDirs(config WindowsSandboxCommandConfig) error {
 			}},
 		})
 		if err != nil {
-			return fmt.Errorf("re-grant windows sandbox runtime dir %s: %w — run `qg sandbox setup` from an elevated (Administrator) terminal", grant.Path, err)
+			return fmt.Errorf("re-grant windows sandbox runtime dir %s: %w — run `sakura sandbox setup` from an elevated (Administrator) terminal", grant.Path, err)
 		}
 		if !applied {
-			return fmt.Errorf("re-grant windows sandbox runtime dir %s did not apply — run `qg sandbox setup` from an elevated (Administrator) terminal", grant.Path)
+			return fmt.Errorf("re-grant windows sandbox runtime dir %s did not apply — run `sakura sandbox setup` from an elevated (Administrator) terminal", grant.Path)
 		}
 		_ = snapshot
 	}

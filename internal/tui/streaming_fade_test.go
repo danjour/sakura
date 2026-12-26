@@ -22,8 +22,8 @@ func rgbaOf(t *testing.T, s lipgloss.Style) color.RGBA {
 func TestStreamingFadePaletteMonotonic(t *testing.T) {
 	palette := buildStreamingFadePalette(streamingFadeSteps, lipgloss.Color(darkPalette.accent), lipgloss.Color(darkPalette.ink))
 	fresh := rgbaOf(t, palette[0])
-	if fresh.R != 0xb7 || fresh.G != 0xfe || fresh.B != 0x60 {
-		t.Errorf("palette[0] RGBA = %v, want {R:0xb7, G:0xfe, B:0x60} (accent)", fresh)
+	if acceptRGB(fresh) != acceptRGB(lipgloss.Color(darkPalette.accent)) {
+		t.Errorf("palette[0] RGBA = %v, want the accent", fresh)
 	}
 	last := rgbaOf(t, palette[streamingFadeSteps-1])
 	if last == fresh {
@@ -126,7 +126,7 @@ func TestAgeDimLineZeroBornAtReturnsBase(t *testing.T) {
 	out := ageDimLine("hello", time.Time{}, now, base)
 	want := base.Render("hello")
 	if out != want {
-		t.Errorf("qg-bornAt ageDimLine = %q, want %q (base render)", out, want)
+		t.Errorf("sakura-bornAt ageDimLine = %q, want %q (base render)", out, want)
 	}
 }
 
@@ -199,7 +199,7 @@ func TestResetStreamingFadeClearsState(t *testing.T) {
 		t.Errorf("resetStreamingFade left lineAges = %v, want nil", m.lineAges)
 	}
 	if !m.lastStreamActivity.IsZero() {
-		t.Errorf("resetStreamingFade left lastStreamActivity = %v, want qg", m.lastStreamActivity)
+		t.Errorf("resetStreamingFade left lastStreamActivity = %v, want sakura", m.lastStreamActivity)
 	}
 }
 
@@ -233,7 +233,7 @@ func TestStreamingLineBornAtOutOfRangeClampsToLast(t *testing.T) {
 func TestStreamingLineBornAtEmptyLineAgesReturnsZero(t *testing.T) {
 	got := streamingLineBornAt(0, 1, nil, time.Time{})
 	if !got.IsZero() {
-		t.Errorf("empty lineAges bornAt = %v, want qg", got)
+		t.Errorf("empty lineAges bornAt = %v, want sakura", got)
 	}
 }
 
@@ -241,7 +241,7 @@ func TestStyleStreamingLineFallsBackWhenFadeInactive(t *testing.T) {
 	m := model{}
 	m.fadeActive = false
 	out := m.styleStreamingLine("hello", 0, 1)
-	want := qgTheme.ink.Render("hello")
+	want := sakuraTheme.ink.Render("hello")
 	if out != want {
 		t.Errorf("styleStreamingLine with fadeActive=false = %q, want %q (base render)", out, want)
 	}
@@ -252,7 +252,7 @@ func TestStyleStreamingLineFallsBackWhenLineAgesNil(t *testing.T) {
 	m.fadeActive = true
 	m.lineAges = nil
 	out := m.styleStreamingLine("hello", 0, 1)
-	want := qgTheme.ink.Render("hello")
+	want := sakuraTheme.ink.Render("hello")
 	if out != want {
 		t.Errorf("styleStreamingLine with nil lineAges = %q, want %q (base render)", out, want)
 	}
@@ -262,7 +262,7 @@ func TestStyleStreamingLinePreservesHighlightedLines(t *testing.T) {
 	m := model{}
 	m.fadeActive = true
 	m.lineAges = []time.Time{time.Now()}
-	line := qgTheme.accent.Render("func") + " main()"
+	line := sakuraTheme.accent.Render("func") + " main()"
 	if out := m.styleStreamingLine(line, 0, 1); out != line {
 		t.Errorf("highlighted streaming line should be preserved, got %q want %q", out, line)
 	}

@@ -109,9 +109,9 @@ func emitToSink(sink Sink, event Event, message string) {
 
 func DefaultMessage(event Event) string {
 	if event == AwaitingInput {
-		return "QG: needs input"
+		return "Sakura: needs input"
 	}
-	return "QG: ready"
+	return "Sakura: ready"
 }
 
 func shouldEmit(cfg Config, _ Event, focused bool) bool {

@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/tools"
 )
 
 func acceptanceHermeticEnv(t *testing.T) string {
@@ -37,8 +37,8 @@ func acceptanceHermeticEnv(t *testing.T) string {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "xdg-state"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(root, "xdg-cache"))
 	t.Setenv("TMPDIR", filepath.Join(root, "tmp"))
-	t.Setenv("QG_CRED_STORAGE", "file")
-	for _, name := range []string{"MCP_TOOL_TIMEOUT", "MCP_TIMEOUT", "MAX_MCP_OUTPUT_TOKENS", "QG_TOOL_OUTPUT_CEILING_TOKENS"} {
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
+	for _, name := range []string{"MCP_TOOL_TIMEOUT", "MCP_TIMEOUT", "MAX_MCP_OUTPUT_TOKENS", "SAKURA_TOOL_OUTPUT_CEILING_TOKENS"} {
 		t.Setenv(name, "")
 		_ = os.Unsetenv(name)
 	}
@@ -256,8 +256,8 @@ func newAcceptanceSSEServer(t *testing.T, hangToolCall bool) *acceptanceSSEServe
 }
 
 const (
-	acceptanceHelperModeEnv  = "QG_ACCEPT_HELPER_MODE"
-	acceptanceHelperStateEnv = "QG_ACCEPT_HELPER_STATE"
+	acceptanceHelperModeEnv  = "SAKURA_ACCEPT_HELPER_MODE"
+	acceptanceHelperStateEnv = "SAKURA_ACCEPT_HELPER_STATE"
 )
 
 type acceptanceStdio struct {

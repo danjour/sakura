@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelcatalog"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providermodelcatalog"
 )
 
 type LocalRuntime struct {
@@ -90,14 +90,14 @@ func (runtime DetectedLocalRuntime) SetupAction() Action {
 	if model == "" && len(runtime.Models) > 0 {
 		return Action{
 			Label:  "Load a chat model",
-			Detail: "Detected " + name + " on " + runtime.BaseURL + " but no usable chat model ID was discovered. Load a chat model in " + name + ", then run qg providers detect again.",
+			Detail: "Detected " + name + " on " + runtime.BaseURL + " but no usable chat model ID was discovered. Load a chat model in " + name + ", then run sakura providers detect again.",
 		}
 	}
 	command := SetupCommandWithModel(descriptor, runtime.Name, model, true)
 	if command == "" {
 		return Action{
 			Label:  "Use interactive setup",
-			Detail: "A setup value cannot be safely included in a command for all supported shells. Run qg setup and select or enter the model there.",
+			Detail: "A setup value cannot be safely included in a command for all supported shells. Run sakura setup and select or enter the model there.",
 		}
 	}
 	detail := "Detected " + name + " on " + runtime.BaseURL + " — no API key required."

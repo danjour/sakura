@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
+	"sakura/internal/config"
+	"sakura/internal/fsutil"
 )
 
 type store struct {
@@ -21,7 +21,7 @@ func storeFilePath() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolve user config directory: %w", err)
 	}
-	return filepath.Join(dir, "qg", "trust.json"), nil
+	return filepath.Join(dir, "sakura", "trust.json"), nil
 }
 
 func normalize(workspaceRoot string) (string, error) {

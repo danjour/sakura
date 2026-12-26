@@ -5,27 +5,28 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 	"time"
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func meterFixture(t *testing.T, window int64, used int, receiptModel string) model {
 	t.Helper()
 	m := batchThreeLiveModel(t)
 	if window > 0 {
-		m.modelPickerLiveByProvider["qg"][0].APIModel.ContextLength = &window
+		m.modelPickerLiveByProvider["sakura"][0].APIModel.ContextLength = &window
 	}
 	if used > 0 {
-		m, _ = m.recordUsageEvent(receiptModel, qgruntime.Usage{InputTokens: used, OutputTokens: 10}, transcriptRow{})
+		m, _ = m.recordUsageEvent(receiptModel, sakuraruntime.Usage{InputTokens: used, OutputTokens: 10}, transcriptRow{})
 		if !m.meterLive {
 			t.Fatal("meter must go live after a recorded call")
 		}
@@ -103,8 +104,8 @@ func TestContextLevelBoundaries(t *testing.T) {
 }
 
 func TestContextLevelStylesResolveInDarkAndLightThemes(t *testing.T) {
-	previous := qgTheme
-	defer func() { qgTheme = previous }()
+	previous := sakuraTheme
+	defer func() { sakuraTheme = previous }()
 	for _, tc := range []struct {
 		name  string
 		dark  bool
@@ -119,7 +120,7 @@ func TestContextLevelStylesResolveInDarkAndLightThemes(t *testing.T) {
 		{"light high", false, contextLevelHigh, lightThemeRed()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, qgTheme = themeForMode(themeSystem, tc.dark)
+			_, sakuraTheme = themeForMode(themeSystem, tc.dark)
 			if got, want := tc.level.style().Render("━"), tc.want.Render("━"); got != want {
 				t.Fatalf("level %v rendered %q, want token %q", tc.level, got, want)
 			}
@@ -150,18 +151,18 @@ func TestContextMeterBorderFillCounts(t *testing.T) {
 		t.Fatalf("trace border has %d fill cells, want 1", n)
 	}
 	raw30 := m.composerDividerLine(80)
-	if !strings.Contains(raw30, qgTheme.accent.Render("╰")) {
+	if !strings.Contains(raw30, sakuraTheme.accent.Render("╰")) {
 		t.Fatalf("partial border should paint ╰ accent:\n%q", raw30)
 	}
-	if strings.Contains(raw30, qgTheme.accent.Render("╯")) {
+	if strings.Contains(raw30, sakuraTheme.accent.Render("╯")) {
 		t.Fatalf("partial border must not paint ╯ accent:\n%q", raw30)
 	}
 	mFull := meterFixture(t, 1000000, 1000000, batchMeterModelName(t))
 	raw := mFull.composerDividerLine(80)
-	if !strings.Contains(raw, qgTheme.red.Render("╯")) {
+	if !strings.Contains(raw, sakuraTheme.red.Render("╯")) {
 		t.Fatalf("full border should paint ╯ red:\n%q", raw)
 	}
-	if !strings.Contains(raw, qgTheme.red.Render("╰")) {
+	if !strings.Contains(raw, sakuraTheme.red.Render("╰")) {
 		t.Fatalf("full border should paint ╰ red:\n%q", raw)
 	}
 	if n := strings.Count(plainRender(t, raw), "─"); n != 0 {
@@ -177,31 +178,31 @@ func batchMeterModelName(t *testing.T) string {
 func TestContextMeterFollowsUsageAcrossModelSwitch(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
 	baseProfile := config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		BaseURL:      "https://api.quebragalho.dev/v1",
+		BaseURL:      gateway.BaseURL,
 		APIKey:       "sk-test",
 		Model:        "muse-ember-1.1",
 	}
 	m := newModel(context.Background(), Options{
-		ProviderName:    "qg",
+		ProviderName:    "sakura",
 		ModelName:       "muse-ember-1.1",
 		ProviderProfile: baseProfile,
 		Provider:        &fakeProvider{},
-		NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return &fakeProvider{}, nil
 		},
 	})
 	window1M := int64(1000000)
 	window500k := int64(500000)
 	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{
-		"qg": {
-			{ID: "muse-ember-1.1", Source: "live", APIModel: &qgaccount.ModelInfo{ID: "muse-ember-1.1", ContextLength: &window1M}},
-			{ID: "other-model", Source: "live", APIModel: &qgaccount.ModelInfo{ID: "other-model", ContextLength: &window500k}},
+		"sakura": {
+			{ID: "muse-ember-1.1", Source: "live", APIModel: &sakuraaccount.ModelInfo{ID: "muse-ember-1.1", ContextLength: &window1M}},
+			{ID: "other-model", Source: "live", APIModel: &sakuraaccount.ModelInfo{ID: "other-model", ContextLength: &window500k}},
 		},
 	}
-	m, _ = m.recordUsageEvent("muse-ember-1.1", qgruntime.Usage{InputTokens: 300000, OutputTokens: 10}, transcriptRow{})
+	m, _ = m.recordUsageEvent("muse-ember-1.1", sakuraruntime.Usage{InputTokens: 300000, OutputTokens: 10}, transcriptRow{})
 	if got := plainRender(t, m.statusLine(120)); !strings.Contains(got, "30%") {
 		t.Fatalf("precondition: status should show 30%%, got %q", got)
 	}
@@ -220,32 +221,32 @@ func TestContextMeterFollowsUsageAcrossModelSwitch(t *testing.T) {
 func TestContextMeterSwitchAfterCompactionStaysZeroed(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
 	baseProfile := config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		BaseURL:      "https://api.quebragalho.dev/v1",
+		BaseURL:      gateway.BaseURL,
 		APIKey:       "sk-test",
 		Model:        "muse-ember-1.1",
 	}
 	m := newModel(context.Background(), Options{
-		ProviderName:    "qg",
+		ProviderName:    "sakura",
 		ModelName:       "muse-ember-1.1",
 		ProviderProfile: baseProfile,
 		Provider:        &fakeProvider{},
-		NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return &fakeProvider{}, nil
 		},
 	})
 	window1M := int64(1000000)
 	window500k := int64(500000)
 	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{
-		"qg": {
-			{ID: "muse-ember-1.1", Source: "live", APIModel: &qgaccount.ModelInfo{ID: "muse-ember-1.1", ContextLength: &window1M}},
-			{ID: "other-model", Source: "live", APIModel: &qgaccount.ModelInfo{ID: "other-model", ContextLength: &window500k}},
+		"sakura": {
+			{ID: "muse-ember-1.1", Source: "live", APIModel: &sakuraaccount.ModelInfo{ID: "muse-ember-1.1", ContextLength: &window1M}},
+			{ID: "other-model", Source: "live", APIModel: &sakuraaccount.ModelInfo{ID: "other-model", ContextLength: &window500k}},
 		},
 	}
-	m, _ = m.recordUsageEvent("muse-ember-1.1", qgruntime.Usage{InputTokens: 300000, OutputTokens: 10}, transcriptRow{})
-	m.cwd = "/workspace/qg"
+	m, _ = m.recordUsageEvent("muse-ember-1.1", sakuraruntime.Usage{InputTokens: 300000, OutputTokens: 10}, transcriptRow{})
+	m.cwd = "/workspace/sakura"
 	m.gitBranch = "feature-x"
 	m.compactInFlight = true
 	updated, _ := m.Update(compactResultMsg{result: CompactResult{Compacted: true}})
@@ -263,7 +264,7 @@ func TestContextMeterSwitchAfterCompactionStaysZeroed(t *testing.T) {
 	if got := plainRender(t, next.statusLine(240)); !strings.Contains(got, "janela 500k") || !strings.Contains(got, "cache ") {
 		t.Fatalf("switched status keeps the session cache readout next to the new window, got %q", got)
 	}
-	next, _ = next.recordUsageEvent(next.modelName, qgruntime.Usage{InputTokens: 100000, OutputTokens: 10}, transcriptRow{})
+	next, _ = next.recordUsageEvent(next.modelName, sakuraruntime.Usage{InputTokens: 100000, OutputTokens: 10}, transcriptRow{})
 	if got := plainRender(t, next.statusLine(120)); !strings.Contains(got, "20% · 100k/500k") {
 		t.Fatalf("next call should set the new fill, got %q", got)
 	}
@@ -313,7 +314,7 @@ func TestContextMeterClearsWithNewSession(t *testing.T) {
 
 func TestContextMeterCountsForeignModelReceipt(t *testing.T) {
 	m := meterFixture(t, 1000000, 0, "")
-	m, _ = m.recordUsageEvent("other-model", qgruntime.Usage{InputTokens: 300000, OutputTokens: 10}, transcriptRow{})
+	m, _ = m.recordUsageEvent("other-model", sakuraruntime.Usage{InputTokens: 300000, OutputTokens: 10}, transcriptRow{})
 	if !m.meterLive {
 		t.Fatal("a recorded call must go live even with another model's tag")
 	}
@@ -328,7 +329,7 @@ func TestContextMeterFollowsResumedReceipt(t *testing.T) {
 		t.Helper()
 		m := batchThreeLiveModel(t)
 		window := int64(1000000)
-		m.modelPickerLiveByProvider["qg"][0].APIModel.ContextLength = &window
+		m.modelPickerLiveByProvider["sakura"][0].APIModel.ContextLength = &window
 		store := testSessionStore(t)
 		session, err := store.Create(sessions.CreateInput{SessionID: "resume-meter"})
 		if err != nil {
@@ -342,7 +343,7 @@ func TestContextMeterFollowsResumedReceipt(t *testing.T) {
 			}
 		}
 		m.sessionStore = store
-		m, _ = m.recordUsageEvent(m.modelName, qgruntime.Usage{InputTokens: 100, OutputTokens: 5}, transcriptRow{})
+		m, _ = m.recordUsageEvent(m.modelName, sakuraruntime.Usage{InputTokens: 100, OutputTokens: 5}, transcriptRow{})
 		if !m.meterLive {
 			t.Fatal("precondition: meter must be live before resume")
 		}
@@ -389,7 +390,7 @@ func TestContextMeterFollowsResumedReceipt(t *testing.T) {
 	t.Run("adopts receipt from a cold start", func(t *testing.T) {
 		m := batchThreeLiveModel(t)
 		window := int64(1000000)
-		m.modelPickerLiveByProvider["qg"][0].APIModel.ContextLength = &window
+		m.modelPickerLiveByProvider["sakura"][0].APIModel.ContextLength = &window
 		store := testSessionStore(t)
 		session, err := store.Create(sessions.CreateInput{SessionID: "resume-meter-cold"})
 		if err != nil {
@@ -426,7 +427,7 @@ func TestContextMeterResetsOnCompaction(t *testing.T) {
 	if got := plainRender(t, next.statusLine(120)); strings.Contains(got, "30%") {
 		t.Fatalf("compacted status must not show the old fill, got %q", got)
 	}
-	next, _ = next.recordUsageEvent(next.modelName, qgruntime.Usage{InputTokens: 100000, OutputTokens: 10}, transcriptRow{})
+	next, _ = next.recordUsageEvent(next.modelName, sakuraruntime.Usage{InputTokens: 100000, OutputTokens: 10}, transcriptRow{})
 	if got := plainRender(t, next.statusLine(120)); !strings.Contains(got, "10%") {
 		t.Fatalf("status should show the new 10%% fill, got %q", got)
 	}
@@ -452,7 +453,7 @@ func TestContextMeterUnknownWindow(t *testing.T) {
 	}
 	rawPlain := m.composerDividerLine(80)
 	inner := strings.Repeat("─", 78)
-	if !strings.Contains(rawPlain, qgTheme.lineStrong.Render("╰"+inner+"╯")) {
+	if !strings.Contains(rawPlain, sakuraTheme.lineStrong.Render("╰"+inner+"╯")) {
 		t.Fatalf("border without use must stay the plain line border:\n%q", rawPlain)
 	}
 }
@@ -465,13 +466,13 @@ func TestContextStatusTextShapes(t *testing.T) {
 	if got := plainRender(t, m.statusLine(50)); !strings.Contains(got, "30%") || strings.Contains(got, "300k") {
 		t.Fatalf("narrow status should show only the percent, got %q", got)
 	}
-	m.streamUsage = qgruntime.Usage{OutputTokens: 100, Elapsed: 2 * time.Second}
+	m.streamUsage = sakuraruntime.Usage{OutputTokens: 100, Elapsed: 2 * time.Second}
 	if got := plainRender(t, m.statusLine(120)); strings.Contains(got, "tok/s") {
 		t.Fatalf("status must not carry the rate, got %q", got)
 	}
 	fixed := time.Unix(2_000_000, 0)
 	m.now = func() time.Time { return fixed }
-	next, _ := m.Update(agentUsageProgressMsg{runID: m.activeRunID, usage: qgruntime.Usage{OutputTokens: 100, Elapsed: 2 * time.Second}})
+	next, _ := m.Update(agentUsageProgressMsg{runID: m.activeRunID, usage: sakuraruntime.Usage{OutputTokens: 100, Elapsed: 2 * time.Second}})
 	m = next.(model)
 	if got := plainRender(t, m.composerTopBorder(120)); strings.Contains(got, "●") {
 		t.Fatalf("settled usage must not flash live, got %q", got)
@@ -545,7 +546,7 @@ func TestContextMeterWindowFromGatewayCatalog(t *testing.T) {
 	}))
 	defer server.Close()
 	profile := config.ProviderProfile{
-		Name:         "qg",
+		Name:         "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
 		BaseURL:      server.URL + "/v1",
 		APIKey:       "fake",
@@ -573,7 +574,7 @@ func TestContextMeterWindowFromGatewayCatalog(t *testing.T) {
 		t.Fatalf("model without context_length must stay unknown: %+v", withoutWindow.APIModel)
 	}
 	m := batchThreeLiveModel(t)
-	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"qg": {*withWindow}}
+	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"sakura": {*withWindow}}
 	if got := m.apiContextWindow(); got != 1000000 {
 		t.Fatalf("apiContextWindow = %d, want 1000000", got)
 	}

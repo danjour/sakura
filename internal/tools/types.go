@@ -3,9 +3,9 @@ package tools
 import (
 	"context"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/execution"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
 )
 
 type SideEffect string
@@ -111,7 +111,7 @@ type Result struct {
 	// guards its image content-parts to the user role. The agent loop therefore
 	// emits them as a following user message, which is also the only shape that
 	// keeps one tool result per tool call.
-	Images []qgruntime.ImageBlock `json:"-"`
+	Images []sakuraruntime.ImageBlock `json:"-"`
 	// tool-execution boundary.
 	Redacted               bool
 	ChangedFiles           []string
@@ -178,7 +178,7 @@ type Tool interface {
 	Run(ctx context.Context, args map[string]any) Result
 }
 
-// IsBuiltInApplyPatch reports whether tool is QG's scoped patch tool. The
+// IsBuiltInApplyPatch reports whether tool is Sakura's scoped patch tool. The
 // marker method is package-private so external and MCP tools cannot claim this
 // identity merely by sharing the public name "apply_patch".
 func IsBuiltInApplyPatch(tool Tool) bool {

@@ -6,15 +6,16 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sakura/internal/gateway"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/oauth"
+	"sakura/internal/providerhealth"
+	"sakura/internal/sakuracommands"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestRunConfigPrintsRedactedSummary(t *testing.T) {
@@ -117,7 +118,7 @@ func TestRunConfigRejectsModelOnlyFlags(t *testing.T) {
 }
 
 func TestRunModelsListsRegistryModels(t *testing.T) {
-	qgModels := []string{
+	sakuraModels := []string{
 		"muse-ember-1.1", "claude-haiku-5.5",
 		"deepseek-v4-pro", "deepseek-v4.1-flash", "gemini-4-argon",
 		"glm-5.2", "glm-5.3", "glm-5.3-flash", "gpt-6-luna",
@@ -139,32 +140,32 @@ func TestRunModelsListsRegistryModels(t *testing.T) {
 	}
 	rows := 0
 	for _, line := range strings.Split(output, "\n") {
-		if strings.Contains(line, " [qg] ") {
+		if strings.Contains(line, " [sakura] ") {
 			rows++
 		}
 	}
-	if rows != len(qgModels) {
-		t.Fatalf("expected %d [qg] model rows, got %d in %q", len(qgModels), rows, output)
+	if rows != len(sakuraModels) {
+		t.Fatalf("expected %d [sakura] model rows, got %d in %q", len(sakuraModels), rows, output)
 	}
-	for _, want := range qgModels {
+	for _, want := range sakuraModels {
 		if !strings.Contains(output, want) {
-			t.Fatalf("qg models output missing %q, got %q", want, output)
+			t.Fatalf("sakura models output missing %q, got %q", want, output)
 		}
 	}
 	for _, banned := range legacy {
 		if strings.Contains(output, banned) {
-			t.Fatalf("qg models output must not list legacy model %q, got %q", banned, output)
+			t.Fatalf("sakura models output must not list legacy model %q, got %q", banned, output)
 		}
 	}
 
 	stdout.Reset()
 	stderr.Reset()
-	exitCode = runWithDeps([]string{"models", "list", "--provider", "qg"}, &stdout, &stderr, commandCenterDeps(t))
+	exitCode = runWithDeps([]string{"models", "list", "--provider", "sakura"}, &stdout, &stderr, commandCenterDeps(t))
 	if exitCode != exitSuccess {
-		t.Fatalf("--provider qg should be a valid filter, exit %d: %s", exitCode, stderr.String())
+		t.Fatalf("--provider sakura should be a valid filter, exit %d: %s", exitCode, stderr.String())
 	}
-	if output := stdout.String(); !strings.Contains(output, "muse-ember-1.1") || !strings.Contains(output, " [qg] ") {
-		t.Fatalf("--provider qg filter should list qg models, got %q", output)
+	if output := stdout.String(); !strings.Contains(output, "muse-ember-1.1") || !strings.Contains(output, " [sakura] ") {
+		t.Fatalf("--provider sakura filter should list sakura models, got %q", output)
 	}
 }
 
@@ -237,12 +238,9 @@ func TestRunProvidersCatalogListsDescriptors(t *testing.T) {
 	output := stdout.String()
 	for _, want := range []string{
 		"Provider Catalog",
-		"id=qg",
-		`name="Quebra Galho"`,
-		"transport=openai-compatible",
-		"defaultModel=muse-ember-1.1",
-		"defaultBaseURL=https://api.quebragalho.dev/v1",
-		"authEnvVars=QUEBRAGALHO_API_KEY",
+		"id=openai",
+		"name=OpenAI",
+		"authEnvVars=OPENAI_API_KEY",
 		"requiresAuth=true",
 		"local=false",
 	} {
@@ -273,22 +271,17 @@ func TestRunProvidersCatalogJSONIncludesDescriptors(t *testing.T) {
 		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
 	}
 	var payload struct {
-		Providers []qgcommands.ProviderCatalogSnapshot `json:"providers"`
+		Providers []sakuracommands.ProviderCatalogSnapshot `json:"providers"`
 	}
 	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
 		t.Fatalf("decode providers catalog JSON: %v\n%s", err, stdout.String())
 	}
-	qg := findProviderCatalogSnapshot(t, payload.Providers, "qg")
-	if qg.Name != "Quebra Galho" ||
-		qg.Transport != "openai-compatible" ||
-		qg.DefaultBaseURL != "https://api.quebragalho.dev/v1" ||
-		qg.DefaultModel != "muse-ember-1.1" ||
-		!qg.RequiresAuth ||
-		qg.Local {
-		t.Fatalf("unexpected qg catalog descriptor: %#v", qg)
+	openai := findProviderCatalogSnapshot(t, payload.Providers, "openai")
+	if openai.Name != "OpenAI" || openai.DefaultBaseURL == "" || openai.DefaultModel == "" || !openai.RequiresAuth || openai.Local {
+		t.Fatalf("unexpected openai catalog descriptor: %#v", openai)
 	}
-	if len(qg.AuthEnvVars) != 1 || qg.AuthEnvVars[0] != "QUEBRAGALHO_API_KEY" {
-		t.Fatalf("unexpected qg auth env vars: %#v", qg.AuthEnvVars)
+	if len(openai.AuthEnvVars) != 1 || openai.AuthEnvVars[0] != "OPENAI_API_KEY" {
+		t.Fatalf("unexpected openai auth env vars: %#v", openai.AuthEnvVars)
 	}
 	if stderr.Len() != 0 {
 		t.Fatalf("expected empty stderr, got %q", stderr.String())
@@ -305,7 +298,7 @@ func TestRunProvidersCatalogFiltersByTransport(t *testing.T) {
 		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
 	}
 	output := stdout.String()
-	if !strings.Contains(output, "id=qg") || !strings.Contains(output, "transport=openai-compatible") {
+	if !strings.Contains(output, "id=custom") || !strings.Contains(output, "transport=openai-compatible") {
 		t.Fatalf("expected openai-compatible providers in filtered catalog output, got %q", output)
 	}
 	if strings.Contains(output, "(none)") {
@@ -350,9 +343,9 @@ func TestRunProvidersCatalogRejectsUnknownFlags(t *testing.T) {
 func TestRunProvidersAddWritesCatalogProfile(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	configPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 
-	exitCode := runWithDeps([]string{"providers", "add", "qg", "--name", "fast", "--set-active"}, &stdout, &stderr, providerSetupDeps(configPath))
+	exitCode := runWithDeps([]string{"providers", "add", "sakura", "--name", "fast", "--set-active"}, &stdout, &stderr, providerSetupDeps(configPath))
 
 	if exitCode != exitSuccess {
 		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
@@ -366,11 +359,11 @@ func TestRunProvidersAddWritesCatalogProfile(t *testing.T) {
 	}
 	profile := cfg.Providers[0]
 	if profile.Name != "fast" ||
-		profile.CatalogID != "qg" ||
+		profile.CatalogID != "sakura" ||
 		profile.ProviderKind != config.ProviderKindOpenAICompatible ||
-		profile.BaseURL != "https://api.quebragalho.dev/v1" ||
+		profile.BaseURL != gateway.BaseURL ||
 		profile.Model != "muse-ember-1.1" ||
-		profile.APIKeyEnv != "QUEBRAGALHO_API_KEY" {
+		profile.APIKeyEnv != "SAKURA_API_KEY" {
 		t.Fatalf("unexpected provider profile: %#v", profile)
 	}
 	if profile.APIKey != "" {
@@ -388,15 +381,15 @@ func TestRunProvidersAddWritesCustomHeaders(t *testing.T) {
 	configPath := filepath.Join(t.TempDir(), "config.json")
 
 	exitCode := runWithDeps([]string{
-		"providers", "add", "qg",
+		"providers", "add", "sakura",
 		"--name", "gateway",
 		"--base-url", "https://gateway.example/v1",
 		"--model", "gateway-model",
 		"--api-key-env", "GATEWAY_API_KEY",
 		"--auth-header", "X-API-Key",
 		"--auth-scheme", "Token",
-		"--header", "HTTP-Referer=https://qg.dev",
-		"--header", "X-Title=QG",
+		"--header", "HTTP-Referer=https://sakura.example",
+		"--header", "X-Title=Sakura",
 	}, &stdout, &stderr, providerSetupDeps(configPath))
 
 	if exitCode != exitSuccess {
@@ -406,7 +399,7 @@ func TestRunProvidersAddWritesCustomHeaders(t *testing.T) {
 	if profile.AuthHeader != "X-API-Key" || profile.AuthScheme != "Token" {
 		t.Fatalf("unexpected auth override: %#v", profile)
 	}
-	if profile.CustomHeaders["HTTP-Referer"] != "https://qg.dev" || profile.CustomHeaders["X-Title"] != "QG" {
+	if profile.CustomHeaders["HTTP-Referer"] != "https://sakura.example" || profile.CustomHeaders["X-Title"] != "Sakura" {
 		t.Fatalf("unexpected custom headers: %#v", profile.CustomHeaders)
 	}
 }
@@ -416,7 +409,7 @@ func TestRunProvidersCheckConstructsProvider(t *testing.T) {
 	var stderr bytes.Buffer
 	var checked config.ProviderProfile
 	deps := commandCenterDeps(t)
-	deps.newProvider = func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.newProvider = func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		checked = profile
 		return commandCenterProvider{}, nil
 	}
@@ -460,7 +453,7 @@ func TestRunProvidersCheckConnectivityJSON(t *testing.T) {
 			},
 		}
 	}
-	deps.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 		t.Fatal("newProvider should not run during connectivity health check")
 		return nil, nil
 	}
@@ -548,7 +541,7 @@ func TestRunProvidersCheckConnectivityJSONReturnsHealthFailure(t *testing.T) {
 		}
 		return config.ResolvedConfig{ActiveProvider: "local", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
 	}
-	deps.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 		t.Fatal("newProvider should not run before emitting connectivity health")
 		return nil, nil
 	}
@@ -611,23 +604,23 @@ func TestRunProvidersCheckAcceptsAuthHeaderValueCredential(t *testing.T) {
 	deps := commandCenterDeps(t)
 	deps.resolveConfig = func(string, config.Overrides) (config.ResolvedConfig, error) {
 		profile := config.ProviderProfile{
-			Name:            "qg",
+			Name:            "sakura",
 			ProviderKind:    config.ProviderKindOpenAICompatible,
-			CatalogID:       "qg",
-			BaseURL:         "https://api.quebragalho.dev/v1",
-			APIKeyEnv:       "QUEBRAGALHO_API_KEY",
+			CatalogID:       "sakura",
+			BaseURL:         gateway.BaseURL,
+			APIKeyEnv:       "SAKURA_API_KEY",
 			AuthHeader:      "X-API-Key",
 			AuthHeaderValue: "direct-secret",
 			Model:           "muse-ember-1.1",
 		}
-		return config.ResolvedConfig{ActiveProvider: "qg", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
+		return config.ResolvedConfig{ActiveProvider: "sakura", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
 	}
-	deps.newProvider = func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.newProvider = func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		checked = profile
 		return commandCenterProvider{}, nil
 	}
 
-	exitCode := runWithDeps([]string{"providers", "check", "qg"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"providers", "check", "sakura"}, &stdout, &stderr, deps)
 
 	if exitCode != exitSuccess {
 		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
@@ -655,7 +648,7 @@ func TestRunProvidersCheckAcceptsOfficialAuthHeaderValueCredential(t *testing.T)
 		}
 		return config.ResolvedConfig{ActiveProvider: "manual-openai", Provider: profile, Providers: []config.ProviderProfile{profile}, MaxTurns: 7}, nil
 	}
-	deps.newProvider = func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	deps.newProvider = func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		checked = profile
 		return commandCenterProvider{}, nil
 	}
@@ -709,7 +702,7 @@ func TestRunProvidersPositionalHelp(t *testing.T) {
 		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
 	}
 	output := stdout.String()
-	for _, want := range []string{"Uso:", "qg providers", "list", "current", "catalog"} {
+	for _, want := range []string{"Uso:", "sakura providers", "list", "current", "catalog"} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("expected providers help to contain %q, got %q", want, output)
 		}
@@ -762,7 +755,7 @@ func commandCenterDeps(t *testing.T) appDeps {
 				MaxTurns:       7,
 			}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return commandCenterProvider{}, nil
 		},
 	}
@@ -805,7 +798,7 @@ func providerCatalogDeps(t *testing.T) appDeps {
 			t.Fatalf("providers catalog should not resolve runtime config")
 			return config.ResolvedConfig{}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			t.Fatalf("providers catalog should not construct runtime providers")
 			return nil, nil
 		},
@@ -834,7 +827,7 @@ func readFileConfig(t *testing.T, path string) config.FileConfig {
 	return cfg
 }
 
-func findProviderCatalogSnapshot(t *testing.T, snapshots []qgcommands.ProviderCatalogSnapshot, id string) qgcommands.ProviderCatalogSnapshot {
+func findProviderCatalogSnapshot(t *testing.T, snapshots []sakuracommands.ProviderCatalogSnapshot, id string) sakuracommands.ProviderCatalogSnapshot {
 	t.Helper()
 
 	for _, snapshot := range snapshots {
@@ -843,13 +836,13 @@ func findProviderCatalogSnapshot(t *testing.T, snapshots []qgcommands.ProviderCa
 		}
 	}
 	t.Fatalf("catalog descriptor %q not found in %#v", id, snapshots)
-	return qgcommands.ProviderCatalogSnapshot{}
+	return sakuracommands.ProviderCatalogSnapshot{}
 }
 
 type commandCenterProvider struct{}
 
-func (commandCenterProvider) StreamCompletion(context.Context, qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent)
+func (commandCenterProvider) StreamCompletion(context.Context, sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent)
 	close(ch)
 	return ch, nil
 }
@@ -892,7 +885,7 @@ func TestProvidersListWarnsAboutSkippedRemoteHTTP(t *testing.T) {
 
 func TestProvidersListMarksOAuthLoginProviders(t *testing.T) {
 	tokensPath := filepath.Join(t.TempDir(), "oauth-tokens.json")
-	t.Setenv("QG_OAUTH_TOKENS_PATH", tokensPath)
+	t.Setenv("SAKURA_OAUTH_TOKENS_PATH", tokensPath)
 	store, err := oauth.NewStore(oauth.StoreOptions{})
 	if err != nil {
 		t.Fatalf("oauth store: %v", err)
@@ -905,7 +898,7 @@ func TestProvidersListMarksOAuthLoginProviders(t *testing.T) {
 		ActiveProvider: "opengateway",
 		Providers: []config.ProviderProfile{
 			{Name: "opengateway", ProviderKind: config.ProviderKindOpenAICompatible, BaseURL: "https://gateway.example.com/v1", APIKeyStored: true, Model: "some-model"},
-			{Name: "corp", CatalogID: "qg", ProviderKind: config.ProviderKindOpenAICompatible, BaseURL: "https://corp.example.com/v1", Model: "corp-model"},
+			{Name: "corp", CatalogID: "sakura", ProviderKind: config.ProviderKindOpenAICompatible, BaseURL: "https://corp.example.com/v1", Model: "corp-model"},
 		},
 	}
 	summary := summarizeConfig(resolved, os.Getenv)

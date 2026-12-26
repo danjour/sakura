@@ -9,7 +9,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
+	"sakura/internal/lexers"
 )
 
 var (
@@ -109,7 +109,7 @@ var chromaIgnoredSuffixes = []string{
 }
 
 func buildExtWinners() {
-	registry := lexers.GlobalLexerRegistry
+	registry := lexers.Registry()
 	claimants := map[string][]chroma.Lexer{}
 	for _, lexer := range registry.Lexers {
 		for _, glob := range lexer.Config().Filenames {
@@ -304,7 +304,7 @@ func (theme codeSyntaxTheme) styleFor(tt chroma.TokenType) (codeSyntaxStyle, boo
 }
 
 func tokenStyle(tt chroma.TokenType) lipgloss.Style {
-	return tokenStyleForTheme(qgTheme, tt)
+	return tokenStyleForTheme(sakuraTheme, tt)
 }
 
 func tokenStyleForTheme(theme tuiTheme, tt chroma.TokenType) lipgloss.Style {
@@ -328,10 +328,10 @@ func codeSyntaxLipglossStyle(entry codeSyntaxStyle) lipgloss.Style {
 }
 
 func inlineCodeStyle() lipgloss.Style {
-	if syntax := qgTheme.codeTheme; syntax != nil && syntax.function.foreground != "" {
+	if syntax := sakuraTheme.codeTheme; syntax != nil && syntax.function.foreground != "" {
 		return codeSyntaxLipglossStyle(syntax.function)
 	}
-	return qgTheme.blue
+	return sakuraTheme.blue
 }
 
 func fallbackTokenStyle(theme tuiTheme, tt chroma.TokenType) lipgloss.Style {

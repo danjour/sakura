@@ -15,11 +15,11 @@ func TestResolveLanguage(t *testing.T) {
 		osPref     string
 		want       Lang
 	}{
-		{name: "config pt beats QG_LANG and LC_ALL", configured: "pt", env: map[string]string{"QG_LANG": "en", "LC_ALL": "en_US.UTF-8"}, want: PTBR},
-		{name: "config en beats QG_LANG", configured: "en", env: map[string]string{"QG_LANG": "pt", "LC_ALL": "pt_BR.UTF-8"}, want: EN},
-		{name: "config ja beats QG_LANG", configured: "ja", env: map[string]string{"QG_LANG": "en", "LC_ALL": "en_US.UTF-8"}, want: JA},
-		{name: "config ko beats QG_LANG", configured: "ko", env: map[string]string{"QG_LANG": "en", "LC_ALL": "en_US.UTF-8"}, want: KO},
-		{name: "config zh-CN beats QG_LANG", configured: "zh-CN", env: map[string]string{"QG_LANG": "en", "LC_ALL": "en_US.UTF-8"}, want: ZHCN},
+		{name: "config pt beats SAKURA_LANG and LC_ALL", configured: "pt", env: map[string]string{"SAKURA_LANG": "en", "LC_ALL": "en_US.UTF-8"}, want: PTBR},
+		{name: "config en beats SAKURA_LANG", configured: "en", env: map[string]string{"SAKURA_LANG": "pt", "LC_ALL": "pt_BR.UTF-8"}, want: EN},
+		{name: "config ja beats SAKURA_LANG", configured: "ja", env: map[string]string{"SAKURA_LANG": "en", "LC_ALL": "en_US.UTF-8"}, want: JA},
+		{name: "config ko beats SAKURA_LANG", configured: "ko", env: map[string]string{"SAKURA_LANG": "en", "LC_ALL": "en_US.UTF-8"}, want: KO},
+		{name: "config zh-CN beats SAKURA_LANG", configured: "zh-CN", env: map[string]string{"SAKURA_LANG": "en", "LC_ALL": "en_US.UTF-8"}, want: ZHCN},
 		{name: "LANG ja_JP resolves to ja", env: map[string]string{"LANG": "ja_JP.UTF-8"}, want: JA},
 		{name: "LANG ko_KR resolves to ko", env: map[string]string{"LANG": "ko_KR.UTF-8"}, want: KO},
 		{name: "LANG zh_CN resolves to zh-CN", env: map[string]string{"LANG": "zh_CN.UTF-8"}, want: ZHCN},
@@ -29,9 +29,9 @@ func TestResolveLanguage(t *testing.T) {
 		{name: "LANG zh_HK is not simplified", env: map[string]string{"LANG": "zh_HK.UTF-8"}, want: EN},
 		{name: "OS preference zh-Hant is not simplified", osPref: "zh-Hant-TW", want: EN},
 		{name: "config zh-TW is not simplified", configured: "zh-TW", want: EN},
-		{name: "config auto follows QG_LANG", configured: "auto", env: map[string]string{"QG_LANG": "en-US", "LC_ALL": "pt_BR.UTF-8"}, want: EN},
-		{name: "config empty follows QG_LANG", env: map[string]string{"QG_LANG": "pt-BR", "LC_ALL": "en_US.UTF-8"}, want: PTBR},
-		{name: "QG_LANG beats LC_ALL", env: map[string]string{"QG_LANG": "pt", "LC_ALL": "en_US.UTF-8", "LANG": "en_US.UTF-8"}, want: PTBR},
+		{name: "config auto follows SAKURA_LANG", configured: "auto", env: map[string]string{"SAKURA_LANG": "en-US", "LC_ALL": "pt_BR.UTF-8"}, want: EN},
+		{name: "config empty follows SAKURA_LANG", env: map[string]string{"SAKURA_LANG": "pt-BR", "LC_ALL": "en_US.UTF-8"}, want: PTBR},
+		{name: "SAKURA_LANG beats LC_ALL", env: map[string]string{"SAKURA_LANG": "pt", "LC_ALL": "en_US.UTF-8", "LANG": "en_US.UTF-8"}, want: PTBR},
 		{name: "LC_ALL beats LC_MESSAGES OS and LANG", env: map[string]string{"LC_ALL": "pt_BR.UTF-8", "LC_MESSAGES": "en_US.UTF-8", "LANG": "fr_FR.UTF-8"}, osPref: "en-US", want: PTBR},
 		{name: "LC_MESSAGES beats OS and LANG", env: map[string]string{"LC_MESSAGES": "en_US.UTF-8", "LANG": "pt_BR.UTF-8"}, osPref: "pt-BR", want: EN},
 		{name: "OS preference beats LANG", env: map[string]string{"LANG": "en_US.UTF-8"}, osPref: "pt-BR", want: PTBR},
@@ -60,7 +60,7 @@ func TestCatalogsComplete(t *testing.T) {
 	allLangs := []Lang{PTBR, EN, JA, KO, ZHCN}
 	keys := map[Key]bool{}
 	for _, lang := range allLangs {
-		for key := range catalogs[lang] {
+		for key := range catalog(lang) {
 			keys[key] = true
 		}
 	}
@@ -75,7 +75,7 @@ func TestCatalogsComplete(t *testing.T) {
 		}
 		ptVerbs := formatVerbs(ptText)
 		for _, lang := range allLangs[1:] {
-			text, ok := catalogs[lang][key]
+			text, ok := catalog(lang)[key]
 			if !ok {
 				t.Errorf("key %q missing in %s", key, lang)
 				continue

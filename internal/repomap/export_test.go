@@ -3,7 +3,7 @@ package repomap
 import (
 	"io/fs"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspaceindex"
+	"sakura/internal/workspaceindex"
 )
 
 func handleWalkError(cleanRoot string, current string, entry fs.DirEntry, walkErr error, truncated *bool) (bool, error) {

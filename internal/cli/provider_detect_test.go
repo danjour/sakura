@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/provideronboarding"
+	"sakura/internal/config"
+	"sakura/internal/provideronboarding"
 )
 
 func TestRunProvidersDetectSurfacesLocalRuntimeAndProviderActions(t *testing.T) {
@@ -40,7 +40,7 @@ func TestRunProvidersDetectSurfacesLocalRuntimeAndProviderActions(t *testing.T) 
 		"Runtimes locais detectados:",
 		"Ollama Local — http://localhost:11434/v1",
 		"modelos: llama3.1",
-		"qg providers add ollama",
+		"sakura providers add ollama",
 		"Provedores configurados:",
 		"openai",
 		"Use provider",

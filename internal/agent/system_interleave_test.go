@@ -5,29 +5,29 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func mediaCallProvider(mediaArgs, answer string) *mockProvider {
 	return &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-media", ToolName: "generate_image"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-media", ArgumentsFragment: mediaArgs},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-media"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-media", ToolName: "generate_image"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-media", ArgumentsFragment: mediaArgs},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-media"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: answer},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: answer},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
 }
 
 func completionWithModelName() string {
-	return "O vídeo terminou e foi salvo em qg-media/20261204-120301-gpt-image-2-no-por-do-sol.mp4 (job vid-1). Mostre o caminho ao usuário."
+	return "O vídeo terminou e foi salvo em sakura-media/20261204-120301-gpt-image-2-no-por-do-sol.mp4 (job vid-1). Mostre o caminho ao usuário."
 }
 
 func TestSystemInterleaveNeverUnlocksExplicitModelGate(t *testing.T) {
@@ -50,7 +50,7 @@ func TestSystemInterleaveNeverUnlocksExplicitModelGate(t *testing.T) {
 				return nil
 			}
 			delivered = true
-			return []Message{{Role: qgruntime.MessageRoleUser, Content: completionWithModelName()}}
+			return []Message{{Role: sakuraruntime.MessageRoleUser, Content: completionWithModelName()}}
 		},
 		PermissionMode: PermissionModeUnsafe,
 		OnToolResult:   func(r ToolResult) { toolResults = append(toolResults, r) },
@@ -90,7 +90,7 @@ func TestExtraUserMessagesNeverUnlockExplicitModelGate(t *testing.T) {
 		HumanPrompt: "gere um vídeo de um cavalo",
 		MediaModels: append(testMediaCatalog(), MediaModel{ID: "gpt-image-2", DisplayNames: []string{"GPT Image 2"}}),
 		ExtraUserMessages: []Message{
-			{Role: qgruntime.MessageRoleUser, Content: completionWithModelName()},
+			{Role: sakuraruntime.MessageRoleUser, Content: completionWithModelName()},
 		},
 		PermissionMode: PermissionModeUnsafe,
 		OnToolResult:   func(r ToolResult) { toolResults = append(toolResults, r) },

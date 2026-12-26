@@ -6,44 +6,44 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
 )
 
 func TestSetupCommandUsesCatalogEnvAndSetActive(t *testing.T) {
-	qg, err := providercatalog.Require("qg")
+	sakura, err := providercatalog.Require("sakura")
 	if err != nil {
-		t.Fatalf("Require(qg) returned error: %v", err)
+		t.Fatalf("Require(sakura) returned error: %v", err)
 	}
 
-	got := SetupCommandWithModel(qg, "fast", "", true)
-	want := "qg providers add qg --name fast --api-key-env QUEBRAGALHO_API_KEY --set-active"
+	got := SetupCommandWithModel(sakura, "fast", "", true)
+	want := "sakura providers add sakura --name fast --api-key-env SAKURA_API_KEY --set-active"
 	if got != want {
 		t.Fatalf("SetupCommandWithModel() = %q, want %q", got, want)
 	}
 }
 
-func TestSetupCommandForQGProvider(t *testing.T) {
-	descriptor, err := providercatalog.Require("qg")
+func TestSetupCommandForSakuraProvider(t *testing.T) {
+	descriptor, err := providercatalog.Require("sakura")
 	if err != nil {
-		t.Fatalf("Require(qg) returned error: %v", err)
+		t.Fatalf("Require(sakura) returned error: %v", err)
 	}
 
-	got := SetupCommandWithModel(descriptor, "qg", "", false)
-	want := "qg providers add qg --name qg --api-key-env QUEBRAGALHO_API_KEY"
+	got := SetupCommandWithModel(descriptor, "sakura", "", false)
+	want := "sakura providers add sakura --name sakura --api-key-env SAKURA_API_KEY"
 	if got != want {
 		t.Fatalf("SetupCommandWithModel() = %q, want %q", got, want)
 	}
 }
 
 func TestUseAndCheckCommands(t *testing.T) {
-	if got, want := UseCommand("fast"), "qg providers use fast"; got != want {
+	if got, want := UseCommand("fast"), "sakura providers use fast"; got != want {
 		t.Fatalf("UseCommand() = %q, want %q", got, want)
 	}
-	if got, want := CheckCommand("fast", false), "qg providers check fast"; got != want {
+	if got, want := CheckCommand("fast", false), "sakura providers check fast"; got != want {
 		t.Fatalf("CheckCommand(false) = %q, want %q", got, want)
 	}
-	if got, want := CheckCommand("fast", true), "qg providers check fast --connectivity"; got != want {
+	if got, want := CheckCommand("fast", true), "sakura providers check fast --connectivity"; got != want {
 		t.Fatalf("CheckCommand(true) = %q, want %q", got, want)
 	}
 }
@@ -64,8 +64,8 @@ func TestUseAndCheckCommandsOmitUnsafeProviderNames(t *testing.T) {
 
 func TestMissingCredentialActionUsesCatalogEnvWithoutSecrets(t *testing.T) {
 	profile := config.ProviderProfile{
-		Name:      "qg",
-		CatalogID: "qg",
+		Name:      "sakura",
+		CatalogID: "sakura",
 	}
 
 	action, ok := MissingCredentialAction(profile)
@@ -75,10 +75,10 @@ func TestMissingCredentialActionUsesCatalogEnvWithoutSecrets(t *testing.T) {
 	if action.Label != "Set API key" {
 		t.Fatalf("Label = %q, want %q", action.Label, "Set API key")
 	}
-	if action.Command != "set QG_API_KEY (or QUEBRAGALHO_API_KEY) in your shell" {
+	if action.Command != "set SAKURA_API_KEY in your shell" {
 		t.Fatalf("Command = %q, want both gateway env vars in the guidance", action.Command)
 	}
-	if !strings.Contains(action.Detail, "QUEBRAGALHO_API_KEY") {
+	if !strings.Contains(action.Detail, "SAKURA_API_KEY") {
 		t.Fatalf("Detail = %q, want env var mention", action.Detail)
 	}
 	assertNoSecretLeak(t, []Action{action}, "sk-live-secret", "Bearer actual-token")
@@ -173,14 +173,14 @@ func TestMissingCredentialActionSkipsLocalAndCredentialedProfiles(t *testing.T) 
 func TestProviderActionsIncludesExpectedActions(t *testing.T) {
 	profile := config.ProviderProfile{
 		Name:      "fast",
-		CatalogID: "qg",
+		CatalogID: "sakura",
 	}
 
 	actions := ProviderActions(profile, false)
 	wantCommands := []string{
-		"qg providers use fast",
-		"qg providers check fast",
-		"set QG_API_KEY (or QUEBRAGALHO_API_KEY) in your shell",
+		"sakura providers use fast",
+		"sakura providers check fast",
+		"set SAKURA_API_KEY in your shell",
 	}
 	if len(actions) != len(wantCommands) {
 		t.Fatalf("ProviderActions() returned %d actions, want %d: %#v", len(actions), len(wantCommands), actions)
@@ -193,7 +193,7 @@ func TestProviderActionsIncludesExpectedActions(t *testing.T) {
 
 	activeActions := ProviderActions(profile, true)
 	for _, action := range activeActions {
-		if action.Command == "qg providers use fast" {
+		if action.Command == "sakura providers use fast" {
 			t.Fatalf("ProviderActions(active) included use action: %#v", activeActions)
 		}
 	}
@@ -233,7 +233,7 @@ func TestSetupCommandWithModelShellRoundTrip(t *testing.T) {
 	}
 	for _, id := range []string{"my loaded model", "unsloth/Qwen3-GGUF", "model:latest", "user/model@revision"} {
 		command := SetupCommandWithModel(providercatalog.Descriptor{ID: "atomic-chat-local"}, "Atomic Chat Local", id, true)
-		out, err := exec.Command("sh", "-c", `qg() { printf '%s\n' "$@"; }; `+command).CombinedOutput()
+		out, err := exec.Command("sh", "-c", `sakura() { printf '%s\n' "$@"; }; `+command).CombinedOutput()
 		want := "providers\nadd\natomic-chat-local\n--name\nAtomic Chat Local\n--model\n" + id + "\n--set-active\n"
 		if err != nil || string(out) != want {
 			t.Fatalf("argument round-trip: command=%q output=%q err=%v", command, out, err)

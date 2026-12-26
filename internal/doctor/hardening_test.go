@@ -5,19 +5,20 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/config"
+	"sakura/internal/sandbox"
 )
 
 func validProvider() config.ProviderProfile {
 	return config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		BaseURL:      "https://api.quebragalho.dev/v1",
+		BaseURL:      gateway.BaseURL,
 		APIKey:       "sk-test",
 		Model:        "muse-spark-1.3-contributor",
 	}
@@ -165,7 +166,7 @@ func TestSandboxCheckReportsWindowsNativeSetupStates(t *testing.T) {
 		t.Fatalf("expected native Windows backend in message, got %q", native.Message)
 	}
 
-	t.Setenv("QG_WINDOWS_SANDBOX_HOME", t.TempDir())
+	t.Setenv("SAKURA_WINDOWS_SANDBOX_HOME", t.TempDir())
 	needsSetup := Run(Options{
 		Now:           fixedDoctorClock("2026-06-12T10:08:30Z"),
 		Runtime:       "go",
@@ -181,12 +182,12 @@ func TestSandboxCheckReportsWindowsNativeSetupStates(t *testing.T) {
 	}
 	setupStatus, _ := needsSetup.Details["setupStatus"].(string)
 	setupRemedy, _ := needsSetup.Details["remedy"].(string)
-	if setupStatus != "missing-or-out-of-date" || !strings.Contains(setupRemedy, "qg sandbox setup") {
+	if setupStatus != "missing-or-out-of-date" || !strings.Contains(setupRemedy, "sakura sandbox setup") {
 		t.Fatalf("setup warning details = %#v, want missing/out-of-date with setup remedy", needsSetup.Details)
 	}
 
 	home := t.TempDir()
-	t.Setenv("QG_WINDOWS_SANDBOX_HOME", home)
+	t.Setenv("SAKURA_WINDOWS_SANDBOX_HOME", home)
 	workspaceA := t.TempDir()
 	workspaceB := t.TempDir()
 	profileA := sandbox.PermissionProfileFromPolicy(workspaceA, sandbox.DefaultPolicy(), nil)
@@ -275,9 +276,9 @@ func TestSandboxCheckLinuxWarningNamesMissingPiece(t *testing.T) {
 		wantSubstr []string
 	}{
 		{
-			name:       "missing helper says reinstall qg",
+			name:       "missing helper says reinstall sakura",
 			present:    []string{"gopls", "typescript-language-server", "pyright-langserver", "rust-analyzer"},
-			wantSubstr: []string{"qg-linux-sandbox", "reinstale o qg"},
+			wantSubstr: []string{"sakura-linux-sandbox", "reinstale o sakura"},
 		},
 		{
 			name:       "missing bwrap says install bubblewrap",

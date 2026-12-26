@@ -5,8 +5,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
 )
 
 const askUserTypeMyOwnLabel = "Digite outra resposta"

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestStreamCompletionEndsOnDoneWithoutClose(t *testing.T) {
@@ -56,13 +56,13 @@ func TestStreamCompletionEndsOnDoneWithoutClose(t *testing.T) {
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			stream, err := provider.StreamCompletion(ctx, qgruntime.CompletionRequest{})
+			stream, err := provider.StreamCompletion(ctx, sakuraruntime.CompletionRequest{})
 			if err != nil {
 				t.Fatalf("StreamCompletion: %v", err)
 			}
-			done := make(chan []qgruntime.StreamEvent, 1)
+			done := make(chan []sakuraruntime.StreamEvent, 1)
 			go func() { done <- readAll(stream) }()
-			var events []qgruntime.StreamEvent
+			var events []sakuraruntime.StreamEvent
 			select {
 			case events = <-done:
 			case <-time.After(2 * time.Second):
@@ -71,18 +71,18 @@ func TestStreamCompletionEndsOnDoneWithoutClose(t *testing.T) {
 			}
 
 			var text string
-			var usage qgruntime.Usage
+			var usage sakuraruntime.Usage
 			var sawUsage, sawDone, sawError bool
 			for _, e := range events {
 				switch e.Type {
-				case qgruntime.StreamEventText:
+				case sakuraruntime.StreamEventText:
 					text += e.Content
-				case qgruntime.StreamEventUsage:
+				case sakuraruntime.StreamEventUsage:
 					sawUsage = true
 					usage = e.Usage
-				case qgruntime.StreamEventDone:
+				case sakuraruntime.StreamEventDone:
 					sawDone = true
-				case qgruntime.StreamEventError:
+				case sakuraruntime.StreamEventError:
 					sawError = true
 				}
 			}

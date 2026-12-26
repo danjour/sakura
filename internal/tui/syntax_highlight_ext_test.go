@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
+	"sakura/internal/lexers"
 )
 
 func lexerDisplayName(t *testing.T, lexer chroma.Lexer) string {
@@ -49,7 +49,7 @@ func TestCachedLexerForPathMatchesChromaMatch(t *testing.T) {
 }
 
 func TestCachedLexerForPathMatchesEveryRegistryGlob(t *testing.T) {
-	for _, lexer := range lexers.GlobalLexerRegistry.Lexers {
+	for _, lexer := range lexers.Registry().Lexers {
 		for _, glob := range lexer.Config().Filenames {
 			name := exampleNameForGlob(glob)
 			want := lexerDisplayName(t, lexers.Match(name))

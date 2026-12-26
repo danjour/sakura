@@ -9,18 +9,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testrunner"
+	"sakura/internal/testrunner"
 )
 
 func TestDetectPlanFindsBunAndGoChecks(t *testing.T) {
 	root := t.TempDir()
-	writeFile(t, filepath.Join(root, "go.mod"), "module example.com/qg\n")
+	writeFile(t, filepath.Join(root, "go.mod"), "module example.com/sakura\n")
 	writeFile(t, filepath.Join(root, "bun.lock"), "")
 	writeFile(t, filepath.Join(root, "package.json"), `{
 		"scripts": {
 			"test": "bun test ./tests",
 			"typecheck": "tsc --noEmit",
-			"build": "go run ./cmd/qg-release build",
+			"build": "go run ./cmd/sakura-release build",
 			"lint": "eslint ."
 		}
 	}`)
@@ -232,7 +232,7 @@ func TestRunLoopRetriesUntilVerificationPasses(t *testing.T) {
 
 func blockingVerifyHelperPlan(t *testing.T, root string) Plan {
 	t.Helper()
-	t.Setenv("QG_VERIFY_TIMEOUT_HELPER", "1")
+	t.Setenv("SAKURA_VERIFY_TIMEOUT_HELPER", "1")
 	return Plan{Root: root, Checks: []Check{{
 		ID:      "go.test",
 		Name:    "Go tests",
@@ -313,7 +313,7 @@ func TestRunDoesNotMarkParentCancellationAsCheckTimeout(t *testing.T) {
 	root := t.TempDir()
 	plan := blockingVerifyHelperPlan(t, root)
 	ready := filepath.Join(t.TempDir(), "helper-ready")
-	t.Setenv("QG_VERIFY_TIMEOUT_READY", ready)
+	t.Setenv("SAKURA_VERIFY_TIMEOUT_READY", ready)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	reports := make(chan Report, 1)
@@ -332,7 +332,7 @@ func TestRunDoesNotMarkParentDeadlineAsCheckTimeout(t *testing.T) {
 	root := t.TempDir()
 	plan := blockingVerifyHelperPlan(t, root)
 	ready := filepath.Join(t.TempDir(), "helper-ready")
-	t.Setenv("QG_VERIFY_TIMEOUT_READY", ready)
+	t.Setenv("SAKURA_VERIFY_TIMEOUT_READY", ready)
 	ctx := &controlledDeadlineContext{Context: context.Background(), done: make(chan struct{})}
 	reports := make(chan Report, 1)
 	go func() {
@@ -387,10 +387,10 @@ func assertResultHasNoCheckTimeout(t *testing.T, report Report) {
 }
 
 func TestVerifyTimeoutHelperProcess(t *testing.T) {
-	if os.Getenv("QG_VERIFY_TIMEOUT_HELPER") != "1" {
+	if os.Getenv("SAKURA_VERIFY_TIMEOUT_HELPER") != "1" {
 		t.Skip("helper process for verify timeout tests")
 	}
-	if ready := os.Getenv("QG_VERIFY_TIMEOUT_READY"); ready != "" {
+	if ready := os.Getenv("SAKURA_VERIFY_TIMEOUT_READY"); ready != "" {
 		if err := os.WriteFile(ready, []byte("ready"), 0o600); err != nil {
 			t.Fatalf("write readiness file: %v", err)
 		}

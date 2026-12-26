@@ -6,18 +6,18 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestStreamWellFormedSequencesUnchanged(t *testing.T) {
-	eventTypes := func(events []qgruntime.StreamEvent) []qgruntime.StreamEventType {
-		types := make([]qgruntime.StreamEventType, 0, len(events))
+	eventTypes := func(events []sakuraruntime.StreamEvent) []sakuraruntime.StreamEventType {
+		types := make([]sakuraruntime.StreamEventType, 0, len(events))
 		for _, e := range events {
 			types = append(types, e.Type)
 		}
 		return types
 	}
-	equalTypes := func(a, b []qgruntime.StreamEventType) bool {
+	equalTypes := func(a, b []sakuraruntime.StreamEventType) bool {
 		if len(a) != len(b) {
 			return false
 		}
@@ -37,7 +37,7 @@ func TestStreamWellFormedSequencesUnchanged(t *testing.T) {
 		}))
 		t.Cleanup(server.Close)
 		events := readAll(mustStream(t, server))
-		want := []qgruntime.StreamEventType{qgruntime.StreamEventText, qgruntime.StreamEventDone}
+		want := []sakuraruntime.StreamEventType{sakuraruntime.StreamEventText, sakuraruntime.StreamEventDone}
 		if got := eventTypes(events); !equalTypes(got, want) {
 			t.Fatalf("normal sequence = %v, want %v (%#v)", got, want, events)
 		}
@@ -52,11 +52,11 @@ func TestStreamWellFormedSequencesUnchanged(t *testing.T) {
 		}))
 		t.Cleanup(server.Close)
 		events := readAll(mustStream(t, server))
-		want := []qgruntime.StreamEventType{
-			qgruntime.StreamEventToolCallStart,
-			qgruntime.StreamEventToolCallDelta,
-			qgruntime.StreamEventToolCallEnd,
-			qgruntime.StreamEventDone,
+		want := []sakuraruntime.StreamEventType{
+			sakuraruntime.StreamEventToolCallStart,
+			sakuraruntime.StreamEventToolCallDelta,
+			sakuraruntime.StreamEventToolCallEnd,
+			sakuraruntime.StreamEventDone,
 		}
 		if got := eventTypes(events); !equalTypes(got, want) {
 			t.Fatalf("toolcalls sequence = %v, want %v (%#v)", got, want, events)
@@ -71,18 +71,18 @@ func TestStreamWellFormedSequencesUnchanged(t *testing.T) {
 		}))
 		t.Cleanup(server.Close)
 		events := readAll(mustStream(t, server))
-		want := []qgruntime.StreamEventType{qgruntime.StreamEventText, qgruntime.StreamEventDone}
+		want := []sakuraruntime.StreamEventType{sakuraruntime.StreamEventText, sakuraruntime.StreamEventDone}
 		if got := eventTypes(events); !equalTypes(got, want) {
 			t.Fatalf("length sequence = %v, want %v (%#v)", got, want, events)
 		}
 		var reason string
 		for _, e := range events {
-			if e.Type == qgruntime.StreamEventDone {
+			if e.Type == sakuraruntime.StreamEventDone {
 				reason = e.FinishReason
 			}
 		}
-		if reason != qgruntime.FinishReasonLength {
-			t.Fatalf("length Done FinishReason = %q, want %q", reason, qgruntime.FinishReasonLength)
+		if reason != sakuraruntime.FinishReasonLength {
+			t.Fatalf("length Done FinishReason = %q, want %q", reason, sakuraruntime.FinishReasonLength)
 		}
 	})
 
@@ -95,18 +95,18 @@ func TestStreamWellFormedSequencesUnchanged(t *testing.T) {
 		}))
 		t.Cleanup(server.Close)
 		events := readAll(mustStream(t, server))
-		want := []qgruntime.StreamEventType{qgruntime.StreamEventText, qgruntime.StreamEventDone}
+		want := []sakuraruntime.StreamEventType{sakuraruntime.StreamEventText, sakuraruntime.StreamEventDone}
 		if got := eventTypes(events); !equalTypes(got, want) {
 			t.Fatalf("length-then-stop sequence = %v, want %v (%#v)", got, want, events)
 		}
 		var reason string
 		for _, e := range events {
-			if e.Type == qgruntime.StreamEventDone {
+			if e.Type == sakuraruntime.StreamEventDone {
 				reason = e.FinishReason
 			}
 		}
-		if reason != qgruntime.FinishReasonLength {
-			t.Fatalf("length-then-stop Done FinishReason = %q, want %q", reason, qgruntime.FinishReasonLength)
+		if reason != sakuraruntime.FinishReasonLength {
+			t.Fatalf("length-then-stop Done FinishReason = %q, want %q", reason, sakuraruntime.FinishReasonLength)
 		}
 	})
 
@@ -119,18 +119,18 @@ func TestStreamWellFormedSequencesUnchanged(t *testing.T) {
 		}))
 		t.Cleanup(server.Close)
 		events := readAll(mustStream(t, server))
-		want := []qgruntime.StreamEventType{qgruntime.StreamEventText, qgruntime.StreamEventDone}
+		want := []sakuraruntime.StreamEventType{sakuraruntime.StreamEventText, sakuraruntime.StreamEventDone}
 		if got := eventTypes(events); !equalTypes(got, want) {
 			t.Fatalf("filter-then-stop sequence = %v, want %v (%#v)", got, want, events)
 		}
 		var reason string
 		for _, e := range events {
-			if e.Type == qgruntime.StreamEventDone {
+			if e.Type == sakuraruntime.StreamEventDone {
 				reason = e.FinishReason
 			}
 		}
-		if reason != qgruntime.FinishReasonContentFilter {
-			t.Fatalf("filter-then-stop Done FinishReason = %q, want %q", reason, qgruntime.FinishReasonContentFilter)
+		if reason != sakuraruntime.FinishReasonContentFilter {
+			t.Fatalf("filter-then-stop Done FinishReason = %q, want %q", reason, sakuraruntime.FinishReasonContentFilter)
 		}
 	})
 
@@ -141,19 +141,19 @@ func TestStreamWellFormedSequencesUnchanged(t *testing.T) {
 		}))
 		t.Cleanup(server.Close)
 		events := readAll(mustStream(t, server))
-		want := []qgruntime.StreamEventType{qgruntime.StreamEventText, qgruntime.StreamEventDone}
+		want := []sakuraruntime.StreamEventType{sakuraruntime.StreamEventText, sakuraruntime.StreamEventDone}
 		if got := eventTypes(events); !equalTypes(got, want) {
 			t.Fatalf("eof-after-finish sequence = %v, want %v (%#v)", got, want, events)
 		}
-		if n := len(eventsOfType(events, qgruntime.StreamEventError)); n != 0 {
+		if n := len(eventsOfType(events, sakuraruntime.StreamEventError)); n != 0 {
 			t.Fatalf("eof after finish must not error, got %#v", events)
 		}
 	})
 }
 
-func mustStream(t *testing.T, server *httptest.Server) <-chan qgruntime.StreamEvent {
+func mustStream(t *testing.T, server *httptest.Server) <-chan sakuraruntime.StreamEvent {
 	t.Helper()
-	stream, err := testProvider(t, server).StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}

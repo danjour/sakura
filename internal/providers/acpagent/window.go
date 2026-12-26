@@ -7,9 +7,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/fsutil"
+	"sakura/internal/modelregistry"
+	"sakura/internal/userdirs"
 )
 
 var agentWindowCache = struct {
@@ -29,7 +29,7 @@ func agentWindowFilePath() string {
 	if err != nil || strings.TrimSpace(dataHome) == "" {
 		return ""
 	}
-	return filepath.Join(dataHome, "qg", "agent-context-windows.json")
+	return filepath.Join(dataHome, "sakura", "agent-context-windows.json")
 }
 
 func ensureAgentWindowCacheLoaded() {

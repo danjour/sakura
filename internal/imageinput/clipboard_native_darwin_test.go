@@ -24,7 +24,7 @@ func requireAppKit(t *testing.T) {
 func namedPasteboard(t *testing.T) objc.ID {
 	t.Helper()
 	requireAppKit(t)
-	name := fmt.Sprintf("qg-test-%d", time.Now().UnixNano())
+	name := fmt.Sprintf("sakura-test-%d", time.Now().UnixNano())
 	var pb objc.ID
 	withAutoreleasePool(func() {
 		pb = objc.ID(objc.GetClass("NSPasteboard")).Send(objc.RegisterName("pasteboardWithName:"), nsStringFrom(name))

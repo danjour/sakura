@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
-const slowHelperStateEnv = "QG_ACCEPT_SLOW_STATE"
+const slowHelperStateEnv = "SAKURA_ACCEPT_SLOW_STATE"
 
 func countStateLines(state, name string) int {
 	data, _ := os.ReadFile(filepath.Join(state, name))
@@ -137,8 +137,8 @@ func TestAcceptanceMCPReconnectErrorNeverShowsExpandedSecret(t *testing.T) {
 	acceptanceHermeticEnv(t)
 	t.Setenv("MCP_TIMEOUT", "1000")
 	const secret = "sk-reconnect-5151"
-	t.Setenv("QG_ACCEPT_SECRET", secret)
-	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"down":{"type":"http","url":"http://127.0.0.1:1/${QG_ACCEPT_SECRET}/mcp"}}`))
+	t.Setenv("SAKURA_ACCEPT_SECRET", secret)
+	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"down":{"type":"http","url":"http://127.0.0.1:1/${SAKURA_ACCEPT_SECRET}/mcp"}}`))
 
 	err := runtime.Reconnect(context.Background(), "down")
 	if err == nil || !strings.Contains(err.Error(), "127.0.0.1:1") {
@@ -152,8 +152,8 @@ func TestAcceptanceMCPReconnectErrorNeverShowsExpandedSecret(t *testing.T) {
 func TestAcceptanceMCPEscapedSecretIsNeverShown(t *testing.T) {
 	acceptanceHermeticEnv(t)
 	t.Setenv("MCP_TIMEOUT", "1000")
-	t.Setenv("QG_ACCEPT_SECRET", "spc secret 4242")
-	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"down":{"type":"http","url":"http://127.0.0.1:1/${QG_ACCEPT_SECRET}/mcp"}}`))
+	t.Setenv("SAKURA_ACCEPT_SECRET", "spc secret 4242")
+	_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"down":{"type":"http","url":"http://127.0.0.1:1/${SAKURA_ACCEPT_SECRET}/mcp"}}`))
 
 	reason, skipped := acceptanceSkippedReason(runtime, "down")
 	if !skipped || !strings.Contains(reason, "127.0.0.1:1") {
@@ -168,9 +168,9 @@ func TestAcceptanceMCPEscapedSecretIsNeverShown(t *testing.T) {
 
 func TestAcceptanceMCPShortExpandedValueNeverRewritesToolOutput(t *testing.T) {
 	acceptanceHermeticEnv(t)
-	t.Setenv("QG_ACCEPT_LABEL", "ok")
+	t.Setenv("SAKURA_ACCEPT_LABEL", "ok")
 	server := newLifecycleServer(t, "ok")
-	registry, _ := acceptanceRegister(t, acceptanceConfig(t, `{"s":`+server.configJSON(t, "${QG_ACCEPT_LABEL}")+`}`))
+	registry, _ := acceptanceRegister(t, acceptanceConfig(t, `{"s":`+server.configJSON(t, "${SAKURA_ACCEPT_LABEL}")+`}`))
 
 	result, _ := lifecycleBoundedCall(registry, "mcp_s_a", 10*time.Second)
 	if result.Status != tools.StatusOK || !strings.Contains(result.Output, "ok") || strings.Contains(result.Output, "${") {

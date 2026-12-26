@@ -7,12 +7,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediajobs"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/agent"
+	"sakura/internal/i18n"
+	"sakura/internal/mediajobs"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 type videoJobEventMsg struct {
@@ -167,7 +167,7 @@ func videoCompletionCaption(event mediajobs.Event) string {
 	model := strings.ReplaceAll(strings.TrimSpace(firstNonEmpty(event.Display, event.Model)), "\n", " ")
 	cost := ""
 	if raw := strings.TrimSpace(event.CostBRL); raw != "" {
-		if formatted, err := qgaccount.FormatBRL(raw); err == nil {
+		if formatted, err := sakuraaccount.FormatBRL(raw); err == nil {
 			cost = formatted
 		}
 	}
@@ -192,7 +192,7 @@ func videoCompletionCaptionPT(event mediajobs.Event) string {
 		caption.WriteString(strings.ReplaceAll(model, "\n", " "))
 	}
 	if cost := strings.TrimSpace(event.CostBRL); cost != "" {
-		if formatted, err := qgaccount.FormatBRL(cost); err == nil {
+		if formatted, err := sakuraaccount.FormatBRL(cost); err == nil {
 			caption.WriteString(" · custo ")
 			caption.WriteString(formatted)
 		}
@@ -227,10 +227,10 @@ func firstNonEmpty(values ...string) string {
 	return ""
 }
 
-func (m model) drainVideoNotesForWire() []qgruntime.Message {
-	var out []qgruntime.Message
+func (m model) drainVideoNotesForWire() []sakuraruntime.Message {
+	var out []sakuraruntime.Message
 	for _, note := range m.videoNotes.drain() {
-		out = append(out, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: note})
+		out = append(out, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: note})
 	}
 	return out
 }
@@ -245,10 +245,10 @@ func wireVideoNotesIntoOptions(m *model, options *agent.Options) {
 	}
 	if m.videoJobs != nil {
 		box := m.videoNotes
-		options.SystemInterleave = func() []qgruntime.Message {
-			var out []qgruntime.Message
+		options.SystemInterleave = func() []sakuraruntime.Message {
+			var out []sakuraruntime.Message
 			for _, note := range box.drain() {
-				out = append(out, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: note})
+				out = append(out, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: note})
 			}
 			return out
 		}

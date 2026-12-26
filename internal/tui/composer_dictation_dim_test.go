@@ -13,8 +13,8 @@ func TestDimLiveRegionIsDimmed(t *testing.T) {
 	m.dictation.streaming = true
 	m = m.handleDictationPartial(sttPartialMsg{sessionID: m.dictation.sessionID, text: "the quick"})
 
-	dimStyle := qgTheme.faint.Inline(true)
-	inkStyle := qgTheme.ink.Inline(true)
+	dimStyle := sakuraTheme.faint.Inline(true)
+	inkStyle := sakuraTheme.ink.Inline(true)
 	line := m.composerLine(80)
 	if !strings.Contains(line, dimStyle.Render(" the quick")) {
 		t.Fatalf("live region should be dimmed, got %q", line)
@@ -36,7 +36,7 @@ func TestDimRangeFollowsNewerPartial(t *testing.T) {
 	m = m.handleDictationPartial(sttPartialMsg{sessionID: m.dictation.sessionID, text: "the quick"})
 	m = m.handleDictationPartial(sttPartialMsg{sessionID: m.dictation.sessionID, text: "the quick brown fox"})
 
-	dimStyle := qgTheme.faint.Inline(true)
+	dimStyle := sakuraTheme.faint.Inline(true)
 	line := m.composerLine(80)
 	if !strings.Contains(line, dimStyle.Render(" the quick brown fox")) {
 		t.Fatalf("refined transcript should be dimmed, got %q", line)
@@ -57,8 +57,8 @@ func TestDimFinalTranscriptReturnsToInk(t *testing.T) {
 	if got := m.currentComposerState().text; got != "note: the quick brown fox" {
 		t.Fatalf("final composer text = %q, want %q", got, "note: the quick brown fox")
 	}
-	dimStyle := qgTheme.faint.Inline(true)
-	inkStyle := qgTheme.ink.Inline(true)
+	dimStyle := sakuraTheme.faint.Inline(true)
+	inkStyle := sakuraTheme.ink.Inline(true)
 	line := m.composerLine(80)
 	if strings.Contains(line, dimStyle.Render("the quick brown fox")) {
 		t.Fatalf("final transcript must not stay dimmed, got %q", line)
@@ -80,7 +80,7 @@ func TestDimCancelRemovesLiveRegion(t *testing.T) {
 	if got := m.currentComposerState().text; got != "note:" {
 		t.Fatalf("composer text after cancel = %q, want %q", got, "note:")
 	}
-	dimStyle := qgTheme.faint.Inline(true)
+	dimStyle := sakuraTheme.faint.Inline(true)
 	if strings.Contains(m.composerLine(80), dimStyle.Render("the quick")) {
 		t.Fatalf("cancelled transcript must not stay dimmed: %q", m.composerLine(80))
 	}
@@ -94,8 +94,8 @@ func TestDimSelectionWinsOverDim(t *testing.T) {
 	selection := composerSelectionState{active: true, anchor: 5, cursor: 9}
 
 	out := renderComposerInput(m.input, state, 80, false, selection, nil, dim)
-	selStyle := qgTheme.selection
-	dimStyle := qgTheme.faint.Inline(true)
+	selStyle := sakuraTheme.selection
+	dimStyle := sakuraTheme.faint.Inline(true)
 	if !strings.Contains(out, selStyle.Render(" the")) {
 		t.Fatalf("selected cells should use the selection style, got %q", out)
 	}
@@ -113,8 +113,8 @@ func TestDimSkillTokenInsideRegionIsDimmed(t *testing.T) {
 	spans := []skillTokenSpan{{name: "reviewer", start: 0, end: 9}}
 
 	out := renderComposerInput(m.input, state, 80, false, composerSelectionState{}, spans, dim)
-	dimStyle := qgTheme.faint.Inline(true)
-	accentStyle := qgTheme.accent.Inline(true)
+	dimStyle := sakuraTheme.faint.Inline(true)
+	accentStyle := sakuraTheme.accent.Inline(true)
 	if !strings.Contains(out, dimStyle.Render("/reviewer hi")) {
 		t.Fatalf("skill token inside the live region should be dimmed, got %q", out)
 	}
@@ -132,8 +132,8 @@ func TestDimPastePreviewBeforeRegion(t *testing.T) {
 	m.dictation.streaming = true
 	m = m.handleDictationPartial(sttPartialMsg{sessionID: m.dictation.sessionID, text: "the quick"})
 
-	dimStyle := qgTheme.faint.Inline(true)
-	inkStyle := qgTheme.ink.Inline(true)
+	dimStyle := sakuraTheme.faint.Inline(true)
+	inkStyle := sakuraTheme.ink.Inline(true)
 	line := m.composerLine(80)
 	if !strings.Contains(line, dimStyle.Render(" the quick")) {
 		t.Fatalf("transcript after a preview should be dimmed, got %q", line)
@@ -166,8 +166,8 @@ func TestDimStaleInactiveRegionShowsNoDim(t *testing.T) {
 	m.dictation.regionStart = 5
 	m.dictation.regionEnd = 8
 
-	dimStyle := qgTheme.faint.Inline(true)
-	inkStyle := qgTheme.ink.Inline(true)
+	dimStyle := sakuraTheme.faint.Inline(true)
+	inkStyle := sakuraTheme.ink.Inline(true)
 	line := m.composerLine(80)
 	if strings.Contains(line, dimStyle.Render(" hi")) {
 		t.Fatalf("stale inactive region must not render dimmed, got %q", line)
@@ -196,8 +196,8 @@ func TestStreamingFinalTranscriptUpdatesTruncatedPartialAndClearsDim(t *testing.
 	if got := m.currentComposerState().text; got != want {
 		t.Fatalf("final composer text = %q, want %q", got, want)
 	}
-	dimStyle := qgTheme.faint.Inline(true)
-	inkStyle := qgTheme.ink.Inline(true)
+	dimStyle := sakuraTheme.faint.Inline(true)
+	inkStyle := sakuraTheme.ink.Inline(true)
 	line := m.composerLine(120)
 	if strings.Contains(line, dimStyle.Render("Please open")) || strings.Contains(line, dimStyle.Render("short summary")) {
 		t.Fatalf("final transcript must not stay dimmed, got %q", line)
@@ -225,7 +225,7 @@ func TestStreamingFinalTranscriptInsertsWhenNoPartialArrived(t *testing.T) {
 	if got := m.currentComposerState().text; got != want {
 		t.Fatalf("final composer text = %q, want %q", got, want)
 	}
-	inkStyle := qgTheme.ink.Inline(true)
+	inkStyle := sakuraTheme.ink.Inline(true)
 	line := m.composerLine(80)
 	if !strings.Contains(line, inkStyle.Render(want)) {
 		t.Fatalf("final transcript should render in normal ink, got %q", line)

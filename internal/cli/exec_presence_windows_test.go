@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sessions"
 )
 
 func TestExecResumePresenceHeldRefusesOnWindows(t *testing.T) {
@@ -23,7 +23,7 @@ func TestExecResumePresenceHeldRefusesOnWindows(t *testing.T) {
 
 	exitCode, _, stderr := runExecWithEcho(t, []string{"exec", "--resume", session.SessionID, "hello"})
 	if exitCode == 0 {
-		t.Fatal("exec --resume must refuse a session another live qg process holds")
+		t.Fatal("exec --resume must refuse a session another live sakura process holds")
 	}
 	if !strings.Contains(stderr, "outro terminal") {
 		t.Fatalf("refusal must be pt-BR and name the contention, got: %q", stderr)

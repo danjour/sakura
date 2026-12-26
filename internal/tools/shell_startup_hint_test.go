@@ -34,20 +34,20 @@ func TestStartupHintPositives(t *testing.T) {
 				t.Fatalf("kind = %q, want %q", issue.Kind, windowsSandboxStartupKind)
 			}
 			rendered := appendShellIssueHint("output:\n"+tc.output, *issue)
-			if !strings.Contains(rendered, "[qg] shell issue:") {
+			if !strings.Contains(rendered, "[sakura] shell issue:") {
 				t.Fatalf("missing shell-issue prefix: %q", rendered)
 			}
 			if !strings.Contains(rendered, "Suggestion:") {
 				t.Fatalf("missing Suggestion line: %q", rendered)
 			}
-			if !strings.Contains(issue.Suggestion, "qg sandbox setup") {
+			if !strings.Contains(issue.Suggestion, "sakura sandbox setup") {
 				t.Fatalf("startup suggestion must lead with setup: %q", issue.Suggestion)
 			}
 			if !strings.Contains(issue.Suggestion, "require_escalated") {
 				t.Fatalf("suggestion must keep require_escalated as the fallback: %q", issue.Suggestion)
 			}
-			if strings.Contains(rendered, "qg doctor") {
-				t.Fatalf("suggestion must not cite qg doctor: %q", rendered)
+			if strings.Contains(rendered, "sakura doctor") {
+				t.Fatalf("suggestion must not cite sakura doctor: %q", rendered)
 			}
 		})
 	}
@@ -174,7 +174,7 @@ func TestStartupHintAtMostOnePerResult(t *testing.T) {
 	shell := windowsCmdShell()
 	issue := detectShellOutputIssueForRuntime(msysOutput, shell, 4294901760, true)
 	rendered := appendShellIssueHint("output:\n"+msysOutput, *issue)
-	if count := strings.Count(rendered, "[qg] shell issue:"); count != 1 {
+	if count := strings.Count(rendered, "[sakura] shell issue:"); count != 1 {
 		t.Fatalf("expected exactly one hint, got %d in %q", count, rendered)
 	}
 }
@@ -188,7 +188,7 @@ func TestStartupHintNeverGeneralizesToTheShell(t *testing.T) {
 		if strings.Contains(issue.Suggestion, "Other commands through this shell") {
 			t.Fatalf("0xC0000142 must never generalize to the shell: %q", issue.Suggestion)
 		}
-		if !strings.Contains(issue.Suggestion, "qg sandbox setup") {
+		if !strings.Contains(issue.Suggestion, "sakura sandbox setup") {
 			t.Fatalf("startup suggestion must lead with setup: %q", issue.Suggestion)
 		}
 	}
@@ -218,7 +218,7 @@ func TestStartupHintWithoutSignatureIsByteIdenticalExec(t *testing.T) {
 	if !strings.Contains(result.Output, "hello") {
 		t.Fatalf("exec without signature lost output: %q", result.Output)
 	}
-	if strings.Contains(result.Output, "[qg] shell issue:") {
+	if strings.Contains(result.Output, "[sakura] shell issue:") {
 		t.Fatalf("exec without signature must not hint: %q", result.Output)
 	}
 	if _, ok := result.Meta["shell_issue"]; ok {
@@ -235,12 +235,12 @@ func TestStartupHintTextIsTrueAndShort(t *testing.T) {
 	if len(text) > 800 {
 		t.Fatalf("hint text too long (%d): %q", len(text), text)
 	}
-	for _, want := range []string{"could not start", "sandbox", "restricted-token", "PowerShell", "require_escalated", "qg sandbox setup"} {
+	for _, want := range []string{"could not start", "sandbox", "restricted-token", "PowerShell", "require_escalated", "sakura sandbox setup"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("hint text missing %q: %q", want, text)
 		}
 	}
-	if strings.Contains(text, "qg doctor") {
-		t.Fatalf("hint must not cite qg doctor: %q", text)
+	if strings.Contains(text, "sakura doctor") {
+		t.Fatalf("hint must not cite sakura doctor: %q", text)
 	}
 }

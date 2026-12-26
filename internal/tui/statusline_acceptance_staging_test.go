@@ -15,7 +15,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 var slAtomicSwap func(a, b string) error
@@ -105,7 +105,7 @@ func slSetupSettled(frame string) bool {
 func TestStatusLineDiscardRacingStagingSwapKeepsOutsideFiles(t *testing.T) {
 	swap := slRequireAtomicSwap(t)
 	root := t.TempDir()
-	staging := filepath.Join(root, "qg", "statusline", "staging")
+	staging := filepath.Join(root, "sakura", "statusline", "staging")
 	if err := os.MkdirAll(staging, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestStatusLineAcceptance_InstalledScriptSurvivesNextSetup(t *testing.T) {
 	writeJSONFile(t, env.userConfig, slUserConfigBase())
 	var mu sync.Mutex
 	turn := 0
-	provider := &slProvider{onRequest: func(request qgruntime.CompletionRequest) {
+	provider := &slProvider{onRequest: func(request sakuraruntime.CompletionRequest) {
 		mu.Lock()
 		defer mu.Unlock()
 		var all strings.Builder

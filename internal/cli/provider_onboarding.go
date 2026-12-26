@@ -3,16 +3,16 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"io"
 	"path/filepath"
+	"sakura/internal/i18n"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/provideronboarding"
+	"sakura/internal/config"
+	"sakura/internal/envstr"
+	"sakura/internal/oauth"
+	"sakura/internal/providercatalog"
+	"sakura/internal/provideronboarding"
 )
 
 type providerUseOptions struct {
@@ -202,7 +202,7 @@ func parseProviderSetupArgs(args []string) (providerSetupOptions, bool, error) {
 }
 
 func providerSetupAddCommand(options providerSetupOptions, profile config.ProviderProfile) string {
-	parts := []string{"qg", "providers", "add", profile.CatalogID}
+	parts := []string{"sakura", "providers", "add", profile.CatalogID}
 	if strings.TrimSpace(options.name) != "" {
 		parts = append(parts, "--name", options.name)
 	}
@@ -292,7 +292,7 @@ func parseProviderNamesArgs(args []string, want int, usage string) (providerName
 }
 
 func runProvidersRemove(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
-	options, help, err := parseProviderNamesArgs(args, 1, "usage: qg providers remove <name>")
+	options, help, err := parseProviderNamesArgs(args, 1, "usage: sakura providers remove <name>")
 	if err != nil {
 		return writeExecUsageError(stderr, err.Error())
 	}
@@ -423,7 +423,7 @@ func moveOAuthLogin(deps appDeps, from, to string) (bool, error) {
 }
 
 func runProvidersRename(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
-	options, help, err := parseProviderNamesArgs(args, 2, "usage: qg providers rename <old> <new>")
+	options, help, err := parseProviderNamesArgs(args, 2, "usage: sakura providers rename <old> <new>")
 	if err != nil {
 		return writeExecUsageError(stderr, err.Error())
 	}

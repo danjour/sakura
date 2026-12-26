@@ -11,16 +11,16 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/accountswitch"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerquota"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/accountswitch"
+	"sakura/internal/agent"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerquota"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 const accountAutoContinueInstruction = accountswitch.ContinueInstruction
@@ -570,7 +570,7 @@ func (m model) applyAccountAutoSwitchDecision(msg accountAutoSwitchMsg) (model, 
 }
 
 func (m model) launchAccountAutoContinue(msg accountAutoSwitchMsg, switchCmd tea.Cmd) (model, tea.Cmd) {
-	msgs := []qgruntime.Message(nil)
+	msgs := []sakuraruntime.Message(nil)
 	if c, ok := m.validContinuation(); ok {
 		msgs = append(msgs, c.messages...)
 	} else if rebuilt, c, ok := m.rebuiltContinuation(); ok {
@@ -578,10 +578,10 @@ func (m model) launchAccountAutoContinue(msg accountAutoSwitchMsg, switchCmd tea
 		msgs = append(msgs, c.messages...)
 	}
 	if len(msgs) == 0 && strings.TrimSpace(msg.retryText) != "" {
-		msgs = []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: msg.retryText}}
+		msgs = []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: msg.retryText}}
 	}
 	if strings.TrimSpace(msg.partialText) != "" {
-		msgs = append(msgs, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: msg.partialText})
+		msgs = append(msgs, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: msg.partialText})
 	}
 	parent := m.ctx
 	if parent == nil {
@@ -613,10 +613,10 @@ func stripNextMessageBlock(content string) string {
 	return clean
 }
 
-func normalizeAccountAutoContinueChain(messages []qgruntime.Message) ([]qgruntime.Message, string, bool) {
-	out := append([]qgruntime.Message(nil), messages...)
+func normalizeAccountAutoContinueChain(messages []sakuraruntime.Message) ([]sakuraruntime.Message, string, bool) {
+	out := append([]sakuraruntime.Message(nil), messages...)
 	for i := range out {
-		if out[i].Role == qgruntime.MessageRoleAssistant {
+		if out[i].Role == sakuraruntime.MessageRoleAssistant {
 			out[i].Content = stripNextMessageBlock(out[i].Content)
 		}
 	}
@@ -625,7 +625,7 @@ func normalizeAccountAutoContinueChain(messages []qgruntime.Message) ([]qgruntim
 	for {
 		prefixCollapsed := false
 		for i := 0; i+1 < len(out); i++ {
-			if out[i].Role != qgruntime.MessageRoleAssistant || out[i+1].Role != qgruntime.MessageRoleAssistant || out[i].Content == "" || out[i+1].Content == "" {
+			if out[i].Role != sakuraruntime.MessageRoleAssistant || out[i+1].Role != sakuraruntime.MessageRoleAssistant || out[i].Content == "" || out[i+1].Content == "" {
 				continue
 			}
 			if !strings.HasPrefix(out[i+1].Content, out[i].Content) && !strings.HasPrefix(out[i].Content, out[i+1].Content) {
@@ -638,7 +638,7 @@ func normalizeAccountAutoContinueChain(messages []qgruntime.Message) ([]qgruntim
 			if len(out[i].Content) > len(out[i+1].Content) {
 				keep = out[i]
 			}
-			next := append([]qgruntime.Message(nil), out[:i]...)
+			next := append([]sakuraruntime.Message(nil), out[:i]...)
 			next = append(next, keep)
 			next = append(next, out[i+2:]...)
 			out = next
@@ -651,7 +651,7 @@ func normalizeAccountAutoContinueChain(messages []qgruntime.Message) ([]qgruntim
 		}
 		index := -1
 		for i := 0; i+2 < len(out); i++ {
-			if out[i].Role == qgruntime.MessageRoleAssistant && out[i+1].Role == qgruntime.MessageRoleUser && out[i+1].Content == accountAutoContinueInstruction && out[i+2].Role == qgruntime.MessageRoleAssistant {
+			if out[i].Role == sakuraruntime.MessageRoleAssistant && out[i+1].Role == sakuraruntime.MessageRoleUser && out[i+1].Content == accountAutoContinueInstruction && out[i+2].Role == sakuraruntime.MessageRoleAssistant {
 				index = i
 				break
 			}
@@ -663,8 +663,8 @@ func normalizeAccountAutoContinueChain(messages []qgruntime.Message) ([]qgruntim
 			firstPartial = out[index].Content
 		}
 		merged := accountAutoConcatVisible(out[index].Content, out[index+2].Content)
-		next := append([]qgruntime.Message(nil), out[:index]...)
-		next = append(next, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: merged})
+		next := append([]sakuraruntime.Message(nil), out[:index]...)
+		next = append(next, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: merged})
 		next = append(next, out[index+3:]...)
 		out = next
 		collapsed = true
@@ -672,7 +672,7 @@ func normalizeAccountAutoContinueChain(messages []qgruntime.Message) ([]qgruntim
 	return out, firstPartial, collapsed
 }
 
-func (m model) accountAutoMergeContinue(messages []qgruntime.Message, partial string, startSeq int) (model, []qgruntime.Message) {
+func (m model) accountAutoMergeContinue(messages []sakuraruntime.Message, partial string, startSeq int) (model, []sakuraruntime.Message) {
 	if len(messages) < 3 || strings.TrimSpace(partial) == "" {
 		return m, messages
 	}
@@ -682,7 +682,7 @@ func (m model) accountAutoMergeContinue(messages []qgruntime.Message, partial st
 	}
 	merged := ""
 	for _, message := range out {
-		if message.Role == qgruntime.MessageRoleAssistant {
+		if message.Role == sakuraruntime.MessageRoleAssistant {
 			merged = message.Content
 		}
 	}

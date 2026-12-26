@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/background"
+	"sakura/internal/sessions"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
 
 func TestExecutorRecordsForegroundLifecycleAndUsageRollup(t *testing.T) {
@@ -21,9 +21,9 @@ func TestExecutorRecordsForegroundLifecycleAndUsageRollup(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create parent returned error: %v", err)
 	}
-	qg := 0
+	sakura := 0
 	executor := Executor{
-		BinaryPath:   "/usr/local/bin/qg",
+		BinaryPath:   "/usr/local/bin/sakura",
 		SessionStore: store,
 		NewSessionID: func() (string, error) { return "child_task", nil },
 		Load: func(LoadOptions) (LoadResult, error) {
@@ -39,7 +39,7 @@ func TestExecutorRecordsForegroundLifecycleAndUsageRollup(t *testing.T) {
 					{Type: streamjson.EventRunStart, RunID: "run_1", SessionID: "child_task"},
 					{Type: streamjson.EventUsage, RunID: "run_1", PromptTokens: ptrInt(12), CompletionTokens: ptrInt(5), TotalTokens: ptrInt(17)},
 					{Type: streamjson.EventFinal, RunID: "run_1", Text: "done"},
-					{Type: streamjson.EventRunEnd, RunID: "run_1", Status: "success", ExitCode: &qg},
+					{Type: streamjson.EventRunEnd, RunID: "run_1", Status: "success", ExitCode: &sakura},
 				},
 				ExitCode: 0,
 			}, nil
@@ -98,7 +98,7 @@ func TestExecutorRecordsStartedChildErrorExitCode(t *testing.T) {
 		t.Fatalf("Create parent returned error: %v", err)
 	}
 	executor := Executor{
-		BinaryPath:   "/usr/local/bin/qg",
+		BinaryPath:   "/usr/local/bin/sakura",
 		SessionStore: store,
 		NewSessionID: func() (string, error) { return "child_task", nil },
 		Load: func(LoadOptions) (LoadResult, error) {
@@ -175,9 +175,9 @@ func TestRunChildPIDRecordedInStopPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create parent returned error: %v", err)
 	}
-	qg := 0
+	sakura := 0
 	executor := Executor{
-		BinaryPath:   "/usr/local/bin/qg",
+		BinaryPath:   "/usr/local/bin/sakura",
 		SessionStore: store,
 		NewSessionID: func() (string, error) { return "child_task", nil },
 		Load: func(LoadOptions) (LoadResult, error) {
@@ -192,7 +192,7 @@ func TestRunChildPIDRecordedInStopPayload(t *testing.T) {
 				Events: []streamjson.Event{
 					{Type: streamjson.EventRunStart, RunID: "run_1", SessionID: "child_task"},
 					{Type: streamjson.EventFinal, RunID: "run_1", Text: "done"},
-					{Type: streamjson.EventRunEnd, RunID: "run_1", Status: "success", ExitCode: &qg},
+					{Type: streamjson.EventRunEnd, RunID: "run_1", Status: "success", ExitCode: &sakura},
 				},
 				ExitCode: 0,
 				PID:      4321,

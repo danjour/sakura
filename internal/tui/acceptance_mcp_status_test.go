@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
 )
 
 func TestAcceptanceMCPPanelShowsSessionStatus(t *testing.T) {

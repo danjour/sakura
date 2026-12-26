@@ -5,25 +5,25 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 type imageEchoProvider struct {
-	seen []qgruntime.Message
+	seen []sakuraruntime.Message
 }
 
-func (p *imageEchoProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *imageEchoProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	if p.seen == nil {
-		p.seen = append([]qgruntime.Message{}, request.Messages...)
+		p.seen = append([]sakuraruntime.Message{}, request.Messages...)
 	}
-	events := make(chan qgruntime.StreamEvent)
+	events := make(chan sakuraruntime.StreamEvent)
 	close(events)
 	return events, nil
 }
 
 func TestRunSeedsImagesIntoUserTurn(t *testing.T) {
 	provider := &imageEchoProvider{}
-	images := []qgruntime.ImageBlock{{MediaType: "image/png", Data: []byte{0x89, 0x50}}}
+	images := []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: []byte{0x89, 0x50}}}
 
 	if _, err := Run(context.Background(), "look at this", provider, Options{
 		MaxTurns: 1,
@@ -36,7 +36,7 @@ func TestRunSeedsImagesIntoUserTurn(t *testing.T) {
 		t.Fatalf("provider saw %d messages, want >= 2", len(provider.seen))
 	}
 	user := provider.seen[len(provider.seen)-1]
-	if user.Role != qgruntime.MessageRoleUser {
+	if user.Role != sakuraruntime.MessageRoleUser {
 		t.Fatalf("last seeded message role = %q, want user", user.Role)
 	}
 	if len(user.Images) != 1 || user.Images[0].MediaType != "image/png" {
@@ -47,9 +47,9 @@ func TestRunSeedsImagesIntoUserTurn(t *testing.T) {
 func TestCopyMessagesDeepCopiesImageBytes(t *testing.T) {
 	source := []Message{
 		{
-			Role:    qgruntime.MessageRoleUser,
+			Role:    sakuraruntime.MessageRoleUser,
 			Content: "look",
-			Images: []qgruntime.ImageBlock{
+			Images: []sakuraruntime.ImageBlock{
 				{MediaType: "image/png", Data: []byte{0x89, 0x50, 0x4e, 0x47}},
 			},
 		},

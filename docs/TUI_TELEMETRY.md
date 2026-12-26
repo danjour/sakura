@@ -4,12 +4,12 @@ A statusline mostra velocidade de geração, contexto, nível de effort, branch 
 
 ## Contexto
 
-Um `context_length` positivo recebido pelo discovery do provedor ativo tem prioridade. Quando o catálogo QG não fornece esse valor, o painel `/usage` aplica a política de fallback documentada abaixo, autorizada para o QG.
+Um `context_length` positivo recebido pelo discovery do provedor ativo tem prioridade. Quando o catálogo Sakura não fornece esse valor, o painel `/usage` aplica a política de fallback documentada abaixo, autorizada para o Sakura.
 
-| ID do modelo QG | Fallback em tokens |
+| ID do modelo Sakura | Fallback em tokens |
 | --- | ---: |
 | `grok-4.7` | 500.000 |
-| Demais modelos QG | 1.000.000 |
+| Demais modelos Sakura | 1.000.000 |
 
 O `/usage` mostra o valor sem indicar que ele vem dessa política. A statusline não a usa: mostra só a janela informada pelo provedor e, sem ela, apenas os tokens usados, quando há medição. Esses limites são referências locais de exibição, não valores live nem garantia da API. Não alteram o planejamento ou a compactação de contexto. Outros provedores sem informação continuam com contexto desconhecido.
 
@@ -25,20 +25,20 @@ A velocidade só atualiza quando o provedor envia um snapshot de uso. Se ele env
 
 Um nível escolhido pelo usuário é uma preferência local. Um default anunciado pelo discovery aparece com `(API)`. Sem escolha ou default conhecido, a statusline mostra `n/d`.
 
-A opção `auto` omite `reasoning_effort` na requisição; nas flags `-r` e `--reasoning-effort`, `none` vale o mesmo que `auto`. Os níveis oferecidos para um modelo seguem uma regra só, a mesma no TUI, em `qg exec`, em `qg acp` e na saída `--json` de `qg models`:
+A opção `auto` omite `reasoning_effort` na requisição; nas flags `-r` e `--reasoning-effort`, `none` vale o mesmo que `auto`. Os níveis oferecidos para um modelo seguem uma regra só, a mesma no TUI, em `sakura exec`, em `sakura acp` e na saída `--json` de `sakura models`:
 
 1. os níveis que a API informa para o modelo (`reasoning_efforts` ou `supported_reasoning_levels`); uma lista vazia informada pela API quer dizer que o modelo não aceita nível;
 2. os níveis declarados no catálogo embutido;
-3. no QG, os níveis conhecidos pelo nome do modelo (DeepSeek: `low`, `high` e `max`);
-4. no QG, para modelo que anuncia reasoning sem níveis conhecidos: `low`, `medium`, `high`, `xhigh` e `max`. O modelo anuncia reasoning com `capabilities.reasoning`, com `reasoning: true` ou com `reasoning`, `reasoning_effort` ou `include_reasoning` em `supported_parameters`.
+3. no Sakura, os níveis conhecidos pelo nome do modelo (DeepSeek: `low`, `high` e `max`);
+4. no Sakura, para modelo que anuncia reasoning sem níveis conhecidos: `low`, `medium`, `high`, `xhigh` e `max`. O modelo anuncia reasoning com `capabilities.reasoning`, com `reasoning: true` ou com `reasoning`, `reasoning_effort` ou `include_reasoning` em `supported_parameters`.
 
-Fora do QG valem só os passos 1 e 2. O nível escolhido é o que vai em `reasoning_effort`. Um nível fora da lista do modelo é trocado pelo default do modelo, ou pelo primeiro da lista, com aviso; num modelo sem níveis, o nível é ignorado com aviso. Em `qg exec` e no TUI, um modelo que nem o catálogo nem a API conhecem recebe o nível pedido como veio; um modelo conhecido sem níveis não recebe o campo.
+Fora do Sakura valem só os passos 1 e 2. O nível escolhido é o que vai em `reasoning_effort`. Um nível fora da lista do modelo é trocado pelo default do modelo, ou pelo primeiro da lista, com aviso; num modelo sem níveis, o nível é ignorado com aviso. Em `sakura exec` e no TUI, um modelo que nem o catálogo nem a API conhecem recebe o nível pedido como veio; um modelo conhecido sem níveis não recebe o campo.
 
-`qg exec` aceita `-r <nível>`, `--reasoning-effort <nível>` e `--reasoning-effort=<nível>`. `qg --reasoning-effort <nível>` abre o TUI com esse nível. No TUI, o nível pedido na flag, salvo na sessão ou escolhido com `/effort` fica guardado como preferência. Ao enviar uma mensagem, o TUI aplica a regra sobre o modelo atual e a lista de modelos da API que já chegou, e todas as requisições daquele turno levam o nível obtido nesse momento. Antes do envio, a statusline, `/effort` e o resumo de `/model` mostram como atual o nível que vai na requisição. Se a lista de modelos muda depois do envio, a tela já mostra o nível novo, e o turno em andamento continua com o nível que capturou. O pedido que gera o título da sessão fica fora dessa garantia: ele usa o menor nível oferecido pelo modelo. Quando a regra troca ou ignora a preferência, o TUI avisa uma vez por mudança, inclusive depois de retomar uma sessão. A retomada guarda a preferência salva na sessão, e o resultado não depende de a lista de modelos da API chegar antes ou depois da retomada. Na retomada, o nível da flag vale no lugar do nível salvo na sessão. Só trocar de modelo com `/model` ou `/providers` apaga uma preferência que o modelo novo não oferece, inclusive quando o modelo novo veio só da lista da API e não aceita nível, e a flag deixa de valer quando você escolhe um nível ou troca de modelo. `qg acp` anuncia o nível de cada sessão na opção `thought_level` (categoria `thought_level`), com `auto` e os níveis do modelo atual; o valor ignora maiúsculas e espaços. Antes de aceitar um nível e antes de cada turno, o qg busca de novo a lista de modelos da API quando ela está vazia ou tem mais de 5 minutos. Cada turno captura o modelo e o nível juntos no início e aplica a regra acima sobre a lista atual: um nível que o modelo deixou de oferecer é trocado pelo substituto, com aviso uma vez por mudança, e a escolha fica guardada. Uma troca feita durante o turno vale a partir do próximo. A troca para um modelo que não tem o nível escolhido volta a opção para `auto`.
+`sakura exec` aceita `-r <nível>`, `--reasoning-effort <nível>` e `--reasoning-effort=<nível>`. `sakura --reasoning-effort <nível>` abre o TUI com esse nível. No TUI, o nível pedido na flag, salvo na sessão ou escolhido com `/effort` fica guardado como preferência. Ao enviar uma mensagem, o TUI aplica a regra sobre o modelo atual e a lista de modelos da API que já chegou, e todas as requisições daquele turno levam o nível obtido nesse momento. Antes do envio, a statusline, `/effort` e o resumo de `/model` mostram como atual o nível que vai na requisição. Se a lista de modelos muda depois do envio, a tela já mostra o nível novo, e o turno em andamento continua com o nível que capturou. O pedido que gera o título da sessão fica fora dessa garantia: ele usa o menor nível oferecido pelo modelo. Quando a regra troca ou ignora a preferência, o TUI avisa uma vez por mudança, inclusive depois de retomar uma sessão. A retomada guarda a preferência salva na sessão, e o resultado não depende de a lista de modelos da API chegar antes ou depois da retomada. Na retomada, o nível da flag vale no lugar do nível salvo na sessão. Só trocar de modelo com `/model` ou `/providers` apaga uma preferência que o modelo novo não oferece, inclusive quando o modelo novo veio só da lista da API e não aceita nível, e a flag deixa de valer quando você escolhe um nível ou troca de modelo. `sakura acp` anuncia o nível de cada sessão na opção `thought_level` (categoria `thought_level`), com `auto` e os níveis do modelo atual; o valor ignora maiúsculas e espaços. Antes de aceitar um nível e antes de cada turno, o sakura busca de novo a lista de modelos da API quando ela está vazia ou tem mais de 5 minutos. Cada turno captura o modelo e o nível juntos no início e aplica a regra acima sobre a lista atual: um nível que o modelo deixou de oferecer é trocado pelo substituto, com aviso uma vez por mudança, e a escolha fica guardada. Uma troca feita durante o turno vale a partir do próximo. A troca para um modelo que não tem o nível escolhido volta a opção para `auto`.
 
 ## Permissões
 
-`qg --yolo` abre a TUI no mesmo modo inseguro que `qg --dangerously-skip-permissions`. O atalho também funciona no `qg exec`. O nome antigo `--skip-permissions-unsafe` continua válido. Nenhuma das três formas pode ser combinada com `--plan`.
+`sakura --yolo` abre a TUI no mesmo modo inseguro que `sakura --dangerously-skip-permissions`. O atalho também funciona no `sakura exec`. O nome antigo `--skip-permissions-unsafe` continua válido. Nenhuma das três formas pode ser combinada com `--plan`.
 
 ## Statusline customizável
 
@@ -75,7 +75,7 @@ Campos (ids estáveis, em inglês): `mode`, `effort`, `voice`,
 sessão em R$, só chamadas precificadas em BRL), `time` (duração da sessão).
 Ids desconhecidos são ignorados com aviso.
 
-O layout (`lines`, `separator`) pode vir do projeto (`.qg/config.json`); o
+O layout (`lines`, `separator`) pode vir do projeto (`.sakura/config.json`); o
 `command` vale SÓ na config do usuário — projeto com comando é ignorado com
 aviso. `timeoutMs` padrão 2000, `refreshMs` padrão 5000 (mínimo 1000); além do
 intervalo, o comando re-roda ao fim de cada chamada. O intervalo conta a
@@ -83,13 +83,13 @@ partir do início da última execução, qualquer que tenha sido a causa.
 Aplicar pelo `/statusline` reinicia a cadência na hora.
 
 O comando recebe no stdin um JSON só com fatos de exibição (nunca chaves ou
-credenciais) e roda com ambiente reduzido (sem `QG_*`, sem variáveis de
+credenciais) e roda com ambiente reduzido (sem `SAKURA_*`, sem variáveis de
 credencial). As chaves estão SEMPRE presentes; valor desconhecido é null:
 
 ```json
 {
   "session_id": "abc123", "cwd": "/repo", "model": "muse-spark-1.3",
-  "provider": "qg", "effort": "high",
+  "provider": "sakura", "effort": "high",
   "context": { "used": 161000, "window": 1000000, "pct": 16 },
   "cache": { "hit_pct": 75 },
   "cost_brl": 0.12, "branch": "main", "version": "0.9.0", "width": 120
@@ -104,5 +104,5 @@ removido. Com saída ou erro, o script ocupa 1 linha garantida: com 3 linhas
 de campos, a última cede o lugar. A execução é assíncrona (nunca bloqueia o
 View), com no máximo uma em voo; timeout mata e mantém o último valor bom
 com marca discreta. Scripts
-aprovados pelo `/statusline` moram em `<config>/qg/statusline/`; o staging
-(`<config>/qg/statusline/staging/`) é descartado ao cancelar.
+aprovados pelo `/statusline` moram em `<config>/sakura/statusline/`; o staging
+(`<config>/sakura/statusline/staging/`) é descartado ao cancelar.

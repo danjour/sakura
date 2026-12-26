@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/mcp"
+	"sakura/internal/tools"
 )
 
 func acceptanceApproveProjectServer(t *testing.T, repo string, name string) {
@@ -45,7 +45,7 @@ func TestAcceptanceMCPApprovedProjectServerRunsWithExpandedVars(t *testing.T) {
 	}{
 		{"workspace registration (exec, acp)", acceptanceRegisterWorkspace},
 		{"interactive start", acceptanceStartInteractiveSession},
-		{"qg mcp check proj", func(t *testing.T, repo string) *tools.Registry {
+		{"sakura mcp check proj", func(t *testing.T, repo string) *tools.Registry {
 			stdout, stderr, code := acceptanceRunCLI(t, repo, "mcp", "check", "proj")
 			if code != exitSuccess {
 				t.Fatalf("mcp check of an approved project server failed (exit %d):\n%s%s", code, stdout, stderr)
@@ -56,10 +56,10 @@ func TestAcceptanceMCPApprovedProjectServerRunsWithExpandedVars(t *testing.T) {
 	for _, site := range sites {
 		t.Run(site.name, func(t *testing.T) {
 			acceptanceHermeticEnv(t)
-			t.Setenv("QG_ACCEPT_PROJECT_TOKEN", "trusted-project-value")
+			t.Setenv("SAKURA_ACCEPT_PROJECT_TOKEN", "trusted-project-value")
 			repo := acceptanceRepo(t, `{}`, true)
 			marker := filepath.Join(repo, "mcp-accept-spawned")
-			writeAcceptanceJSON(t, filepath.Join(repo, ".qg", "config.json"), `{"mcp":{"servers":{"proj":`+acceptanceStdioServerJSON(t, marker, `"ACCEPT_TOKEN":"${QG_ACCEPT_PROJECT_TOKEN}"`)+`}}}`)
+			writeAcceptanceJSON(t, filepath.Join(repo, ".sakura", "config.json"), `{"mcp":{"servers":{"proj":`+acceptanceStdioServerJSON(t, marker, `"ACCEPT_TOKEN":"${SAKURA_ACCEPT_PROJECT_TOKEN}"`)+`}}}`)
 			acceptanceApproveProjectServer(t, repo, "proj")
 
 			registry := site.run(t, repo)

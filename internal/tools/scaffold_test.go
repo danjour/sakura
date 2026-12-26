@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/plugins"
+	"sakura/internal/tools"
 )
 
 func TestScaffoldCreatesManifestAndStub(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 const (
@@ -55,7 +55,7 @@ func TestEagerToolSchemaTokenBudget(t *testing.T) {
 	exposed, _ := partitionTools(registry, PermissionModeAuto, Options{}, map[string]bool{})
 	total := estimateToolDefTokens(exposed)
 	guidance := tools.HostExecCommandShellGuidance()
-	schemas := make([]qgruntime.ToolDefinition, len(exposed))
+	schemas := make([]sakuraruntime.ToolDefinition, len(exposed))
 	copy(schemas, exposed)
 	stripped := 0
 	for index := range schemas {

@@ -13,8 +13,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/termimage"
 )
 
 type syncTerminal struct {
@@ -88,7 +88,7 @@ func waitUntil(t *testing.T, what string, ok func() bool) {
 func TestAttachmentPreviewReachesTerminalWithoutCursorBlink(t *testing.T) {
 	release := make(chan struct{}, 2)
 	original := decodeAttachmentThumbnail
-	decodeAttachmentThumbnail = func(block qgruntime.ImageBlock) (*termimage.Animation, error) {
+	decodeAttachmentThumbnail = func(block sakuraruntime.ImageBlock) (*termimage.Animation, error) {
 		<-release
 		return original(block)
 	}

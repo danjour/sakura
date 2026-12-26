@@ -9,18 +9,23 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/notify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelref"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerurl"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/envstr"
+	"sakura/internal/modelregistry"
+	"sakura/internal/notify"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providermodelref"
+	"sakura/internal/providerurl"
+	"sakura/internal/sandbox"
 )
 
 var ErrNoActiveProvider = errors.New("no active provider configured")
 
 var ErrProviderRequiresModel = errors.New("provider requires model")
+
+// ErrEnvProviderOnly marks a missing model when nothing is configured and the
+// provider was only inferred from an API key in the environment. Resolve still
+// returns the rest of the config with it, so the TUI can open and offer setup.
+var ErrEnvProviderOnly = errors.New("provider inferred from environment has no model")
 
 type setupFixableError struct {
 	err      error
@@ -71,6 +76,7 @@ func Resolve(options ResolveOptions) (ResolvedConfig, error) {
 		}
 	}
 
+	nothingConfigured := len(cfg.Providers) == 0 && options.ProviderCommand == ""
 	applyEnv(&cfg, options.Env, options.Overrides.Specialist)
 
 	if options.ProviderCommand != "" {
@@ -147,7 +153,9 @@ func Resolve(options ResolveOptions) (ResolvedConfig, error) {
 		projectEndpointProviders: cfg.projectEndpointProviders,
 		warnings:                 &providerWarnings,
 	}, options.Env)
-	if err != nil {
+	if err != nil && nothingConfigured && errors.Is(err, ErrProviderRequiresModel) {
+		err = &setupFixableError{err: err, sentinel: ErrEnvProviderOnly}
+	} else if err != nil {
 		return ResolvedConfig{Providers: providers, IgnoredProjectProviders: ignoredProjectProviders}, err
 	}
 
@@ -173,7 +181,7 @@ func Resolve(options ResolveOptions) (ResolvedConfig, error) {
 		ProviderWarnings:                     providerWarnings,
 		ProjectStatusLineCommandIgnored:      projectStatusLineCommandIgnored,
 		IgnoredProjectProviders:              ignoredProjectProviders,
-	}, nil
+	}, err
 }
 
 func filterUntrustedProjectProviders(cfg *FileConfig, userActive string) []string {
@@ -346,7 +354,7 @@ func mergeProjectConfig(dst *FileConfig, src FileConfig) error {
 	}
 	for _, provider := range src.Providers {
 		if _, isAgent := agentDescriptor(provider.CatalogID); isAgent || provider.normalizedProviderKind() == ProviderKindACPAgent {
-			return providerError(provider, "project config cannot define provider %s: signing in through an official client is set up per user with `qg providers connect`", strings.TrimSpace(provider.Name))
+			return providerError(provider, "project config cannot define provider %s: signing in through an official client is set up per user with `sakura providers connect`", strings.TrimSpace(provider.Name))
 		}
 		provider.APIKeyStored = false
 		provider.AuthMethod = ""
@@ -521,8 +529,7 @@ var ambientProviderAPIKeyEnvVars = []string{
 	"ANTHROPIC_API_KEY",
 	"GEMINI_API_KEY",
 	"GOOGLE_API_KEY",
-	"QG_API_KEY",
-	"QUEBRAGALHO_API_KEY",
+	"SAKURA_API_KEY",
 }
 
 func projectEndpointAllowsEnvCredentials(profile ProviderProfile) bool {
@@ -557,7 +564,7 @@ func hasEnvironmentProviderCredential(profile ProviderProfile, env map[string]st
 	if name := strings.TrimSpace(profile.APIKeyEnv); name != "" && strings.TrimSpace(envstr.Value(env, name)) != "" {
 		return true
 	}
-	return profile.targetsQGGateway() && strings.TrimSpace(envstr.Value(env, "QG_API_KEY")) != ""
+	return profile.targetsSakuraGateway() && strings.TrimSpace(envstr.Value(env, "SAKURA_API_KEY")) != ""
 }
 
 func hasInheritedProviderCredentialMaterial(project ProviderProfile, candidate ProviderProfile) bool {
@@ -685,9 +692,9 @@ func mergeProfile(base ProviderProfile, next ProviderProfile) ProviderProfile {
 	return base
 }
 
-const ActiveProviderEnv = "QG_PROVIDER"
+const ActiveProviderEnv = "SAKURA_PROVIDER"
 
-const MaxTurnsEnv = "QG_MAX_TURNS"
+const MaxTurnsEnv = "SAKURA_MAX_TURNS"
 
 // SpecialistEnv makes a bare model use the configured default provider, not
 // the parent's session override. Use it for both preflight and launch.
@@ -1117,7 +1124,7 @@ func normalizeProvidersWithOptions(providers []ProviderProfile, activeName strin
 	}
 	if active.Model == "" {
 		return nil, ProviderProfile{}, &setupFixableError{
-			err:      providerError(active, "provider %s requires model — add \"model\" to its entry in config.json, or re-run: qg setup <catalog-id> --model <model>", active.Name),
+			err:      providerError(active, "provider %s requires model — add \"model\" to its entry in config.json, or re-run: sakura setup <catalog-id> --model <model>", active.Name),
 			sentinel: ErrProviderRequiresModel,
 		}
 	}
@@ -1156,7 +1163,7 @@ func normalizeProvider(profile ProviderProfile, env map[string]string, options n
 		if !providercatalog.RuntimeSupported(descriptor) {
 			return ProviderProfile{}, providerError(profile, "provider %q uses transport %q: %s", descriptor.ID, descriptor.Transport, providercatalog.RuntimeUnsupportedReason(descriptor))
 		}
-		genericLogin := descriptor.ID == providercatalog.QGID && explicitBaseURL && !SameBaseURL(profile.BaseURL, descriptor.DefaultBaseURL)
+		genericLogin := descriptor.ID == providercatalog.SakuraID && explicitBaseURL && !SameBaseURL(profile.BaseURL, descriptor.DefaultBaseURL)
 		if profile.AuthMethod == AuthMethodOAuth && descriptor.OAuth == nil && !genericLogin {
 			return ProviderProfile{}, providerError(profile, "provider %q does not support account login (authMethod %q)", descriptor.ID, AuthMethodOAuth)
 		}
@@ -1365,7 +1372,7 @@ func ProviderKindForTransport(transport providercatalog.Transport) ProviderKind 
 }
 
 func IsLegacyOpenAILogin(profile ProviderProfile) bool {
-	return profile.UsesOAuth() && providercatalog.NormalizeID(profile.CatalogID) == providercatalog.QGID && isOfficialOpenAIBaseURL(profile.BaseURL)
+	return profile.UsesOAuth() && providercatalog.NormalizeID(profile.CatalogID) == providercatalog.SakuraID && isOfficialOpenAIBaseURL(profile.BaseURL)
 }
 
 func isOfficialOpenAIBaseURL(baseURL string) bool {

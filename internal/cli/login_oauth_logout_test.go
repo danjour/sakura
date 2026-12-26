@@ -5,44 +5,16 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/oauth"
+	"sakura/internal/providercatalog"
+	"sakura/internal/tui"
 )
-
-func TestQGLogoutLeavesCustomEndpointOAuthLogin(t *testing.T) {
-	deps, configPath := logoutEnv(t)
-	saveBoundLogin(t, deps, "corp", boundGW, "https://idp.example.com/token", time.Now().Add(time.Hour))
-	if _, err := saveSetupProvider(deps, tui.SetupSelection{CatalogID: providercatalog.QGID, Name: "qg", APIKey: "sk-qg"}, setupSaveOptions{}); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok, _ := credentialStore(t, configPath).Get("qg"); !ok {
-		t.Fatal("precondition: the qg key must be in the vault")
-	}
-
-	result, err := logoutQG(deps, &bytes.Buffer{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !result.KeyRemoved || result.OAuthRemoved {
-		t.Fatalf("result = %+v, want the qg key removed and no OAuth login touched", result)
-	}
-	if _, ok, _ := credentialStore(t, configPath).Get("qg"); ok {
-		t.Error("the qg key is still in the vault")
-	}
-	token, ok := storedOAuthToken(t, "corp")
-	if !ok || token.Binding == nil || token.Binding.BaseURL != boundGW || token.AccessToken != "at-live" {
-		t.Fatalf("custom endpoint login = (%+v, %v), want it kept with its binding", token, ok)
-	}
-	if raw, _ := os.ReadFile(configPath); !strings.Contains(string(raw), `"corp"`) {
-		t.Fatalf("the corp profile left the config: %s", raw)
-	}
-}
 
 func TestAuthLogoutRemovesOAuthLoginAndBinding(t *testing.T) {
 	isolateCLIUserState(t)
@@ -55,7 +27,7 @@ func TestAuthLogoutRemovesOAuthLoginAndBinding(t *testing.T) {
 	if err := manager.Save("corp", token); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := saveSetupProvider(deps, tui.SetupSelection{CatalogID: providercatalog.QGID, Name: "corp", BaseURL: boundGW, Model: "m1"}, setupSaveOptions{keyless: true}); err != nil {
+	if _, err := saveSetupProvider(deps, tui.SetupSelection{CatalogID: providercatalog.SakuraID, Name: "corp", BaseURL: boundGW, Model: "m1"}, setupSaveOptions{keyless: true}); err != nil {
 		t.Fatal(err)
 	}
 	if !oauthLoggedInProviders()["corp"] {
@@ -75,7 +47,7 @@ func TestAuthLogoutRemovesOAuthLoginAndBinding(t *testing.T) {
 	if oauthLoggedInProviders()["corp"] {
 		t.Fatal("oauthLoggedInProviders still lists corp")
 	}
-	raw, _ := os.ReadFile(os.Getenv("QG_OAUTH_TOKENS_PATH"))
+	raw, _ := os.ReadFile(os.Getenv("SAKURA_OAUTH_TOKENS_PATH"))
 	for _, leftover := range []string{"at-secret", "rt-secret", "client-id-secret", "client-secret-value", "idp.example.com"} {
 		if bytes.Contains(raw, []byte(leftover)) {
 			t.Fatalf("the token file still holds %q after auth logout: %s", leftover, raw)
@@ -100,20 +72,20 @@ func TestAuthResetClearsBoundLogins(t *testing.T) {
 
 func TestLoginRejectsGatewayAliasNames(t *testing.T) {
 	for _, args := range [][]string{
-		{"--oauth", "quebragalho", "--base-url", boundGW},
-		{"--oauth", "quebra_galho", "--base-url", boundGW},
-		{"--oauth", "Quebra-Galho", "--base-url", boundGW},
-		{"--oauth", "QG", "--base-url", boundGW},
-		{"--name", "quebragalho", "--base-url", boundGW},
-		{"--name", "quebra_galho", "--base-url", boundGW},
-		{"--name", "qg", "--base-url", boundGW},
+		{"--oauth", "sakura", "--base-url", boundGW},
+		{"--oauth", "sakura", "--base-url", boundGW},
+		{"--oauth", "Sakura", "--base-url", boundGW},
+		{"--oauth", "Sakura", "--base-url", boundGW},
+		{"--name", "sakura", "--base-url", boundGW},
+		{"--name", "sakura", "--base-url", boundGW},
+		{"--name", "sakura", "--base-url", boundGW},
 	} {
 		if _, err := parseLoginArgs(args); err == nil || !strings.Contains(err.Error(), "reserved") {
 			t.Errorf("parseLoginArgs(%v) err = %v, want a reserved-name error", args, err)
 		}
 	}
-	if _, err := parseLoginArgs([]string{"--oauth", "corp-qg", "--base-url", boundGW}); err != nil {
-		t.Errorf("a name merely containing qg was rejected: %v", err)
+	if _, err := parseLoginArgs([]string{"--oauth", "corp-sakura", "--base-url", boundGW}); err != nil {
+		t.Errorf("a name merely containing sakura was rejected: %v", err)
 	}
 }
 
@@ -184,7 +156,7 @@ func TestLoginHelpDescribesBindingAndRenewal(t *testing.T) {
 		t.Fatal(err)
 	}
 	flat := strings.Join(strings.Fields(login.String()), " ")
-	for _, want := range []string{"sem precisar das variáveis QG_OAUTH_*", "só é usado na URL passada em --base-url", "`qg auth logout <perfil>` remove o login"} {
+	for _, want := range []string{"sem precisar das variáveis SAKURA_OAUTH_*", "só é usado na URL passada em --base-url", "`sakura auth logout <perfil>` remove o login"} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("login help lacks %q", want)
 		}
@@ -221,7 +193,7 @@ func TestProvidersRemoveDeletesTheOAuthLogin(t *testing.T) {
 			if _, ok := storedOAuthToken(t, "corp"); ok || oauthLoggedInProviders()["corp"] {
 				t.Fatal("the OAuth login survived providers remove")
 			}
-			raw, _ := os.ReadFile(os.Getenv("QG_OAUTH_TOKENS_PATH"))
+			raw, _ := os.ReadFile(os.Getenv("SAKURA_OAUTH_TOKENS_PATH"))
 			if bytes.Contains(raw, []byte("gw.example.com")) {
 				t.Fatalf("the token file still holds the removed login's binding: %s", raw)
 			}
@@ -239,7 +211,7 @@ func TestProvidersRemoveWarnsWhenTheOAuthStoreIsUnusable(t *testing.T) {
 	isolateCLIUserState(t)
 	deps, configPath := logoutEnv(t)
 	saveBoundLogin(t, deps, "corp", boundGW, "https://idp.example.com/token", time.Now().Add(time.Hour))
-	t.Setenv("QG_OAUTH_STORAGE", "bogus")
+	t.Setenv("SAKURA_OAUTH_STORAGE", "bogus")
 
 	var stdout, stderr bytes.Buffer
 	if code := runWithDeps([]string{"providers", "remove", "corp"}, &stdout, &stderr, deps); code != exitSuccess {
@@ -248,13 +220,13 @@ func TestProvidersRemoveWarnsWhenTheOAuthStoreIsUnusable(t *testing.T) {
 	if !strings.Contains(stdout.String(), "Provedor corp removido") || strings.Contains(stdout.String(), "Login OAuth apagado.") {
 		t.Fatalf("stdout = %q, want the profile removed and no claim about the login", stdout.String())
 	}
-	if !strings.Contains(stderr.String(), "aviso") || !strings.Contains(stderr.String(), "qg auth logout corp") {
-		t.Fatalf("stderr = %q, want a warning that names qg auth logout corp", stderr.String())
+	if !strings.Contains(stderr.String(), "aviso") || !strings.Contains(stderr.String(), "sakura auth logout corp") {
+		t.Fatalf("stderr = %q, want a warning that names sakura auth logout corp", stderr.String())
 	}
 	if cfg, _ := os.ReadFile(configPath); strings.Contains(string(cfg), `"corp"`) {
 		t.Fatalf("the corp profile is still in the config: %s", cfg)
 	}
-	t.Setenv("QG_OAUTH_STORAGE", "file")
+	t.Setenv("SAKURA_OAUTH_STORAGE", "file")
 	if _, ok := storedOAuthToken(t, "corp"); !ok {
 		t.Fatal("the login should still be stored after the failed cleanup")
 	}
@@ -338,4 +310,13 @@ func TestProvidersRenameNeverOverwritesAnExistingLogin(t *testing.T) {
 	if token, ok := storedOAuthToken(t, "corp"); !ok || token.AccessToken != "at-live" {
 		t.Fatalf("corp login = (%+v, %v), want it kept under the old name", token, ok)
 	}
+}
+
+func logoutEnv(t *testing.T) (appDeps, string) {
+	t.Helper()
+	withAuthStore(t)
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
+	t.Setenv("SAKURA_API_KEY", "")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
+	return fillAppDeps(appDeps{userConfigPath: func() (string, error) { return configPath, nil }}), configPath
 }

@@ -18,9 +18,9 @@ func TestPromptCacheKeyDisabledUnifiesBooleanParsing(t *testing.T) {
 		{"off", false},
 	}
 	for _, tc := range cases {
-		t.Setenv("QG_DISABLE_PROMPT_CACHE_KEY", tc.value)
+		t.Setenv("SAKURA_DISABLE_PROMPT_CACHE_KEY", tc.value)
 		if got := promptCacheKeyDisabled(); got != tc.want {
-			t.Errorf("QG_DISABLE_PROMPT_CACHE_KEY=%q: promptCacheKeyDisabled() = %v, want %v", tc.value, got, tc.want)
+			t.Errorf("SAKURA_DISABLE_PROMPT_CACHE_KEY=%q: promptCacheKeyDisabled() = %v, want %v", tc.value, got, tc.want)
 		}
 	}
 }

@@ -7,11 +7,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
 )
 
 func TestRunProvidersModelsListsDiscoveredModels(t *testing.T) {
@@ -179,15 +180,15 @@ func TestRunProvidersModelsListsEveryDiscoveredModel(t *testing.T) {
 	deps := commandCenterDeps(t)
 	deps.resolveConfig = func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 		profile := config.ProviderProfile{
-			Name:         "qg",
+			Name:         "sakura",
 			ProviderKind: config.ProviderKindOpenAICompatible,
-			CatalogID:    "qg",
-			BaseURL:      "https://api.quebragalho.dev/v1",
+			CatalogID:    "sakura",
+			BaseURL:      gateway.BaseURL,
 			APIKey:       "sk-test",
 			Model:        "muse-spark-1.3-contributor",
 		}
 		return config.ResolvedConfig{
-			ActiveProvider: "qg",
+			ActiveProvider: "sakura",
 			Providers:      []config.ProviderProfile{profile},
 			Provider:       profile,
 		}, nil
@@ -236,34 +237,33 @@ func TestRunProvidersModelsSurfacesDiscoveryError(t *testing.T) {
 	}
 }
 
-func TestDiscoveryCredentialProfileReadsQGAPIKey(t *testing.T) {
-	t.Setenv("QG_API_KEY", "sk-qg-short")
-	t.Setenv("QUEBRAGALHO_API_KEY", "")
+func TestDiscoveryCredentialProfileReadsSakuraAPIKey(t *testing.T) {
+	t.Setenv("SAKURA_API_KEY", "sk-sakura-short")
 	profile := config.ProviderProfile{
-		Name:      "qg",
-		CatalogID: "qg",
-		BaseURL:   "https://api.quebragalho.dev/v1",
-		APIKeyEnv: "QUEBRAGALHO_API_KEY",
+		Name:      "sakura",
+		CatalogID: "sakura",
+		BaseURL:   gateway.BaseURL,
+		APIKeyEnv: "SAKURA_API_KEY",
 	}
 
 	got := discoveryCredentialProfile(profile)
-	if got.APIKey != "sk-qg-short" {
-		t.Fatalf("APIKey = %q, want QG_API_KEY to win", got.APIKey)
+	if got.APIKey != "sk-sakura-short" {
+		t.Fatalf("APIKey = %q, want SAKURA_API_KEY to win", got.APIKey)
 	}
 }
 
 func TestDiscoveryCredentialProfileFallsBackToNamedEnv(t *testing.T) {
-	t.Setenv("QG_API_KEY", "")
-	t.Setenv("QUEBRAGALHO_API_KEY", "sk-qg-long")
+	t.Setenv("SAKURA_API_KEY", "")
+	t.Setenv("SAKURA_API_KEY", "sk-sakura-long")
 	profile := config.ProviderProfile{
-		Name:      "qg",
-		CatalogID: "qg",
-		BaseURL:   "https://api.quebragalho.dev/v1",
-		APIKeyEnv: "QUEBRAGALHO_API_KEY",
+		Name:      "sakura",
+		CatalogID: "sakura",
+		BaseURL:   gateway.BaseURL,
+		APIKeyEnv: "SAKURA_API_KEY",
 	}
 
 	got := discoveryCredentialProfile(profile)
-	if got.APIKey != "sk-qg-long" {
+	if got.APIKey != "sk-sakura-long" {
 		t.Fatalf("APIKey = %q, want the named env fallback", got.APIKey)
 	}
 }

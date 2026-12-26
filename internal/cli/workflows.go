@@ -12,16 +12,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qggit"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/selfverify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testrunner"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/verify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/worktrees"
+	"sakura/internal/config"
+	"sakura/internal/envstr"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuragit"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/selfverify"
+	"sakura/internal/testrunner"
+	"sakura/internal/verify"
+	"sakura/internal/worktrees"
 )
 
 type worktreeCommandOptions struct {
@@ -255,7 +255,7 @@ func runChanges(args []string, stdout io.Writer, stderr io.Writer, deps appDeps)
 	}
 	switch command {
 	case "inspect", "status":
-		summary, err := deps.inspectChanges(context.Background(), qggit.InspectOptions{
+		summary, err := deps.inspectChanges(context.Background(), sakuragit.InspectOptions{
 			Cwd:          workspaceRoot,
 			BaseRef:      options.baseRef,
 			MaxDiffBytes: options.maxDiffBytes,
@@ -265,7 +265,7 @@ func runChanges(args []string, stdout io.Writer, stderr io.Writer, deps appDeps)
 		}
 		safeSummary := redactChangeSummary(summary)
 		if options.json {
-			if err := writePrettyJSON(stdout, qggit.SnapshotFromSummary(safeSummary)); err != nil {
+			if err := writePrettyJSON(stdout, sakuragit.SnapshotFromSummary(safeSummary)); err != nil {
 				return exitCrash
 			}
 			return exitSuccess
@@ -277,7 +277,7 @@ func runChanges(args []string, stdout io.Writer, stderr io.Writer, deps appDeps)
 	case "commit":
 		var message string
 		if options.auto {
-			summary, err := deps.inspectChanges(context.Background(), qggit.InspectOptions{
+			summary, err := deps.inspectChanges(context.Background(), sakuragit.InspectOptions{
 				Cwd:          workspaceRoot,
 				MaxDiffBytes: options.maxDiffBytes,
 			})
@@ -318,7 +318,7 @@ func runChanges(args []string, stdout io.Writer, stderr io.Writer, deps appDeps)
 			message = options.message
 		}
 
-		result, err := deps.commitChanges(context.Background(), qggit.CommitOptions{
+		result, err := deps.commitChanges(context.Background(), sakuragit.CommitOptions{
 			Cwd:          workspaceRoot,
 			Message:      message,
 			DryRun:       options.dryRun,
@@ -678,7 +678,7 @@ func redactVerifyLoopReport(report selfverify.Report) selfverify.Report {
 	return report
 }
 
-func redactChangeSummary(summary qggit.ChangeSummary) qggit.ChangeSummary {
+func redactChangeSummary(summary sakuragit.ChangeSummary) sakuragit.ChangeSummary {
 	summary.Root = redactCLIString(summary.Root)
 	summary.Base = redactCLIString(summary.Base)
 	summary.Branch = redactCLIString(summary.Branch)
@@ -692,7 +692,7 @@ func redactChangeSummary(summary qggit.ChangeSummary) qggit.ChangeSummary {
 	return summary
 }
 
-func redactCommitResult(result qggit.CommitResult) qggit.CommitResult {
+func redactCommitResult(result sakuragit.CommitResult) sakuragit.CommitResult {
 	result.Root = redactCLIString(result.Root)
 	result.Message = redactCLIString(result.Message)
 	result.CommitHash = redactCLIString(result.CommitHash)
@@ -824,7 +824,7 @@ func formatRemediation(remediation selfverify.Remediation) string {
 	return helpText(i18n.CLIOutputWorkflowsRemediationNotWith, joined)
 }
 
-func formatChangeSummary(summary qggit.ChangeSummary) string {
+func formatChangeSummary(summary sakuragit.ChangeSummary) string {
 	lines := []string{
 		helpText(i18n.CLIOutputWorkflowsChangesTitle),
 		helpText(i18n.CLIOutputLineRoot, summary.Root),
@@ -849,7 +849,7 @@ func formatChangeSummary(summary qggit.ChangeSummary) string {
 	return strings.Join(lines, "\n")
 }
 
-func formatCommitResult(result qggit.CommitResult) string {
+func formatCommitResult(result sakuragit.CommitResult) string {
 	lines := []string{
 		helpText(i18n.CLIOutputWorkflowsCommitTitle),
 		helpText(i18n.CLIOutputLineRoot, result.Root),
@@ -909,7 +909,7 @@ func runChangesPush(args []string, stdout io.Writer, stderr io.Writer, deps appD
 		return writeExecUsageError(stderr, err.Error())
 	}
 
-	result, err := deps.pushChanges(context.Background(), qggit.PushOptions{
+	result, err := deps.pushChanges(context.Background(), sakuragit.PushOptions{
 		Cwd:                    workspaceRoot,
 		Remote:                 envstr.FirstNonEmpty(options.remote, remote),
 		Branch:                 branch,
@@ -1005,7 +1005,7 @@ func runChangesPR(args []string, stdout io.Writer, stderr io.Writer, deps appDep
 			return exitCrash
 		}
 	}
-	pushResult, err := deps.pushChanges(context.Background(), qggit.PushOptions{
+	pushResult, err := deps.pushChanges(context.Background(), sakuragit.PushOptions{
 		Cwd:                    workspaceRoot,
 		Remote:                 envstr.FirstNonEmpty(options.remote, remote),
 		Branch:                 branch,
@@ -1022,7 +1022,7 @@ func runChangesPR(args []string, stdout io.Writer, stderr io.Writer, deps appDep
 		}
 	}
 
-	prResult, err := deps.createPR(context.Background(), qggit.PROptions{
+	prResult, err := deps.createPR(context.Background(), sakuragit.PROptions{
 		Cwd:   workspaceRoot,
 		Fill:  options.fill,
 		Draft: options.draft,
@@ -1056,7 +1056,7 @@ func runChangesPR(args []string, stdout io.Writer, stderr io.Writer, deps appDep
 	return exitSuccess
 }
 
-func generateAutoCommitMessage(ctx context.Context, provider qgruntime.Provider, model string, summary qggit.ChangeSummary) (string, error) {
+func generateAutoCommitMessage(ctx context.Context, provider sakuraruntime.Provider, model string, summary sakuragit.ChangeSummary) (string, error) {
 	var promptBuilder strings.Builder
 	promptBuilder.WriteString("Analyze the following git diff and generate a concise, conventional commit message.\n")
 	promptBuilder.WriteString("The commit message subject line must be 72 characters or fewer, starting with a conventional commit type (e.g., feat, fix, docs, style, refactor, test, chore) followed by a colon and space, and a lowercase description.\n")
@@ -1065,16 +1065,16 @@ func generateAutoCommitMessage(ctx context.Context, provider qgruntime.Provider,
 	promptBuilder.WriteString("Git Diff:\n")
 	promptBuilder.WriteString(summary.Diff)
 
-	request := qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleUser, Content: promptBuilder.String()},
+	request := sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleUser, Content: promptBuilder.String()},
 		},
 	}
 	stream, err := provider.StreamCompletion(ctx, request)
 	if err != nil {
 		return "", err
 	}
-	collected := qgruntime.CollectStream(ctx, stream)
+	collected := sakuraruntime.CollectStream(ctx, stream)
 	if collected.Error != "" {
 		return "", fmt.Errorf("%s", collected.Error)
 	}
@@ -1110,7 +1110,7 @@ type branchPushPlan struct {
 	TrackingBranch         string
 	RestoreTip             string
 	PublishabilityBase     string
-	Summary                qggit.ChangeSummary
+	Summary                sakuragit.ChangeSummary
 	Slug                   string
 }
 
@@ -1126,7 +1126,7 @@ func resolveBranchPushPlan(ctx context.Context, stdout io.Writer, workspaceRoot 
 	if deps.isDefaultBranch == nil {
 		return branchPushPlan{}, fmt.Errorf("isDefaultBranch dependency missing")
 	}
-	isDefault, currentBranch, remote, err := deps.isDefaultBranch(ctx, qggit.DefaultBranchOptions{Cwd: workspaceRoot, Remote: requestedRemote})
+	isDefault, currentBranch, remote, err := deps.isDefaultBranch(ctx, sakuragit.DefaultBranchOptions{Cwd: workspaceRoot, Remote: requestedRemote})
 	if err != nil {
 		return branchPushPlan{}, err
 	}
@@ -1152,7 +1152,7 @@ func resolveBranchPushPlan(ctx context.Context, stdout io.Writer, workspaceRoot 
 		}, nil
 	}
 
-	workingTree, err := deps.inspectChanges(ctx, qggit.InspectOptions{Cwd: workspaceRoot})
+	workingTree, err := deps.inspectChanges(ctx, sakuragit.InspectOptions{Cwd: workspaceRoot})
 	if err != nil {
 		return branchPushPlan{}, fmt.Errorf(helpText(i18n.CLIErrorChangesInspectTree), err)
 	}
@@ -1214,7 +1214,7 @@ func resolveBranchPushPlan(ctx context.Context, stdout io.Writer, workspaceRoot 
 	}
 
 	baseRef := restoreTip
-	summary, err := deps.inspectChanges(ctx, qggit.InspectOptions{Cwd: workspaceRoot, BaseRef: baseRef, MaxDiffBytes: opts.MaxDiffBytes})
+	summary, err := deps.inspectChanges(ctx, sakuragit.InspectOptions{Cwd: workspaceRoot, BaseRef: baseRef, MaxDiffBytes: opts.MaxDiffBytes})
 	if err != nil {
 		return branchPushPlan{}, fmt.Errorf(helpText(i18n.CLIErrorChangesInspectFails), err)
 	}
@@ -1222,7 +1222,7 @@ func resolveBranchPushPlan(ctx context.Context, stdout io.Writer, workspaceRoot 
 	slug := fallbackBranchSlug(summary)
 	if len(summary.Files) == 0 {
 		if subject := deps.headCommitSubject(ctx, workspaceRoot); subject != "" {
-			slug = qggit.SlugifyBranchComponent(subject)
+			slug = sakuragit.SlugifyBranchComponent(subject)
 		}
 	}
 	if opts.AutoNaming && strings.TrimSpace(summary.Diff) != "" {
@@ -1275,14 +1275,14 @@ func ensureFeatureBranch(ctx context.Context, stdout io.Writer, workspaceRoot st
 		expectedRestoreTip = deps.currentBranchTip(ctx, workspaceRoot)
 	}
 
-	name := qggit.BuildBranchName(deps.currentGitUser(ctx, workspaceRoot), plan.Slug)
-	result, err := deps.createBranch(ctx, qggit.BranchOptions{Cwd: workspaceRoot, Name: name, Remote: plan.PushRemote})
+	name := sakuragit.BuildBranchName(deps.currentGitUser(ctx, workspaceRoot), plan.Slug)
+	result, err := deps.createBranch(ctx, sakuragit.BranchOptions{Cwd: workspaceRoot, Name: name, Remote: plan.PushRemote})
 	if err != nil {
 		return "", "", false, fmt.Errorf(helpText(i18n.CLIErrorChangesCreateBranch), err)
 	}
 	if deps.resetBranchRef != nil {
 		if err := deps.resetBranchRef(ctx, workspaceRoot, plan.CurrentBranch, plan.RestoreTip, expectedRestoreTip); err != nil {
-			if errors.Is(err, qggit.ErrCompareAndSwapConflict) {
+			if errors.Is(err, sakuragit.ErrCompareAndSwapConflict) {
 				return "", "", false, fmt.Errorf(helpText(i18n.CLIErrorChangesRestoreKept), plan.CurrentBranch, plan.RestoreTip, err, result.Branch)
 			}
 			var rollbackErr error
@@ -1301,18 +1301,18 @@ func ensureFeatureBranch(ctx context.Context, stdout io.Writer, workspaceRoot st
 	return result.Branch, plan.PushRemote, true, nil
 }
 
-func fallbackBranchSlug(summary qggit.ChangeSummary) string {
+func fallbackBranchSlug(summary sakuragit.ChangeSummary) string {
 	switch len(summary.Files) {
 	case 0:
 		return "changes"
 	case 1:
-		return qggit.SlugifyBranchComponent(path.Base(summary.Files[0].Path))
+		return sakuragit.SlugifyBranchComponent(path.Base(summary.Files[0].Path))
 	default:
 		return fmt.Sprintf("update-%d-files", len(summary.Files))
 	}
 }
 
-func generateAutoBranchSlug(ctx context.Context, provider qgruntime.Provider, model string, summary qggit.ChangeSummary) (string, error) {
+func generateAutoBranchSlug(ctx context.Context, provider sakuraruntime.Provider, model string, summary sakuragit.ChangeSummary) (string, error) {
 	var promptBuilder strings.Builder
 	promptBuilder.WriteString("Analyze the following git diff and generate a short git branch name slug for it.\n")
 	promptBuilder.WriteString("The slug must be 2 to 5 lowercase words separated by hyphens (kebab-case), using only letters, digits, and hyphens, with no prefix like \"feature/\" or \"fix/\" and no surrounding quotes.\n")
@@ -1320,21 +1320,21 @@ func generateAutoBranchSlug(ctx context.Context, provider qgruntime.Provider, mo
 	promptBuilder.WriteString("Git Diff:\n")
 	promptBuilder.WriteString(summary.Diff)
 
-	request := qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleUser, Content: promptBuilder.String()},
+	request := sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleUser, Content: promptBuilder.String()},
 		},
 	}
 	stream, err := provider.StreamCompletion(ctx, request)
 	if err != nil {
 		return "", err
 	}
-	collected := qgruntime.CollectStream(ctx, stream)
+	collected := sakuraruntime.CollectStream(ctx, stream)
 	if collected.Error != "" {
 		return "", fmt.Errorf("%s", collected.Error)
 	}
 
-	slug := qggit.SlugifyBranchComponent(extractBranchSlug(collected.Text))
+	slug := sakuragit.SlugifyBranchComponent(extractBranchSlug(collected.Text))
 	if slug == "" {
 		return "", fmt.Errorf("o provedor retornou um slug vazio")
 	}

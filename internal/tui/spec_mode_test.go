@@ -9,16 +9,16 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specmode"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/specmode"
+	"sakura/internal/tools"
 )
 
 func TestSpecCommandCreatesDraftReview(t *testing.T) {
 	store := testSessionStore(t)
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		submitSpecScript("call-1", "Review Flow", "# Goal\n\nAdd review flow."),
 	}}
 	m := newSpecModeTestModel(t.TempDir(), provider, store)
@@ -39,7 +39,7 @@ func TestSpecCommandCreatesDraftReview(t *testing.T) {
 	if next.activeSession.SessionKind != sessions.SessionKindSpecDraft || next.activeSession.SpecStatus != sessions.SpecStatusDraft {
 		t.Fatalf("unexpected active spec session: %#v", next.activeSession)
 	}
-	if !strings.Contains(next.pendingSpecReview.RelativePath, ".qg/specs/") {
+	if !strings.Contains(next.pendingSpecReview.RelativePath, ".sakura/specs/") {
 		t.Fatalf("spec path not recorded: %#v", next.pendingSpecReview)
 	}
 	if !providerRequestIncludesTool(provider.requests[0], specmode.SubmitToolName) {
@@ -52,7 +52,7 @@ func TestSpecCommandCreatesDraftReview(t *testing.T) {
 
 func TestSpecApproveStartsImplementationSession(t *testing.T) {
 	store := testSessionStore(t)
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		submitSpecScript("call-1", "Review Flow", "# Goal\n\nAdd review flow."),
 		textScript("implemented from approved spec"),
 	}}
@@ -103,7 +103,7 @@ func TestSpecApproveStartsImplementationSession(t *testing.T) {
 
 func TestSpecReviewBlocksShiftTabModeCycle(t *testing.T) {
 	m := newModel(context.Background(), Options{PermissionMode: agent.PermissionModeAuto})
-	m.pendingSpecReview = &pendingSpecReviewPrompt{SpecID: "spec", SpecFilePath: ".qg/specs/spec.md"}
+	m.pendingSpecReview = &pendingSpecReviewPrompt{SpecID: "spec", SpecFilePath: ".sakura/specs/spec.md"}
 
 	updated, _ := m.Update(testKeyShift(tea.KeyTab))
 	next := updated.(model)
@@ -117,11 +117,11 @@ func TestSpecReviewBlocksShiftTabModeCycle(t *testing.T) {
 }
 
 func TestSpecReviewCancelLaunchesQueuedPrompt(t *testing.T) {
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	m := newSpecModeTestModel(t.TempDir(), provider, testSessionStore(t))
-	m.pendingSpecReview = &pendingSpecReviewPrompt{SpecID: "spec", SpecFilePath: ".qg/specs/spec.md"}
+	m.pendingSpecReview = &pendingSpecReviewPrompt{SpecID: "spec", SpecFilePath: ".sakura/specs/spec.md"}
 	m.queuedMessages = []string{"continue after cancel"}
 
 	updated, cmd := m.Update(testKey(tea.KeyEsc))
@@ -151,7 +151,7 @@ func TestSpecReviewCancelLaunchesQueuedPrompt(t *testing.T) {
 
 func TestSpecReviewRejectLaunchesQueuedPrompt(t *testing.T) {
 	store := testSessionStore(t)
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		submitSpecScript("call-1", "Review Flow", "# Goal\n\nAdd review flow."),
 		textScript("queued after reject"),
 	}}
@@ -192,7 +192,7 @@ func TestSpecReviewRejectLaunchesQueuedPrompt(t *testing.T) {
 	}
 }
 
-func newSpecModeTestModel(root string, provider qgruntime.Provider, store *sessions.Store) model {
+func newSpecModeTestModel(root string, provider sakuraruntime.Provider, store *sessions.Store) model {
 	registry := tools.NewRegistry()
 	for _, tool := range tools.CoreToolsScoped(root, nil) {
 		registry.Register(tool)
@@ -210,7 +210,7 @@ func newSpecModeTestModel(root string, provider qgruntime.Provider, store *sessi
 
 func TestSpecDraftRunDoesNotDuplicateSessionEvents(t *testing.T) {
 	store := testSessionStore(t)
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		submitSpecScript("call-1", "Review Flow", "# Goal\n\nAdd review flow."),
 	}}
 	m := newSpecModeTestModel(t.TempDir(), provider, store)
@@ -253,20 +253,20 @@ func TestSpecDraftRunDoesNotDuplicateSessionEvents(t *testing.T) {
 	}
 }
 
-func submitSpecScript(callID string, title string, plan string) []qgruntime.StreamEvent {
+func submitSpecScript(callID string, title string, plan string) []sakuraruntime.StreamEvent {
 	args, _ := json.Marshal(map[string]string{
 		"title": title,
 		"plan":  plan,
 	})
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: specmode.SubmitToolName},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: string(args)},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: callID},
-		{Type: qgruntime.StreamEventDone},
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: specmode.SubmitToolName},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: string(args)},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: callID},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
-func providerRequestIncludesTool(request qgruntime.CompletionRequest, name string) bool {
+func providerRequestIncludesTool(request sakuraruntime.CompletionRequest, name string) bool {
 	for _, tool := range request.Tools {
 		if tool.Name == name {
 			return true
@@ -275,7 +275,7 @@ func providerRequestIncludesTool(request qgruntime.CompletionRequest, name strin
 	return false
 }
 
-func providerRequestsContain(requests []qgruntime.CompletionRequest, text string) bool {
+func providerRequestsContain(requests []sakuraruntime.CompletionRequest, text string) bool {
 	for _, request := range requests {
 		for _, message := range request.Messages {
 			if strings.Contains(message.Content, text) {
@@ -288,7 +288,7 @@ func providerRequestsContain(requests []qgruntime.CompletionRequest, text string
 
 func TestSpecLaunchesSeedElapsedClock(t *testing.T) {
 	store := testSessionStore(t)
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		submitSpecScript("call-1", "Review Flow", "# Goal\n\nAdd review flow."),
 		textScript("implemented from approved spec"),
 	}}

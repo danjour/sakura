@@ -11,11 +11,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/termimage"
 )
 
-func solidPNGBlock(t *testing.T, width, height int) qgruntime.ImageBlock {
+func solidPNGBlock(t *testing.T, width, height int) sakuraruntime.ImageBlock {
 	t.Helper()
 	img := image.NewNRGBA(image.Rect(0, 0, width, height))
 	for y := 0; y < height; y++ {
@@ -27,7 +27,7 @@ func solidPNGBlock(t *testing.T, width, height int) qgruntime.ImageBlock {
 	if err := png.Encode(&encoded, img); err != nil {
 		t.Fatal(err)
 	}
-	return qgruntime.ImageBlock{MediaType: "image/png", Data: encoded.Bytes()}
+	return sakuraruntime.ImageBlock{MediaType: "image/png", Data: encoded.Bytes()}
 }
 
 func transmittedBytes(t *testing.T, thumb *termimage.Animation) int {
@@ -132,7 +132,7 @@ func countThumbnailDecodes(t *testing.T) *int {
 	t.Helper()
 	count := new(int)
 	original := decodeAttachmentThumbnail
-	decodeAttachmentThumbnail = func(block qgruntime.ImageBlock) (*termimage.Animation, error) {
+	decodeAttachmentThumbnail = func(block sakuraruntime.ImageBlock) (*termimage.Animation, error) {
 		*count++
 		return original(block)
 	}
@@ -215,7 +215,7 @@ func TestAttachmentStaleDecodeAfterRemovalIsDropped(t *testing.T) {
 		t.Fatalf("decodes = %d, want the one already in flight", *decodes)
 	}
 
-	m.pendingImages = []qgruntime.ImageBlock{block}
+	m.pendingImages = []sakuraruntime.ImageBlock{block}
 	m.pendingImageLabels = []string{"clipboard"}
 	m.pendingImageTemps = []string{""}
 	m.pendingImageOrigins = []string{""}

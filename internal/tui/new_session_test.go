@@ -8,10 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func TestStartNewSessionResetsState(t *testing.T) {
@@ -19,11 +19,11 @@ func TestStartNewSessionResetsState(t *testing.T) {
 	m.activeSession = sessions.Metadata{SessionID: "sess-old"}
 	m.sessionEvents = []sessions.Event{{Type: sessions.EventMessage}}
 	m.transcript = reduceTranscript(m.transcript, transcriptAction{kind: actionAppendUser, text: "hello"})
-	m.pendingImages = make([]qgruntime.ImageBlock, 1)
+	m.pendingImages = make([]sakuraruntime.ImageBlock, 1)
 	m.pendingImageLabels = []string{"pic.png"}
 	m.pendingDocuments = []pendingDocument{{label: "doc.pdf"}}
 	m.queuedMessages = []string{"queued"}
-	m.lastImages = make([]qgruntime.ImageBlock, 1)
+	m.lastImages = make([]sakuraruntime.ImageBlock, 1)
 	m.lastImageLabels = []string{"pic.png"}
 	m.lastDocuments = []pendingDocument{{label: "doc.pdf"}}
 
@@ -78,7 +78,7 @@ func TestNewCommandDoesNotResetDuringRun(t *testing.T) {
 	}
 }
 
-// lastModelTestModel opens a qg session on the default QG model (modelregistry.DefaultModelID) with "open last model"
+// lastModelTestModel opens a sakura session on the default Sakura model (modelregistry.DefaultModelID) with "open last model"
 // on, and returns the model, its config path and the profiles NewProvider built.
 func lastModelTestModel(t *testing.T) (model, string, *[]config.ProviderProfile) {
 	t.Helper()
@@ -92,32 +92,32 @@ func lastModelTestModel(t *testing.T) (model, string, *[]config.ProviderProfile)
 	t.Setenv("XDG_STATE_HOME", filepath.Join(stateRoot, "state"))
 	t.Setenv("APPDATA", filepath.Join(stateRoot, "appdata"))
 	t.Setenv("LOCALAPPDATA", filepath.Join(stateRoot, "localappdata"))
-	configPath := filepath.Join(t.TempDir(), "qg.json")
-	qg := config.ProviderProfile{
-		Name:         "qg",
+	configPath := filepath.Join(t.TempDir(), "sakura.json")
+	sakura := config.ProviderProfile{
+		Name:         "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		BaseURL:      config.QGBaseURL,
+		BaseURL:      config.SakuraBaseURL,
 		APIKey:       "sk-test",
 		Model:        modelregistry.DefaultModelID,
 	}
-	if _, err := config.UpsertProvider(configPath, qg, true); err != nil {
+	if _, err := config.UpsertProvider(configPath, sakura, true); err != nil {
 		t.Fatalf("write user config: %v", err)
 	}
 	built := &[]config.ProviderProfile{}
-	active := qg
-	active.CatalogID = "qg"
+	active := sakura
+	active.CatalogID = "sakura"
 	m := newModel(context.Background(), Options{
 		UserConfigPath:  configPath,
-		ProviderName:    "qg",
+		ProviderName:    "sakura",
 		ModelName:       modelregistry.DefaultModelID,
 		ProviderProfile: active,
 		Provider:        &fakeProvider{},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			*built = append(*built, profile)
 			return &fakeProvider{}, nil
 		},
 		OpenLastModel: true,
-		LastModel:     config.LastModelEntry{Provider: "qg", Model: modelregistry.DefaultModelID},
+		LastModel:     config.LastModelEntry{Provider: "sakura", Model: modelregistry.DefaultModelID},
 	})
 	return m, configPath, built
 }
@@ -135,8 +135,8 @@ func TestOpenLastModelRecordsSwitchAndNewSessionRestoresIt(t *testing.T) {
 		t.Fatalf("resolve persisted config: %v", err)
 	}
 	entry, ok := persisted.Preferences.LastModelSelection()
-	if !ok || entry.Provider != "qg" || entry.Model != "qwen3.8-omni-flash" {
-		t.Fatalf("persisted lastModel = %#v ok=%v, want qg/qwen3.8-omni-flash", entry, ok)
+	if !ok || entry.Provider != "sakura" || entry.Model != "qwen3.8-omni-flash" {
+		t.Fatalf("persisted lastModel = %#v ok=%v, want sakura/qwen3.8-omni-flash", entry, ok)
 	}
 
 	m.modelName = modelregistry.DefaultModelID

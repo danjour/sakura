@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/testutil"
 )
 
 func resolvedTempDir(t *testing.T) string {

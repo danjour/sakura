@@ -8,8 +8,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
+	"sakura/internal/i18n"
+	"sakura/internal/streamjson"
 )
 
 type specialistStatus int
@@ -224,13 +224,13 @@ func (m model) renderSpecialistCard(info specialistInfo, width int) string {
 	switch info.status {
 	case specialistRunning:
 		icon := m.spinnerGlyph()
-		header = qgTheme.accent.Render(fmt.Sprintf("%s%s · %s · %s", icon, info.name, description, elapsedStr))
+		header = sakuraTheme.accent.Render(fmt.Sprintf("%s%s · %s · %s", icon, info.name, description, elapsedStr))
 	case specialistCompleted:
-		header = qgTheme.green.Render(fmt.Sprintf("✓ %s · %s · %s", info.name, description, elapsedStr))
+		header = sakuraTheme.green.Render(fmt.Sprintf("✓ %s · %s · %s", info.name, description, elapsedStr))
 	case specialistError:
-		header = qgTheme.red.Render(fmt.Sprintf("✗ %s · %s · %s", info.name, description, elapsedStr))
+		header = sakuraTheme.red.Render(fmt.Sprintf("✗ %s · %s · %s", info.name, description, elapsedStr))
 	default:
-		header = qgTheme.accent.Render(fmt.Sprintf("• %s · %s · %s", info.name, description, elapsedStr))
+		header = sakuraTheme.accent.Render(fmt.Sprintf("• %s · %s · %s", info.name, description, elapsedStr))
 	}
 
 	toolLabel := i18n.T("tui.notice.specialist.toolCalls")
@@ -244,11 +244,11 @@ func (m model) renderSpecialistCard(info specialistInfo, width int) string {
 	}
 	var body string
 	if info.status == specialistError {
-		body = qgTheme.red.Render(bodyText)
+		body = sakuraTheme.red.Render(bodyText)
 	} else {
-		body = qgTheme.muted.Render(bodyText)
+		body = sakuraTheme.muted.Render(bodyText)
 	}
-	body += qgTheme.faint.Render(i18n.T("tui.notice.specialist.enterToOpen"))
+	body += sakuraTheme.faint.Render(i18n.T("tui.notice.specialist.enterToOpen"))
 
 	lines := []string{header, body}
 
@@ -257,7 +257,7 @@ func (m model) renderSpecialistCard(info specialistInfo, width int) string {
 		if info.currentDetail != "" {
 			progressLine += " " + info.currentDetail
 		}
-		lines = append(lines, qgTheme.muted.Render(progressLine))
+		lines = append(lines, sakuraTheme.muted.Render(progressLine))
 	}
 
 	if info.status == specialistError && strings.TrimSpace(info.errorMsg) != "" {
@@ -266,7 +266,7 @@ func (m model) renderSpecialistCard(info specialistInfo, width int) string {
 			errMax = 1
 		}
 		errMsg := truncateRunes(strings.TrimSpace(info.errorMsg), errMax)
-		lines = append(lines, qgTheme.red.Render("  "+errMsg))
+		lines = append(lines, sakuraTheme.red.Render("  "+errMsg))
 	}
 
 	rule := specialistBorderStyle(info.status)
@@ -276,11 +276,11 @@ func (m model) renderSpecialistCard(info specialistInfo, width int) string {
 func specialistBorderStyle(status specialistStatus) lipgloss.Style {
 	switch status {
 	case specialistRunning:
-		return qgTheme.cardRun
+		return sakuraTheme.cardRun
 	case specialistError:
-		return qgTheme.cardErr
+		return sakuraTheme.cardErr
 	default:
-		return qgTheme.line
+		return sakuraTheme.line
 	}
 }
 
@@ -392,5 +392,5 @@ func renderSpecialistSummary(specialists []specialistInfo, spinnerView string) s
 		tail += i18n.T("tui.notice.specialist.summaryErrorMany", errors)
 	}
 	tail += " · " + formatTokenCount(totalTokens) + " tokens"
-	return qgTheme.accent.Render(spinnerView) + qgTheme.muted.Render(tail)
+	return sakuraTheme.accent.Render(spinnerView) + sakuraTheme.muted.Render(tail)
 }

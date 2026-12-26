@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/media"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/media"
+	"sakura/internal/sakuraruntime"
 )
 
 func newVisionBTWTestModel(t *testing.T) model {
@@ -108,9 +108,9 @@ func pumpBTWCmd(t *testing.T, m model, cmd tea.Cmd) model {
 
 func TestBTWVideoFramesStartQueuedTurnOnParent(t *testing.T) {
 	parent := newVisionBTWTestModel(t)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	parent.provider = provider
 	parent.pendingVideoExtractions = map[uint64]pendingVideoExtraction{

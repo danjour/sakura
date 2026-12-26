@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/tools"
 )
 
 type mcpApproveFakeClient struct {
@@ -98,7 +98,7 @@ func TestRegisterSkipsUnapprovedProjectServer(t *testing.T) {
 	for _, skipped := range runtime.Skipped() {
 		if skipped.Name == "proj" {
 			found = true
-			if !strings.Contains(skipped.Err.Error(), "qg mcp approve proj") {
+			if !strings.Contains(skipped.Err.Error(), "sakura mcp approve proj") {
 				t.Fatalf("reason = %q, want the approve command", skipped.Err.Error())
 			}
 		}
@@ -128,7 +128,7 @@ func TestRunMCPApproveRequiresConfirmation(t *testing.T) {
 	if spawned {
 		t.Fatal("refused approval dialed the server")
 	}
-	if _, err := os.Stat(filepath.Join(state, "qg", "mcp_approvals.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(state, "sakura", "mcp_approvals.json")); !os.IsNotExist(err) {
 		t.Fatalf("refused approval touched the approvals file: %v", err)
 	}
 }

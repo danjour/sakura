@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 type fakeVideoGateway struct {
@@ -23,14 +23,14 @@ type fakeVideoGateway struct {
 func videoCatalogJSON() string {
 	return `{"data":[{
 		"id": "minimax-h3",
-		"owned_by": "qg",
+		"owned_by": "sakura",
 		"display_name": "Minimax H3",
 		"type": "video",
 		"video_pricing": [{"resolution": "768p", "price_per_second": "0.10"}],
 		"video_pricing_brl": [{"resolution": "768p", "price_per_second": "0.55"}, {"resolution": "1080p", "price_per_second": "1.20"}]
 	},{
 		"id": "seedance-2.5",
-		"owned_by": "qg",
+		"owned_by": "sakura",
 		"display_name": "Seedance 2.5",
 		"type": "video",
 		"video_pricing": [{"resolution": "720p", "price_per_second": "0.08"}],
@@ -84,7 +84,7 @@ func videoTestServer(t *testing.T, gateway *fakeVideoGateway, root string, track
 	_ = generationsHits
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	if tracker == nil {
 		tracker = &fakeVideoTracker{}
@@ -103,16 +103,16 @@ func videoTestProvider(toolArgs string) *mockProvider {
 
 func videoTestProviderFor(toolName, toolArgs string) *mockProvider {
 	return &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: toolName},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: toolArgs},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: toolName},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: toolArgs},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "ok"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "ok"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -204,7 +204,7 @@ func TestVideoRunRefusesWithoutTrackerEndToEnd(t *testing.T) {
 	gateway.generationsHits = generationsHits
 	server := httptest.NewServer(gateway.handler())
 	t.Cleanup(server.Close)
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	account.BaseURL = server.URL
 	tool := tools.NewGenerateVideoTool(account, root, nil)
 	registry := tools.NewRegistry()
@@ -228,7 +228,7 @@ func TestVideoRunRefusesWithoutTrackerEndToEnd(t *testing.T) {
 	if len(results) != 1 || results[0].Status != tools.StatusError {
 		t.Fatalf("toolResults = %#v, want recusa", results)
 	}
-	if !strings.Contains(results[0].Output, "Use o qg no terminal") {
+	if !strings.Contains(results[0].Output, "Use o sakura no terminal") {
 		t.Fatalf("output = %q, want recusa em português", results[0].Output)
 	}
 	if n := atomic.LoadInt32(modelsHits); n != 0 {
@@ -374,7 +374,7 @@ func TestVideoToolRefusesImageModelEndToEnd(t *testing.T) {
 
 func TestImageToolRefusesVideoModelEndToEnd(t *testing.T) {
 	root := t.TempDir()
-	account := qgaccount.NewClient("test-key")
+	account := sakuraaccount.NewClient("test-key")
 	tool := tools.NewGenerateImageTool(account, root)
 	registry := tools.NewRegistry()
 	registry.Register(tool)
@@ -414,22 +414,22 @@ func videoTestCatalogBoth() []MediaModel {
 
 func askThenVideoProvider(askArgs, videoArgs string) *mockProvider {
 	return &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-ask", ToolName: "ask_user"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-ask", ArgumentsFragment: askArgs},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-ask"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-ask", ToolName: "ask_user"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-ask", ArgumentsFragment: askArgs},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-ask"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: tools.GenerateVideoToolName},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: videoArgs},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: tools.GenerateVideoToolName},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: videoArgs},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "ok"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "ok"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}

@@ -11,21 +11,20 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/update"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/worktrees"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/tui"
+	"sakura/internal/workspacetrust"
+	"sakura/internal/worktrees"
 )
 
 var errWriteFailed = errors.New("write failed")
@@ -45,7 +44,7 @@ func TestRunPrintsVersion(t *testing.T) {
 	if exitCode != 0 {
 		t.Fatalf("expected exit code 0, got %d", exitCode)
 	}
-	if got := stdout.String(); got != "qg dev\n" {
+	if got := stdout.String(); got != "sakura dev\n" {
 		t.Fatalf("expected version output, got %q", got)
 	}
 	if stderr.Len() != 0 {
@@ -70,7 +69,7 @@ func TestRunVersionRedirectedFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read temp stdout: %v", err)
 	}
-	if got := string(content); got != "qg dev\n" {
+	if got := string(content); got != "sakura dev\n" {
 		t.Fatalf("expected version output, got %q", got)
 	}
 	if stderr.Len() != 0 {
@@ -112,27 +111,27 @@ func setCLIUserConfigRoot(t *testing.T) string {
 
 func usableResolvedConfig(maxTurns int) config.ResolvedConfig {
 	profile := config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		BaseURL:      "https://api.quebragalho.dev/v1",
+		BaseURL:      gateway.BaseURL,
 		APIKey:       "sk-test",
 		Model:        "muse-spark-1.3-contributor",
 	}
 	return config.ResolvedConfig{
 		MaxTurns:       maxTurns,
-		ActiveProvider: "qg",
+		ActiveProvider: "sakura",
 		Provider:       profile,
 		Providers:      []config.ProviderProfile{profile},
 	}
 }
 
-func TestRunNoArgsOpensOnboardingWhenNoProviderConfigured(t *testing.T) {
+func TestRunNoArgsOpensTUIWhenNoProviderConfigured(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cwd := t.TempDir()
 	setCLIUserConfigRoot(t)
-	userConfigPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	userConfigPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	launched := false
 	var launchedOptions tui.Options
 
@@ -146,7 +145,7 @@ func TestRunNoArgsOpensOnboardingWhenNoProviderConfigured(t *testing.T) {
 			}
 			return config.ResolvedConfig{MaxTurns: 12}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			t.Fatal("newProvider should not be called without a resolved provider")
 			return nil, nil
 		},
@@ -164,62 +163,13 @@ func TestRunNoArgsOpensOnboardingWhenNoProviderConfigured(t *testing.T) {
 	})
 
 	if exitCode != 0 {
-		t.Fatalf("exit = %d, want 0 (onboarding launch), stderr=%q", exitCode, stderr.String())
+		t.Fatalf("exit = %d, want 0 (TUI launch), stderr=%q", exitCode, stderr.String())
 	}
 	if !launched {
-		t.Fatal("a fresh install must open the first-run onboarding instead of exiting")
+		t.Fatal("a fresh install must open the TUI instead of exiting")
 	}
-	if !launchedOptions.Setup.Visible || !launchedOptions.Setup.Required {
-		t.Fatalf("Setup = {Visible:%v Required:%v}, want both true", launchedOptions.Setup.Visible, launchedOptions.Setup.Required)
-	}
-	if launchedOptions.Setup.ValidateAPIKey == nil {
-		t.Fatal("onboarding must wire the gateway key validator")
-	}
-	if launchedOptions.Setup.DeviceStart == nil || launchedOptions.Setup.DeviceWait == nil || launchedOptions.Setup.OpenBrowser == nil {
-		t.Fatal("onboarding must wire browser device login")
-	}
-}
-
-func TestOnboardingDeviceLoginUsesDeviceClient(t *testing.T) {
-	fake := &fakeQGDevice{
-		auth: qgaccount.DeviceAuth{
-			DeviceCode:              "dev-code",
-			UserCode:                "ABCD-1234",
-			VerificationURI:         "https://app.quebragalho.dev/connect/cli",
-			VerificationURIComplete: "https://app.quebragalho.dev/connect/cli?user_code=ABCD-1234",
-		},
-		key: "qg-sk-device-key",
-	}
-	var launched tui.Options
-	exitCode := runWithDeps([]string{}, &bytes.Buffer{}, &bytes.Buffer{}, appDeps{
-		getwd: func() (string, error) { return t.TempDir(), nil },
-		resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
-			return config.ResolvedConfig{MaxTurns: 12}, nil
-		},
-		userConfigPath: func() (string, error) {
-			return filepath.Join(t.TempDir(), "qg", "config.json"), nil
-		},
-		registerMCPTools: func(context.Context, *tools.Registry, config.MCPConfig, mcp.RegisterOptions) (mcpToolRuntime, error) {
-			return noopMCPRuntime{}, nil
-		},
-		newQGDeviceClient: func() (qgDeviceAPI, error) { return fake, nil },
-		openBrowser:       func(context.Context, string) error { return nil },
-		runTUI: func(_ context.Context, options tui.Options) int {
-			launched = options
-			return 0
-		},
-	})
-	if exitCode != 0 {
-		t.Fatalf("exit = %d, want 0", exitCode)
-	}
-
-	shown, opaque, err := launched.Setup.DeviceStart(context.Background())
-	if err != nil || shown.UserCode != "ABCD-1234" || shown.VerificationURIComplete != fake.auth.VerificationURIComplete {
-		t.Fatalf("DeviceStart = %+v, %v; want the client's code and URL", shown, err)
-	}
-	key, err := launched.Setup.DeviceWait(context.Background(), opaque)
-	if err != nil || key != "qg-sk-device-key" || fake.polled.DeviceCode != "dev-code" {
-		t.Fatalf("DeviceWait = %q, %v (polled %+v); want the client's key for the started auth", key, err, fake.polled)
+	if launchedOptions.Provider != nil {
+		t.Fatal("no provider is configured, so none must reach the TUI")
 	}
 }
 
@@ -308,7 +258,7 @@ func TestRunNoArgsOpensOnboardingWhenResolveReportsNoActiveProvider(t *testing.T
 	var stderr bytes.Buffer
 	cwd := t.TempDir()
 	setCLIUserConfigRoot(t)
-	userConfigPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	userConfigPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	launched := false
 	var launchedOptions tui.Options
 
@@ -319,7 +269,7 @@ func TestRunNoArgsOpensOnboardingWhenResolveReportsNoActiveProvider(t *testing.T
 		resolveConfig: func(workspaceRoot string, overrides config.Overrides) (config.ResolvedConfig, error) {
 			return config.ResolvedConfig{}, fmt.Errorf("%w: active provider %q not found", config.ErrNoActiveProvider, "ghost")
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			t.Fatal("newProvider should not be called without a resolved provider")
 			return nil, nil
 		},
@@ -337,32 +287,31 @@ func TestRunNoArgsOpensOnboardingWhenResolveReportsNoActiveProvider(t *testing.T
 	})
 
 	if exitCode != 0 {
-		t.Fatalf("exit = %d, want 0 (onboarding launch), stderr=%q", exitCode, stderr.String())
+		t.Fatalf("exit = %d, want 0 (TUI launch), stderr=%q", exitCode, stderr.String())
 	}
 	if !launched {
-		t.Fatal("a missing active provider with no usable fallback must open onboarding instead of exiting")
+		t.Fatal("a missing active provider with no usable fallback must open the TUI instead of exiting")
 	}
-	if !launchedOptions.Setup.Visible || !launchedOptions.Setup.Required {
-		t.Fatalf("Setup = {Visible:%v Required:%v}, want both true", launchedOptions.Setup.Visible, launchedOptions.Setup.Required)
+	if launchedOptions.Provider != nil {
+		t.Fatal("no provider is configured, so none must reach the TUI")
 	}
 }
 
-func TestRunNoArgsFallsBackToQGProviderWhenNoneMarkedActive(t *testing.T) {
+func TestRunNoArgsFallsBackToSakuraProviderWhenNoneMarkedActive(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cwd := t.TempDir()
 	setCLIUserConfigRoot(t)
-	userConfigPath := filepath.Join(t.TempDir(), "qg", "config.json")
-	var launchedOptions tui.Options
+	userConfigPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	launched := false
 	var providerProfile config.ProviderProfile
 	fake := &cliFakeProvider{}
 
 	usable := config.ProviderProfile{
-		Name:         "qg",
-		CatalogID:    "qg",
+		Name:         "sakura",
+		CatalogID:    "sakura",
 		ProviderKind: config.ProviderKindOpenAICompatible,
-		BaseURL:      "https://api.quebragalho.dev/v1",
+		BaseURL:      gateway.BaseURL,
 		APIKey:       "sk-test",
 		Model:        "gpt-test",
 	}
@@ -375,7 +324,7 @@ func TestRunNoArgsFallsBackToQGProviderWhenNoneMarkedActive(t *testing.T) {
 			return config.ResolvedConfig{Providers: []config.ProviderProfile{usable}},
 				fmt.Errorf("%w: active provider %q not found", config.ErrNoActiveProvider, "")
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerProfile = profile
 			return fake, nil
 		},
@@ -387,7 +336,6 @@ func TestRunNoArgsFallsBackToQGProviderWhenNoneMarkedActive(t *testing.T) {
 		},
 		runTUI: func(ctx context.Context, options tui.Options) int {
 			launched = true
-			launchedOptions = options
 			return 0
 		},
 	})
@@ -398,11 +346,8 @@ func TestRunNoArgsFallsBackToQGProviderWhenNoneMarkedActive(t *testing.T) {
 	if !launched {
 		t.Fatal("TUI was not launched")
 	}
-	if launchedOptions.Setup.Visible || launchedOptions.Setup.Required {
-		t.Fatalf("Setup = %#v, want no setup wizard — a QG credential exists", launchedOptions.Setup)
-	}
-	if providerProfile.Name != "qg" {
-		t.Fatalf("provider used = %q, want fallback to the QG provider %q", providerProfile.Name, "qg")
+	if providerProfile.Name != "sakura" {
+		t.Fatalf("provider used = %q, want fallback to the Sakura provider %q", providerProfile.Name, "sakura")
 	}
 }
 
@@ -437,7 +382,7 @@ func TestRunNoArgsLaunchesTUIWithMCPState(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cwd := t.TempDir()
-	userConfigPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	userConfigPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	mcpConfig := config.MCPConfig{Servers: map[string]config.MCPServerConfig{
 		"docs": {Type: "stdio", Command: "docs-mcp"},
 	}}
@@ -520,7 +465,7 @@ func TestRunNoArgsPaintsBeforeOptionalDefaultMCPIsReady(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cwd := t.TempDir()
-	userConfigPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	userConfigPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	permissionStore, err := mcp.NewPermissionStore(mcp.StoreOptions{FilePath: filepath.Join(t.TempDir(), "mcp-permissions.json")})
 	if err != nil {
 		t.Fatalf("NewPermissionStore() error = %v", err)
@@ -588,7 +533,7 @@ func TestTUIMCPCommandUsesLastGoodConfigOnRefreshError(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cwd := t.TempDir()
-	userConfigPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	userConfigPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	startupConfig := config.MCPConfig{Servers: map[string]config.MCPServerConfig{
 		"docs": {Type: "stdio", Command: "docs-mcp"},
 	}}
@@ -653,7 +598,7 @@ func TestRunNoArgsClosesPartialMCPRuntimeWhenRegistrationFails(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cwd := t.TempDir()
-	userConfigPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	userConfigPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	permissionStore, err := mcp.NewPermissionStore(mcp.StoreOptions{FilePath: filepath.Join(t.TempDir(), "mcp-permissions.json")})
 	if err != nil {
 		t.Fatalf("NewPermissionStore() error = %v", err)
@@ -719,7 +664,7 @@ func TestRunNoArgsSoftFailsMCPTokenStoreInit(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cwd := t.TempDir()
-	userConfigPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	userConfigPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	permissionStore, err := mcp.NewPermissionStore(mcp.StoreOptions{FilePath: filepath.Join(t.TempDir(), "mcp-permissions.json")})
 	if err != nil {
 		t.Fatalf("NewPermissionStore() error = %v", err)
@@ -766,7 +711,7 @@ func TestRunNoArgsLaunchesTUIWithResolvedProviderMetadata(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cwd := t.TempDir()
-	userConfigPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	userConfigPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	fake := &cliFakeProvider{}
 	var launchedOptions tui.Options
 	var providerProfile config.ProviderProfile
@@ -780,12 +725,12 @@ func TestRunNoArgsLaunchesTUIWithResolvedProviderMetadata(t *testing.T) {
 				t.Fatalf("workspaceRoot = %q, want %q", workspaceRoot, cwd)
 			}
 			return config.ResolvedConfig{
-				ActiveProvider: "qg",
+				ActiveProvider: "sakura",
 				Provider: config.ProviderProfile{
-					Name:         "qg",
-					CatalogID:    "qg",
+					Name:         "sakura",
+					CatalogID:    "sakura",
 					ProviderKind: config.ProviderKindOpenAICompatible,
-					BaseURL:      "https://api.quebragalho.dev/v1",
+					BaseURL:      gateway.BaseURL,
 					APIKey:       "sk-test",
 					Model:        "gpt-test",
 				},
@@ -793,7 +738,7 @@ func TestRunNoArgsLaunchesTUIWithResolvedProviderMetadata(t *testing.T) {
 				MaxTurns:    5,
 			}, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerProfile = profile
 			return fake, nil
 		},
@@ -812,7 +757,7 @@ func TestRunNoArgsLaunchesTUIWithResolvedProviderMetadata(t *testing.T) {
 	if exitCode != 0 {
 		t.Fatalf("expected exit code 0, got %d", exitCode)
 	}
-	if providerProfile.Name != "qg" || providerProfile.Model != "gpt-test" {
+	if providerProfile.Name != "sakura" || providerProfile.Model != "gpt-test" {
 		t.Fatalf("providerProfile = %#v, want resolved provider", providerProfile)
 	}
 	if launchedOptions.Provider != fake {
@@ -821,17 +766,14 @@ func TestRunNoArgsLaunchesTUIWithResolvedProviderMetadata(t *testing.T) {
 	if launchedOptions.UserConfigPath != userConfigPath {
 		t.Fatalf("UserConfigPath = %q, want %q", launchedOptions.UserConfigPath, userConfigPath)
 	}
-	if launchedOptions.ProviderName != "qg" {
-		t.Fatalf("ProviderName = %q, want qg", launchedOptions.ProviderName)
+	if launchedOptions.ProviderName != "sakura" {
+		t.Fatalf("ProviderName = %q, want sakura", launchedOptions.ProviderName)
 	}
 	if launchedOptions.ModelName != "gpt-test" {
 		t.Fatalf("ModelName = %q, want gpt-test", launchedOptions.ModelName)
 	}
 	if len(launchedOptions.FavoriteModels) != 1 || launchedOptions.FavoriteModels[0] != "qwen3-coder:480b" {
 		t.Fatalf("FavoriteModels = %#v, want qwen3-coder:480b", launchedOptions.FavoriteModels)
-	}
-	if launchedOptions.Setup.Visible {
-		t.Fatalf("Setup.Visible = true, want false for credentialed provider")
 	}
 	if stdout.Len() != 0 {
 		t.Fatalf("expected empty stdout, got %q", stdout.String())
@@ -876,11 +818,11 @@ func TestRunNoArgsLaunchesTUIInAskPermissionMode(t *testing.T) {
 func TestRunInteractiveSurfacesMCPTrustNotice(t *testing.T) {
 	setTrustConfigRoot(t)
 	repo := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(repo, ".qg"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(repo, ".sakura"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	body := `{"mcp":{"servers":{"proj":{"type":"stdio","command":"proj-cmd"}}}}`
-	if err := os.WriteFile(filepath.Join(repo, ".qg", "config.json"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, ".sakura", "config.json"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -901,7 +843,7 @@ func TestRunInteractiveSurfacesMCPTrustNotice(t *testing.T) {
 	}
 
 	untrusted := run()
-	if !strings.Contains(untrusted, "MCP servers") || !strings.Contains(untrusted, "qg trust") {
+	if !strings.Contains(untrusted, "MCP servers") || !strings.Contains(untrusted, "sakura trust") {
 		t.Fatalf("untrusted interactive launch must surface the MCP trust notice, stderr=%q", untrusted)
 	}
 
@@ -1205,7 +1147,6 @@ func TestRunCommandsDoNotLaunchTUI(t *testing.T) {
 		{"hooks"},
 		{"mcp"},
 		{"sandbox"},
-		{"update"},
 		{"worktrees"},
 		{"worktree"},
 		{"verify"},
@@ -1225,7 +1166,7 @@ func TestRunCommandsDoNotLaunchTUI(t *testing.T) {
 					launchCalled = true
 					return 0
 				},
-				newQGAccountClient: func() (qgAccountAPI, error) {
+				newSakuraAccountClient: func() (sakuraAccountAPI, error) {
 					return nil, errors.New("network disabled in tests")
 				},
 			})
@@ -1241,7 +1182,7 @@ func TestRunCommandsDoNotLaunchTUI(t *testing.T) {
 	} else if after != before {
 		t.Fatalf("repo worktrees grew from %d to %d: a subcommand prepared a real worktree", before, after)
 	}
-	entries, err := os.ReadDir(filepath.Join(stateHome, "qg", "worktrees"))
+	entries, err := os.ReadDir(filepath.Join(stateHome, "sakura", "worktrees"))
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatalf("read temp worktree state dir: %v", err)
 	}
@@ -1281,10 +1222,10 @@ func TestRunSetupNoArgsReportsSetupUnavailable(t *testing.T) {
 		t.Fatalf("exit = %d, want 2 (usage), stderr=%q", exitCode, stderr.String())
 	}
 	if launched {
-		t.Fatal("TUI launched for bare `qg setup`; the interactive setup UI is removed")
+		t.Fatal("TUI launched for bare `sakura setup`; the interactive setup UI is removed")
 	}
-	if !strings.Contains(stderr.String(), "qg setup qg") {
-		t.Fatalf("stderr = %q, want the `qg setup qg` recipe", stderr.String())
+	if !strings.Contains(stderr.String(), "sakura setup <provider>") {
+		t.Fatalf("stderr = %q, want the `sakura setup <provider>` recipe", stderr.String())
 	}
 	if stdout.Len() != 0 {
 		t.Fatalf("stdout = %q, want empty", stdout.String())
@@ -1296,7 +1237,7 @@ func TestRunSetupProviderWritesActiveConfig(t *testing.T) {
 	var stderr bytes.Buffer
 	configPath := filepath.Join(t.TempDir(), "config.json")
 
-	exitCode := runWithDeps([]string{"setup", "qg"}, &stdout, &stderr, appDeps{
+	exitCode := runWithDeps([]string{"setup", "openai"}, &stdout, &stderr, appDeps{
 		userConfigPath: func() (string, error) {
 			return configPath, nil
 		},
@@ -1313,449 +1254,20 @@ func TestRunSetupProviderWritesActiveConfig(t *testing.T) {
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		t.Fatalf("decode config: %v\n%s", err, string(data))
 	}
-	if cfg.ActiveProvider != "qg" {
-		t.Fatalf("ActiveProvider = %q, want qg", cfg.ActiveProvider)
+	if cfg.ActiveProvider != "openai" {
+		t.Fatalf("ActiveProvider = %q, want openai", cfg.ActiveProvider)
 	}
-	if len(cfg.Providers) != 1 || cfg.Providers[0].CatalogID != "qg" || cfg.Providers[0].Model != "muse-ember-1.1" {
-		t.Fatalf("Providers = %#v, want the qg provider with its default model", cfg.Providers)
+	if len(cfg.Providers) != 1 || cfg.Providers[0].CatalogID != "openai" || cfg.Providers[0].Model == "" {
+		t.Fatalf("Providers = %#v, want the openai provider with its default model", cfg.Providers)
 	}
-	if !strings.Contains(stdout.String(), "QG setup complete") || !strings.Contains(stdout.String(), "next: qg") {
+	if !strings.Contains(stdout.String(), "Sakura setup complete") || !strings.Contains(stdout.String(), "next: sakura") {
 		t.Fatalf("unexpected setup output: %q", stdout.String())
 	}
-	if !strings.Contains(stdout.String(), "QG_API_KEY") || !strings.Contains(stdout.String(), "QUEBRAGALHO_API_KEY") {
-		t.Fatalf("setup output should name both credential env vars: %q", stdout.String())
+	if !strings.Contains(stdout.String(), "OPENAI_API_KEY") {
+		t.Fatalf("setup output should name the credential env var: %q", stdout.String())
 	}
 	if stderr.Len() != 0 {
 		t.Fatalf("expected empty stderr, got %q", stderr.String())
-	}
-}
-
-func TestRunUpdateCheckTextAndJSON(t *testing.T) {
-	result := update.Result{
-		CurrentVersion: "dev",
-		LatestVersion:  "0.2.0",
-		ReleaseURL:     "https://github.com/quebragalho-dev/quebragalho-cli/releases/tag/v0.2.0",
-		TagName:        "v0.2.0",
-		ReleaseAsset: update.AssetCheck{
-			Platform:      "linux",
-			Arch:          "x64",
-			ArchiveName:   "qg-v0.2.0-linux-x64.tar.gz",
-			ArchiveURL:    "https://example.test/qg-v0.2.0-linux-x64.tar.gz",
-			ChecksumName:  "qg-v0.2.0-linux-x64.tar.gz.sha256",
-			ChecksumURL:   "https://example.test/qg-v0.2.0-linux-x64.tar.gz.sha256",
-			ArchiveFound:  true,
-			ChecksumFound: true,
-			Verified:      true,
-		},
-		UpdateAvailable: true,
-	}
-	deps := appDeps{
-		checkUpdate: func(ctx context.Context, options update.Options) (update.Result, error) {
-			result.CurrentVersion = options.CurrentVersion
-			return result, nil
-		},
-	}
-
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"update", "--check"}, &stdout, &stderr, deps)
-	if exitCode != exitSuccess {
-		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
-	}
-	if !strings.Contains(stdout.String(), "Atualização disponível: dev -> 0.2.0") {
-		t.Fatalf("unexpected update text: %q", stdout.String())
-	}
-	if strings.Contains(stdout.String(), "Update available:") {
-		t.Fatalf("update text kept the English headline: %q", stdout.String())
-	}
-	if !strings.Contains(stdout.String(), "Asset da release: qg-v0.2.0-linux-x64.tar.gz") || !strings.Contains(stdout.String(), "Checksum do asset: qg-v0.2.0-linux-x64.tar.gz.sha256") {
-		t.Fatalf("unexpected update asset text: %q", stdout.String())
-	}
-	if stderr.Len() != 0 {
-		t.Fatalf("expected empty stderr, got %q", stderr.String())
-	}
-
-	stdout.Reset()
-	stderr.Reset()
-	exitCode = runWithDeps([]string{"update", "--check", "--json"}, &stdout, &stderr, deps)
-	if exitCode != exitSuccess {
-		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
-	}
-	var payload struct {
-		CurrentVersion string `json:"currentVersion"`
-		LatestVersion  string `json:"latestVersion"`
-		ReleaseURL     string `json:"releaseUrl"`
-		TagName        string `json:"tagName"`
-		ReleaseAsset   struct {
-			Platform      string `json:"platform"`
-			Arch          string `json:"arch"`
-			ArchiveName   string `json:"archiveName"`
-			ChecksumName  string `json:"checksumName"`
-			ArchiveFound  bool   `json:"archiveFound"`
-			ChecksumFound bool   `json:"checksumFound"`
-			Verified      bool   `json:"verified"`
-		} `json:"releaseAsset"`
-		UpdateAvailable bool `json:"updateAvailable"`
-	}
-	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
-		t.Fatalf("update JSON did not decode: %v\n%s", err, stdout.String())
-	}
-	if payload.CurrentVersion != "dev" ||
-		payload.LatestVersion != result.LatestVersion ||
-		payload.ReleaseURL != result.ReleaseURL ||
-		payload.TagName != result.TagName ||
-		payload.ReleaseAsset.ArchiveName != result.ReleaseAsset.ArchiveName ||
-		payload.ReleaseAsset.ChecksumName != result.ReleaseAsset.ChecksumName ||
-		!payload.ReleaseAsset.Verified ||
-		payload.UpdateAvailable != result.UpdateAvailable {
-		t.Fatalf("unexpected update JSON: %#v", payload)
-	}
-}
-
-func TestRunUpdatePassesCheckOptions(t *testing.T) {
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-
-	var got update.Options
-	exitCode := runWithDeps([]string{"update", "--check", "--repo=Gitlawb/fork", "--endpoint", "https://example.test/releases/latest", "--timeout", "750ms", "--target", "windows-x64", "--json"}, &stdout, &stderr, appDeps{
-		checkUpdate: func(_ context.Context, options update.Options) (update.Result, error) {
-			got = options
-			return update.Result{
-				CurrentVersion:  options.CurrentVersion,
-				LatestVersion:   "0.2.0",
-				ReleaseURL:      "https://example.test/releases/tag/v0.2.0",
-				TagName:         "v0.2.0",
-				UpdateAvailable: true,
-			}, nil
-		},
-	})
-
-	if exitCode != exitSuccess {
-		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
-	}
-	if got.CurrentVersion != "dev" || got.Repository != "Gitlawb/fork" || got.Endpoint != "https://example.test/releases/latest" || got.Timeout != 750*time.Millisecond || got.GOOS != "windows" || got.GOARCH != "amd64" {
-		t.Fatalf("unexpected update options: %#v", got)
-	}
-	if stdout.Len() == 0 {
-		t.Fatalf("expected JSON output")
-	}
-	if stderr.Len() != 0 {
-		t.Fatalf("expected empty stderr, got %q", stderr.String())
-	}
-}
-
-func TestRunUpdateRejectsInvalidTarget(t *testing.T) {
-	tests := []struct {
-		args      []string
-		errorText string
-	}{
-		{args: []string{"update", "--check", "--target", "solaris-sparc"}, errorText: "destino de atualização inválido"},
-		{args: []string{"update", "--check", "--target="}, errorText: "--target exige um valor não vazio"},
-	}
-
-	for _, tt := range tests {
-		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
-			var stdout bytes.Buffer
-			var stderr bytes.Buffer
-
-			exitCode := runWithDeps(tt.args, &stdout, &stderr, appDeps{
-				checkUpdate: func(context.Context, update.Options) (update.Result, error) {
-					t.Fatal("checkUpdate should not run for invalid target")
-					return update.Result{}, nil
-				},
-			})
-
-			if exitCode != exitUsage {
-				t.Fatalf("expected usage exit code, got %d", exitCode)
-			}
-			if stdout.Len() != 0 {
-				t.Fatalf("expected empty stdout, got %q", stdout.String())
-			}
-			if got := stderr.String(); !strings.Contains(got, tt.errorText) {
-				t.Fatalf("expected target usage error %q, got %q", tt.errorText, got)
-			}
-		})
-	}
-}
-
-func TestRunUpdateRequiresCheckFlag(t *testing.T) {
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-
-	exitCode := runWithDeps([]string{"update"}, &stdout, &stderr, appDeps{})
-
-	if exitCode == exitSuccess {
-		t.Fatalf("expected non-success exit code, got %d", exitCode)
-	}
-	if stdout.Len() != 0 {
-		t.Fatalf("expected empty stdout, got %q", stdout.String())
-	}
-	if got := stderr.String(); !strings.Contains(got, "--check") {
-		t.Fatalf("expected --check usage error, got %q", got)
-	}
-}
-
-func TestRunUpdateRejectsInvalidTimeout(t *testing.T) {
-	for _, args := range [][]string{
-		{"update", "--check", "--timeout", "fast"},
-		{"update", "--check", "--timeout", "0s"},
-		{"update", "--check", "--timeout=-1s"},
-	} {
-		t.Run(strings.Join(args, " "), func(t *testing.T) {
-			var stdout bytes.Buffer
-			var stderr bytes.Buffer
-
-			exitCode := runWithDeps(args, &stdout, &stderr, appDeps{
-				checkUpdate: func(context.Context, update.Options) (update.Result, error) {
-					t.Fatal("checkUpdate should not run for invalid timeout")
-					return update.Result{}, nil
-				},
-			})
-
-			if exitCode != exitUsage {
-				t.Fatalf("expected usage exit code, got %d", exitCode)
-			}
-			if stdout.Len() != 0 {
-				t.Fatalf("expected empty stdout, got %q", stdout.String())
-			}
-			if got := stderr.String(); !strings.Contains(got, "timeout de atualização inválido") {
-				t.Fatalf("expected timeout usage error, got %q", got)
-			}
-		})
-	}
-}
-
-func TestRunUpdateReportsCheckError(t *testing.T) {
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-
-	exitCode := runWithDeps([]string{"update", "--check"}, &stdout, &stderr, appDeps{
-		checkUpdate: func(context.Context, update.Options) (update.Result, error) {
-			return update.Result{}, errors.New("network failure")
-		},
-	})
-
-	if exitCode == exitSuccess {
-		t.Fatalf("expected non-success exit code, got %d", exitCode)
-	}
-	if stdout.Len() != 0 {
-		t.Fatalf("expected empty stdout, got %q", stdout.String())
-	}
-	if got := stderr.String(); !strings.Contains(got, "network failure") {
-		t.Fatalf("expected update error, got %q", got)
-	}
-}
-
-func TestRunUpdateHelpDocumentsCheckFlag(t *testing.T) {
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-
-	exitCode := runWithDeps([]string{"update", "--help"}, &stdout, &stderr, appDeps{})
-
-	if exitCode != exitSuccess {
-		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
-	}
-	for _, want := range []string{"--check", "--repo", "--endpoint", "--timeout", "--target"} {
-		if !strings.Contains(stdout.String(), want) {
-			t.Fatalf("expected update help to document %s, got %q", want, stdout.String())
-		}
-	}
-	if stderr.Len() != 0 {
-		t.Fatalf("expected empty stderr, got %q", stderr.String())
-	}
-}
-
-func TestTopLevelHelpDocumentsRequiredUpdateMode(t *testing.T) {
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-
-	exitCode := runWithDeps([]string{"--help"}, &stdout, &stderr, appDeps{})
-
-	if exitCode != exitSuccess {
-		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
-	}
-	if got := stdout.String(); !strings.Contains(got, "update      Verifica ou aplica atualizações do QG (exige --check ou --apply)") {
-		t.Fatalf("expected top-level help to document required update mode, got %q", got)
-	}
-}
-
-func TestRunUpdateReportsUpToDate(t *testing.T) {
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-
-	exitCode := runWithDeps([]string{"update", "--check"}, &stdout, &stderr, appDeps{
-		checkUpdate: func(context.Context, update.Options) (update.Result, error) {
-			return update.Result{
-				CurrentVersion:  "dev",
-				LatestVersion:   "dev",
-				ReleaseURL:      "https://github.com/quebragalho-dev/quebragalho-cli/releases/tag/dev",
-				TagName:         "dev",
-				UpdateAvailable: false,
-			}, nil
-		},
-	})
-
-	if exitCode != exitSuccess {
-		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
-	}
-	if !strings.Contains(stdout.String(), "[qg] já está na versão mais recente (dev)") {
-		t.Fatalf("expected the exact up-to-date line, got %q", stdout.String())
-	}
-	if strings.Contains(stdout.String(), "up to date") {
-		t.Fatalf("up-to-date output kept the English status, got %q", stdout.String())
-	}
-	if stderr.Len() != 0 {
-		t.Fatalf("expected empty stderr, got %q", stderr.String())
-	}
-}
-
-func TestRunUpdateApplyTextAndJSON(t *testing.T) {
-	applyResult := update.ApplyResult{
-		Result: update.Result{
-			CurrentVersion:  "dev",
-			LatestVersion:   "0.2.0",
-			UpdateAvailable: true,
-		},
-		Applied:       true,
-		InstallMethod: update.InstallMethodStandalone,
-		BinaryPath:    "/usr/local/bin/qg",
-		Message:       "updated to 0.2.0",
-	}
-	var gotOptions update.Options
-	deps := appDeps{
-		applyUpdate: func(_ context.Context, options update.Options) (update.ApplyResult, error) {
-			gotOptions = options
-			return applyResult, nil
-		},
-		checkUpdate: func(context.Context, update.Options) (update.Result, error) {
-			t.Fatal("checkUpdate should not run for --apply")
-			return update.Result{}, nil
-		},
-	}
-
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"update", "--apply"}, &stdout, &stderr, deps)
-	if exitCode != exitSuccess {
-		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
-	}
-	if !strings.Contains(stdout.String(), "atualizado para 0.2.0") {
-		t.Fatalf("unexpected apply text: %q", stdout.String())
-	}
-	if strings.Contains(stdout.String(), "updated to 0.2.0") {
-		t.Fatalf("apply text kept the English message: %q", stdout.String())
-	}
-	if gotOptions.CurrentVersion != "dev" {
-		t.Fatalf("unexpected options passed to applyUpdate: %#v", gotOptions)
-	}
-
-	stdout.Reset()
-	stderr.Reset()
-	exitCode = runWithDeps([]string{"update", "--apply", "--json"}, &stdout, &stderr, deps)
-	if exitCode != exitSuccess {
-		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
-	}
-	var payload struct {
-		Applied       bool   `json:"applied"`
-		InstallMethod string `json:"installMethod"`
-		BinaryPath    string `json:"binaryPath"`
-	}
-	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
-		t.Fatalf("apply JSON did not decode: %v\n%s", err, stdout.String())
-	}
-	if !payload.Applied || payload.InstallMethod != string(update.InstallMethodStandalone) || payload.BinaryPath != applyResult.BinaryPath {
-		t.Fatalf("unexpected apply JSON: %#v", payload)
-	}
-}
-
-func TestRunUpgradeDefaultsToApply(t *testing.T) {
-	var applyCalled bool
-	deps := appDeps{
-		applyUpdate: func(context.Context, update.Options) (update.ApplyResult, error) {
-			applyCalled = true
-			return update.ApplyResult{Message: "already up to date"}, nil
-		},
-		checkUpdate: func(context.Context, update.Options) (update.Result, error) {
-			t.Fatal("checkUpdate should not run for `qg upgrade`")
-			return update.Result{}, nil
-		},
-	}
-
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"upgrade"}, &stdout, &stderr, deps)
-	if exitCode != exitSuccess {
-		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
-	}
-	if !applyCalled {
-		t.Fatal("expected `qg upgrade` to call applyUpdate")
-	}
-}
-
-func TestRunUpdateRejectsCheckAndApplyTogether(t *testing.T) {
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-
-	exitCode := runWithDeps([]string{"update", "--check", "--apply"}, &stdout, &stderr, appDeps{
-		checkUpdate: func(context.Context, update.Options) (update.Result, error) {
-			t.Fatal("checkUpdate should not run")
-			return update.Result{}, nil
-		},
-		applyUpdate: func(context.Context, update.Options) (update.ApplyResult, error) {
-			t.Fatal("applyUpdate should not run")
-			return update.ApplyResult{}, nil
-		},
-	})
-
-	if exitCode != exitUsage {
-		t.Fatalf("expected usage exit code, got %d", exitCode)
-	}
-	if got := stderr.String(); !strings.Contains(got, "apenas uma das opções: --check ou --apply") {
-		t.Fatalf("expected --check/--apply usage error, got %q", got)
-	}
-}
-
-func TestRunUpdateRejectsTargetWithApply(t *testing.T) {
-	for _, args := range [][]string{
-		{"update", "--apply", "--target", "linux-arm64"},
-		{"upgrade", "--target", "linux-arm64"},
-	} {
-		t.Run(strings.Join(args, " "), func(t *testing.T) {
-			var stdout bytes.Buffer
-			var stderr bytes.Buffer
-
-			exitCode := runWithDeps(args, &stdout, &stderr, appDeps{
-				applyUpdate: func(context.Context, update.Options) (update.ApplyResult, error) {
-					t.Fatal("applyUpdate should not run when --target is combined with --apply")
-					return update.ApplyResult{}, nil
-				},
-			})
-
-			if exitCode != exitUsage {
-				t.Fatalf("expected usage exit code, got %d", exitCode)
-			}
-			if got := stderr.String(); !strings.Contains(got, "--target não pode ser combinado com --apply") {
-				t.Fatalf("expected --target/--apply usage error, got %q", got)
-			}
-		})
-	}
-}
-
-func TestRunUpdateReportsApplyError(t *testing.T) {
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-
-	exitCode := runWithDeps([]string{"update", "--apply"}, &stdout, &stderr, appDeps{
-		applyUpdate: func(context.Context, update.Options) (update.ApplyResult, error) {
-			return update.ApplyResult{}, errors.New("download failed")
-		},
-	})
-
-	if exitCode == exitSuccess {
-		t.Fatalf("expected non-success exit code, got %d", exitCode)
-	}
-	if got := stderr.String(); !strings.Contains(got, "download failed") {
-		t.Fatalf("expected apply error, got %q", got)
 	}
 }
 
@@ -1773,9 +1285,9 @@ func assertHelpOutput(t *testing.T, args []string) {
 
 	output := stdout.String()
 	for _, want := range []string{
-		"Agente de codificação QG no terminal",
+		"Agente de codificação Sakura no terminal",
 		"Uso:",
-		"qg [command]",
+		"sakura [command]",
 		"exec",
 		"config",
 		"models",
@@ -1787,8 +1299,6 @@ func assertHelpOutput(t *testing.T, args []string) {
 		"hooks",
 		"mcp",
 		"sandbox",
-		"update",
-		"upgrade",
 		"worktrees",
 		"verify",
 		"serve",
@@ -1860,7 +1370,7 @@ func TestRunRejectsUnknownCommand(t *testing.T) {
 	if got := stderr.String(); !strings.Contains(got, `comando desconhecido "wat"`) {
 		t.Fatalf("expected unknown command error, got %q", got)
 	}
-	if got := stderr.String(); !strings.Contains(got, "Rode qg --help para ver o uso.") {
+	if got := stderr.String(); !strings.Contains(got, "Rode sakura --help para ver o uso.") {
 		t.Fatalf("expected PT usage hint, got %q", got)
 	}
 	if strings.Contains(stdout.String(), "{") {
@@ -1870,8 +1380,8 @@ func TestRunRejectsUnknownCommand(t *testing.T) {
 
 type cliFakeProvider struct{}
 
-func (cliFakeProvider) StreamCompletion(context.Context, qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent)
+func (cliFakeProvider) StreamCompletion(context.Context, sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent)
 	close(ch)
 	return ch, nil
 }
@@ -1993,11 +1503,11 @@ func TestRunNoArgsErrorsWhenActiveProviderMissesModel(t *testing.T) {
 		resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 			return config.Resolve(config.ResolveOptions{UserConfigPath: brokenConfig, Env: map[string]string{}})
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			t.Fatal("newProvider must not be called without a resolved provider")
 			return nil, nil
 		},
-		userConfigPath: func() (string, error) { return filepath.Join(t.TempDir(), "qg", "config.json"), nil },
+		userConfigPath: func() (string, error) { return filepath.Join(t.TempDir(), "sakura", "config.json"), nil },
 		registerMCPTools: func(context.Context, *tools.Registry, config.MCPConfig, mcp.RegisterOptions) (mcpToolRuntime, error) {
 			return noopMCPRuntime{}, nil
 		},
@@ -2022,10 +1532,10 @@ func TestRunLoginIsKnownAndUnknownGetsNoHint(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	exitCode := runWithDeps([]string{"login"}, &stdout, &stderr, appDeps{stdin: strings.NewReader("")})
 	if strings.Contains(stderr.String(), "unknown command") || strings.Contains(stderr.String(), "did you mean") {
-		t.Fatalf("qg login must be a known command, stderr = %q", stderr.String())
+		t.Fatalf("sakura login must be a known command, stderr = %q", stderr.String())
 	}
-	if !strings.Contains(stderr.String(), "Chave de API") {
-		t.Fatalf("stderr = %q, want the missing-key guidance", stderr.String())
+	if !strings.Contains(stderr.String(), "--base-url is required") {
+		t.Fatalf("stderr = %q, want the missing-endpoint guidance", stderr.String())
 	}
 	_ = exitCode
 

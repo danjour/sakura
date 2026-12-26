@@ -73,8 +73,8 @@ func TestManagerGetFreshDiscoversIssuerEndpoints(t *testing.T) {
 		_, _ = io.WriteString(w, `{"access_token":"refreshed-at","token_type":"Bearer","expires_in":3600}`)
 	})
 	env := map[string]string{
-		"QG_OAUTH_ISSUERONLY_CLIENT_ID":  "client",
-		"QG_OAUTH_ISSUERONLY_ISSUER_URL": server.URL,
+		"SAKURA_OAUTH_ISSUERONLY_CLIENT_ID":  "client",
+		"SAKURA_OAUTH_ISSUERONLY_ISSUER_URL": server.URL,
 	}
 	m := managerFor(t, env)
 	if err := m.store.Save(ProviderKey("issueronly"), Token{AccessToken: "stale", RefreshToken: "rt", ExpiresAt: time.Now().Add(-time.Hour)}); err != nil {
@@ -112,8 +112,8 @@ func TestResolveEndpointsRejectsInsecureDiscoveredEndpoint(t *testing.T) {
 func TestManagerGetFreshRefreshesExpired(t *testing.T) {
 	fp := newFakeProvider(t, `{"access_token":"fresh-at","expires_in":3600}`)
 	env := map[string]string{
-		"QG_OAUTH_DEMO_CLIENT_ID": "client",
-		"QG_OAUTH_DEMO_TOKEN_URL": fp.server.URL + "/token",
+		"SAKURA_OAUTH_DEMO_CLIENT_ID": "client",
+		"SAKURA_OAUTH_DEMO_TOKEN_URL": fp.server.URL + "/token",
 	}
 	m := managerFor(t, env)
 	if err := m.store.Save(ProviderKey("demo"), Token{AccessToken: "stale", RefreshToken: "rt", ExpiresAt: time.Now().Add(-time.Hour)}); err != nil {
@@ -138,8 +138,8 @@ func TestManagerGetFreshRefreshesExpired(t *testing.T) {
 func TestManagerGetFreshSkipsValidToken(t *testing.T) {
 	fp := newFakeProvider(t, `{"access_token":"should-not-be-used"}`)
 	env := map[string]string{
-		"QG_OAUTH_DEMO_CLIENT_ID": "client",
-		"QG_OAUTH_DEMO_TOKEN_URL": fp.server.URL + "/token",
+		"SAKURA_OAUTH_DEMO_CLIENT_ID": "client",
+		"SAKURA_OAUTH_DEMO_TOKEN_URL": fp.server.URL + "/token",
 	}
 	m := managerFor(t, env)
 	_ = m.store.Save(ProviderKey("demo"), Token{AccessToken: "valid", RefreshToken: "rt", ExpiresAt: time.Now().Add(time.Hour)})
@@ -155,8 +155,8 @@ func TestManagerGetFreshSkipsValidToken(t *testing.T) {
 func TestManagerHandle401ForcesRefresh(t *testing.T) {
 	fp := newFakeProvider(t, `{"access_token":"after-401"}`)
 	env := map[string]string{
-		"QG_OAUTH_DEMO_CLIENT_ID": "client",
-		"QG_OAUTH_DEMO_TOKEN_URL": fp.server.URL + "/token",
+		"SAKURA_OAUTH_DEMO_CLIENT_ID": "client",
+		"SAKURA_OAUTH_DEMO_TOKEN_URL": fp.server.URL + "/token",
 	}
 	m := managerFor(t, env)
 	_ = m.store.Save(ProviderKey("demo"), Token{AccessToken: "valid", RefreshToken: "rt", ExpiresAt: time.Now().Add(time.Hour)})
@@ -170,7 +170,7 @@ func TestManagerHandle401ForcesRefresh(t *testing.T) {
 }
 
 func TestManagerLogout(t *testing.T) {
-	m := managerFor(t, map[string]string{"QG_OAUTH_DEMO_CLIENT_ID": "c"})
+	m := managerFor(t, map[string]string{"SAKURA_OAUTH_DEMO_CLIENT_ID": "c"})
 	_ = m.store.Save(ProviderKey("demo"), Token{AccessToken: "a"})
 	removed, err := m.Logout("demo")
 	if err != nil || !removed {

@@ -88,7 +88,7 @@ func TestMemoryCommandLifecycle(t *testing.T) {
 	}
 
 	m, out = dispatchMemoryTest(t, m, "/memory path")
-	wantUserPath := filepath.Join(cfgDir, "qg", "memory", "user.md")
+	wantUserPath := filepath.Join(cfgDir, "sakura", "memory", "user.md")
 	if !strings.Contains(out, "usuário: "+wantUserPath) || !strings.Contains(out, "projeto: ") {
 		t.Fatalf("path output = %q", out)
 	}

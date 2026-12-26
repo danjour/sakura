@@ -17,13 +17,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/tools"
 )
 
 const (
-	slExitModeEnv = "QG_TEST_STATUSLINE_EXIT_MODE"
-	slExitDirEnv  = "QG_TEST_STATUSLINE_EXIT_DIR"
+	slExitModeEnv = "SAKURA_TEST_STATUSLINE_EXIT_MODE"
+	slExitDirEnv  = "SAKURA_TEST_STATUSLINE_EXIT_DIR"
 	slExitWarning = "a última linha de campos cede quando o script imprimir"
 )
 
@@ -67,7 +67,7 @@ func slExitWaitFile(dir, name string, timeout time.Duration) bool {
 	return false
 }
 
-func slExitOptions(t *testing.T, env slEnv, setup SetupOptions) Options {
+func slExitOptions(t *testing.T, env slEnv) Options {
 	t.Helper()
 	opts, err := config.DefaultResolveOptions(env.workspace)
 	if err != nil {
@@ -75,7 +75,7 @@ func slExitOptions(t *testing.T, env slEnv, setup SetupOptions) Options {
 	}
 	resolved, err := config.Resolve(opts)
 	if err != nil && !errors.Is(err, config.ErrNoActiveProvider) && !errors.Is(err, config.ErrProviderRequiresModel) {
-		t.Fatalf("QG refuses to start with this config: %v", err)
+		t.Fatalf("Sakura refuses to start with this config: %v", err)
 	}
 	userConfigPath, err := config.DefaultUserConfigPath()
 	if err != nil {
@@ -99,29 +99,19 @@ func slExitOptions(t *testing.T, env slEnv, setup SetupOptions) Options {
 		Registry:        tools.NewRegistry(),
 		ReasoningEffort: "high",
 		AltScreen:       true,
-		Setup:           setup,
 	}
 }
 
 func TestStatusLineAcceptance_ExitHelper(t *testing.T) {
 	mode := os.Getenv(slExitModeEnv)
 	if mode == "" {
-		t.Skip("qg process of the statusline exit tests")
+		t.Skip("sakura process of the statusline exit tests")
 	}
 	dir := os.Getenv(slExitDirEnv)
 	env := newSLEnv(t)
 	command := writeScript(t, env, "exit.sh", slExitScript(dir))
 	writeUserStatusLine(t, env, slLayout{lines: []slLine{{left: []string{"mode"}}}, command: command, refreshMS: 60000, timeoutMS: 60000})
-	var setup SetupOptions
-	if mode == "setup" {
-		setup = SetupOptions{
-			Visible:    true,
-			Required:   true,
-			ConfigPath: env.userConfig,
-			Providers:  []SetupProviderOption{{ID: "qg", Name: "Quebra Galho", DefaultModel: "accept-model", EnvVar: "QUEBRAGALHO_API_KEY", RequiresAuth: true}},
-		}
-	}
-	options := slExitOptions(t, env, setup)
+	options := slExitOptions(t, env)
 	if mode == "tty" {
 		hupCh := make(chan os.Signal, 1)
 		signal.Notify(hupCh, syscall.SIGHUP)
@@ -132,7 +122,7 @@ func TestStatusLineAcceptance_ExitHelper(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "hup-ready"), []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, "qg"), []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "sakura"), []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		os.Exit(Run(context.Background(), options))
@@ -142,9 +132,7 @@ func TestStatusLineAcceptance_ExitHelper(t *testing.T) {
 		t.Fatal("the statusline script never started")
 	}
 	ctrlC := tea.KeyPressMsg(tea.Key{Code: 'c', Mod: tea.ModCtrl})
-	if mode == "chat" {
-		p.deliver(ctrlC)
-	}
+	p.deliver(ctrlC)
 	_, cmd := p.m.Update(ctrlC)
 	if cmd == nil {
 		t.Fatalf("Ctrl+C on the %s screen did not quit", mode)
@@ -165,7 +153,7 @@ func slExitHelper(t *testing.T, mode, dir string) (*exec.Cmd, *bytes.Buffer) {
 	if mode == "tty" {
 		script, err := exec.LookPath("script")
 		if err != nil {
-			t.Skip("no script(1) to give qg a terminal")
+			t.Skip("no script(1) to give sakura a terminal")
 		}
 		switch runtime.GOOS {
 		case "darwin":
@@ -177,7 +165,7 @@ func slExitHelper(t *testing.T, mode, dir string) (*exec.Cmd, *bytes.Buffer) {
 			}
 			args = []string{script, "-qec", strings.Join(quoted, " "), "/dev/null"}
 		default:
-			t.Skipf("no terminal for qg on %s", runtime.GOOS)
+			t.Skipf("no terminal for sakura on %s", runtime.GOOS)
 		}
 	}
 	cmd := exec.Command(args[0], args[1:]...)
@@ -199,7 +187,7 @@ func slExitHelper(t *testing.T, mode, dir string) (*exec.Cmd, *bytes.Buffer) {
 		if cmd.Process != nil {
 			_ = cmd.Process.Kill()
 		}
-		for _, name := range []string{"qg", "pid", "child"} {
+		for _, name := range []string{"sakura", "pid", "child"} {
 			if pid := slExitPID(dir, name); statuslineTestProcessAlive(pid) {
 				if proc, err := os.FindProcess(pid); err == nil {
 					_ = proc.Kill()
@@ -210,16 +198,16 @@ func slExitHelper(t *testing.T, mode, dir string) (*exec.Cmd, *bytes.Buffer) {
 	return cmd, out
 }
 
-func slExitTimeoutDump(t *testing.T, cmd *exec.Cmd, exited chan struct{}, qg int, out *bytes.Buffer) string {
+func slExitTimeoutDump(t *testing.T, cmd *exec.Cmd, exited chan struct{}, sakura int, out *bytes.Buffer) string {
 	t.Helper()
-	if proc, err := os.FindProcess(qg); err == nil {
+	if proc, err := os.FindProcess(sakura); err == nil {
 		_ = proc.Signal(syscall.SIGQUIT)
 	}
 	time.Sleep(2 * time.Second)
 	if cmd.Process != nil {
 		_ = cmd.Process.Kill()
 	}
-	if proc, err := os.FindProcess(qg); err == nil {
+	if proc, err := os.FindProcess(sakura); err == nil {
 		_ = proc.Kill()
 	}
 	select {
@@ -238,7 +226,7 @@ func slExitRequireDead(t *testing.T, dir, what string) {
 	deadline := time.Now().Add(2 * time.Second)
 	for statuslineTestProcessAlive(script) || statuslineTestProcessAlive(child) {
 		if time.Now().After(deadline) {
-			t.Errorf("%s left the in-flight statusline script running: script pid %d alive=%v, its sleep pid %d alive=%v, 2s after qg exited",
+			t.Errorf("%s left the in-flight statusline script running: script pid %d alive=%v, its sleep pid %d alive=%v, 2s after sakura exited",
 				what, script, statuslineTestProcessAlive(script), child, statuslineTestProcessAlive(child))
 			return
 		}
@@ -248,13 +236,13 @@ func slExitRequireDead(t *testing.T, dir, what string) {
 
 func TestStatusLineAcceptance_ExitKillsInFlightScript(t *testing.T) {
 	requireSh(t)
-	for _, mode := range []string{"chat", "setup"} {
+	for _, mode := range []string{"chat"} {
 		t.Run(mode, func(t *testing.T) {
 			for i := 1; i <= 3; i++ {
 				dir := t.TempDir()
 				cmd, out := slExitHelper(t, mode, dir)
 				if err := cmd.Run(); err != nil {
-					t.Fatalf("%s exit %d: qg did not leave through Ctrl+C: %v\n%s", mode, i, err, out)
+					t.Fatalf("%s exit %d: sakura did not leave through Ctrl+C: %v\n%s", mode, i, err, out)
 				}
 				slExitRequireDead(t, dir, mode+" exit "+strconv.Itoa(i))
 			}
@@ -282,14 +270,14 @@ func TestStatusLineAcceptance_SignalsKillInFlightScript(t *testing.T) {
 				_ = cmd.Wait()
 				close(exited)
 			}()
-			qg := slExitWaitPID(dir, "qg", 15*time.Second)
-			if qg <= 1 || slExitWaitPID(dir, "child", 15*time.Second) <= 1 {
-				t.Fatalf("precondition: qg (pid %d) never had a statusline run in flight:\n%s", qg, out)
+			sakura := slExitWaitPID(dir, "sakura", 15*time.Second)
+			if sakura <= 1 || slExitWaitPID(dir, "child", 15*time.Second) <= 1 {
+				t.Fatalf("precondition: sakura (pid %d) never had a statusline run in flight:\n%s", sakura, out)
 			}
 			if !slExitWaitFile(dir, "hup-ready", 15*time.Second) {
-				t.Fatalf("precondition: qg (pid %d) never armed its SIGHUP path:\n%s", qg, out)
+				t.Fatalf("precondition: sakura (pid %d) never armed its SIGHUP path:\n%s", sakura, out)
 			}
-			proc, err := os.FindProcess(qg)
+			proc, err := os.FindProcess(sakura)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -299,8 +287,8 @@ func TestStatusLineAcceptance_SignalsKillInFlightScript(t *testing.T) {
 			select {
 			case <-exited:
 			case <-time.After(10 * time.Second):
-				t.Fatalf("qg did not exit within 10s of %s (qg pid %d):\n--- helper output + SIGQUIT dump ---\n%s",
-					tc.name, qg, slExitTimeoutDump(t, cmd, exited, qg, out))
+				t.Fatalf("sakura did not exit within 10s of %s (sakura pid %d):\n--- helper output + SIGQUIT dump ---\n%s",
+					tc.name, sakura, slExitTimeoutDump(t, cmd, exited, sakura, out))
 			}
 			slExitRequireDead(t, dir, tc.name)
 		})

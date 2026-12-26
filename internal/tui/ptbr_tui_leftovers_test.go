@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestPTBRPermissionEscalationReasonCard(t *testing.T) {
@@ -43,7 +43,7 @@ func TestPTBRPermissionEscalationReasonCard(t *testing.T) {
 
 func TestPTBRModelCards(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
-	m := newModel(context.Background(), Options{ModelName: "gpt-test", ProviderName: "qg"})
+	m := newModel(context.Background(), Options{ModelName: "gpt-test", ProviderName: "sakura"})
 	cards := []struct {
 		name, text string
 		pts, ens   []string
@@ -81,11 +81,11 @@ func TestPTBRModelCards(t *testing.T) {
 	}
 	sw := newModel(context.Background(), Options{
 		UserConfigPath:  filepath.Join(blockedParent, "config.json"),
-		ProviderName:    "qg",
+		ProviderName:    "sakura",
 		ModelName:       "muse-ember-1.1",
 		Provider:        &fakeProvider{},
-		ProviderProfile: config.ProviderProfile{Name: "qg", CatalogID: "qg", Model: "muse-ember-1.1", APIKeyEnv: "QUEBRAGALHO_API_KEY", Provider: string(config.ProviderKindOpenAICompatible)},
-		NewProvider:     func(config.ProviderProfile) (qgruntime.Provider, error) { return &fakeProvider{}, nil },
+		ProviderProfile: config.ProviderProfile{Name: "sakura", CatalogID: "sakura", Model: "muse-ember-1.1", APIKeyEnv: "SAKURA_API_KEY", Provider: string(config.ProviderKindOpenAICompatible)},
+		NewProvider:     func(config.ProviderProfile) (sakuraruntime.Provider, error) { return &fakeProvider{}, nil },
 	})
 	_, text, _, _ := sw.handleModelCommandScope("muse-ember-1.1", true)
 	if !strings.Contains(text, "não salvo (") {

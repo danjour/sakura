@@ -324,7 +324,7 @@ func (cost retainedUnitCost) fits(budget outputBudget) bool {
 }
 
 func omittedSectionsMarker(count int) string {
-	return fmt.Sprintf("[qg] ... %d section(s) omitted ...", count)
+	return fmt.Sprintf("[sakura] ... %d section(s) omitted ...", count)
 }
 
 func renderSelectedUnits(units []diffUnit, selected map[int]bool) string {
@@ -370,7 +370,7 @@ func collapseConsecutiveDuplicateLines(lines []string) []string {
 		}
 		result = append(result, lines[index])
 		if count := end - index; count > 1 {
-			result = append(result, fmt.Sprintf("[qg] previous line repeated %d more time(s)", count-1))
+			result = append(result, fmt.Sprintf("[sakura] previous line repeated %d more time(s)", count-1))
 		}
 		index = end
 	}

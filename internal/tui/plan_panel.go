@@ -3,7 +3,7 @@ package tui
 import (
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 type planStep struct {

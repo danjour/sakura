@@ -11,11 +11,11 @@ import (
 func TestDefaultResolveOptionsUsesExistingConfigPathsAndProviderCommand(t *testing.T) {
 	userConfigRoot := setUserConfigRoot(t)
 	workspaceRoot := t.TempDir()
-	userPath := filepath.Join(userConfigRoot, "qg", "config.json")
-	projectPath := filepath.Join(workspaceRoot, ".qg", "config.json")
+	userPath := filepath.Join(userConfigRoot, "sakura", "config.json")
+	projectPath := filepath.Join(workspaceRoot, ".sakura", "config.json")
 	writeFileAt(t, userPath, "{}")
 	writeFileAt(t, projectPath, "{}")
-	t.Setenv("QG_PROVIDER_COMMAND", "  qg-provider  ")
+	t.Setenv("SAKURA_PROVIDER_COMMAND", "  sakura-provider  ")
 
 	options, err := DefaultResolveOptions(workspaceRoot)
 	if err != nil {
@@ -28,8 +28,8 @@ func TestDefaultResolveOptionsUsesExistingConfigPathsAndProviderCommand(t *testi
 	if options.ProjectConfigPath != projectPath {
 		t.Fatalf("ProjectConfigPath = %q, want %q", options.ProjectConfigPath, projectPath)
 	}
-	if options.ProviderCommand != "qg-provider" {
-		t.Fatalf("ProviderCommand = %q, want qg-provider", options.ProviderCommand)
+	if options.ProviderCommand != "sakura-provider" {
+		t.Fatalf("ProviderCommand = %q, want sakura-provider", options.ProviderCommand)
 	}
 }
 
@@ -59,7 +59,7 @@ func TestDefaultResolveOptionsRejectsDirectoryConfigPaths(t *testing.T) {
 			name: "user config",
 			makeDirectory: func(t *testing.T, userConfigRoot string, workspaceRoot string) string {
 				t.Helper()
-				path := filepath.Join(userConfigRoot, "qg", "config.json")
+				path := filepath.Join(userConfigRoot, "sakura", "config.json")
 				mkdirAll(t, path)
 				return path
 			},
@@ -68,7 +68,7 @@ func TestDefaultResolveOptionsRejectsDirectoryConfigPaths(t *testing.T) {
 			name: "project config",
 			makeDirectory: func(t *testing.T, userConfigRoot string, workspaceRoot string) string {
 				t.Helper()
-				path := filepath.Join(workspaceRoot, ".qg", "config.json")
+				path := filepath.Join(workspaceRoot, ".sakura", "config.json")
 				mkdirAll(t, path)
 				return path
 			},
@@ -142,7 +142,7 @@ func TestDefaultUserConfigPathUsesXDGConfigOnMacOS(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultUserConfigPath() error = %v", err)
 	}
-	want := filepath.Join(home, ".config", "qg", "config.json")
+	want := filepath.Join(home, ".config", "sakura", "config.json")
 	if path != want {
 		t.Fatalf("DefaultUserConfigPath() = %q, want %q", path, want)
 	}

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestMapFinishReasonNonNormal(t *testing.T) {
@@ -15,11 +15,11 @@ func TestMapFinishReasonNonNormal(t *testing.T) {
 		}
 	}
 	for _, cf := range []string{"SAFETY", "RECITATION", "IMAGE_SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"} {
-		if got := mapFinishReason(cf); got != qgruntime.FinishReasonContentFilter {
+		if got := mapFinishReason(cf); got != sakuraruntime.FinishReasonContentFilter {
 			t.Errorf("%q → %q, want content_filter (M3)", cf, got)
 		}
 	}
-	if got := mapFinishReason("MAX_TOKENS"); got != qgruntime.FinishReasonLength {
+	if got := mapFinishReason("MAX_TOKENS"); got != sakuraruntime.FinishReasonLength {
 		t.Errorf("MAX_TOKENS → %q, want length", got)
 	}
 	if got := mapFinishReason("MALFORMED_FUNCTION_CALL"); got != "MALFORMED_FUNCTION_CALL" {
@@ -37,7 +37,7 @@ func TestStreamCompletionSurfacesMaxTokensFinishReason(t *testing.T) {
 	var doneReason string
 	var sawDone bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventDone {
+		if e.Type == sakuraruntime.StreamEventDone {
 			sawDone = true
 			doneReason = e.FinishReason
 		}
@@ -45,8 +45,8 @@ func TestStreamCompletionSurfacesMaxTokensFinishReason(t *testing.T) {
 	if !sawDone {
 		t.Fatalf("no done event; events: %+v", events)
 	}
-	if doneReason != qgruntime.FinishReasonLength {
-		t.Fatalf("done FinishReason = %q, want %q", doneReason, qgruntime.FinishReasonLength)
+	if doneReason != sakuraruntime.FinishReasonLength {
+		t.Fatalf("done FinishReason = %q, want %q", doneReason, sakuraruntime.FinishReasonLength)
 	}
 }
 
@@ -59,10 +59,10 @@ func TestStreamCompletionSurfacesSafetyFinishReason(t *testing.T) {
 	events := collectProviderEvents(t, provider)
 	var sawDone bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventDone {
+		if e.Type == sakuraruntime.StreamEventDone {
 			sawDone = true
-			if e.FinishReason != qgruntime.FinishReasonContentFilter {
-				t.Fatalf("done FinishReason = %q, want %q", e.FinishReason, qgruntime.FinishReasonContentFilter)
+			if e.FinishReason != sakuraruntime.FinishReasonContentFilter {
+				t.Fatalf("done FinishReason = %q, want %q", e.FinishReason, sakuraruntime.FinishReasonContentFilter)
 			}
 		}
 	}
@@ -80,10 +80,10 @@ func TestStreamCompletionSurfacesRecitationFinishReason(t *testing.T) {
 	events := collectProviderEvents(t, provider)
 	var sawDone bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventDone {
+		if e.Type == sakuraruntime.StreamEventDone {
 			sawDone = true
-			if e.FinishReason != qgruntime.FinishReasonContentFilter {
-				t.Fatalf("RECITATION done FinishReason = %q, want %q (M3)", e.FinishReason, qgruntime.FinishReasonContentFilter)
+			if e.FinishReason != sakuraruntime.FinishReasonContentFilter {
+				t.Fatalf("RECITATION done FinishReason = %q, want %q (M3)", e.FinishReason, sakuraruntime.FinishReasonContentFilter)
 			}
 		}
 	}
@@ -101,7 +101,7 @@ func TestStreamCompletionNormalFinishReasonHasNoReason(t *testing.T) {
 	events := collectProviderEvents(t, provider)
 	var sawDone bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventDone {
+		if e.Type == sakuraruntime.StreamEventDone {
 			sawDone = true
 			if e.FinishReason != "" {
 				t.Fatalf("normal finish leaked FinishReason %q", e.FinishReason)
@@ -123,9 +123,9 @@ func TestStreamCompletionEmitsDroppedOnNamelessFunctionCallPart(t *testing.T) {
 	var dropped, started int
 	for _, e := range events {
 		switch e.Type {
-		case qgruntime.StreamEventToolCallDropped:
+		case sakuraruntime.StreamEventToolCallDropped:
 			dropped++
-		case qgruntime.StreamEventToolCallStart:
+		case sakuraruntime.StreamEventToolCallStart:
 			started++
 		}
 	}
@@ -147,9 +147,9 @@ func TestStreamCompletionEmitsDroppedOnNamelessTopLevelFunctionCall(t *testing.T
 	var dropped, started int
 	for _, e := range events {
 		switch e.Type {
-		case qgruntime.StreamEventToolCallDropped:
+		case sakuraruntime.StreamEventToolCallDropped:
 			dropped++
-		case qgruntime.StreamEventToolCallStart:
+		case sakuraruntime.StreamEventToolCallStart:
 			started++
 		}
 	}
@@ -170,10 +170,10 @@ func TestStreamCompletionDoesNotDropValidFunctionCall(t *testing.T) {
 	events := collectProviderEvents(t, provider)
 	var sawStart bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventToolCallDropped {
+		if e.Type == sakuraruntime.StreamEventToolCallDropped {
 			t.Errorf("valid functionCall must not be dropped; events: %+v", events)
 		}
-		if e.Type == qgruntime.StreamEventToolCallStart && e.ToolName == "read_file" {
+		if e.Type == sakuraruntime.StreamEventToolCallStart && e.ToolName == "read_file" {
 			sawStart = true
 		}
 	}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func acceptanceServeInitialize(t *testing.T, requested string) string {
@@ -23,7 +23,7 @@ func acceptanceServeInitialize(t *testing.T, requested string) string {
 	if err := newMessageWriter(&input).write(rpcMessage{JSONRPC: "2.0", ID: 1, Method: "initialize", Params: params}); err != nil {
 		t.Fatal(err)
 	}
-	if err := Serve(context.Background(), &input, &output, tools.NewRegistry(), ServeOptions{Name: "qg", Version: "test"}); err != nil {
+	if err := Serve(context.Background(), &input, &output, tools.NewRegistry(), ServeOptions{Name: "sakura", Version: "test"}); err != nil {
 		t.Fatalf("Serve() error = %v", err)
 	}
 	reply, err := newMessageReader(&output).read()
@@ -48,13 +48,13 @@ func TestAcceptanceMCPServeAnswersTheRequestedKnownVersion(t *testing.T) {
 	for _, requested := range acceptanceServeKnownVersions {
 		t.Run(requested, func(t *testing.T) {
 			if got := acceptanceServeInitialize(t, requested); got != requested {
-				t.Fatalf("client asked for %s, qg serve --mcp answered %s", requested, got)
+				t.Fatalf("client asked for %s, sakura serve --mcp answered %s", requested, got)
 			}
 		})
 	}
 	t.Run("unknown", func(t *testing.T) {
 		if got := acceptanceServeInitialize(t, "2099-01-01"); !slices.Contains(acceptanceServeKnownVersions, got) {
-			t.Fatalf("client asked for unknown 2099-01-01, qg serve --mcp answered %q, want a version qg speaks", got)
+			t.Fatalf("client asked for unknown 2099-01-01, sakura serve --mcp answered %q, want a version sakura speaks", got)
 		}
 	})
 }
@@ -73,7 +73,7 @@ func TestAcceptanceMCPRefusesUnknownOlderOrMalformedServerVersion(t *testing.T) 
 			_, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"odd":{"type":"http","url":"`+server.URL+`"}}`))
 			reason, skipped := acceptanceSkippedReason(runtime, "odd")
 			if !skipped {
-				t.Fatalf("server answering protocolVersion %q was connected; qg must refuse a version it does not know", answered)
+				t.Fatalf("server answering protocolVersion %q was connected; sakura must refuse a version it does not know", answered)
 			}
 			if !strings.Contains(reason, answered) {
 				t.Fatalf("visible reason %q does not name the protocol version %q", reason, answered)

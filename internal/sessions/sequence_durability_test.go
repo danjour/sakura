@@ -23,7 +23,7 @@ func appendN(t *testing.T, store *Store, sid string, n int) {
 
 func TestAppendDerivesSequenceFromLogAfterStaleMetadata(t *testing.T) {
 	store := seqTestStore(t)
-	s, err := store.Create(CreateInput{SessionID: "qg_seq_1", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	s, err := store.Create(CreateInput{SessionID: "sakura_seq_1", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func TestAppendDerivesSequenceFromLogAfterStaleMetadata(t *testing.T) {
 
 func TestAppendWithStaleHighMetadataLeavesGapNotDuplicate(t *testing.T) {
 	store := seqTestStore(t)
-	s, _ := store.Create(CreateInput{SessionID: "qg_seq_2", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	s, _ := store.Create(CreateInput{SessionID: "sakura_seq_2", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	appendN(t, store, s.SessionID, 2)
 
 	meta, _ := store.readMetadata(s.SessionID)
@@ -79,7 +79,7 @@ func TestAppendWithStaleHighMetadataLeavesGapNotDuplicate(t *testing.T) {
 
 func TestLastEventSequence_EmptyAndMultiple(t *testing.T) {
 	store := seqTestStore(t)
-	s, _ := store.Create(CreateInput{SessionID: "qg_tail_1", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	s, _ := store.Create(CreateInput{SessionID: "sakura_tail_1", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if seq, err := store.lastEventSequence(s.SessionID); err != nil || seq != 0 {
 		t.Fatalf("empty log: got %d err=%v, want 0", seq, err)
 	}
@@ -91,7 +91,7 @@ func TestLastEventSequence_EmptyAndMultiple(t *testing.T) {
 
 func TestLastEventSequence_IgnoresTornTail(t *testing.T) {
 	store := seqTestStore(t)
-	s, _ := store.Create(CreateInput{SessionID: "qg_tail_2", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	s, _ := store.Create(CreateInput{SessionID: "sakura_tail_2", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	appendN(t, store, s.SessionID, 3)
 	f, err := os.OpenFile(filepath.Join(store.RootDir, s.SessionID, EventsFile), os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
@@ -108,7 +108,7 @@ func TestLastEventSequence_IgnoresTornTail(t *testing.T) {
 
 func TestLastEventSequence_LargeLastEvent(t *testing.T) {
 	store := seqTestStore(t)
-	s, _ := store.Create(CreateInput{SessionID: "qg_tail_3", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	s, _ := store.Create(CreateInput{SessionID: "sakura_tail_3", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	big := strings.Repeat("x", 100*1024)
 	if _, err := store.AppendEvent(s.SessionID, AppendEventInput{Type: EventMessage, Payload: map[string]any{"content": big}}); err != nil {
 		t.Fatal(err)

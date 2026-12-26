@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/minify"
+	"sakura/internal/minify"
 )
 
 type readMinifiedFileTool struct {

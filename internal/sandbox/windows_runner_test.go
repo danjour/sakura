@@ -114,7 +114,7 @@ func TestWindowsCapabilitySIDsForConfigSelectsWritableRootSIDs(t *testing.T) {
 
 func TestResolveWindowsSandboxHomeHonorsOverride(t *testing.T) {
 	root := t.TempDir()
-	home, err := ResolveWindowsSandboxHome(map[string]string{"QG_WINDOWS_SANDBOX_HOME": filepath.Join(root, "sandbox")})
+	home, err := ResolveWindowsSandboxHome(map[string]string{"SAKURA_WINDOWS_SANDBOX_HOME": filepath.Join(root, "sandbox")})
 	if err != nil {
 		t.Fatalf("ResolveWindowsSandboxHome: %v", err)
 	}
@@ -208,14 +208,14 @@ func TestWindowsRestrictedTokenPlanKeepsExplicitMCPServerCredentialEnv(t *testin
 				Args: []string{"server.js"},
 				Dir:  workspaceRoot,
 				Env: []string{
-					"QG_WINDOWS_SANDBOX_HOME=" + t.TempDir(),
+					"SAKURA_WINDOWS_SANDBOX_HOME=" + t.TempDir(),
 					"ACCEPT_TOKEN=configured-project-token",
-					"QG_ACCEPT_PROJECT_TOKEN=configured-project-token",
+					"SAKURA_ACCEPT_PROJECT_TOKEN=configured-project-token",
 				},
 				skipHeuristicEnvScrub: skipHeuristic,
 			},
 			PermissionProfile: PermissionProfile{},
-			Backend:           Backend{Name: BackendWindowsRestrictedToken, Executable: "qg"},
+			Backend:           Backend{Name: BackendWindowsRestrictedToken, Executable: "sakura"},
 		}
 	}
 
@@ -226,8 +226,8 @@ func TestWindowsRestrictedTokenPlanKeepsExplicitMCPServerCredentialEnv(t *testin
 	if got := envListValue(mcpPlan.Env, "ACCEPT_TOKEN", ""); got != "configured-project-token" {
 		t.Fatalf("plano MCP no Windows removeu ACCEPT_TOKEN explícito, servidor veria %q", got)
 	}
-	if got := envListValue(mcpPlan.Env, "QG_ACCEPT_PROJECT_TOKEN", ""); got != "configured-project-token" {
-		t.Fatalf("plano MCP no Windows removeu QG_ACCEPT_PROJECT_TOKEN explícito, servidor veria %q", got)
+	if got := envListValue(mcpPlan.Env, "SAKURA_ACCEPT_PROJECT_TOKEN", ""); got != "configured-project-token" {
+		t.Fatalf("plano MCP no Windows removeu SAKURA_ACCEPT_PROJECT_TOKEN explícito, servidor veria %q", got)
 	}
 
 	modelPlan, err := windowsRestrictedTokenCommandPlan(newRequest(false), Policy{})

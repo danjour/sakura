@@ -13,7 +13,7 @@ func TestEngineWindowsShellAutoAllowTracksSetup(t *testing.T) {
 		WorkspaceRoot: `C:\ws`,
 		Policy:        DefaultPolicy(),
 		Backend: Backend{
-			Name: BackendWindowsRestrictedToken, Available: true, Executable: "qg.exe",
+			Name: BackendWindowsRestrictedToken, Available: true, Executable: "sakura.exe",
 			Platform: "windows", CommandWrapping: true, NativeIsolation: true,
 		},
 	})

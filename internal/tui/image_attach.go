@@ -16,13 +16,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/media"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
 	_ "golang.org/x/image/webp"
+	"sakura/internal/i18n"
+	"sakura/internal/imageinput"
+	"sakura/internal/media"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/termimage"
 )
 
 const attachmentThumbnailMaxPixels = 16 << 20
@@ -119,7 +119,7 @@ func (m model) attachClipboardImage(data []byte, mediaType string) (model, tea.C
 	if p, err := saveClipboardTempFile(data, clipboardMediaTypeExt(mediaType)); err == nil {
 		tempPath = p
 	}
-	m.appendPendingImage(qgruntime.ImageBlock{MediaType: mediaType, Data: data}, "clipboard", tempPath, "")
+	m.appendPendingImage(sakuraruntime.ImageBlock{MediaType: mediaType, Data: data}, "clipboard", tempPath, "")
 	cmd := m.refreshPendingImageThumbnail()
 	return m, cmd
 }
@@ -137,7 +137,7 @@ func clipboardMediaTypeExt(mediaType string) string {
 	}
 }
 
-func (m *model) appendPendingImage(block qgruntime.ImageBlock, label, tempPath, origin string) {
+func (m *model) appendPendingImage(block sakuraruntime.ImageBlock, label, tempPath, origin string) {
 	m.pendingImages = append(m.pendingImages, block)
 	m.pendingImageLabels = append(m.pendingImageLabels, label)
 	m.pendingImageTemps = append(m.pendingImageTemps, tempPath)
@@ -367,7 +367,7 @@ func (m model) handleVideoAttach(path string) (model, tea.Cmd) {
 
 func (m model) stageVideoFrames(label, source string, frames []media.Frame, duration float64, animatedGIF bool) (model, tea.Cmd) {
 	for _, frame := range frames {
-		m.appendPendingImage(qgruntime.ImageBlock{MediaType: "image/jpeg", Data: frame.Data}, label, "", "")
+		m.appendPendingImage(sakuraruntime.ImageBlock{MediaType: "image/jpeg", Data: frame.Data}, label, "", "")
 	}
 	m.pendingVideoInfos = append(m.pendingVideoInfos, pendingVideoInfo{
 		label:  label,
@@ -487,7 +487,7 @@ type attachmentThumbKey struct {
 	size int
 }
 
-func attachmentKeyOf(block qgruntime.ImageBlock) (attachmentThumbKey, bool) {
+func attachmentKeyOf(block sakuraruntime.ImageBlock) (attachmentThumbKey, bool) {
 	if len(block.Data) == 0 {
 		return attachmentThumbKey{}, false
 	}
@@ -506,7 +506,7 @@ type attachmentThumbnailMsg struct {
 
 var decodeAttachmentThumbnail = attachmentThumbnail
 
-func thumbnailDecodeCmd(key attachmentThumbKey, block qgruntime.ImageBlock) tea.Cmd {
+func thumbnailDecodeCmd(key attachmentThumbKey, block sakuraruntime.ImageBlock) tea.Cmd {
 	return func() tea.Msg {
 		anim, _ := decodeAttachmentThumbnail(block)
 		return attachmentThumbnailMsg{key: key, anim: anim}
@@ -575,7 +575,7 @@ func (m model) hasPendingImage(key attachmentThumbKey) bool {
 	return false
 }
 
-func attachmentThumbnail(block qgruntime.ImageBlock) (*termimage.Animation, error) {
+func attachmentThumbnail(block sakuraruntime.ImageBlock) (*termimage.Animation, error) {
 	config, _, err := image.DecodeConfig(bytes.NewReader(block.Data))
 	if err != nil {
 		return nil, err

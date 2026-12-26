@@ -223,7 +223,7 @@ func TestParseLiteralShellProtectedPathsReject(t *testing.T) {
 	root := grammarWorkspace(t)
 	for _, script := range []string{
 		`cat .git/config`,
-		`cat .qg/config.json`,
+		`cat .sakura/config.json`,
 		`cat .agents/x`,
 		`cat .github/workflows/ci.yml`,
 	} {

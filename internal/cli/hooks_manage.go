@@ -5,9 +5,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/hooks"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
 )
 
 func hookConfigStore(deps appDeps, user bool) (*hooks.ConfigStore, string, error) {
@@ -88,7 +88,7 @@ func runHooksRemove(args []string, stdout io.Writer, stderr io.Writer, deps appD
 		return exitSuccess
 	}
 	if len(positional) != 1 {
-		return writeExecUsageError(stderr, "usage: qg hooks remove <id> [--user] [--json]")
+		return writeExecUsageError(stderr, "usage: sakura hooks remove <id> [--user] [--json]")
 	}
 	hookID := positional[0]
 	store, path, err := hookConfigStore(deps, options.user)
@@ -136,7 +136,7 @@ func runHooksToggle(args []string, stdout io.Writer, stderr io.Writer, deps appD
 		return exitSuccess
 	}
 	if len(positional) != 1 {
-		return writeExecUsageError(stderr, fmt.Sprintf("usage: qg hooks %s <id> [--user] [--json]", commandName))
+		return writeExecUsageError(stderr, fmt.Sprintf("usage: sakura hooks %s <id> [--user] [--json]", commandName))
 	}
 	hookID := positional[0]
 	store, path, err := hookConfigStore(deps, options.user)
@@ -281,13 +281,13 @@ func parseHooksAddArgs(args []string) (hookAddOptions, bool, error) {
 		case options.def.ID == "":
 			options.def.ID = arg
 		default:
-			return options, false, execUsageError{"usage: qg hooks add <id> --event <event> --command <cmd> [flags]"}
+			return options, false, execUsageError{"usage: sakura hooks add <id> --event <event> --command <cmd> [flags]"}
 		}
 	}
 
 	options.def.ID = strings.TrimSpace(options.def.ID)
 	if options.def.ID == "" {
-		return options, false, execUsageError{"usage: qg hooks add <id> --event <event> --command <cmd> [flags]"}
+		return options, false, execUsageError{"usage: sakura hooks add <id> --event <event> --command <cmd> [flags]"}
 	}
 	if strings.TrimSpace(string(options.def.Event)) == "" {
 		return options, false, execUsageError{helpText(i18n.CLIErrorHooksAddRequires, "--event")}

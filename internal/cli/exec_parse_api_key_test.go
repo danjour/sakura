@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/workspacetrust"
 )
 
 func isolateExecUserConfig(t *testing.T, dir string) {
@@ -57,7 +57,7 @@ func TestWriteExecHelpMentionsAPIKey(t *testing.T) {
 func TestRunExecAPIKeyFlagBeatsConfigKey(t *testing.T) {
 	clearProviderEnv(t)
 	root := t.TempDir()
-	configDir := filepath.Join(root, ".qg")
+	configDir := filepath.Join(root, ".sakura")
 	if err := os.MkdirAll(configDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestRunExecAPIKeyFlagWithoutProfileReportsNoProvider(t *testing.T) {
 	if !strings.Contains(combined, "Nenhum provedor configurado") {
 		t.Fatalf("output = %q, want the no-provider guidance", combined)
 	}
-	if !strings.Contains(combined, "rode `qg login`") {
+	if !strings.Contains(combined, "sakura providers connect") {
 		t.Fatalf("output = %q, want the pt action", combined)
 	}
 	if strings.Contains(combined, "No provider configured") {
@@ -141,8 +141,8 @@ func TestExecAPIKeyFlagReachesResolvedProvider(t *testing.T) {
 
 	configHome := t.TempDir()
 	isolateExecUserConfig(t, configHome)
-	qgDir := filepath.Join(configHome, "qg")
-	if err := os.MkdirAll(qgDir, 0o700); err != nil {
+	sakuraDir := filepath.Join(configHome, "sakura")
+	if err := os.MkdirAll(sakuraDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	userConfig := `{
@@ -155,7 +155,7 @@ func TestExecAPIKeyFlagReachesResolvedProvider(t *testing.T) {
 			"model": "local-model"
 		}]
 	}`
-	if err := os.WriteFile(filepath.Join(qgDir, "config.json"), []byte(userConfig), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(sakuraDir, "config.json"), []byte(userConfig), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -173,7 +173,7 @@ func TestExecAPIKeyFlagReachesResolvedProvider(t *testing.T) {
 func TestRunExecModelFlagWithoutProviderReportsSetupGuidance(t *testing.T) {
 	isolateCLIUserState(t)
 	clearProviderEnv(t)
-	t.Setenv("QG_API_KEY", "qg-sk-test")
+	t.Setenv("SAKURA_API_KEY", "sakura-sk-test")
 	root := t.TempDir()
 
 	var stdout bytes.Buffer
@@ -183,12 +183,12 @@ func TestRunExecModelFlagWithoutProviderReportsSetupGuidance(t *testing.T) {
 		t.Fatalf("exit = 0, want a provider error; stdout=%q stderr=%q", stdout.String(), stderr.String())
 	}
 	combined := stdout.String() + stderr.String()
-	for _, want := range []string{"Nenhum provedor configurado", "rode `qg setup qg`", "QG_API_KEY"} {
+	for _, want := range []string{"Nenhum provedor configurado", "/connect", "sakura providers connect"} {
 		if !strings.Contains(combined, want) {
 			t.Fatalf("output = %q, want it to contain %q", combined, want)
 		}
 	}
-	for _, banned := range []string{"belongs to qg", "not openai"} {
+	for _, banned := range []string{"belongs to sakura", "not openai"} {
 		if strings.Contains(combined, banned) {
 			t.Fatalf("output = %q, must not contain %q", combined, banned)
 		}

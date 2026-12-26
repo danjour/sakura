@@ -8,9 +8,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/trace"
 )
 
 const defaultCompactionPreserveLast = 6
@@ -28,12 +28,12 @@ const CompactionSummaryInstructions = "You are compacting a coding-assistant con
 
 type CompactionOptions struct {
 	PreserveLast int
-	Summarize    func(toSummarize []qgruntime.Message) (string, error)
+	Summarize    func(toSummarize []sakuraruntime.Message) (string, error)
 	taskState    *taskStateSnapshot
 }
 
 type CompactionResult struct {
-	Messages       []qgruntime.Message
+	Messages       []sakuraruntime.Message
 	RemovedCount   int
 	PreservedCount int
 	SummaryText    string
@@ -56,7 +56,7 @@ func ApproxTextTokens(value string) int {
 	return nonSpace / 4
 }
 
-func estimateTokens(messages []qgruntime.Message) int {
+func estimateTokens(messages []sakuraruntime.Message) int {
 	total := 0
 	for _, message := range messages {
 		total += ApproxTextTokens(message.Content)
@@ -71,7 +71,7 @@ func estimateTokens(messages []qgruntime.Message) int {
 	return total
 }
 
-func estimateToolDefTokens(tools []qgruntime.ToolDefinition) int {
+func estimateToolDefTokens(tools []sakuraruntime.ToolDefinition) int {
 	total := 0
 	for _, tool := range tools {
 		total += ApproxTextTokens(tool.Name)
@@ -144,12 +144,12 @@ func ContinuationFitsContext(prompt string, options Options) bool {
 	}
 	promptParts := buildSystemPromptParts(options)
 	messages := seedRunMessages(promptParts, prompt, options)
-	exposed, _ := partitionToolsCached(registry, permissionMode, options, loaded, map[string]qgruntime.ToolDefinition{})
+	exposed, _ := partitionToolsCached(registry, permissionMode, options, loaded, map[string]sakuraruntime.ToolDefinition{})
 	size := estimateTokens(messages) + estimateToolDefTokens(exposed)
 	return size <= budget
 }
 
-func Compact(messages []qgruntime.Message, opts CompactionOptions) ([]qgruntime.Message, error) {
+func Compact(messages []sakuraruntime.Message, opts CompactionOptions) ([]sakuraruntime.Message, error) {
 	result, err := CompactMessages(messages, opts)
 	if err != nil {
 		return nil, err
@@ -157,7 +157,7 @@ func Compact(messages []qgruntime.Message, opts CompactionOptions) ([]qgruntime.
 	return result.Messages, nil
 }
 
-func CompactMessages(messages []qgruntime.Message, opts CompactionOptions) (CompactionResult, error) {
+func CompactMessages(messages []sakuraruntime.Message, opts CompactionOptions) (CompactionResult, error) {
 	preserveLast := opts.PreserveLast
 	if preserveLast <= 0 {
 		preserveLast = defaultCompactionPreserveLast
@@ -167,7 +167,7 @@ func CompactMessages(messages []qgruntime.Message, opts CompactionOptions) (Comp
 	}
 
 	systemEnd := 0
-	for systemEnd < len(messages) && messages[systemEnd].Role == qgruntime.MessageRoleSystem {
+	for systemEnd < len(messages) && messages[systemEnd].Role == sakuraruntime.MessageRoleSystem {
 		systemEnd++
 	}
 
@@ -193,10 +193,10 @@ func CompactMessages(messages []qgruntime.Message, opts CompactionOptions) (Comp
 
 	content := appendPreservedState(summaryLabel+"\n"+summary, middle, opts.taskState)
 
-	compacted := make([]qgruntime.Message, 0, systemEnd+1+(len(messages)-boundary))
+	compacted := make([]sakuraruntime.Message, 0, systemEnd+1+(len(messages)-boundary))
 	compacted = append(compacted, messages[:systemEnd]...)
-	compacted = append(compacted, qgruntime.Message{
-		Role:    qgruntime.MessageRoleUser,
+	compacted = append(compacted, sakuraruntime.Message{
+		Role:    sakuraruntime.MessageRoleUser,
 		Content: content,
 	})
 	compacted = append(compacted, messages[boundary:]...)
@@ -217,7 +217,7 @@ type CompactionSummaryResult struct {
 	Truncated      bool
 }
 
-func SummarizeCompactionMessages(messages []qgruntime.Message, summarize func([]qgruntime.Message) (string, error)) (CompactionSummaryResult, error) {
+func SummarizeCompactionMessages(messages []sakuraruntime.Message, summarize func([]sakuraruntime.Message) (string, error)) (CompactionSummaryResult, error) {
 	if summarize == nil {
 		return CompactionSummaryResult{}, errors.New("compaction requires a Summarize function")
 	}
@@ -237,7 +237,7 @@ func SummarizeCompactionMessages(messages []qgruntime.Message, summarize func([]
 	}, nil
 }
 
-func compactionMessageChars(messages []qgruntime.Message) int {
+func compactionMessageChars(messages []sakuraruntime.Message) int {
 	total := 0
 	for _, message := range messages {
 		total += len(message.Content)
@@ -248,8 +248,8 @@ func compactionMessageChars(messages []qgruntime.Message) int {
 	return total
 }
 
-func safeSuffixBoundary(messages []qgruntime.Message, systemEnd int, boundary int) int {
-	for boundary > systemEnd && messages[boundary].Role != qgruntime.MessageRoleAssistant {
+func safeSuffixBoundary(messages []sakuraruntime.Message, systemEnd int, boundary int) int {
+	for boundary > systemEnd && messages[boundary].Role != sakuraruntime.MessageRoleAssistant {
 		boundary--
 	}
 	return boundary
@@ -501,7 +501,7 @@ func (state *compactionState) transition(ev compactEvent) (notify bool) {
 	return false
 }
 
-func (state *compactionState) measuredSize(messages []qgruntime.Message, tools []qgruntime.ToolDefinition) int {
+func (state *compactionState) measuredSize(messages []sakuraruntime.Message, tools []sakuraruntime.ToolDefinition) int {
 	return state.calibratedTokens(estimateTokens(messages) + estimateToolDefTokens(tools))
 }
 
@@ -616,9 +616,9 @@ func (state *compactionState) fitsWindow(size int) bool {
 func (state *compactionState) maybeCompact(
 	ctx context.Context,
 	provider Provider,
-	messages []qgruntime.Message,
-	tools []qgruntime.ToolDefinition,
-) []qgruntime.Message {
+	messages []sakuraruntime.Message,
+	tools []sakuraruntime.ToolDefinition,
+) []sakuraruntime.Message {
 	if !state.enabled || state.limit < 0 {
 		return messages
 	}
@@ -686,10 +686,10 @@ func (state *compactionState) maybeCompact(
 func (state *compactionState) recover(
 	ctx context.Context,
 	provider Provider,
-	messages []qgruntime.Message,
-	tools []qgruntime.ToolDefinition,
+	messages []sakuraruntime.Message,
+	tools []sakuraruntime.ToolDefinition,
 	errorMessage string,
-) (compacted []qgruntime.Message, retried bool, err error) {
+) (compacted []sakuraruntime.Message, retried bool, err error) {
 	if !state.enabled {
 		return messages, false, nil
 	}
@@ -742,11 +742,11 @@ func (state *compactionState) recover(
 	return result, true, nil
 }
 
-func (state *compactionState) summarizeClosure(ctx context.Context, provider Provider) func([]qgruntime.Message) (string, error) {
+func (state *compactionState) summarizeClosure(ctx context.Context, provider Provider) func([]sakuraruntime.Message) (string, error) {
 	if state.planner == nil {
 		state.planner = newContextPlanner(contextPlannerConfig{})
 	}
-	return func(toSummarize []qgruntime.Message) (string, error) {
+	return func(toSummarize []sakuraruntime.Message) (string, error) {
 		chosen, dedicated := state.summarizeProvider(ctx, provider)
 		summary, err := summarizeWithPlanner(ctx, chosen, toSummarize, state.onUsage, state.planner, state.trace)
 		if err == nil || !dedicated {
@@ -757,7 +757,7 @@ func (state *compactionState) summarizeClosure(ctx context.Context, provider Pro
 	}
 }
 
-func summarizeWithPlanner(ctx context.Context, provider Provider, messages []qgruntime.Message, onUsage func(Usage), planner *contextPlanner, recorder *trace.Recorder) (string, error) {
+func summarizeWithPlanner(ctx context.Context, provider Provider, messages []sakuraruntime.Message, onUsage func(Usage), planner *contextPlanner, recorder *trace.Recorder) (string, error) {
 	summary, err := summarizeMessagesOnce(ctx, provider, messages, onUsage, planner, recorder)
 	if err == nil {
 		return summary, nil
@@ -777,8 +777,8 @@ func summarizeWithPlanner(ctx context.Context, provider Provider, messages []qgr
 	}
 
 	combined := strings.TrimSpace(left + "\n\n" + right)
-	reduced, reduceErr := summarizeMessagesOnce(ctx, provider, []qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: combined},
+	reduced, reduceErr := summarizeMessagesOnce(ctx, provider, []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: combined},
 	}, onUsage, planner, recorder)
 	if reduceErr != nil {
 		if isContextLimitError(reduceErr.Error()) {
@@ -789,14 +789,14 @@ func summarizeWithPlanner(ctx context.Context, provider Provider, messages []qgr
 	return reduced, nil
 }
 
-func CompactionSummaryRequestMessages(messages []qgruntime.Message) []qgruntime.Message {
-	return []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: CompactionSummaryInstructions},
-		{Role: qgruntime.MessageRoleUser, Content: "Summarize this conversation:\n\n" + renderTranscript(messages)},
+func CompactionSummaryRequestMessages(messages []sakuraruntime.Message) []sakuraruntime.Message {
+	return []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: CompactionSummaryInstructions},
+		{Role: sakuraruntime.MessageRoleUser, Content: "Summarize this conversation:\n\n" + renderTranscript(messages)},
 	}
 }
 
-func summarizeMessagesOnce(ctx context.Context, provider Provider, messages []qgruntime.Message, onUsage func(Usage), planner *contextPlanner, recorder *trace.Recorder) (string, error) {
+func summarizeMessagesOnce(ctx context.Context, provider Provider, messages []sakuraruntime.Message, onUsage func(Usage), planner *contextPlanner, recorder *trace.Recorder) (string, error) {
 	requestMessages := CompactionSummaryRequestMessages(messages)
 	parts := systemPromptParts{prompt: CompactionSummaryInstructions, baseInstructions: CompactionSummaryInstructions}
 	plan := planner.planWithPromptParts(requestMessages, nil, "", parts)
@@ -805,7 +805,7 @@ func summarizeMessagesOnce(ctx context.Context, provider Provider, messages []qg
 	if err != nil {
 		return "", err
 	}
-	collected := qgruntime.CollectStreamWithOptions(ctx, stream, qgruntime.CollectOptions{OnUsage: onUsage})
+	collected := sakuraruntime.CollectStreamWithOptions(ctx, stream, sakuraruntime.CollectOptions{OnUsage: onUsage})
 	if collected.Error != "" {
 		return "", errors.New(collected.Error)
 	}
@@ -836,11 +836,11 @@ func clampForSummary(text string, max int) string {
 	return text[:head] + "\n…[" + strconv.Itoa(len(text)-head-(len(text)-start)) + " chars omitted for summarization]…\n" + text[start:]
 }
 
-func renderTranscript(messages []qgruntime.Message) string {
+func renderTranscript(messages []sakuraruntime.Message) string {
 	lines := make([]string, 0, len(messages))
 	for _, message := range messages {
 		switch message.Role {
-		case qgruntime.MessageRoleAssistant:
+		case sakuraruntime.MessageRoleAssistant:
 			line := "assistant: " + message.Content
 			if len(message.ToolCalls) > 0 {
 				calls := make([]string, 0, len(message.ToolCalls))
@@ -850,7 +850,7 @@ func renderTranscript(messages []qgruntime.Message) string {
 				line += "\n[tool calls: " + strings.Join(calls, "; ") + "]"
 			}
 			lines = append(lines, line)
-		case qgruntime.MessageRoleTool:
+		case sakuraruntime.MessageRoleTool:
 			lines = append(lines, "tool result: "+clampForSummary(message.Content, summaryToolResultClamp))
 		default:
 			lines = append(lines, string(message.Role)+": "+message.Content)

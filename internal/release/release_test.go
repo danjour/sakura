@@ -17,8 +17,8 @@ import (
 
 func TestSHA256FileHashesArchiveBytes(t *testing.T) {
 	dir := t.TempDir()
-	archivePath := filepath.Join(dir, "qg-v0.1.0-linux-x64.tar.gz")
-	archiveBytes := []byte("qg archive bytes")
+	archivePath := filepath.Join(dir, "sakura-v0.1.0-linux-x64.tar.gz")
+	archiveBytes := []byte("sakura archive bytes")
 	if err := os.WriteFile(archivePath, archiveBytes, 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
@@ -36,9 +36,9 @@ func TestSHA256FileHashesArchiveBytes(t *testing.T) {
 
 func TestWriteAndVerifyReleaseChecksums(t *testing.T) {
 	dir := t.TempDir()
-	archiveName := "qg-v0.1.0-linux-x64.tar.gz"
+	archiveName := "sakura-v0.1.0-linux-x64.tar.gz"
 	archivePath := filepath.Join(dir, archiveName)
-	if err := os.WriteFile(archivePath, []byte("qg archive bytes"), 0o644); err != nil {
+	if err := os.WriteFile(archivePath, []byte("sakura archive bytes"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
 
@@ -80,20 +80,20 @@ func TestChecksumParsingRejectsMalformedAndUnsafeNames(t *testing.T) {
 	if _, err := ParseSHA256Checksum("not a checksum"); err == nil || !strings.Contains(err.Error(), "checksum file must contain") {
 		t.Fatalf("ParseSHA256Checksum malformed error = %v", err)
 	}
-	if _, err := FormatSHA256Checksum("abc", "qg.tar.gz"); err == nil || !strings.Contains(err.Error(), "64 hexadecimal") {
+	if _, err := FormatSHA256Checksum("abc", "sakura.tar.gz"); err == nil || !strings.Contains(err.Error(), "64 hexadecimal") {
 		t.Fatalf("FormatSHA256Checksum invalid checksum error = %v", err)
 	}
-	if _, err := ParseSHA256Checksum(strings.Repeat("a", 64) + "  ../qg.tar.gz\n"); err == nil || !strings.Contains(err.Error(), "same-directory") {
+	if _, err := ParseSHA256Checksum(strings.Repeat("a", 64) + "  ../sakura.tar.gz\n"); err == nil || !strings.Contains(err.Error(), "same-directory") {
 		t.Fatalf("ParseSHA256Checksum unsafe path error = %v", err)
 	}
-	if _, err := ParseSHA256Checksum(strings.Repeat("a", 64) + "  qg.tar.gz\n" + strings.Repeat("b", 64) + "  other.tar.gz\n"); err == nil || !strings.Contains(err.Error(), "exactly one checksum line") {
+	if _, err := ParseSHA256Checksum(strings.Repeat("a", 64) + "  sakura.tar.gz\n" + strings.Repeat("b", 64) + "  other.tar.gz\n"); err == nil || !strings.Contains(err.Error(), "exactly one checksum line") {
 		t.Fatalf("ParseSHA256Checksum multi-line error = %v", err)
 	}
 }
 
 func TestVerifyChecksumDetectsArchiveChanges(t *testing.T) {
 	dir := t.TempDir()
-	archivePath := filepath.Join(dir, "qg-v0.1.0-linux-x64.tar.gz")
+	archivePath := filepath.Join(dir, "sakura-v0.1.0-linux-x64.tar.gz")
 	if err := os.WriteFile(archivePath, []byte("original bytes"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
@@ -113,7 +113,7 @@ func TestVerifyChecksumDetectsArchiveChanges(t *testing.T) {
 
 func TestVerifyReleaseChecksumsRequiresMatchingFiles(t *testing.T) {
 	dir := t.TempDir()
-	archivePath := filepath.Join(dir, "qg-v0.1.0-linux-x64.tar.gz")
+	archivePath := filepath.Join(dir, "sakura-v0.1.0-linux-x64.tar.gz")
 	if err := os.WriteFile(archivePath, []byte("archive bytes"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
@@ -126,8 +126,8 @@ func TestVerifyReleaseChecksumsRequiresMatchingFiles(t *testing.T) {
 	if _, err := WriteSHA256Checksum(archivePath); err != nil {
 		t.Fatalf("WriteSHA256Checksum returned error: %v", err)
 	}
-	strayChecksum := filepath.Join(dir, "qg-v0.1.0-macos-arm64.tar.gz.sha256")
-	if err := os.WriteFile(strayChecksum, []byte(strings.Repeat("a", 64)+"  qg-v0.1.0-macos-arm64.tar.gz\n"), 0o644); err != nil {
+	strayChecksum := filepath.Join(dir, "sakura-v0.1.0-macos-arm64.tar.gz.sha256")
+	if err := os.WriteFile(strayChecksum, []byte(strings.Repeat("a", 64)+"  sakura-v0.1.0-macos-arm64.tar.gz\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile stray checksum: %v", err)
 	}
 
@@ -139,7 +139,7 @@ func TestVerifyReleaseChecksumsRequiresMatchingFiles(t *testing.T) {
 
 func TestVerifyReleaseChecksumsRequiresSignatureBundle(t *testing.T) {
 	dir := t.TempDir()
-	archivePath := filepath.Join(dir, "qg-v0.1.0-linux-x64.tar.gz")
+	archivePath := filepath.Join(dir, "sakura-v0.1.0-linux-x64.tar.gz")
 	if err := os.WriteFile(archivePath, []byte("archive bytes"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestVerifyReleaseChecksumsRequiresSignatureBundle(t *testing.T) {
 		t.Fatalf("VerifyReleaseChecksums error = %v, want missing signature bundle", err)
 	}
 
-	bundlePath := filepath.Join(dir, SignatureBundleName("qg-v0.1.0-linux-x64.tar.gz"))
+	bundlePath := filepath.Join(dir, SignatureBundleName("sakura-v0.1.0-linux-x64.tar.gz"))
 	if err := os.WriteFile(bundlePath, []byte(`{"mediaType":"application/vnd.dev.sigstore.bundle+json"}`), 0o644); err != nil {
 		t.Fatalf("WriteFile bundle: %v", err)
 	}
@@ -160,24 +160,24 @@ func TestVerifyReleaseChecksumsRequiresSignatureBundle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("VerifyReleaseChecksums with bundle returned error: %v", err)
 	}
-	if len(verified) != 1 || verified[0].ArchiveName != "qg-v0.1.0-linux-x64.tar.gz" {
+	if len(verified) != 1 || verified[0].ArchiveName != "sakura-v0.1.0-linux-x64.tar.gz" {
 		t.Fatalf("verified release = %#v, want the archive", verified)
 	}
 }
 
 func TestVerifyReleaseChecksumsRejectsStraySignatureBundle(t *testing.T) {
 	dir := t.TempDir()
-	archivePath := filepath.Join(dir, "qg-v0.1.0-linux-x64.tar.gz")
+	archivePath := filepath.Join(dir, "sakura-v0.1.0-linux-x64.tar.gz")
 	if err := os.WriteFile(archivePath, []byte("archive bytes"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
 	if _, err := WriteSHA256Checksum(archivePath); err != nil {
 		t.Fatalf("WriteSHA256Checksum: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, SignatureBundleName("qg-v0.1.0-linux-x64.tar.gz")), []byte("{}"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, SignatureBundleName("sakura-v0.1.0-linux-x64.tar.gz")), []byte("{}"), 0o644); err != nil {
 		t.Fatalf("WriteFile bundle: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "qg-v9.9.9-linux-x64.tar.gz.sigstore.json"), []byte("{}"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "sakura-v9.9.9-linux-x64.tar.gz.sigstore.json"), []byte("{}"), 0o644); err != nil {
 		t.Fatalf("WriteFile stray bundle: %v", err)
 	}
 
@@ -208,24 +208,24 @@ func TestReleaseArchiveNamesMatchInstallerContracts(t *testing.T) {
 			version:     "0.1.0",
 			goos:        "linux",
 			goarch:      "amd64",
-			packageName: "qg-v0.1.0-linux-x64",
-			archiveName: "qg-v0.1.0-linux-x64.tar.gz",
+			packageName: "sakura-v0.1.0-linux-x64",
+			archiveName: "sakura-v0.1.0-linux-x64.tar.gz",
 		},
 		{
 			name:        "macos arm64",
 			version:     "0.1.0",
 			goos:        "darwin",
 			goarch:      "arm64",
-			packageName: "qg-v0.1.0-macos-arm64",
-			archiveName: "qg-v0.1.0-macos-arm64.tar.gz",
+			packageName: "sakura-v0.1.0-macos-arm64",
+			archiveName: "sakura-v0.1.0-macos-arm64.tar.gz",
 		},
 		{
 			name:        "windows amd64",
 			version:     "0.1.0",
 			goos:        "windows",
 			goarch:      "amd64",
-			packageName: "qg-v0.1.0-windows-x64",
-			archiveName: "qg-v0.1.0-windows-x64.zip",
+			packageName: "sakura-v0.1.0-windows-x64",
+			archiveName: "sakura-v0.1.0-windows-x64.zip",
 		},
 	}
 	for _, tt := range tests {
@@ -256,19 +256,19 @@ func TestBuildHelpersMatchScriptContracts(t *testing.T) {
 	if version != "0.1.0" {
 		t.Fatalf("PackageVersion = %q, want 0.1.0", version)
 	}
-	if got := DefaultBuildOutput(root, "windows"); got != filepath.Join(root, "qg.exe") {
+	if got := DefaultBuildOutput(root, "windows"); got != filepath.Join(root, "sakura.exe") {
 		t.Fatalf("DefaultBuildOutput(windows) = %q", got)
 	}
-	if got := DefaultBuildOutput(root, "linux"); got != filepath.Join(root, "qg") {
+	if got := DefaultBuildOutput(root, "linux"); got != filepath.Join(root, "sakura") {
 		t.Fatalf("DefaultBuildOutput(linux) = %q", got)
 	}
-	if got := WindowsSandboxCommandRunnerArtifactName("windows"); got != "qg-windows-command-runner.exe" {
+	if got := WindowsSandboxCommandRunnerArtifactName("windows"); got != "sakura-windows-command-runner.exe" {
 		t.Fatalf("WindowsSandboxCommandRunnerArtifactName(windows) = %q", got)
 	}
-	if got := WindowsSandboxSetupArtifactName("windows"); got != "qg-windows-sandbox-setup.exe" {
+	if got := WindowsSandboxSetupArtifactName("windows"); got != "sakura-windows-sandbox-setup.exe" {
 		t.Fatalf("WindowsSandboxSetupArtifactName(windows) = %q", got)
 	}
-	if got := BuildLdflags(version); !strings.Contains(got, "-X github.com/quebragalho-dev/quebragalho-cli/internal/cli.version=0.1.0") {
+	if got := BuildLdflags(version); !strings.Contains(got, "-X sakura/internal/cli.version=0.1.0") {
 		t.Fatalf("BuildLdflags = %q", got)
 	}
 }
@@ -278,7 +278,7 @@ func TestSmokeRejectsMissingDefaultArtifact(t *testing.T) {
 	mustWriteFile(t, filepath.Join(root, "package.json"), `{"version":"0.1.0"}`)
 
 	_, err := Smoke(context.Background(), SmokeOptions{RootDir: root, GOOS: "linux"})
-	if err == nil || !strings.Contains(err.Error(), "build artifact not found: qg") {
+	if err == nil || !strings.Contains(err.Error(), "build artifact not found: sakura") {
 		t.Fatalf("Smoke error = %v, want missing artifact", err)
 	}
 }
@@ -384,13 +384,13 @@ func TestResolvePackageDirsAcceptsDistSubdirs(t *testing.T) {
 
 func TestCreateArchivesWithRootPackageFiles(t *testing.T) {
 	t.Run("tar gz", func(t *testing.T) {
-		stagingDir := packageStagingFixture(t, "qg")
-		archivePath := filepath.Join(t.TempDir(), "qg-v0.1.0-linux-x64.tar.gz")
+		stagingDir := packageStagingFixture(t, "sakura")
+		archivePath := filepath.Join(t.TempDir(), "sakura-v0.1.0-linux-x64.tar.gz")
 		if err := createArchive(stagingDir, archivePath, "linux"); err != nil {
 			t.Fatalf("createArchive returned error: %v", err)
 		}
 		names := tarArchiveNames(t, archivePath)
-		for _, want := range []string{"qg", "README.md", "bin/qg.js", "VERSION"} {
+		for _, want := range []string{"sakura", "README.md", "bin/sakura.js", "VERSION"} {
 			if !names[want] {
 				t.Fatalf("tar archive missing %s: %#v", want, names)
 			}
@@ -398,13 +398,13 @@ func TestCreateArchivesWithRootPackageFiles(t *testing.T) {
 	})
 
 	t.Run("zip", func(t *testing.T) {
-		stagingDir := packageStagingFixture(t, "qg.exe")
-		archivePath := filepath.Join(t.TempDir(), "qg-v0.1.0-windows-x64.zip")
+		stagingDir := packageStagingFixture(t, "sakura.exe")
+		archivePath := filepath.Join(t.TempDir(), "sakura-v0.1.0-windows-x64.zip")
 		if err := createArchive(stagingDir, archivePath, "windows"); err != nil {
 			t.Fatalf("createArchive returned error: %v", err)
 		}
 		names := zipArchiveNames(t, archivePath)
-		for _, want := range []string{"qg.exe", "README.md", "bin/qg.js", "VERSION"} {
+		for _, want := range []string{"sakura.exe", "README.md", "bin/sakura.js", "VERSION"} {
 			if !names[want] {
 				t.Fatalf("zip archive missing %s: %#v", want, names)
 			}
@@ -416,7 +416,7 @@ func TestCreateTarArchivePreservesSymlinkTargets(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Unix symlink archive behavior")
 	}
-	stagingDir := packageStagingFixture(t, "qg")
+	stagingDir := packageStagingFixture(t, "sakura")
 	linkPath := filepath.Join(stagingDir, "helpers", "node_modules", ".bin", "agent-browser")
 	if err := os.MkdirAll(filepath.Dir(linkPath), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
@@ -425,7 +425,7 @@ func TestCreateTarArchivePreservesSymlinkTargets(t *testing.T) {
 	if err := os.Symlink(linkTarget, linkPath); err != nil {
 		t.Fatalf("Symlink: %v", err)
 	}
-	archivePath := filepath.Join(t.TempDir(), "qg-v0.1.0-linux-x64.tar.gz")
+	archivePath := filepath.Join(t.TempDir(), "sakura-v0.1.0-linux-x64.tar.gz")
 	if err := createArchive(stagingDir, archivePath, "linux"); err != nil {
 		t.Fatalf("createArchive returned error: %v", err)
 	}
@@ -441,29 +441,29 @@ func TestCreateTarArchivePreservesSymlinkTargets(t *testing.T) {
 func TestCopyPackageFilesStagesLinuxSandboxHelper(t *testing.T) {
 	root := t.TempDir()
 	staging := t.TempDir()
-	artifact := filepath.Join(root, "qg")
-	helper := filepath.Join(root, "qg-linux-sandbox")
-	seccomp := filepath.Join(root, "qg-seccomp")
+	artifact := filepath.Join(root, "sakura")
+	helper := filepath.Join(root, "sakura-linux-sandbox")
+	seccomp := filepath.Join(root, "sakura-seccomp")
 	for path, content := range map[string]string{
-		artifact:                            "qg",
-		helper:                              "helper",
-		seccomp:                             "seccomp",
-		filepath.Join(root, "README.md"):    "readme",
-		filepath.Join(root, "package.json"): `{"version":"0.1.0"}`,
-		filepath.Join(root, "bin", "qg.js"): "wrapper",
+		artifact:                                "sakura",
+		helper:                                  "helper",
+		seccomp:                                 "seccomp",
+		filepath.Join(root, "README.md"):        "readme",
+		filepath.Join(root, "package.json"):     `{"version":"0.1.0"}`,
+		filepath.Join(root, "bin", "sakura.js"): "wrapper",
 	} {
 		mustWriteFile(t, path, content)
 	}
-	if err := copyPackageFiles(root, staging, artifact, filepath.Join(staging, "qg"), "linux", "0.1.0", map[string]string{
-		"qg-linux-sandbox": helper,
-		"qg-seccomp":       seccomp,
+	if err := copyPackageFiles(root, staging, artifact, filepath.Join(staging, "sakura"), "linux", "0.1.0", map[string]string{
+		"sakura-linux-sandbox": helper,
+		"sakura-seccomp":       seccomp,
 	}); err != nil {
 		t.Fatalf("copyPackageFiles: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(staging, "qg-linux-sandbox")); err != nil {
+	if _, err := os.Stat(filepath.Join(staging, "sakura-linux-sandbox")); err != nil {
 		t.Fatalf("staged helper missing: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(staging, "qg-seccomp")); err != nil {
+	if _, err := os.Stat(filepath.Join(staging, "sakura-seccomp")); err != nil {
 		t.Fatalf("staged seccomp compatibility helper missing: %v", err)
 	}
 }
@@ -471,29 +471,29 @@ func TestCopyPackageFilesStagesLinuxSandboxHelper(t *testing.T) {
 func TestCopyPackageFilesStagesWindowsSandboxHelpers(t *testing.T) {
 	root := t.TempDir()
 	staging := t.TempDir()
-	artifact := filepath.Join(root, "qg.exe")
-	runner := filepath.Join(root, "qg-windows-command-runner.exe")
-	setup := filepath.Join(root, "qg-windows-sandbox-setup.exe")
+	artifact := filepath.Join(root, "sakura.exe")
+	runner := filepath.Join(root, "sakura-windows-command-runner.exe")
+	setup := filepath.Join(root, "sakura-windows-sandbox-setup.exe")
 	for path, content := range map[string]string{
-		artifact:                            "qg",
-		runner:                              "runner",
-		setup:                               "setup",
-		filepath.Join(root, "README.md"):    "readme",
-		filepath.Join(root, "package.json"): `{"version":"0.1.0"}`,
-		filepath.Join(root, "bin", "qg.js"): "wrapper",
+		artifact:                                "sakura",
+		runner:                                  "runner",
+		setup:                                   "setup",
+		filepath.Join(root, "README.md"):        "readme",
+		filepath.Join(root, "package.json"):     `{"version":"0.1.0"}`,
+		filepath.Join(root, "bin", "sakura.js"): "wrapper",
 	} {
 		mustWriteFile(t, path, content)
 	}
-	if err := copyPackageFiles(root, staging, artifact, filepath.Join(staging, "qg.exe"), "windows", "0.1.0", map[string]string{
-		"qg-windows-command-runner.exe": runner,
-		"qg-windows-sandbox-setup.exe":  setup,
+	if err := copyPackageFiles(root, staging, artifact, filepath.Join(staging, "sakura.exe"), "windows", "0.1.0", map[string]string{
+		"sakura-windows-command-runner.exe": runner,
+		"sakura-windows-sandbox-setup.exe":  setup,
 	}); err != nil {
 		t.Fatalf("copyPackageFiles: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(staging, "qg-windows-command-runner.exe")); err != nil {
+	if _, err := os.Stat(filepath.Join(staging, "sakura-windows-command-runner.exe")); err != nil {
 		t.Fatalf("staged runner missing: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(staging, "qg-windows-sandbox-setup.exe")); err != nil {
+	if _, err := os.Stat(filepath.Join(staging, "sakura-windows-sandbox-setup.exe")); err != nil {
 		t.Fatalf("staged setup helper missing: %v", err)
 	}
 }
@@ -591,10 +591,10 @@ func packageStagingFixture(t *testing.T, binaryName string) string {
 	t.Helper()
 	dir := t.TempDir()
 	files := map[string]string{
-		binaryName:  "binary",
-		"README.md": "readme",
-		"bin/qg.js": "wrapper",
-		"VERSION":   "0.1.0\n",
+		binaryName:      "binary",
+		"README.md":     "readme",
+		"bin/sakura.js": "wrapper",
+		"VERSION":       "0.1.0\n",
 	}
 	for name, content := range files {
 		path := filepath.Join(dir, name)
@@ -752,22 +752,22 @@ func TestCleanPackageOutputsKeepsSiblingArchives(t *testing.T) {
 	releaseDir := t.TempDir()
 	stagingRoot := t.TempDir()
 
-	siblingArchive := filepath.Join(releaseDir, "qg-v0.1.0-macos-x64.tar.gz")
+	siblingArchive := filepath.Join(releaseDir, "sakura-v0.1.0-macos-x64.tar.gz")
 	siblingSHA := siblingArchive + ".sha256"
 	mustWriteFile(t, siblingArchive, "sibling")
 	mustWriteFile(t, siblingSHA, "sibling sha")
-	siblingStaging := filepath.Join(stagingRoot, "qg-v0.1.0-macos-x64")
-	mustWriteFile(t, filepath.Join(siblingStaging, "qg"), "staged sibling")
+	siblingStaging := filepath.Join(stagingRoot, "sakura-v0.1.0-macos-x64")
+	mustWriteFile(t, filepath.Join(siblingStaging, "sakura"), "staged sibling")
 
-	ownArchive := filepath.Join(releaseDir, "qg-v0.1.0-macos-arm64.tar.gz")
+	ownArchive := filepath.Join(releaseDir, "sakura-v0.1.0-macos-arm64.tar.gz")
 	mustWriteFile(t, ownArchive+".sha256", "stale sha")
-	ownStaging := filepath.Join(stagingRoot, "qg-v0.1.0-macos-arm64")
+	ownStaging := filepath.Join(stagingRoot, "sakura-v0.1.0-macos-arm64")
 	mustWriteFile(t, filepath.Join(ownStaging, "stale"), "stale staging")
 
 	if err := cleanPackageOutputs(releaseDir, ownStaging, ownArchive); err != nil {
 		t.Fatalf("cleanPackageOutputs error = %v", err)
 	}
-	for _, kept := range []string{siblingArchive, siblingSHA, filepath.Join(siblingStaging, "qg")} {
+	for _, kept := range []string{siblingArchive, siblingSHA, filepath.Join(siblingStaging, "sakura")} {
 		if _, err := os.Stat(kept); err != nil {
 			t.Fatalf("sibling output removed: %s: %v", kept, err)
 		}
@@ -784,20 +784,20 @@ func TestCopyPackageFilesAddsRealAliasSymlink(t *testing.T) {
 	staging := t.TempDir()
 	mustWriteFile(t, filepath.Join(root, "README.md"), "readme")
 	mustWriteFile(t, filepath.Join(root, "package.json"), `{"version":"0.1.0"}`)
-	mustWriteFile(t, filepath.Join(root, "bin", "qg.js"), "// wrapper")
-	artifact := filepath.Join(root, "qg")
+	mustWriteFile(t, filepath.Join(root, "bin", "sakura.js"), "// wrapper")
+	artifact := filepath.Join(root, "sakura")
 	mustWriteFile(t, artifact, "binary")
 
-	if err := copyPackageFiles(root, staging, artifact, filepath.Join(staging, "qg"), "darwin", "0.1.0", nil); err != nil {
+	if err := copyPackageFiles(root, staging, artifact, filepath.Join(staging, "sakura"), "darwin", "0.1.0", nil); err != nil {
 		t.Fatalf("copyPackageFiles error = %v", err)
 	}
-	aliasPath := filepath.Join(staging, "quebragalho")
+	aliasPath := filepath.Join(staging, "sakura")
 	target, err := os.Readlink(aliasPath)
 	if err != nil {
 		t.Fatalf("alias symlink missing: %v", err)
 	}
-	if target != "qg" {
-		t.Fatalf("alias target = %q, want relative %q", target, "qg")
+	if target != "sakura" {
+		t.Fatalf("alias target = %q, want relative %q", target, "sakura")
 	}
 }
 

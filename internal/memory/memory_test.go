@@ -10,7 +10,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/redaction"
 )
 
 func TestStoreAddListRemoveClear(t *testing.T) {
@@ -137,7 +137,7 @@ func TestStoreUserVsProjectScopes(t *testing.T) {
 	if userPath1 != userPath2 {
 		t.Fatalf("user paths differ: %q vs %q", userPath1, userPath2)
 	}
-	if !strings.HasSuffix(filepath.ToSlash(userPath1), "/qg/memory/user.md") {
+	if !strings.HasSuffix(filepath.ToSlash(userPath1), "/sakura/memory/user.md") {
 		t.Fatalf("unexpected user path: %q", userPath1)
 	}
 

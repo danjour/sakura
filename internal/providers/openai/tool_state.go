@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
 )
 
 const (
@@ -133,38 +133,38 @@ func newToolState(parseThinkTags bool) *toolState {
 	return &toolState{calls: make(map[int]*pendingToolCall), parseThinkTags: parseThinkTags}
 }
 
-type streamEventEmitter func(qgruntime.StreamEvent)
+type streamEventEmitter func(sakuraruntime.StreamEvent)
 
 type thinkTagSplitter struct {
 	pending    string
 	inThinking bool
 }
 
-func (state *toolState) emitContent(ctx context.Context, events chan<- qgruntime.StreamEvent, content string) {
-	state.emitContentWith(content, func(event qgruntime.StreamEvent) {
+func (state *toolState) emitContent(ctx context.Context, events chan<- sakuraruntime.StreamEvent, content string) {
+	state.emitContentWith(content, func(event sakuraruntime.StreamEvent) {
 		providerio.SendEvent(ctx, events, event)
 	})
 }
 
-func (state *toolState) flushContent(ctx context.Context, events chan<- qgruntime.StreamEvent) {
-	state.flushContentWith(func(event qgruntime.StreamEvent) {
+func (state *toolState) flushContent(ctx context.Context, events chan<- sakuraruntime.StreamEvent) {
+	state.flushContentWith(func(event sakuraruntime.StreamEvent) {
 		providerio.SendEvent(ctx, events, event)
 	})
 }
 
-func (state *toolState) flushBufferedContent(events chan<- qgruntime.StreamEvent) {
-	state.flushContentWith(func(event qgruntime.StreamEvent) {
+func (state *toolState) flushBufferedContent(events chan<- sakuraruntime.StreamEvent) {
+	state.flushContentWith(func(event sakuraruntime.StreamEvent) {
 		sendBufferedEvent(events, event)
 	})
 }
 
 func (state *toolState) emitContentWith(content string, emit streamEventEmitter) {
 	if !state.parseThinkTags {
-		emit(qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: content})
+		emit(sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: content})
 		return
 	}
-	state.think.push(content, func(eventType qgruntime.StreamEventType, text string) {
-		emit(qgruntime.StreamEvent{Type: eventType, Content: text})
+	state.think.push(content, func(eventType sakuraruntime.StreamEventType, text string) {
+		emit(sakuraruntime.StreamEvent{Type: eventType, Content: text})
 	})
 }
 
@@ -172,12 +172,12 @@ func (state *toolState) flushContentWith(emit streamEventEmitter) {
 	if !state.parseThinkTags {
 		return
 	}
-	state.think.flush(func(eventType qgruntime.StreamEventType, text string) {
-		emit(qgruntime.StreamEvent{Type: eventType, Content: text})
+	state.think.flush(func(eventType sakuraruntime.StreamEventType, text string) {
+		emit(sakuraruntime.StreamEvent{Type: eventType, Content: text})
 	})
 }
 
-func (splitter *thinkTagSplitter) push(content string, emit func(qgruntime.StreamEventType, string)) {
+func (splitter *thinkTagSplitter) push(content string, emit func(sakuraruntime.StreamEventType, string)) {
 	if content == "" {
 		return
 	}
@@ -185,11 +185,11 @@ func (splitter *thinkTagSplitter) push(content string, emit func(qgruntime.Strea
 	splitter.drain(false, emit)
 }
 
-func (splitter *thinkTagSplitter) flush(emit func(qgruntime.StreamEventType, string)) {
+func (splitter *thinkTagSplitter) flush(emit func(sakuraruntime.StreamEventType, string)) {
 	splitter.drain(true, emit)
 }
 
-func (splitter *thinkTagSplitter) drain(final bool, emit func(qgruntime.StreamEventType, string)) {
+func (splitter *thinkTagSplitter) drain(final bool, emit func(sakuraruntime.StreamEventType, string)) {
 	for {
 		tag := thinkOpenTag
 		if splitter.inThinking {
@@ -217,13 +217,13 @@ func (splitter *thinkTagSplitter) drain(final bool, emit func(qgruntime.StreamEv
 	}
 }
 
-func (splitter *thinkTagSplitter) emitCurrent(emit func(qgruntime.StreamEventType, string), text string) {
+func (splitter *thinkTagSplitter) emitCurrent(emit func(sakuraruntime.StreamEventType, string), text string) {
 	if text == "" {
 		return
 	}
-	eventType := qgruntime.StreamEventText
+	eventType := sakuraruntime.StreamEventText
 	if splitter.inThinking {
-		eventType = qgruntime.StreamEventReasoning
+		eventType = sakuraruntime.StreamEventReasoning
 	}
 	emit(eventType, text)
 }
@@ -256,7 +256,7 @@ func indexFold(text string, needle string) int {
 func (state *toolState) applyDelta(
 	ctx context.Context,
 	delta streamToolCallDelta,
-	events chan<- qgruntime.StreamEvent,
+	events chan<- sakuraruntime.StreamEvent,
 ) {
 	call := state.calls[delta.Index]
 	if call == nil {
@@ -280,15 +280,15 @@ func (state *toolState) applyDelta(
 
 	if !call.started {
 		call.started = true
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-			Type:       qgruntime.StreamEventToolCallStart,
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+			Type:       sakuraruntime.StreamEventToolCallStart,
 			ToolCallID: call.id,
 			ToolName:   call.name,
 		})
 	}
 	if call.arguments != "" {
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-			Type:              qgruntime.StreamEventToolCallDelta,
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+			Type:              sakuraruntime.StreamEventToolCallDelta,
 			ToolCallID:        call.id,
 			ArgumentsFragment: call.arguments,
 		})
@@ -296,14 +296,14 @@ func (state *toolState) applyDelta(
 	}
 }
 
-func (state *toolState) closeOpen(ctx context.Context, events chan<- qgruntime.StreamEvent) {
-	state.closeOpenWith(func(event qgruntime.StreamEvent) {
+func (state *toolState) closeOpen(ctx context.Context, events chan<- sakuraruntime.StreamEvent) {
+	state.closeOpenWith(func(event sakuraruntime.StreamEvent) {
 		providerio.SendEvent(ctx, events, event)
 	})
 }
 
-func (state *toolState) closeBufferedOpen(events chan<- qgruntime.StreamEvent) {
-	state.closeOpenWith(func(event qgruntime.StreamEvent) {
+func (state *toolState) closeBufferedOpen(events chan<- sakuraruntime.StreamEvent) {
+	state.closeOpenWith(func(event sakuraruntime.StreamEvent) {
 		sendBufferedEvent(events, event)
 	})
 }
@@ -323,29 +323,29 @@ func (state *toolState) closeOpenWith(emit streamEventEmitter) {
 		if call.id == "" || call.name == "" {
 			if call.id != "" || call.name != "" || call.arguments != "" {
 				call.ended = true
-				emit(qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDropped})
+				emit(sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDropped})
 			}
 			continue
 		}
 		if !call.started {
 			call.started = true
-			emit(qgruntime.StreamEvent{
-				Type:       qgruntime.StreamEventToolCallStart,
+			emit(sakuraruntime.StreamEvent{
+				Type:       sakuraruntime.StreamEventToolCallStart,
 				ToolCallID: call.id,
 				ToolName:   call.name,
 			})
 		}
 		if call.arguments != "" {
-			emit(qgruntime.StreamEvent{
-				Type:              qgruntime.StreamEventToolCallDelta,
+			emit(sakuraruntime.StreamEvent{
+				Type:              sakuraruntime.StreamEventToolCallDelta,
 				ToolCallID:        call.id,
 				ArgumentsFragment: call.arguments,
 			})
 			call.arguments = ""
 		}
 		call.ended = true
-		emit(qgruntime.StreamEvent{
-			Type:       qgruntime.StreamEventToolCallEnd,
+		emit(sakuraruntime.StreamEvent{
+			Type:       sakuraruntime.StreamEventToolCallEnd,
 			ToolCallID: call.id,
 		})
 	}

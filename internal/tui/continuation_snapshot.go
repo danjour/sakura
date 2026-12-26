@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 var syncSnapshotWrites = false
@@ -177,9 +177,9 @@ func (w *continuationWriter) loop() {
 	}
 }
 
-func buildContinuationSnapshot(sessionID string, modelID, provider, effort, goalKey string, eventSeq int, messages []qgruntime.Message, loadedTools []string) sessions.ContinuationSnapshot {
+func buildContinuationSnapshot(sessionID string, modelID, provider, effort, goalKey string, eventSeq int, messages []sakuraruntime.Message, loadedTools []string) sessions.ContinuationSnapshot {
 	repaired := sessions.RepairOrphanToolCalls(messages)
-	msgs := append([]qgruntime.Message(nil), repaired...)
+	msgs := append([]sakuraruntime.Message(nil), repaired...)
 	loaded := append([]string(nil), loadedTools...)
 	return sessions.ContinuationSnapshot{
 		SessionID: sessionID, ModelID: modelID, Provider: provider,

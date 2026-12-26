@@ -5,13 +5,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
+	"sakura/internal/agent"
+	"sakura/internal/peermsg"
 )
 
 func reproTestModel(t *testing.T, now time.Time) model {
 	t.Helper()
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	m := newModel(context.Background(), Options{})
 	m.now = func() time.Time { return now }
 	return m
@@ -178,6 +178,7 @@ func TestLeaderChordCancelledByAsyncPeerApproval(t *testing.T) {
 func TestLeaderChordSlashStillOpensModelPicker(t *testing.T) {
 	now := time.Now()
 	m := reproTestModel(t, now)
+	m.modelName = "gpt-4.1"
 	m, _ = armLeaderChord(t, m)
 	updated, _ := m.Update(testKeyText("m"))
 	after := updated.(model)

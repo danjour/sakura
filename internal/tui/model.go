@@ -17,35 +17,33 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/doctor"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envbool"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lsp"
-	internalmcp "github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediajobs"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/notify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerconnect"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/updatenotice"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usercommands"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/yieldnow"
+	"sakura/internal/agent"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/config"
+	"sakura/internal/doctor"
+	"sakura/internal/envbool"
+	"sakura/internal/i18n"
+	"sakura/internal/lsp"
+	internalmcp "sakura/internal/mcp"
+	"sakura/internal/mediajobs"
+	"sakura/internal/modelregistry"
+	"sakura/internal/notify"
+	"sakura/internal/peermsg"
+	"sakura/internal/providerconnect"
+	"sakura/internal/providerhealth"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/skills"
+	"sakura/internal/streamjson"
+	"sakura/internal/termimage"
+	"sakura/internal/tools"
+	"sakura/internal/usage"
+	"sakura/internal/usercommands"
+	"sakura/internal/yieldnow"
 )
 
 const tuiToolOutputLimit = 240
@@ -97,14 +95,13 @@ type model struct {
 	savedProviders                  []config.ProviderProfile
 	defaultProviderAccount          string
 	providerAccounts                map[string]string
-	provider                        qgruntime.Provider
+	provider                        sakuraruntime.Provider
 	allowEscalation                 bool
-	newProvider                     func(config.ProviderProfile) (qgruntime.Provider, error)
-	newTurnSessionProvider          func(config.ProviderProfile, qgruntime.Provider) qgruntime.TurnSessionProvider
+	newProvider                     func(config.ProviderProfile) (sakuraruntime.Provider, error)
+	newTurnSessionProvider          func(config.ProviderProfile, sakuraruntime.Provider) sakuraruntime.TurnSessionProvider
 	probeProviderHealth             func(context.Context, providerhealth.Options) providerhealth.Result
 	discoverProviderModels          func(context.Context, config.ProviderProfile) ([]providermodeldiscovery.Model, error)
 	connector                       providerconnect.Connector
-	openBrowser                     func(context.Context, string) error
 	providerPanel                   *providerPanelState
 	providerPanelSeq                int
 	activeProviderDisconnected      bool
@@ -198,9 +195,6 @@ type model struct {
 	keyBindings                     keyBindings
 	themeMode                       themeMode
 	hasDarkBg                       bool
-	updateNotice                    *updatenotice.Config
-	updateNoticeState               string
-	updateAvailable                 string
 	userAgent                       string
 	compactRequests                 int
 	compactInFlight                 bool
@@ -209,7 +203,7 @@ type model struct {
 	lastCompactError                string
 	unpricedRequests                int
 	unpricedTokens                  int
-	streamUsage                     qgruntime.Usage
+	streamUsage                     sakuraruntime.Usage
 	streamEstimateChars             int
 	streamEstimateStart             time.Time
 	streamLive                      bool
@@ -239,6 +233,7 @@ type model struct {
 	composerBlinkSeq                int
 	composerBlinkIdleTicks          int
 	composerBlinkTicking            bool
+	petalFrame                      int
 	composerPastePreviews           []composerPastePreview
 	composerSelection               composerSelectionState
 	dictation                       dictationController
@@ -258,10 +253,6 @@ type model struct {
 	stepExplanation                 map[string]string
 	subchat                         subchatState
 	altScreen                       bool
-	setup                           setupState
-	setupSave                       func(SetupSelection) (SetupResult, error)
-	logout                          func() (LogoutSummary, error)
-	farewell                        string
 	spinner                         spinner.Model
 	spinnerPhase                    int
 	workingWordSeed                 int
@@ -344,7 +335,7 @@ type model struct {
 	lastPrompts       []string
 	lastPromptLiteral bool
 	lastHumanPrompt   string
-	lastImages        []qgruntime.ImageBlock
+	lastImages        []sakuraruntime.ImageBlock
 	lastImageLabels   []string
 	lastImageOrigins  []string
 	lastDocuments     []pendingDocument
@@ -355,7 +346,6 @@ type model struct {
 	inputHistory      []string
 	historyIdx        int
 	historyDraft      string
-	konami            konamiState
 	historyPastes     map[string][]composerPastePreview
 	historyDraftPaste []composerPastePreview
 
@@ -453,7 +443,7 @@ type model struct {
 	devinPricesLoading           bool
 	devinPricesLoaded            bool
 	devinPricesLoadedAt          time.Time
-	pendingImages                []qgruntime.ImageBlock
+	pendingImages                []sakuraruntime.ImageBlock
 	pendingImageLabels           []string
 	pendingImageTemps            []string
 	pendingImageOrigins          []string
@@ -465,7 +455,7 @@ type model struct {
 	pendingDocuments []pendingDocument
 
 	captureRunOptions func(agent.Options)
-	captureRunImages  func([]qgruntime.ImageBlock)
+	captureRunImages  func([]sakuraruntime.ImageBlock)
 }
 
 type agentTextMsg struct {
@@ -524,14 +514,14 @@ type agentReasoningMsg struct {
 
 type agentUsageProgressMsg struct {
 	runID int
-	usage qgruntime.Usage
+	usage sakuraruntime.Usage
 }
 
 type agentUsageMsg struct {
 	receipt transcriptRow
 	runID   int
 	modelID string
-	usage   qgruntime.Usage
+	usage   sakuraruntime.Usage
 }
 
 type agentCompactionContextMsg struct {
@@ -542,7 +532,7 @@ type agentCompactionContextMsg struct {
 type agentResponseMsg struct {
 	runID                int
 	rows                 []transcriptRow
-	usageEvents          []qgruntime.Usage
+	usageEvents          []sakuraruntime.Usage
 	postCompactTokens    int
 	hasPostCompactTokens bool
 	continuation         *turnContinuation
@@ -833,10 +823,10 @@ type tuiAgentRunOptions struct {
 	systemPrompt          string
 	transientSystemPrompt string
 	specDraft             bool
-	continuation          []qgruntime.Message
+	continuation          []sakuraruntime.Message
 	loadedTools           []string
 	goalContinuation      bool
-	extraUserMessages     []qgruntime.Message
+	extraUserMessages     []sakuraruntime.Message
 	humanPrompt           string
 }
 
@@ -844,7 +834,7 @@ type turnContinuation struct {
 	sessionID   string
 	modelID     string
 	goalKey     string
-	messages    []qgruntime.Message
+	messages    []sakuraruntime.Message
 	loadedTools []string
 	runID       int64
 }
@@ -870,7 +860,7 @@ func (m model) rebuiltContinuation() (model, turnContinuation, bool) {
 	if c := m.continuation; c.sessionID == m.activeSession.SessionID && len(c.messages) > 0 && c.goalKey != m.continuationKey(m.activeSession) {
 		// A changed prompt is not an interrupted turn. Keep the history,
 		// including images and tool state, but let the agent seed a new system message.
-		if c.messages[0].Role == qgruntime.MessageRoleSystem {
+		if c.messages[0].Role == sakuraruntime.MessageRoleSystem {
 			c.messages = c.messages[1:]
 		}
 		c.goalKey = m.continuationKey(m.activeSession)
@@ -912,7 +902,7 @@ func (m model) validContinuation() (turnContinuation, bool) {
 }
 
 func noStreamClearEnabled() bool {
-	if raw := strings.TrimSpace(os.Getenv("QG_NO_STREAM_CLEAR")); raw != "" {
+	if raw := strings.TrimSpace(os.Getenv("SAKURA_NO_STREAM_CLEAR")); raw != "" {
 		return envbool.Loose(raw)
 	}
 	// Avoid full-screen clears on local macOS; the ghost-caret bug only hits remote/other terminals.
@@ -999,7 +989,7 @@ func newModel(ctx context.Context, options Options) model {
 	snapshotWriter := newContinuationWriter(continuationBackend)
 	if sink := options.RuntimeMessageSink; sink != nil {
 		snapshotWriter.onRepeatedFailure = func(sessionID string) {
-			log.Printf("qg: could not save the session snapshot for %s; exact resume is degraded", sessionID)
+			log.Printf("sakura: could not save the session snapshot for %s; exact resume is degraded", sessionID)
 			sink(snapshotWriteFailedMsg{sessionID: sessionID})
 		}
 	}
@@ -1051,7 +1041,6 @@ func newModel(ctx context.Context, options Options) model {
 		probeProviderHealth:         options.ProbeProviderHealth,
 		discoverProviderModels:      options.DiscoverProviderModels,
 		connector:                   options.Connector,
-		openBrowser:                 options.OpenBrowser,
 		registry:                    registry,
 		mediaCatalog:                options.MediaCatalog,
 		videoJobs:                   options.VideoJobs,
@@ -1079,10 +1068,8 @@ func newModel(ctx context.Context, options Options) model {
 		language:                    normalizeLanguageSetting(options.Language),
 		detectedLanguage:            i18n.Resolve("", os.Getenv),
 		keyBindings:                 resolvedKeyBindings,
-		themeMode:                   resolveThemeMode(options.Theme, os.Getenv("QG_THEME"), options.SavedTheme),
+		themeMode:                   resolveThemeMode(options.Theme, os.Getenv("SAKURA_THEME"), options.SavedTheme),
 		hasDarkBg:                   true,
-		updateNotice:                options.UpdateNotice,
-		updateNoticeState:           options.UpdateNoticeStateFile,
 		userAgent:                   options.UserAgent,
 		usageTracker:                usageTracker,
 		transcript:                  initialTranscript(),
@@ -1105,9 +1092,6 @@ func newModel(ctx context.Context, options Options) model {
 		modelPickerDiscoveryLoadAt:  map[string]time.Time{},
 		modelPickerDiscoveryError:   map[string]string{},
 		swarmSessionMap:             map[string]string{},
-		setup:                       newSetupState(options.Setup),
-		setupSave:                   options.Setup.Save,
-		logout:                      options.Logout,
 		dictation:                   newDictationController(options),
 		snapshotWriter:              snapshotWriter,
 		promptHistoryPath:           strings.TrimSpace(options.PromptHistoryPath),
@@ -1215,7 +1199,7 @@ func (m model) doctorOptions(connectivity bool) doctor.Options {
 }
 
 const (
-	composerPlaceholder     = "descreva uma tarefa para o qg…"
+	composerPlaceholder     = "descreva uma tarefa para o sakura…"
 	composerMaxVisibleLines = 4
 )
 
@@ -1247,8 +1231,8 @@ func (m model) armComposerBlink() (model, tea.Cmd) {
 func (m model) Init() tea.Cmd {
 	cmds := []tea.Cmd{textinput.Blink, composerBlinkCmd(m.composerBlinkSeq)}
 	cmds = append(cmds, tea.RequestWindowSize)
-	if cmd := m.updateCheckInitCmd(); cmd != nil {
-		cmds = append(cmds, cmd)
+	if !m.reducedMotion && m.transcriptEmpty() {
+		cmds = append(cmds, petalCmd())
 	}
 	if m.statuslineCommandActive() {
 		cmds = append(cmds, statuslineInitCmd(m.statuslineTickGen))
@@ -1444,15 +1428,7 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if next, cmd, routed := m.routeBTWParentMessage(msg); routed {
 		return next, cmd
 	}
-	if m.konami.clip != nil && m.konamiBlocked(m.now()) {
-		m.konamiStop()
-	}
 	switch msg := msg.(type) {
-	case konamiTickMsg:
-		if m.konami.clip == nil || uint64(msg) != m.konami.generation {
-			return m, nil
-		}
-		return m.advanceKonami(m.now())
 	case peerMessageMsg:
 		return m.handlePeerMessageMsg(msg)
 	case peerStatusMsg:
@@ -1469,19 +1445,13 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handlePeerReceiptError(msg)
 	case peerRuntimeErrorMsg:
 		return m.handlePeerRuntimeError(msg)
+	case petalMsg:
+		return m.handlePetals()
 	case composerBlinkMsg:
 		return m.handleComposerBlink(msg)
 	case tea.BackgroundColorMsg:
 		return m.handleBackgroundColor(msg)
-	case updateCheckMsg:
-		return m.handleUpdateCheck(msg)
-	case updateCheckTickMsg:
-		return m.handleUpdateCheckTick(msg)
 	case tea.MouseMsg:
-		m.konamiReset()
-		if m.konami.clip != nil {
-			return m, nil
-		}
 		if mouseRelease(msg) {
 			if m.transcriptSelection.dragging {
 				m = m.stopEdgeScroll()
@@ -1491,9 +1461,6 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.terminalAttach != nil {
 			return m, nil
-		}
-		if m.setup.visible {
-			return m.handleSetupMouse(msg)
 		}
 		return m.handleMouse(msg)
 	case transcriptCopiedMsg:
@@ -1561,12 +1528,6 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleVideoFrames(msg)
 	case tea.PasteMsg:
 		m = m.disarmClearConfirmation()
-		m.konamiReset()
-		if m.konami.clip != nil {
-			// Interrupt the video and process the paste normally; dropping
-			// it silently would lose the user's text.
-			m.konamiStop()
-		}
 		if m.terminalAttach != nil {
 			return m.handleTerminalAttachPaste(msg.Content)
 		}
@@ -1615,23 +1576,12 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleInteractiveExecStart(msg)
 	case terminalAutoAttachTickMsg:
 		return m.pollTerminalAutoAttach(msg)
-	case usageAccountResult:
-		return m.handleUsageAccountResult(msg)
 	case providerQuotasResult:
 		return m.handleProviderQuotasResult(msg)
 	case providerQuotaEntryResult:
 		return m.handleProviderQuotaEntryResult(msg)
 	case tea.KeyPressMsg:
 		now := m.now()
-		if m.konami.clip != nil {
-			m.konamiStop()
-			return m, nil
-		}
-		if !m.konamiBlocked(now) {
-			if cmd, handled := m.konamiKey(msg, now); handled {
-				return m, cmd
-			}
-		}
 		if !m.lastKeyTime.IsZero() && now.Sub(m.lastKeyTime) < 100*time.Millisecond {
 			m.burstCount++
 		} else {
@@ -1644,9 +1594,6 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.composerCursorVisible = true
 		if !voiceHoldPreservesLatchKey(msg, m.dictation.hold.spent) {
 			m.dictation.hold.keyUp()
-		}
-		if m.setup.visible {
-			return m.handleSetupKey(msg)
 		}
 		if m.accountLogin != nil {
 			return m.handleAccountLoginKey(msg)
@@ -2279,10 +2226,6 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.BlurMsg:
-		m.konamiReset()
-		if m.konami.clip != nil {
-			m.konamiStop()
-		}
 		m.terminalFocused = false
 		m.composerCursorVisible = false
 		m.composerBlinkTicking = false
@@ -2397,14 +2340,6 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.applyStatuslineSetupValidated(msg), nil
 	case statuslineTickMsg:
 		return m.handleStatuslineTick(msg)
-	case setupKeyCheckMsg:
-		return m.applySetupKeyCheck(msg), nil
-	case setupDeviceStartedMsg:
-		return m.applySetupDeviceStarted(msg)
-	case setupDeviceDoneMsg:
-		return m.applySetupDeviceDone(msg)
-	case setupBrowserOpenedMsg:
-		return m.applySetupBrowserOpened(msg), nil
 	case modelPickerModelsDiscoveredMsg:
 		return m.applyModelPickerModelsDiscovered(msg), nil
 	case devinModelPricesMsg:
@@ -2438,30 +2373,17 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m model) View() tea.View {
 	var content string
-	if m.konami.clip != nil {
-		content = m.konamiView()
-	} else if m.setup.visible {
-		content = m.setupView(chatWidth(m.width))
-	} else if m.helpOverlay || m.leaderHelpOverlay || !m.transcriptDetailed {
+	if m.helpOverlay || m.leaderHelpOverlay || !m.transcriptDetailed {
 		content = m.transcriptView()
 	} else {
 		content = m.detailedTranscriptView()
 	}
 	for index, renderer := range m.attachmentRenderers {
-		if m.konami.clip != nil {
-			renderer.Set(nil)
-		} else {
-			renderer.Set(m.attachmentImageDraw(index))
-		}
-	}
-	if m.konami.clip != nil {
-		for _, renderer := range m.mediaRenderers {
-			renderer.Set(nil)
-		}
+		renderer.Set(m.attachmentImageDraw(index))
 	}
 
 	view := tea.NewView(content)
-	view.AltScreen = m.altScreen || m.konami.clip != nil
+	view.AltScreen = m.altScreen
 	view.WindowTitle = m.windowTitle()
 	view.ReportFocus = true
 	view.KeyboardEnhancements.ReportEventTypes = m.dictation.voiceModeEnabled
@@ -2585,7 +2507,7 @@ func (m model) pinnedTitleBar(width int) string {
 	if m.fileView.active {
 		return m.fileViewNavBar(width)
 	}
-	return m.titleBar(width)
+	return ""
 }
 
 func (m model) footerView(width int) string {
@@ -2628,11 +2550,11 @@ func (m model) footerView(width int) string {
 		}
 	}
 	if copyStatus := strings.TrimSpace(m.copyStatus); copyStatus != "" {
-		footer.WriteString(rightAlignedLine(qgTheme.ink.Render(copyStatus), width))
+		footer.WriteString(rightAlignedLine(sakuraTheme.ink.Render(copyStatus), width))
 	} else if notice := m.transientNoticeLine(width); notice != "" {
 		footer.WriteString(notice)
 	} else if recap := strings.TrimSpace(m.idleRecap); recap != "" {
-		footer.WriteString(fitStyledLine("  "+qgTheme.faint.Render("※ "+recap), width))
+		footer.WriteString(fitStyledLine("  "+sakuraTheme.faint.Render("※ "+recap), width))
 	} else if left, right := m.composerIdleHint(), m.jumpToBottomHint(); left != "" || right != "" {
 		footer.WriteString(fitStyledLine(joinHeaderLine("  "+left, right, width), width))
 	}
@@ -2650,13 +2572,15 @@ func (m model) footerView(width int) string {
 		footer.WriteString(video)
 		footer.WriteString("\n")
 	}
-	footer.WriteString(m.statusLine(width))
-	return footer.String()
+	if m.statuslineCfg.IsCustom() {
+		footer.WriteString(m.statusLine(width))
+	}
+	return strings.TrimSuffix(footer.String(), "\n")
 }
 
 func (m model) composerIdleHint() string {
 	if m.leaderPending {
-		return qgTheme.faint.Render(i18n.T("tui.notice.footer.leaderPrompt"))
+		return sakuraTheme.faint.Render(i18n.T("tui.notice.footer.leaderPrompt"))
 	}
 	if !m.altScreen || m.pending || m.composerValue() != "" || !m.noBlockingModal() ||
 		m.subchat.active || m.suggestionsActive() || m.transcriptDetailed {
@@ -2693,14 +2617,14 @@ func (m model) composerIdleHint() string {
 	if _, ok := m.visibleComposerPrediction(); ok {
 		hint = i18n.T("tui.prediction.hint") + " · " + hint
 	}
-	return qgTheme.faint.Render(hint)
+	return sakuraTheme.faint.Render(hint)
 }
 
 func (m model) jumpToBottomHint() string {
 	if m.chatScrollOffset <= 0 {
 		return ""
 	}
-	return qgTheme.faint.Render(i18n.T("tui.notice.footer.moreBelow", m.chatScrollOffset))
+	return sakuraTheme.faint.Render(i18n.T("tui.notice.footer.moreBelow", m.chatScrollOffset))
 }
 
 type tuiRect struct {
@@ -2728,7 +2652,6 @@ type transcriptFrameLayout struct {
 	bodyRect        tuiRect
 	footerRect      tuiRect
 	composerRect    tuiRect
-	statusRect      tuiRect
 	headerLines     []string
 	bodyHeight      int
 	footerLines     []string
@@ -2777,9 +2700,6 @@ func (m model) scrollableTranscriptFrame(header string, footer string) transcrip
 		footerClip:      maxInt(0, len(fullFooterLines)-len(footerLines)),
 	}
 	frame.composerRect = frame.footerSubrect(viewLines(m.composerBox(width)))
-	if len(fullFooterLines) > 0 {
-		frame.statusRect = frame.footerLineRect(len(fullFooterLines) - 1)
-	}
 	return frame
 }
 
@@ -2875,7 +2795,7 @@ func scrimViewportLine(line string, width int) string {
 		return line
 	}
 	if !hasExternalANSIStyle(line) {
-		return qgTheme.faint.Render(line)
+		return sakuraTheme.faint.Render(line)
 	}
 
 	const faintSGR = "\x1b[2m"
@@ -3042,7 +2962,7 @@ func (m model) chatViewportWithIndex() (transcriptViewport, *transcriptLayoutInd
 	} else if m.transcriptDetailed {
 		detailed = true
 		items = m.transcriptBodyItems(width, "", true)
-		header = detailedTranscriptHeader(width) + "\n" + qgTheme.line.Render(strings.Repeat("-", width))
+		header = detailedTranscriptHeader(width) + "\n" + sakuraTheme.line.Render(strings.Repeat("-", width))
 		footer = m.detailedTranscriptFooter(width)
 	} else {
 		items = m.transcriptBodyItems(width, "", false)
@@ -3343,15 +3263,15 @@ func (m model) workingStatusLine() string {
 	if indicator := m.workingStatusIndicator(); indicator != "" {
 		line = indicator + line
 	}
-	line += qgTheme.faint.Render("  ·  " + m.workingActivity())
+	line += sakuraTheme.faint.Render("  ·  " + m.workingActivity())
 	if !m.turnStartedAt.IsZero() {
-		line += qgTheme.faint.Render("  ·  " + formatWorkingElapsed(m.activeTurnElapsed(m.turnStartedAt)))
+		line += sakuraTheme.faint.Render("  ·  " + formatWorkingElapsed(m.activeTurnElapsed(m.turnStartedAt)))
 	}
 	if hint := m.quietGenerationHint(); hint != "" && m.retryWait == nil {
-		line += qgTheme.amber.Render("  ·  " + hint)
+		line += sakuraTheme.amber.Render("  ·  " + hint)
 	}
 	if segment := m.retryWaitSegment(); segment != "" {
-		line += qgTheme.amber.Render("  ·  " + segment)
+		line += sakuraTheme.amber.Render("  ·  " + segment)
 	}
 	return line
 }
@@ -3413,7 +3333,7 @@ func reasoningPreviewLines(reasoning string, width int) []string {
 	}
 	out := make([]string, 0, len(lines))
 	for _, line := range lines {
-		out = append(out, "  "+qgTheme.faint.Render(previewTail(line, avail)))
+		out = append(out, "  "+sakuraTheme.faint.Render(previewTail(line, avail)))
 	}
 	return out
 }
@@ -3430,9 +3350,9 @@ func previewTail(s string, width int) string {
 }
 
 func (m model) streamingCursor() string {
-	cursor := qgTheme.accent.Render("▌")
+	cursor := sakuraTheme.accent.Render("▌")
 	if !m.reducedMotion && (m.spinnerPhase/3)%2 == 1 {
-		cursor = qgTheme.faint.Render("▌")
+		cursor = sakuraTheme.faint.Render("▌")
 	}
 	return cursor
 }
@@ -3528,7 +3448,7 @@ func renderComposerInput(input textinput.Model, state composerState, width int, 
 		if cursorVisible {
 			cursor = composerCursor(" ")
 		}
-		return fitStyledLine(composerVisualLinePrefix(input, true)+cursor+qgTheme.faint.Render(input.Placeholder), width)
+		return fitStyledLine(composerVisualLinePrefix(input, true)+cursor+sakuraTheme.faint.Render(input.Placeholder), width)
 	}
 
 	segments, cursorLine := composerVisibleVisualLines(input, state, width)
@@ -3619,9 +3539,9 @@ func composerCursorVisualLine(segments []composerVisualLine, cursor int) int {
 func renderComposerVisualLine(input textinput.Model, state composerState, segment composerVisualLine, hasCursor bool, cursorVisible bool, selection composerSelectionState, skillSpans []skillTokenSpan, dim composerDimRange) string {
 	runes := []rune(state.text)
 	prefix := composerVisualLinePrefix(input, segment.first)
-	textStyle := qgTheme.ink.Inline(true)
-	dimStyle := qgTheme.faint.Inline(true)
-	skillStyle := qgTheme.accent.Inline(true)
+	textStyle := sakuraTheme.ink.Inline(true)
+	dimStyle := sakuraTheme.faint.Inline(true)
+	skillStyle := sakuraTheme.accent.Inline(true)
 	skillCell := map[int]bool{}
 	for _, span := range skillSpans {
 		for index := span.start; index < span.end; index++ {
@@ -3658,7 +3578,7 @@ func renderComposerVisualLine(input textinput.Model, state composerState, segmen
 				line.WriteString(composerCursor(string(char)))
 			}
 		case 1:
-			line.WriteString(qgTheme.selection.Render(cells.String()))
+			line.WriteString(sakuraTheme.selection.Render(cells.String()))
 		case 2:
 			line.WriteString(skillStyle.Render(cells.String()))
 		case 4:
@@ -3691,7 +3611,7 @@ func renderComposerVisualLine(input textinput.Model, state composerState, segmen
 
 func composerVisualLinePrefix(input textinput.Model, first bool) string {
 	if first {
-		return qgTheme.userPrompt.Render(input.Prompt)
+		return sakuraTheme.userPrompt.Render(input.Prompt)
 	}
 	return "  "
 }
@@ -3820,19 +3740,19 @@ func commandArgumentHintComposerLine(input textinput.Model, argumentHint string,
 		return input.View()
 	}
 	displayValue := strings.TrimRightFunc(input.Value(), unicode.IsSpace)
-	cursor := qgTheme.faint.Render(string(hintRunes[0]))
+	cursor := sakuraTheme.faint.Render(string(hintRunes[0]))
 	if cursorVisible {
 		cursor = composerCursor(cursor)
 	}
-	return qgTheme.userPrompt.Render(input.Prompt) +
-		qgTheme.ink.Inline(true).Render(displayValue) +
-		qgTheme.faint.Render(" ") +
+	return sakuraTheme.userPrompt.Render(input.Prompt) +
+		sakuraTheme.ink.Inline(true).Render(displayValue) +
+		sakuraTheme.faint.Render(" ") +
 		cursor +
-		qgTheme.faint.Render(string(hintRunes[1:]))
+		sakuraTheme.faint.Render(string(hintRunes[1:]))
 }
 
 func composerCursor(char string) string {
-	return qgTheme.selection.Render(char)
+	return sakuraTheme.selection.Render(char)
 }
 
 func commandArgumentHintForInput(value string) string {
@@ -3858,22 +3778,22 @@ func (m model) composerBox(width int) string {
 		for _, line := range m.attachmentThumbnailLines(innerWidth) {
 			fitted := fitStyledLine(line, innerWidth)
 			pad := strings.Repeat(" ", maxInt(0, innerWidth-lipgloss.Width(fitted)))
-			rendered = append(rendered, qgTheme.lineStrong.Render("│ ")+fitted+pad+qgTheme.lineStrong.Render(" │"))
+			rendered = append(rendered, sakuraTheme.lineStrong.Render("│ ")+fitted+pad+sakuraTheme.lineStrong.Render(" │"))
 		}
 		if chips := m.attachmentThumbnailSupplementalChips(); chips != "" {
-			fitted := fitStyledLine(qgTheme.muted.Render(chips), innerWidth)
+			fitted := fitStyledLine(sakuraTheme.muted.Render(chips), innerWidth)
 			pad := strings.Repeat(" ", maxInt(0, innerWidth-lipgloss.Width(fitted)))
-			rendered = append(rendered, qgTheme.lineStrong.Render("│ ")+fitted+pad+qgTheme.lineStrong.Render(" │"))
+			rendered = append(rendered, sakuraTheme.lineStrong.Render("│ ")+fitted+pad+sakuraTheme.lineStrong.Render(" │"))
 		}
 	} else if chips := renderAttachmentChips(m.pendingImageLabels, m.pendingDocuments, m.pendingVideoInfos); chips != "" {
-		fitted := fitStyledLine(qgTheme.muted.Render(chips), innerWidth)
+		fitted := fitStyledLine(sakuraTheme.muted.Render(chips), innerWidth)
 		pad := strings.Repeat(" ", maxInt(0, innerWidth-lipgloss.Width(fitted)))
-		rendered = append(rendered, qgTheme.lineStrong.Render("│ ")+fitted+pad+qgTheme.lineStrong.Render(" │"))
+		rendered = append(rendered, sakuraTheme.lineStrong.Render("│ ")+fitted+pad+sakuraTheme.lineStrong.Render(" │"))
 	}
 	for _, line := range lines {
 		fitted := fitStyledLine(line, innerWidth)
 		pad := strings.Repeat(" ", maxInt(0, innerWidth-lipgloss.Width(fitted)))
-		rendered = append(rendered, qgTheme.lineStrong.Render("│ ")+fitted+pad+qgTheme.lineStrong.Render(" │"))
+		rendered = append(rendered, sakuraTheme.lineStrong.Render("│ ")+fitted+pad+sakuraTheme.lineStrong.Render(" │"))
 	}
 	rendered = append(rendered, m.composerDividerLine(width))
 	return strings.Join(rendered, "\n")
@@ -4533,13 +4453,6 @@ func (m model) dispatchCommand(command parsedCommand) (tea.Model, tea.Cmd) {
 		return m.dispatchSTTModelCommand(command)
 	case commandVoice:
 		return m.dispatchVoiceCommand(command)
-	case commandGatos:
-		now := m.now()
-		if m.konamiBlocked(now) {
-			return m, nil
-		}
-		cmd := m.konamiStart(now)
-		return m, cmd
 	case commandContext:
 		return m.dispatchContextCommand(command)
 	case commandConfig:
@@ -4552,8 +4465,6 @@ func (m model) dispatchCommand(command parsedCommand) (tea.Model, tea.Cmd) {
 		return m.dispatchDoctorCommand(command)
 	case commandGitHub:
 		return m.dispatchGitHubCommand(command)
-	case commandLogout:
-		return m.dispatchLogoutCommand(command)
 	case commandSearch:
 		return m.dispatchSearchCommand(command)
 	case commandResume:
@@ -4743,10 +4654,7 @@ func (m model) launchPromptsInternal(prompts []string, peer *peermsg.InboundMess
 		}
 	}
 	if m.provider == nil {
-		text := i18n.T("tui.notice.cmd.noProvider", providercatalog.KeyEnvHint)
-		if m.connector != nil {
-			text += i18n.T("tui.final.model.connectProviderNow")
-		}
+		text := i18n.T("tui.notice.cmd.noProvider")
 		m.transcript = reduceTranscript(m.transcript, transcriptAction{kind: actionAppendAssistant, text: text})
 		return m, nil
 	}
@@ -4778,7 +4686,7 @@ func (m model) launchPromptsInternal(prompts []string, peer *peermsg.InboundMess
 	}
 	var err error
 	m, err = m.ensureActiveSession(sessionPrompt)
-	var runContinuation []qgruntime.Message
+	var runContinuation []sakuraruntime.Message
 	var runLoadedTools []string
 	if err != nil {
 		m.transcript = reduceTranscript(m.transcript, transcriptAction{
@@ -4873,9 +4781,9 @@ func (m model) launchPromptsInternal(prompts []string, peer *peermsg.InboundMess
 		runCtx = peermsg.WithInboundMessage(runCtx, *peer)
 	}
 	m = m.beginRun(cancel)
-	extraUserMessages := make([]qgruntime.Message, 0, len(prompts)-1)
+	extraUserMessages := make([]sakuraruntime.Message, 0, len(prompts)-1)
 	for _, text := range prompts[1:] {
-		extraUserMessages = append(extraUserMessages, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: text})
+		extraUserMessages = append(extraUserMessages, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: text})
 	}
 	var agentCmd tea.Cmd
 	if peer != nil {
@@ -4926,7 +4834,7 @@ func (m model) beginRun(cancel context.CancelFunc) model {
 	m.planDetailOpen = false
 	m.planDetailGen++
 	m.runDetailsOpen = false
-	m.streamUsage = qgruntime.Usage{}
+	m.streamUsage = sakuraruntime.Usage{}
 	m.muteStreamLive()
 	m.turnStartedAt = m.now()
 	m.turnTimer = newActiveTurnTimer(m.turnStartedAt)
@@ -5198,7 +5106,7 @@ func (m *model) cancelRun(keepQueuedMessages ...bool) {
 	_, _ = m.streamTransition(StreamEvCancel, streamArgs{})
 }
 
-func (m model) runAgent(runID int, runCtx context.Context, prompt string, images []qgruntime.ImageBlock) tea.Cmd {
+func (m model) runAgent(runID int, runCtx context.Context, prompt string, images []sakuraruntime.ImageBlock) tea.Cmd {
 	return m.runAgentWithOptions(runID, runCtx, prompt, images, tuiAgentRunOptions{})
 }
 
@@ -5213,7 +5121,7 @@ func selfCorrectAutonomyForMode(mode agent.PermissionMode) string {
 	}
 }
 
-func (m model) runAgentWithOptions(runID int, runCtx context.Context, prompt string, images []qgruntime.ImageBlock, runOptions tuiAgentRunOptions) tea.Cmd {
+func (m model) runAgentWithOptions(runID int, runCtx context.Context, prompt string, images []sakuraruntime.ImageBlock, runOptions tuiAgentRunOptions) tea.Cmd {
 	return newRunController(m, runID, runCtx, prompt, images, runOptions).cmd()
 }
 
@@ -5295,7 +5203,7 @@ func (m model) sendAgentReasoning(runID int, delta string) {
 	m.runtimeMessageSink(agentReasoningMsg{runID: runID, delta: delta})
 }
 
-func (m model) sendAgentUsage(runID int, modelID string, event qgruntime.Usage, receipt transcriptRow) {
+func (m model) sendAgentUsage(runID int, modelID string, event sakuraruntime.Usage, receipt transcriptRow) {
 	if m.runtimeMessageSink == nil {
 		return
 	}

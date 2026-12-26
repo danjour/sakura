@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
+	"sakura/internal/tools"
 )
 
 func waitMediaCatalogPublished(t *testing.T, catalog *agent.MediaCatalog, timeout time.Duration) []agent.MediaModel {
@@ -28,21 +28,21 @@ func waitMediaCatalogPublished(t *testing.T, catalog *agent.MediaCatalog, timeou
 	}
 }
 
-func TestStartMediaSetupWithoutQGAccountSkipsEverything(t *testing.T) {
-	t.Setenv("QG_API_KEY", "")
+func TestStartMediaSetupWithoutSakuraAccountSkipsEverything(t *testing.T) {
+	t.Setenv("SAKURA_API_KEY", "")
 	registry := tools.NewRegistry()
 	catalog := agent.NewMediaCatalog()
 	startMediaSetup(context.Background(), config.ProviderProfile{
 		Name: "openai", CatalogID: "openai", APIKey: "key",
 	}, t.TempDir(), registry, catalog)
 	startMediaSetup(context.Background(), config.ProviderProfile{
-		Name: "qg", CatalogID: providercatalog.QGID,
+		Name: "sakura", CatalogID: providercatalog.SakuraID,
 	}, t.TempDir(), registry, catalog)
 	if _, ok := registry.Get(tools.GenerateImageToolName); ok {
-		t.Fatal("image tool registered without a QG account")
+		t.Fatal("image tool registered without a Sakura account")
 	}
 	if catalog.Models() != nil {
-		t.Fatalf("catalog published without a QG account: %#v", catalog.Models())
+		t.Fatalf("catalog published without a Sakura account: %#v", catalog.Models())
 	}
 }
 
@@ -59,7 +59,7 @@ func hangingModelsServer(release <-chan struct{}) *httptest.Server {
 }
 
 func mediaTestProfile(baseURL string) config.ProviderProfile {
-	return config.ProviderProfile{Name: "qg", CatalogID: providercatalog.QGID, APIKey: "k", BaseURL: baseURL}
+	return config.ProviderProfile{Name: "sakura", CatalogID: providercatalog.SakuraID, APIKey: "k", BaseURL: baseURL}
 }
 
 func TestStartMediaSetupDoesNotBlockStartup(t *testing.T) {
@@ -121,12 +121,12 @@ func TestStartMediaSetupRegistersToolAndCatalog(t *testing.T) {
 	t.Cleanup(server.Close)
 	registry := tools.NewRegistry()
 	catalog := agent.NewMediaCatalog()
-	profile := config.ProviderProfile{Name: "qg", CatalogID: providercatalog.QGID, APIKey: "k"}
+	profile := config.ProviderProfile{Name: "sakura", CatalogID: providercatalog.SakuraID, APIKey: "k"}
 	profile.BaseURL = server.URL
 	startMediaSetup(context.Background(), profile, t.TempDir(), registry, catalog)
 	models := waitMediaCatalogPublished(t, catalog, 10*time.Second)
 	if _, ok := registry.Get(tools.GenerateImageToolName); !ok {
-		t.Fatal("ferramenta não registrada com conta QG e catálogo com imagem")
+		t.Fatal("ferramenta não registrada com conta Sakura e catálogo com imagem")
 	}
 	if len(models) != 1 || models[0].ID != "gpt-image-2.6" {
 		t.Fatalf("models = %#v, want só o modelo de imagem", models)
@@ -137,20 +137,20 @@ func TestStartMediaSetupRegistersToolAndCatalog(t *testing.T) {
 }
 
 func TestSetupVideoTool(t *testing.T) {
-	profile := config.ProviderProfile{Name: "qg", CatalogID: providercatalog.QGID, APIKey: "k"}
+	profile := config.ProviderProfile{Name: "sakura", CatalogID: providercatalog.SakuraID, APIKey: "k"}
 	if tool := setupVideoTool(profile, t.TempDir(), nil); tool == nil {
-		t.Fatal("video tool não construída com conta QG")
+		t.Fatal("video tool não construída com conta Sakura")
 	}
 	if tool := setupVideoTool(config.ProviderProfile{Name: "other"}, t.TempDir(), nil); tool != nil {
-		t.Fatalf("video tool = %#v, want nil sem conta QG", tool)
+		t.Fatalf("video tool = %#v, want nil sem conta Sakura", tool)
 	}
 }
 
 func TestSetupVideoToolNilTrackerRefuses(t *testing.T) {
-	profile := config.ProviderProfile{Name: "qg", CatalogID: providercatalog.QGID, APIKey: "k"}
+	profile := config.ProviderProfile{Name: "sakura", CatalogID: providercatalog.SakuraID, APIKey: "k"}
 	tool := setupVideoTool(profile, t.TempDir(), nil)
 	if tool == nil {
-		t.Fatal("video tool não construída com conta QG")
+		t.Fatal("video tool não construída com conta Sakura")
 	}
 	spender, ok := tool.(tools.BalanceSpendingTool)
 	if !ok {

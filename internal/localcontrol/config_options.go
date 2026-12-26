@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func BrowserOptionsFromConfig(cfg config.LocalControlConfig) BrowserOptions {
@@ -47,7 +47,7 @@ func TerminalOptionsFromConfig(cfg config.LocalControlConfig) TerminalOptions {
 func ArtifactsDirFromConfig(workspaceRoot string, cfg config.LocalControlConfig) string {
 	dir := strings.TrimSpace(cfg.ArtifactsDir)
 	if dir == "" {
-		dir = filepath.Join(".qg", "artifacts")
+		dir = filepath.Join(".sakura", "artifacts")
 	}
 	if filepath.IsAbs(dir) {
 		return dir

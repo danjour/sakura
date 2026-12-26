@@ -113,7 +113,7 @@ func TestOAuthRoundTripperRefreshFailureSurfacesActionableError(t *testing.T) {
 	if err == nil {
 		t.Fatal("Get() error = nil, want actionable refresh failure")
 	}
-	if !strings.Contains(err.Error(), "qg mcp oauth login demo") {
+	if !strings.Contains(err.Error(), "sakura mcp oauth login demo") {
 		t.Fatalf("error = %q, want actionable re-login message", err.Error())
 	}
 }
@@ -343,7 +343,7 @@ func TestNetworkClientRejectsServerInitiatedRequestAsResponse(t *testing.T) {
 		}
 	}()
 
-	result, err := client.CallTool(ctx, "lookup", map[string]any{"query": "qg"})
+	result, err := client.CallTool(ctx, "lookup", map[string]any{"query": "sakura"})
 	if err == nil {
 		t.Fatalf("CallTool() error = nil, result = %#v, want protocol error", result)
 	}

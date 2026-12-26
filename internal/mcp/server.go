@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 const (
@@ -178,7 +178,7 @@ func Serve(ctx context.Context, input io.Reader, output io.Writer, registry *too
 
 func (options ServeOptions) withDefaults() ServeOptions {
 	if strings.TrimSpace(options.Name) == "" {
-		options.Name = "qg"
+		options.Name = "sakura"
 	}
 	if strings.TrimSpace(options.Version) == "" {
 		options.Version = "dev"

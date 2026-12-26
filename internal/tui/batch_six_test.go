@@ -4,14 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
 	"strconv"
 	"strings"
 	"testing"
@@ -29,7 +27,7 @@ func batchSixOpen(m model, command string) model {
 }
 func TestBatchSixEffortPanelDraftAndScope(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	m.modelPickerLiveByProvider["qg"][0].APIModel.Capabilities.Reasoning = true
+	m.modelPickerLiveByProvider["sakura"][0].APIModel.Capabilities.Reasoning = true
 	m.userConfigPath = filepath.Join(t.TempDir(), "config.json")
 	m = batchSixOpen(m, "/effort")
 	got := plainRender(t, m.pickerOverlay(120))
@@ -73,7 +71,7 @@ func TestBatchSixEffortPanelDraftAndScope(t *testing.T) {
 }
 func TestBatchSixModelPanelLiveDetails(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	info := m.modelPickerLiveByProvider["qg"][0].APIModel
+	info := m.modelPickerLiveByProvider["sakura"][0].APIModel
 	label := "Muse Spark"
 	info.DisplayName = &label
 	info.AcceptsBonus = true
@@ -95,11 +93,11 @@ func TestBatchSixUsageModalTabsAndCancel(t *testing.T) {
 		t.Fatal("usage must open modal without appending transcript")
 	}
 	got := plainRender(t, m.pickerOverlay(120))
-	for _, want := range []string{"Sessão", "Conta", "Janela: 1.000.000 tokens"} {
+	for _, want := range []string{"[Sessão]", "Provedores", "Janela: 1.000.000 tokens"} {
 		assertContains(t, got, want)
 	}
 	m = batchSixKey(m, tea.KeyTab, "")
-	assertContains(t, plainRender(t, m.pickerOverlay(120)), "Conta")
+	assertContains(t, plainRender(t, m.pickerOverlay(120)), "[Provedores]")
 	if m.input.Value() != "" {
 		t.Fatal("tab leaked into composer")
 	}
@@ -114,7 +112,7 @@ func TestBatchSixNoCatalogFallbackAndPasteIsolation(t *testing.T) {
 	m.modelPickerLiveByProvider = nil
 	m, _ = m.openModelPicker()
 	if m.picker == nil || len(m.picker.items) != 0 {
-		t.Fatal("QG must not invent API models from registry")
+		t.Fatal("Sakura must not invent API models from registry")
 	}
 	m = batchSixOpen(m, "/effort")
 	next, _ := m.Update(tea.PasteMsg{Content: "low"})
@@ -123,17 +121,17 @@ func TestBatchSixNoCatalogFallbackAndPasteIsolation(t *testing.T) {
 		t.Fatal("paste filtered a slider")
 	}
 }
-func TestEmptyQGPickerOpensInPanelMode(t *testing.T) {
+func TestEmptySakuraPickerOpensInPanelMode(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	m.modelPickerLiveByProvider = nil
 	m.width = 100
 	m.height = 30
 	m, _ = m.openModelPicker()
 	if m.picker == nil {
-		t.Fatal("empty QG picker must open")
+		t.Fatal("empty Sakura picker must open")
 	}
 	if !m.picker.panel {
-		t.Fatal("empty QG picker must open in panel mode")
+		t.Fatal("empty Sakura picker must open in panel mode")
 	}
 	if len(m.picker.items) != 0 {
 		t.Fatalf("empty picker items = %d, want 0", len(m.picker.items))
@@ -148,7 +146,7 @@ func TestEmptyQGPickerOpensInPanelMode(t *testing.T) {
 func TestBatchSixPanelsWidthsAndLiveRefresh(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	m.height = 40
-	m.modelPickerLiveByProvider["qg"][0].APIModel.Capabilities.Reasoning = true
+	m.modelPickerLiveByProvider["sakura"][0].APIModel.Capabilities.Reasoning = true
 	for _, command := range []string{"/effort", "/model", "/usage"} {
 		for _, width := range []int{40, 57, 58, 79, 80, 99, 100, 120} {
 			m.width = width
@@ -164,7 +162,7 @@ func TestBatchSixPanelsWidthsAndLiveRefresh(t *testing.T) {
 	m = batchSixOpen(m, "/model")
 	m = batchSixKey(m, tea.KeyRight, "")
 	before := m.picker.effort
-	m = m.applyModelPickerModelsDiscovered(modelPickerModelsDiscoveredMsg{profile: "qg", models: m.modelPickerLiveByProvider["qg"]})
+	m = m.applyModelPickerModelsDiscovered(modelPickerModelsDiscoveredMsg{profile: "sakura", models: m.modelPickerLiveByProvider["sakura"]})
 	if m.picker.effort != before {
 		t.Fatal("discovery lost effort draft")
 	}
@@ -175,7 +173,7 @@ func TestBatchSixModelScopeAndEffortRestart(t *testing.T) {
 	for _, session := range []bool{true, false} {
 		t.Run(strconv.FormatBool(session), func(t *testing.T) {
 			m := batchThreeLiveModel(t)
-			m.providerProfile.Name = "qg"
+			m.providerProfile.Name = "sakura"
 			m.providerProfile.ProviderKind = config.ProviderKindOpenAICompatible
 			m.providerProfile.Model = m.modelName
 			m.providerProfile.APIKey = "fixture"
@@ -185,9 +183,9 @@ func TestBatchSixModelScopeAndEffortRestart(t *testing.T) {
 				t.Fatal(err)
 			}
 			before, _ := os.ReadFile(m.userConfigPath)
-			info := qgaccount.ModelInfo{ID: "another-live-model", Capabilities: qgaccount.ModelCapabilities{Reasoning: true}}
-			m.modelPickerLiveByProvider["qg"] = append(m.modelPickerLiveByProvider["qg"], providermodeldiscovery.Model{ID: info.ID, Source: "live", APIModel: &info})
-			m.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) { return &fakeProvider{}, nil }
+			info := sakuraaccount.ModelInfo{ID: "another-live-model", Capabilities: sakuraaccount.ModelCapabilities{Reasoning: true}}
+			m.modelPickerLiveByProvider["sakura"] = append(m.modelPickerLiveByProvider["sakura"], providermodeldiscovery.Model{ID: info.ID, Source: "live", APIModel: &info})
+			m.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) { return &fakeProvider{}, nil }
 			m = batchSixOpen(m, "/model")
 			m.picker.selected = 1
 			m = batchSixKey(m, tea.KeyRight, "")
@@ -225,7 +223,7 @@ func TestBatchSixModelScopeAndEffortRestart(t *testing.T) {
 				if cfg.Providers[0].Model != info.ID {
 					t.Fatal("default model not saved")
 				}
-				restarted := newModel(context.Background(), Options{UserConfigPath: m.userConfigPath, ModelName: info.ID, ProviderName: "qg"})
+				restarted := newModel(context.Background(), Options{UserConfigPath: m.userConfigPath, ModelName: info.ID, ProviderName: "sakura"})
 				if restarted.reasoningEffort != "low" {
 					t.Fatal("effort not loaded on restart")
 				}
@@ -234,53 +232,9 @@ func TestBatchSixModelScopeAndEffortRestart(t *testing.T) {
 	}
 }
 
-func TestBatchSixAccountUsesAPIAndIgnoresStaleResult(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer fixture" {
-			t.Error("missing auth")
-		}
-		switch r.URL.Path {
-		case "/v1/usage":
-			if r.URL.Query().Get("scope") != "user" {
-				t.Error("missing scope")
-			}
-			fmt.Fprint(w, `{"scope":"user","from":"2026-10-01","to":"2026-10-02","requests":2,"input_tokens":12000,"output_tokens":771,"cached_input_tokens":1000}`)
-		case "/v1/balance":
-			fmt.Fprint(w, `{"currency":"BRL","available":"42.50"}`)
-		default:
-			t.Error(r.URL.Path)
-			w.WriteHeader(404)
-		}
-	}))
-	defer server.Close()
-	m := batchThreeLiveModel(t)
-	m.providerProfile.APIKey = "fixture"
-	m.providerProfile.BaseURL = server.URL + "/v1"
-	m = batchSixOpen(m, "/usage")
-	next, cmd := m.Update(testKey(tea.KeyTab))
-	m = next.(model)
-	if cmd == nil {
-		t.Fatal("account tab did not fetch")
-	}
-	result := cmd()
-	next, _ = m.Update(result)
-	m = next.(model)
-	got := plainRender(t, m.pickerOverlay(120))
-	for _, want := range []string{"12.771", "R$ 42,50", "Custo no período: indisponível"} {
-		assertContains(t, got, want)
-	}
-	m = batchSixKey(m, tea.KeyEsc, "")
-	m = batchSixOpen(m, "/usage")
-	next, _ = m.Update(result)
-	m = next.(model)
-	if m.picker.account != nil {
-		t.Fatal("stale result replaced new panel")
-	}
-}
-
 func TestBatchSixEffortFailureAndCancelPreserveDefaults(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	m.modelPickerLiveByProvider["qg"][0].APIModel.Capabilities.Reasoning = true
+	m.modelPickerLiveByProvider["sakura"][0].APIModel.Capabilities.Reasoning = true
 	m.userConfigPath = filepath.Join(t.TempDir(), "config.json")
 	if _, err := config.SetReasoningEffort(m.userConfigPath, m.effortPreferenceKey(), "high"); err != nil {
 		t.Fatal(err)
@@ -305,14 +259,14 @@ func TestBatchSixEffortFailureAndCancelPreserveDefaults(t *testing.T) {
 func TestBatchSixContextBarOnlyUsesSameModelAPIWindow(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	m = batchSixOpen(m, "/usage")
-	event := qgruntime.Usage{InputTokens: 1000, OutputTokens: 250}
+	event := sakuraruntime.Usage{InputTokens: 1000, OutputTokens: 250}
 	receipt := callUsageRow(1, 1, m.modelName, event, *m.apiModel(m.modelName))
 	m, _ = m.recordUsageEvent(m.modelName, event, receipt)
 	got := plainRender(t, m.pickerOverlay(120))
 	assertNotContains(t, got, "fallback/docs")
 	assertContains(t, got, "0,1%")
 	window := int64(2000)
-	m.modelPickerLiveByProvider["qg"][0].APIModel.ContextLength = &window
+	m.modelPickerLiveByProvider["sakura"][0].APIModel.ContextLength = &window
 	got = plainRender(t, m.pickerOverlay(120))
 	assertContains(t, got, "50%")
 	m.lastUsageReceipt.meta["model"] = "previous-model"
@@ -350,9 +304,9 @@ func TestBatchSixSearchCanReturnToSessionSelection(t *testing.T) {
 }
 func TestBatchSixSameModelRebuildFailureKeepsPanel(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	m.providerProfile.Name = "qg"
+	m.providerProfile.Name = "sakura"
 	m.providerProfile.ProviderKind = config.ProviderKindOpenAICompatible
-	m.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+	m.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 		return nil, fmt.Errorf("fixture rebuild failure")
 	}
 	m.picker = m.newModelPicker()

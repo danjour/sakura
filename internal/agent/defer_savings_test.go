@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 type richMCPTool struct{ name string }

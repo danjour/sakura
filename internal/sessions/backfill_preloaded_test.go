@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestBackfillOrphanResultsWithEventsUsesPreloadedLog(t *testing.T) {
@@ -16,9 +16,9 @@ func TestBackfillOrphanResultsWithEventsUsesPreloadedLog(t *testing.T) {
 	if err := os.WriteFile(store.eventsPath(session.SessionID), []byte("{\"type\":\n"), 0o600); err != nil {
 		t.Fatalf("write invalid events: %v", err)
 	}
-	snap := &ContinuationSnapshot{Messages: []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "system"},
-		{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{{ID: "orphan", Name: "read_file", Arguments: "{}"}}},
+	snap := &ContinuationSnapshot{Messages: []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+		{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{{ID: "orphan", Name: "read_file", Arguments: "{}"}}},
 	}}
 	added, err := store.BackfillOrphanResultsWithEvents(session.SessionID, nil, snap)
 	if err != nil {

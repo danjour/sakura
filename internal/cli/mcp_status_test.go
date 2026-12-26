@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
 )
 
 func TestFormatMCPServerListShowsProbeStatus(t *testing.T) {
@@ -143,10 +143,10 @@ func TestRunMCPListProbesLiveServer(t *testing.T) {
 
 func TestFormatMCPServerListKeepsLiteralEnvRefs(t *testing.T) {
 	servers := map[string]config.MCPServerConfig{
-		"srv": {Type: "http", URL: "https://h.example/mcp?token=realsecret&tok=${QG_TOKEN}&other=1"},
+		"srv": {Type: "http", URL: "https://h.example/mcp?token=realsecret&tok=${SAKURA_TOKEN}&other=1"},
 	}
 	output := formatMCPServerList(servers, nil, nil, nil, true)
-	if !strings.Contains(output, "${QG_TOKEN}") {
+	if !strings.Contains(output, "${SAKURA_TOKEN}") {
 		t.Fatalf("list escaped the variable reference:\n%s", output)
 	}
 	if strings.Contains(output, "%7B") || strings.Contains(output, "%24") {

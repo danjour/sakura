@@ -151,28 +151,28 @@ func TestKeyringGetSurfacesNonNotFoundError(t *testing.T) {
 			return nil, fakeExit{1}
 		},
 	}
-	if _, ok, err := k.Get("qg", "tokens"); err == nil || ok {
+	if _, ok, err := k.Get("sakura", "tokens"); err == nil || ok {
 		t.Fatalf("a non-44 exit must surface as an error, got ok=%v err=%v", ok, err)
 	}
 }
 
 func TestKeyringRoundTripDarwin(t *testing.T) {
 	k := newFake("darwin").keyring()
-	if err := k.Set("qg", "tokens", "blob-AAA"); err != nil {
+	if err := k.Set("sakura", "tokens", "blob-AAA"); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
-	got, ok, err := k.Get("qg", "tokens")
+	got, ok, err := k.Get("sakura", "tokens")
 	if err != nil || !ok {
 		t.Fatalf("Get: ok=%v err=%v", ok, err)
 	}
 	if got != "blob-AAA" {
 		t.Fatalf("Get = %q, want blob-AAA", got)
 	}
-	existed, err := k.Delete("qg", "tokens")
+	existed, err := k.Delete("sakura", "tokens")
 	if err != nil || !existed {
 		t.Fatalf("Delete: existed=%v err=%v", existed, err)
 	}
-	if _, ok, _ := k.Get("qg", "tokens"); ok {
+	if _, ok, _ := k.Get("sakura", "tokens"); ok {
 		t.Fatal("token should be gone after delete")
 	}
 }
@@ -180,10 +180,10 @@ func TestKeyringRoundTripDarwin(t *testing.T) {
 func TestKeyringRoundTripDarwinUsesStdin(t *testing.T) {
 	f := newFake("darwin")
 	k := f.keyring()
-	if err := k.Set("qg", "tokens", "blob-CCC"); err != nil {
+	if err := k.Set("sakura", "tokens", "blob-CCC"); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
-	wantStdin := "add-generic-password -U -s \"qg\" -a \"tokens\" -w \"blob-CCC\"\n"
+	wantStdin := "add-generic-password -U -s \"sakura\" -a \"tokens\" -w \"blob-CCC\"\n"
 	if f.lastStdin != wantStdin {
 		t.Fatalf("secret not sent via stdin correctly: stdin=%q, want=%q", f.lastStdin, wantStdin)
 	}
@@ -191,11 +191,11 @@ func TestKeyringRoundTripDarwinUsesStdin(t *testing.T) {
 	if len(f.lastArgs) != len(wantArgs) || f.lastArgs[0] != wantArgs[0] || f.lastArgs[1] != wantArgs[1] {
 		t.Fatalf("argv = %v, want %v", f.lastArgs, wantArgs)
 	}
-	got, ok, err := k.Get("qg", "tokens")
+	got, ok, err := k.Get("sakura", "tokens")
 	if err != nil || !ok || got != "blob-CCC" {
 		t.Fatalf("Get = %q ok=%v err=%v", got, ok, err)
 	}
-	existed, err := k.Delete("qg", "tokens")
+	existed, err := k.Delete("sakura", "tokens")
 	if err != nil || !existed {
 		t.Fatalf("Delete: existed=%v err=%v", existed, err)
 	}
@@ -205,7 +205,7 @@ func TestKeyringSetRejectsMultilineSecretOnDarwin(t *testing.T) {
 	for _, secret := range []string{"line1\nline2", "line1\r\nline2", "trailing\n"} {
 		f := newFake("darwin")
 		k := f.keyring()
-		if err := k.Set("qg", "tokens", secret); err == nil {
+		if err := k.Set("sakura", "tokens", secret); err == nil {
 			t.Fatalf("Set(%q) = nil error, want rejection of the embedded newline", secret)
 		}
 		if f.lastArgs != nil {
@@ -225,10 +225,10 @@ func TestKeyringDarwinQuotesSpecialCharacters(t *testing.T) {
 	} {
 		f := newFake("darwin")
 		k := f.keyring()
-		if err := k.Set("qg", "tokens", secret); err != nil {
+		if err := k.Set("sakura", "tokens", secret); err != nil {
 			t.Fatalf("Set(%q): %v", secret, err)
 		}
-		got, ok, err := k.Get("qg", "tokens")
+		got, ok, err := k.Get("sakura", "tokens")
 		if err != nil || !ok || got != secret {
 			t.Fatalf("Get after Set(%q) = %q ok=%v err=%v", secret, got, ok, err)
 		}
@@ -238,12 +238,12 @@ func TestKeyringDarwinQuotesSpecialCharacters(t *testing.T) {
 func TestKeyringSetRejectsOversizedSecretOnDarwin(t *testing.T) {
 	f := newFake("darwin")
 	k := f.keyring()
-	if err := k.Set("qg", "tokens", strings.Repeat("a", 4000)); err != nil {
+	if err := k.Set("sakura", "tokens", strings.Repeat("a", 4000)); err != nil {
 		t.Fatalf("Set(4000 bytes): %v", err)
 	}
 	f = newFake("darwin")
 	k = f.keyring()
-	if err := k.Set("qg", "tokens", strings.Repeat("a", 5000)); err == nil {
+	if err := k.Set("sakura", "tokens", strings.Repeat("a", 5000)); err == nil {
 		t.Fatal("Set(5000 bytes) = nil error, want rejection of the oversized line")
 	}
 	if f.lastArgs != nil {
@@ -255,10 +255,10 @@ func TestKeyringSetAllowsMultilineSecretOnLinux(t *testing.T) {
 	f := newFake("linux")
 	k := f.keyring()
 	secret := "line1\nline2"
-	if err := k.Set("qg", "tokens", secret); err != nil {
+	if err := k.Set("sakura", "tokens", secret); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
-	got, ok, err := k.Get("qg", "tokens")
+	got, ok, err := k.Get("sakura", "tokens")
 	if err != nil || !ok || got != secret {
 		t.Fatalf("Get = %q ok=%v err=%v, want %q", got, ok, err, secret)
 	}
@@ -267,7 +267,7 @@ func TestKeyringSetAllowsMultilineSecretOnLinux(t *testing.T) {
 func TestKeyringRoundTripLinuxUsesStdin(t *testing.T) {
 	f := newFake("linux")
 	k := f.keyring()
-	if err := k.Set("qg", "tokens", "blob-BBB"); err != nil {
+	if err := k.Set("sakura", "tokens", "blob-BBB"); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
 	if f.lastStdin != "blob-BBB" {
@@ -278,11 +278,11 @@ func TestKeyringRoundTripLinuxUsesStdin(t *testing.T) {
 			t.Fatalf("secret leaked into argv: %v", f.lastArgs)
 		}
 	}
-	got, ok, err := k.Get("qg", "tokens")
+	got, ok, err := k.Get("sakura", "tokens")
 	if err != nil || !ok || got != "blob-BBB" {
 		t.Fatalf("Get = %q ok=%v err=%v", got, ok, err)
 	}
-	existed, err := k.Delete("qg", "tokens")
+	existed, err := k.Delete("sakura", "tokens")
 	if err != nil || !existed {
 		t.Fatalf("Delete: existed=%v err=%v", existed, err)
 	}
@@ -291,10 +291,10 @@ func TestKeyringRoundTripLinuxUsesStdin(t *testing.T) {
 func TestKeyringGetMissingIsNotError(t *testing.T) {
 	for _, goos := range []string{"darwin", "linux"} {
 		k := newFake(goos).keyring()
-		if _, ok, err := k.Get("qg", "absent"); err != nil || ok {
+		if _, ok, err := k.Get("sakura", "absent"); err != nil || ok {
 			t.Fatalf("[%s] Get(absent) = ok=%v err=%v, want false/nil", goos, ok, err)
 		}
-		if existed, err := k.Delete("qg", "absent"); err != nil || existed {
+		if existed, err := k.Delete("sakura", "absent"); err != nil || existed {
 			t.Fatalf("[%s] Delete(absent) = existed=%v err=%v, want false/nil", goos, existed, err)
 		}
 	}
@@ -305,13 +305,13 @@ func TestKeyringUnsupportedPlatform(t *testing.T) {
 	if k.Available() {
 		t.Fatal("windows should report unavailable")
 	}
-	if err := k.Set("qg", "tokens", "x"); err == nil {
+	if err := k.Set("sakura", "tokens", "x"); err == nil {
 		t.Fatal("Set on unsupported platform should error")
 	}
-	if _, _, err := k.Get("qg", "tokens"); err == nil {
+	if _, _, err := k.Get("sakura", "tokens"); err == nil {
 		t.Fatal("Get on unsupported platform should error")
 	}
-	if _, err := k.Delete("qg", "tokens"); err == nil {
+	if _, err := k.Delete("sakura", "tokens"); err == nil {
 		t.Fatal("Delete on unsupported platform should error")
 	}
 }
@@ -330,10 +330,10 @@ func TestKeyringMissingBinaryError(t *testing.T) {
 	k := &Keyring{goos: "linux", run: func(context.Context, string, []byte, ...string) ([]byte, error) {
 		return nil, &exec.Error{Name: "secret-tool", Err: exec.ErrNotFound}
 	}}
-	if err := k.Set("qg", "tokens", "x"); err == nil || !strings.Contains(err.Error(), "secret-tool") {
+	if err := k.Set("sakura", "tokens", "x"); err == nil || !strings.Contains(err.Error(), "secret-tool") {
 		t.Fatalf("missing-binary Set error = %v, want mention of secret-tool", err)
 	}
-	if _, ok, err := k.Get("qg", "tokens"); err == nil || ok {
+	if _, ok, err := k.Get("sakura", "tokens"); err == nil || ok {
 		t.Fatalf("missing-binary Get = ok=%v err=%v, want error", ok, err)
 	}
 }
@@ -349,33 +349,33 @@ func TestAvailable(t *testing.T) {
 
 func TestMaxSecretLenMatchesTheDarwinSetBoundary(t *testing.T) {
 	k := newFake("darwin").keyring()
-	budget, bounded := k.MaxSecretLen("qg", "oauth-tokens")
+	budget, bounded := k.MaxSecretLen("sakura", "oauth-tokens")
 	if !bounded {
 		t.Fatal("MaxSecretLen reported darwin as unbounded")
 	}
-	if err := newFake("darwin").keyring().Set("qg", "oauth-tokens", strings.Repeat("a", budget)); err != nil {
+	if err := newFake("darwin").keyring().Set("sakura", "oauth-tokens", strings.Repeat("a", budget)); err != nil {
 		t.Errorf("Set(budget=%d bytes): %v, want acceptance at the boundary", budget, err)
 	}
-	if err := newFake("darwin").keyring().Set("qg", "oauth-tokens", strings.Repeat("a", budget+1)); err == nil {
+	if err := newFake("darwin").keyring().Set("sakura", "oauth-tokens", strings.Repeat("a", budget+1)); err == nil {
 		t.Errorf("Set(%d bytes) succeeded, want rejection one byte past the budget", budget+1)
 	}
 }
 
 func TestMaxSecretLenShrinksWithTheAccountName(t *testing.T) {
 	k := newFake("darwin").keyring()
-	short, _ := k.MaxSecretLen("qg", "oauth-tokens")
-	long, _ := k.MaxSecretLen("qg", "oauth-tokens.a.63")
+	short, _ := k.MaxSecretLen("sakura", "oauth-tokens")
+	long, _ := k.MaxSecretLen("sakura", "oauth-tokens.a.63")
 	if want := short - len(".a.63"); long != want {
 		t.Fatalf("MaxSecretLen for the longer account = %d, want %d", long, want)
 	}
-	if err := newFake("darwin").keyring().Set("qg", "oauth-tokens.a.63", strings.Repeat("a", long+1)); err == nil {
+	if err := newFake("darwin").keyring().Set("sakura", "oauth-tokens.a.63", strings.Repeat("a", long+1)); err == nil {
 		t.Error("Set one byte past the longer account's budget succeeded")
 	}
 }
 
 func TestMaxSecretLenUnboundedOffDarwin(t *testing.T) {
 	for _, goos := range []string{"linux", "windows"} {
-		if n, bounded := newFake(goos).keyring().MaxSecretLen("qg", "oauth-tokens"); bounded || n != 0 {
+		if n, bounded := newFake(goos).keyring().MaxSecretLen("sakura", "oauth-tokens"); bounded || n != 0 {
 			t.Errorf("MaxSecretLen on %s = (%d, %v), want (0, false)", goos, n, bounded)
 		}
 	}
@@ -394,7 +394,7 @@ printf '%s\n' "$*" >> ` + shellQuoteTest(log) + `
 state=` + shellQuoteTest(state) + `
 case "$1" in
 store)
-  [ "$2" = --label ] && [ "$3" = qg ] && [ "$4" = service ] && [ "$6" = account ] || exit 2
+  [ "$2" = --label ] && [ "$3" = sakura ] && [ "$4" = service ] && [ "$6" = account ] || exit 2
   secret=$(cat)
   printf '%s\037%s\037%s\n' "$5" "$7" "$secret" >> "$state"
   ;;
@@ -443,7 +443,7 @@ esac
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"store --label qg service svc account acct",
+		"store --label sakura service svc account acct",
 		"lookup service svc account acct",
 		"clear service svc account acct",
 	} {
@@ -469,7 +469,7 @@ func TestKeyringRealBackendRoundTrip(t *testing.T) {
 		t.Skipf("real keyring backend unavailable: %s is not installed", tool)
 	}
 	k := New()
-	service := "qg-test-real-backend"
+	service := "sakura-test-real-backend"
 	account := fmt.Sprintf("acct-%d-%d", os.Getpid(), time.Now().UnixNano())
 	if err := k.Set(service, account, "real-backend-probe"); err != nil {
 		lower := strings.ToLower(err.Error())

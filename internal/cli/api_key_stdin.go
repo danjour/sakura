@@ -3,9 +3,9 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"io"
 	"os"
+	"sakura/internal/i18n"
 	"strings"
 
 	"golang.org/x/term"

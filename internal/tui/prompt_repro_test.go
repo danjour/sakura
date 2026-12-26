@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
+	"sakura/internal/agent"
+	"sakura/internal/peermsg"
 )
 
 func TestReproCancelRunLosesPermissionDraft(t *testing.T) {

@@ -12,11 +12,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerconnect"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerconnect"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraruntime"
 )
 
 type fakeConnector struct {
@@ -97,9 +97,8 @@ func (f *fakeConnector) Profiles() ([]config.ProviderProfile, error) {
 }
 
 type connectRecorder struct {
-	mu     sync.Mutex
-	built  []config.ProviderProfile
-	opened []string
+	mu    sync.Mutex
+	built []config.ProviderProfile
 }
 
 func (r *connectRecorder) lastBuilt(t *testing.T) config.ProviderProfile {
@@ -119,17 +118,11 @@ func newConnectTestModel(t *testing.T, connector providerconnect.Connector) (mod
 	}
 	recorder := &connectRecorder{}
 	m := newModel(context.Background(), Options{
-		ProviderName:    "qg",
+		ProviderName:    "sakura",
 		ModelName:       "muse-spark-1.3-contributor",
-		ProviderProfile: config.ProviderProfile{Name: "qg", CatalogID: "qg", Model: "muse-spark-1.3-contributor", APIKey: "fixture"},
+		ProviderProfile: config.ProviderProfile{Name: "sakura", CatalogID: "sakura", Model: "muse-spark-1.3-contributor", APIKey: "fixture"},
 		Connector:       connector,
-		OpenBrowser: func(ctx context.Context, url string) error {
-			recorder.mu.Lock()
-			defer recorder.mu.Unlock()
-			recorder.opened = append(recorder.opened, url)
-			return nil
-		},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			recorder.mu.Lock()
 			defer recorder.mu.Unlock()
 			recorder.built = append(recorder.built, profile)
@@ -158,7 +151,7 @@ func connectView(t *testing.T, m model) string {
 }
 
 func TestConnectWithoutConnectorExplainsAvailability(t *testing.T) {
-	m := newModel(context.Background(), Options{ProviderName: "qg", ModelName: "muse-spark-1.3-contributor"})
+	m := newModel(context.Background(), Options{ProviderName: "sakura", ModelName: "muse-spark-1.3-contributor"})
 	for _, input := range []string{"/connect", "/login", "/providers"} {
 		next, cmd := connectSubmit(t, m, input)
 		if cmd != nil || next.providerPanel != nil {
@@ -166,7 +159,7 @@ func TestConnectWithoutConnectorExplainsAvailability(t *testing.T) {
 		}
 		text := transcriptText(next.transcript)
 		assertContains(t, text, "não está disponível nesta sessão")
-		assertContains(t, text, "qg login")
+		assertContains(t, text, "/connect")
 		assertNotContains(t, text, "exclusivamente")
 	}
 }
@@ -175,7 +168,7 @@ func TestConnectAPIKeyIsMaskedAndSwitchesActiveProvider(t *testing.T) {
 	const secret = "sk-test-secret-123"
 	connector := &fakeConnector{options: []providerconnect.Option{{CatalogID: "openai", Name: "OpenAI", APIKey: true}}}
 	m, recorder := newConnectTestModel(t, connector)
-	m.savedProviders = []config.ProviderProfile{{Name: "env-qg", CatalogID: "qg", Model: "muse-spark-1.3-contributor", APIKeyEnv: "QG_API_KEY"}}
+	m.savedProviders = []config.ProviderProfile{{Name: "env-sakura", CatalogID: "sakura", Model: "muse-spark-1.3-contributor", APIKeyEnv: "SAKURA_API_KEY"}}
 	m, _ = connectSubmit(t, m, "/connect openai")
 	if m.providerPanel == nil || m.providerPanel.step != providerStepKey {
 		t.Fatalf("API-key provider should open the key prompt, got %#v", m.providerPanel)
@@ -208,7 +201,7 @@ func TestConnectAPIKeyIsMaskedAndSwitchesActiveProvider(t *testing.T) {
 	if _, ok := m.savedProviderByName("openai"); !ok {
 		t.Fatal("saved providers were not refreshed from the connector")
 	}
-	if _, ok := m.savedProviderByName("env-qg"); !ok {
+	if _, ok := m.savedProviderByName("env-sakura"); !ok {
 		t.Fatal("a provider the connector does not manage must stay available after the refresh")
 	}
 	text := transcriptText(m.transcript)
@@ -296,10 +289,10 @@ func TestConnectingAnOfficialClientThatIsNotSignedInShowsWhatToDo(t *testing.T) 
 func providerPanelTestConnector() *fakeConnector {
 	return &fakeConnector{
 		statuses: []providerconnect.ProviderStatus{
-			{Name: "corp", CatalogID: "qg", Label: "Corp Gateway", Method: providerconnect.MethodOAuth, State: providerconnect.StateConnected, Model: "corp-model"},
+			{Name: "corp", CatalogID: "sakura", Label: "Corp Gateway", Method: providerconnect.MethodOAuth, State: providerconnect.StateConnected, Model: "corp-model"},
 			{Name: "openrouter", CatalogID: "openrouter", Label: "OpenRouter", Method: providerconnect.MethodAPIKey, State: providerconnect.StateExpired, Model: "openai/gpt-4.1"},
 		},
-		profiles: []config.ProviderProfile{{Name: "corp", CatalogID: "qg", BaseURL: "https://corp.example.com/v1", AuthMethod: config.AuthMethodOAuth, Model: "corp-model"}},
+		profiles: []config.ProviderProfile{{Name: "corp", CatalogID: "sakura", BaseURL: "https://corp.example.com/v1", AuthMethod: config.AuthMethodOAuth, Model: "corp-model"}},
 	}
 }
 
@@ -344,7 +337,7 @@ func TestProvidersPanelListsStatusesAndDisconnectsAfterConfirm(t *testing.T) {
 	if len(m.providerPanel.rows) != 1 {
 		t.Fatalf("rows after disconnect = %#v", m.providerPanel.rows)
 	}
-	if m.providerName != "qg" {
+	if m.providerName != "sakura" {
 		t.Fatalf("disconnecting another provider changed the session to %q", m.providerName)
 	}
 }
@@ -354,7 +347,7 @@ func TestProvidersPanelDisconnectingActiveProviderKeepsSessionAndWarns(t *testin
 	m, _ := newConnectTestModel(t, connector)
 	m.providerName = "corp"
 	m.modelName = "corp-model"
-	m.providerProfile = config.ProviderProfile{Name: "corp", CatalogID: "qg", BaseURL: "https://corp.example.com/v1", AuthMethod: config.AuthMethodOAuth, Model: "corp-model"}
+	m.providerProfile = config.ProviderProfile{Name: "corp", CatalogID: "sakura", BaseURL: "https://corp.example.com/v1", AuthMethod: config.AuthMethodOAuth, Model: "corp-model"}
 	m = openProvidersPanel(t, m)
 	assertContains(t, connectView(t, m), "● ativo")
 
@@ -416,11 +409,11 @@ func multiProfilePickerModel(t *testing.T) (model, *connectRecorder) {
 		ProviderProfile: config.ProviderProfile{Name: "openrouter", CatalogID: "openrouter", Model: "openai/gpt-4.1", APIKey: "fixture"},
 		SavedProviders: []config.ProviderProfile{
 			{Name: "openrouter", CatalogID: "openrouter", Model: "openai/gpt-4.1", APIKeyStored: true},
-			{Name: "corp", CatalogID: "qg", BaseURL: "https://corp.example.com/v1", AuthMethod: config.AuthMethodOAuth, Model: "corp-model"},
+			{Name: "corp", CatalogID: "sakura", BaseURL: "https://corp.example.com/v1", AuthMethod: config.AuthMethodOAuth, Model: "corp-model"},
 			{Name: "work", CatalogID: "custom", BaseURL: "https://llm.work.test/v1", Model: "coder", APIKey: "fixture"},
 			{Name: "home", CatalogID: "custom", BaseURL: "https://llm.home.test/v1", Model: "coder", APIKey: "fixture"},
 		},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			recorder.mu.Lock()
 			defer recorder.mu.Unlock()
 			recorder.built = append(recorder.built, profile)
@@ -531,7 +524,7 @@ func TestModelSwitchKeepsCustomEndpointCredentialsOnTheEndpoint(t *testing.T) {
 		ProviderName:    "groq",
 		ModelName:       "proxy-model",
 		ProviderProfile: config.ProviderProfile{Name: "groq", CatalogID: "custom", ProviderKind: config.ProviderKindOpenAICompatible, BaseURL: "https://proxy.example/v1", Model: "proxy-model", APIKeyStored: true},
-		NewProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			recorder.mu.Lock()
 			defer recorder.mu.Unlock()
 			recorder.built = append(recorder.built, profile)

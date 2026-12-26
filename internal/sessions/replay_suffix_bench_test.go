@@ -16,7 +16,7 @@ func BenchmarkReadRehydratedEventsCompaction(b *testing.B) {
 			b.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
 			b.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
 			store := NewStore(StoreOptions{RootDir: filepath.Join(root, "sessions")})
-			session, err := store.Create(CreateInput{SessionID: fmt.Sprintf("qg_rehydrate_bench_%d", compactions), Title: "rehydrate benchmark", Cwd: "/home/user/workspace/project", ModelID: "claude-sonnet-4-6", Provider: "anthropic"})
+			session, err := store.Create(CreateInput{SessionID: fmt.Sprintf("sakura_rehydrate_bench_%d", compactions), Title: "rehydrate benchmark", Cwd: "/home/user/workspace/project", ModelID: "claude-sonnet-4-6", Provider: "anthropic"})
 			if err != nil {
 				b.Fatalf("Create session: %v", err)
 			}

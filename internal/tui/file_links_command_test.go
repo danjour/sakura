@@ -143,7 +143,7 @@ func TestCommandQueryIsSkippedOutsideGhostty(t *testing.T) {
 			calls := withSystemCommand(t, true)
 
 			if commandHeldAtClick() {
-				t.Fatal("fora do Ghostty o Cmd+clique segue o terminal, não o qg")
+				t.Fatal("fora do Ghostty o Cmd+clique segue o terminal, não o sakura")
 			}
 			if *calls != 0 {
 				t.Fatalf("consultou o sistema %d vezes fora do Ghostty, want 0", *calls)

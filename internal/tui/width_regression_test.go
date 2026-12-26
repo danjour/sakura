@@ -17,7 +17,7 @@ func TestBatchOneLayoutFitsRequiredWidths(t *testing.T) {
 		for _, altScreen := range []bool{false, true} {
 			for _, modelName := range []string{"model-short", "model-" + strings.Repeat("界", 80), ""} {
 				t.Run(fmt.Sprintf("%d/alt=%t/model=%d", width, altScreen, len(modelName)), func(t *testing.T) {
-					m := newModel(context.Background(), Options{Cwd: "/workspace/qg", ProviderName: "ollama-cloud", ModelName: modelName, AltScreen: altScreen})
+					m := newModel(context.Background(), Options{Cwd: "/workspace/sakura", ProviderName: "ollama-cloud", ModelName: modelName, AltScreen: altScreen})
 					m.width, m.height = width, 40
 					m.gitBranch = "feat/tui-assistant-response-cleanup"
 					title := plainRender(t, m.titleBar(width))
@@ -31,14 +31,12 @@ func TestBatchOneLayoutFitsRequiredWidths(t *testing.T) {
 							}
 						}
 					}
-					if got, want := len(strings.Split(title, "\n")), m.titleBarRows(width); got != want {
+					if got, want := len(strings.Split(title, "\n")), titleBarRows; got != want {
 						t.Fatalf("header lines = %d, want %d: %q", got, want, title)
 					}
 					assertNotContains(t, title, "ollama-cloud")
 					assertNotContains(t, title, "model-")
-					if m.emptyStateTier(width) != brandTierCard {
-						assertNotContains(t, empty, "model-")
-					}
+					assertNotContains(t, empty, "model-")
 					if modelName == "" {
 						assertContains(t, top, "sem modelo")
 					} else {
@@ -54,19 +52,8 @@ func TestBatchOneLayoutFitsRequiredWidths(t *testing.T) {
 }
 
 func TestTitleBarWithoutBranchOmitsWorkspace(t *testing.T) {
-	m := model{cwd: "/workspace/qg"}
+	m := model{cwd: "/workspace/sakura"}
 	for _, width := range []int{40, 57, 58, 79, 80, 99, 100, 120} {
-		assertNotContains(t, plainRender(t, m.titleBar(width)), "/workspace/qg")
-	}
-}
-
-func TestEmptyStateOrientationKeepsContextWithoutModel(t *testing.T) {
-	m := model{appVersion: "1.2.3", cwd: "/workspace/qg", gitBranch: "main", modelName: "model-only-at-composer"}
-	if got := plainRender(t, m.emptyStateOrientation()); got != "v1.2.3  ·  main" {
-		t.Fatalf("orientation = %q", got)
-	}
-	m.appVersion, m.cwd, m.gitBranch = "", "", ""
-	if got := m.emptyStateOrientation(); got != "" {
-		t.Fatalf("model alone must not create orientation: %q", got)
+		assertNotContains(t, plainRender(t, m.titleBar(width)), "/workspace/sakura")
 	}
 }

@@ -12,9 +12,9 @@ func TestConfigStoreConcurrentProcessesDoNotLoseHooks(t *testing.T) {
 	if testing.Short() {
 		t.Skip("spawns processes")
 	}
-	if os.Getenv("QG_HOOKS_HELPER_PATH") != "" {
-		helperPath := os.Getenv("QG_HOOKS_HELPER_PATH")
-		hookID := os.Getenv("QG_HOOKS_HELPER_ID")
+	if os.Getenv("SAKURA_HOOKS_HELPER_PATH") != "" {
+		helperPath := os.Getenv("SAKURA_HOOKS_HELPER_PATH")
+		hookID := os.Getenv("SAKURA_HOOKS_HELPER_ID")
 		store, err := NewConfigStore(StoreOptions{ConfigPath: helperPath})
 		if err != nil {
 			os.Exit(3)
@@ -48,8 +48,8 @@ func TestConfigStoreConcurrentProcessesDoNotLoseHooks(t *testing.T) {
 
 	child := exec.Command(os.Args[0], "-test.run=^TestConfigStoreConcurrentProcessesDoNotLoseHooks$")
 	child.Env = append(os.Environ(),
-		"QG_HOOKS_HELPER_PATH="+path,
-		"QG_HOOKS_HELPER_ID=child-hook",
+		"SAKURA_HOOKS_HELPER_PATH="+path,
+		"SAKURA_HOOKS_HELPER_ID=child-hook",
 	)
 	childDone := make(chan error, 1)
 	if err := child.Start(); err != nil {

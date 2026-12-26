@@ -3,18 +3,14 @@ package cli
 import (
 	"bytes"
 	"context"
-	"errors"
-	"io"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/providerhealth"
+	"sakura/internal/tui"
 )
 
 func TestSetupMissingCredentialEnv(t *testing.T) {
@@ -27,10 +23,10 @@ func TestSetupMissingCredentialEnv(t *testing.T) {
 		{
 			name: "catalog provider",
 			profile: config.ProviderProfile{
-				Name:      "qg",
-				CatalogID: "qg",
+				Name:      "sakura",
+				CatalogID: "sakura",
 			},
-			wantEnv: "QUEBRAGALHO_API_KEY",
+			wantEnv: "SAKURA_API_KEY",
 			want:    true,
 		},
 		{
@@ -91,42 +87,16 @@ func TestSetupMissingCredentialEnv(t *testing.T) {
 	}
 }
 
-func TestSetupProviderOptionsOfferOnlyCatalogKeyProviders(t *testing.T) {
-	options := setupProviderOptions()
-	got := make([]string, 0, len(options))
-	for _, option := range options {
-		got = append(got, option.ID)
-	}
-
-	want := make([]string, 0)
-	for _, descriptor := range providercatalog.All() {
-		if providercatalog.RuntimeSupported(descriptor) && descriptor.APIKey && !descriptor.CustomBaseURL {
-			want = append(want, descriptor.ID)
-		}
-	}
-
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("setupProviderOptions IDs = %#v, want the runtime-supported key providers with a fixed endpoint %#v", got, want)
-	}
-	for _, excluded := range []string{"bedrock", "vertex", "custom"} {
-		for _, id := range got {
-			if id == excluded {
-				t.Fatalf("setupProviderOptions included unsupported provider %q in %#v", excluded, got)
-			}
-		}
-	}
-}
-
 func TestSaveSetupProviderStoresPastedAPIKey(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
-	configPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 
 	result, err := saveSetupProvider(appDeps{
 		userConfigPath: func() (string, error) {
 			return configPath, nil
 		},
 	}, tui.SetupSelection{
-		CatalogID: "qg",
+		CatalogID: "sakura",
 		Model:     "muse-spark-1.3-contributor",
 		APIKey:    "sk-pasted-secret",
 	}, setupSaveOptions{})
@@ -142,8 +112,8 @@ func TestSaveSetupProviderStoresPastedAPIKey(t *testing.T) {
 	}
 
 	cfg := readFileConfig(t, configPath)
-	if cfg.ActiveProvider != "qg" {
-		t.Fatalf("ActiveProvider = %q, want qg", cfg.ActiveProvider)
+	if cfg.ActiveProvider != "sakura" {
+		t.Fatalf("ActiveProvider = %q, want sakura", cfg.ActiveProvider)
 	}
 	if len(cfg.Providers) != 1 {
 		t.Fatalf("Providers = %#v, want one provider", cfg.Providers)
@@ -158,20 +128,20 @@ func TestSaveSetupProviderStoresPastedAPIKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if key, ok, _ := store.Get("qg"); !ok || key != "sk-pasted-secret" {
+	if key, ok, _ := store.Get("sakura"); !ok || key != "sk-pasted-secret" {
 		t.Fatalf("stored key = %q,%v; want sk-pasted-secret in the credential store", key, ok)
 	}
 }
 
 func TestSaveSetupProviderStoresCustomEndpointSelection(t *testing.T) {
-	configPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 
 	result, err := saveSetupProvider(appDeps{
 		userConfigPath: func() (string, error) {
 			return configPath, nil
 		},
 	}, tui.SetupSelection{
-		CatalogID: "qg",
+		CatalogID: "sakura",
 		Name:      "minimax",
 		BaseURL:   "https://api.minimax.io/v1",
 		Model:     "MiniMax-M3",
@@ -198,8 +168,8 @@ func TestSaveSetupProviderStoresCustomEndpointSelection(t *testing.T) {
 		t.Fatalf("Providers = %#v, want one provider", cfg.Providers)
 	}
 	profile := cfg.Providers[0]
-	if profile.Name != "minimax" || profile.CatalogID != "qg" {
-		t.Fatalf("stored provider identity = %#v, want minimax on the qg catalog", profile)
+	if profile.Name != "minimax" || profile.CatalogID != "sakura" {
+		t.Fatalf("stored provider identity = %#v, want minimax on the sakura catalog", profile)
 	}
 	if profile.BaseURL != "https://api.minimax.io/v1" || profile.Model != "MiniMax-M3" {
 		t.Fatalf("stored provider endpoint/model = %#v", profile)
@@ -207,14 +177,14 @@ func TestSaveSetupProviderStoresCustomEndpointSelection(t *testing.T) {
 }
 
 func TestSaveSetupProviderCLIOptionsOverrideCustomEndpointSelection(t *testing.T) {
-	configPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 
 	result, err := saveSetupProvider(appDeps{
 		userConfigPath: func() (string, error) {
 			return configPath, nil
 		},
 	}, tui.SetupSelection{
-		CatalogID: "qg",
+		CatalogID: "sakura",
 		Name:      "selection-name",
 		BaseURL:   "https://selection.example/v1",
 		Model:     "selection-model",
@@ -264,10 +234,10 @@ func TestVerifySetupProviderDistinguishesMissingFromRejectedKey(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "no API key found") {
 		t.Fatalf("missing key should report 'no API key found', got %v", err)
 	}
-	if !strings.Contains(err.Error(), "QG_API_KEY") || !strings.Contains(err.Error(), "QUEBRAGALHO_API_KEY") || !strings.Contains(err.Error(), "qg setup qg") {
-		t.Fatalf("missing key must cite both gateway env vars and qg setup qg, got %v", err)
+	if !strings.Contains(err.Error(), "--api-key-stdin") {
+		t.Fatalf("missing key must say how to pass one, got %v", err)
 	}
-	if strings.Contains(err.Error(), "qg auth") {
+	if strings.Contains(err.Error(), "sakura auth") {
 		t.Fatalf("missing key must not cite the removed auth commands, got %v", err)
 	}
 	if probed {
@@ -286,19 +256,16 @@ func TestVerifySetupProviderDistinguishesMissingFromRejectedKey(t *testing.T) {
 	}
 }
 
-func TestSetupQGWithAPIKeyFlagStoresKey(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
+func TestSetupWithAPIKeyFlagStoresKey(t *testing.T) {
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.json")
 	deps := appDeps{
 		userConfigPath: func() (string, error) { return configPath, nil },
-		validateLoginKey: func(context.Context, string) error {
-			return nil
-		},
 	}
 
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"setup", "qg", "--api-key", "sk-setup-key"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"setup", "openai", "--api-key", "sk-setup-key"}, &stdout, &stderr, deps)
 	if exitCode != exitSuccess {
 		t.Fatalf("exit = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
@@ -307,7 +274,7 @@ func TestSetupQGWithAPIKeyFlagStoresKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ProviderKeyStoreAt: %v", err)
 	}
-	stored, ok, err := store.Get("qg")
+	stored, ok, err := store.Get("openai")
 	if err != nil || !ok || stored != "sk-setup-key" {
 		t.Fatalf("stored key = (%q, %v, %v), want sk-setup-key", stored, ok, err)
 	}
@@ -315,24 +282,21 @@ func TestSetupQGWithAPIKeyFlagStoresKey(t *testing.T) {
 	if len(cfg.Providers) != 1 || !cfg.Providers[0].APIKeyStored {
 		t.Fatalf("providers = %#v, want one apiKeyStored profile", cfg.Providers)
 	}
-	if cfg.ActiveProvider != "qg" {
-		t.Fatalf("ActiveProvider = %q, want qg", cfg.ActiveProvider)
+	if cfg.ActiveProvider != "openai" {
+		t.Fatalf("ActiveProvider = %q, want openai", cfg.ActiveProvider)
 	}
 }
 
 func TestSetupWarnsWhenKeyStoreFallsBack(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "bogus")
+	t.Setenv("SAKURA_CRED_STORAGE", "bogus")
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.json")
 	deps := appDeps{
 		userConfigPath: func() (string, error) { return configPath, nil },
-		validateLoginKey: func(context.Context, string) error {
-			return nil
-		},
 	}
 
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"setup", "qg", "--api-key", "sk-setup-fallback"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"setup", "openai", "--api-key", "sk-setup-fallback"}, &stdout, &stderr, deps)
 	if exitCode != exitSuccess {
 		t.Fatalf("exit = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
@@ -352,64 +316,14 @@ func TestSetupWarnsWhenKeyStoreFallsBack(t *testing.T) {
 	}
 }
 
-func TestSetupAfterLoginKeepsStoredKey(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
-	dir := t.TempDir()
-	configPath := filepath.Join(dir, "config.json")
-	deps := appDeps{
-		stdin:          strings.NewReader("sk-login-key\n"),
-		userConfigPath: func() (string, error) { return configPath, nil },
-	}
-	deps.validateLoginKey = func(context.Context, string) error { return nil }
-
-	if code := runWithDeps([]string{"login"}, io.Discard, &bytes.Buffer{}, deps); code != exitSuccess {
-		t.Fatalf("login exit = %d, want success", code)
-	}
-	deps.stdin = strings.NewReader("")
-	if code := runWithDeps([]string{"setup", "qg"}, io.Discard, &bytes.Buffer{}, deps); code != exitSuccess {
-		t.Fatalf("setup exit = %d, want success", code)
-	}
-
-	cfg := readLoginConfig(t, configPath)
-	if len(cfg.Providers) != 1 || !cfg.Providers[0].APIKeyStored {
-		t.Fatalf("providers = %#v, want the apiKeyStored marker preserved", cfg.Providers)
-	}
-	store, err := config.ProviderKeyStoreAt(filepath.Dir(configPath))
-	if err != nil {
-		t.Fatalf("ProviderKeyStoreAt: %v", err)
-	}
-	if stored, ok, _ := store.Get("qg"); !ok || stored != "sk-login-key" {
-		t.Fatalf("stored key = (%q, %v), want sk-login-key", stored, ok)
-	}
-}
-
-func TestSetupQGWithInvalidAPIKeySavesNothing(t *testing.T) {
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
-	dir := t.TempDir()
-	configPath := filepath.Join(dir, "config.json")
-	deps := appDeps{
-		userConfigPath: func() (string, error) { return configPath, nil },
-		validateLoginKey: func(context.Context, string) error {
-			return errors.New("the gateway rejected the API key (HTTP 401)")
-		},
-	}
-
+func TestSetupSakuraNeedsAnEndpoint(t *testing.T) {
+	configPath := filepath.Join(t.TempDir(), "config.json")
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"setup", "qg", "--api-key", "sk-invalida"}, &stdout, &stderr, deps)
-	if exitCode == exitSuccess {
-		t.Fatal("setup with an invalid key must fail")
-	}
-	if strings.Contains(stderr.String(), "sk-invalida") {
-		t.Fatalf("stderr leaked the API key: %q", stderr.String())
+	deps := appDeps{userConfigPath: func() (string, error) { return configPath, nil }}
+	if code := runWithDeps([]string{"setup", "sakura", "--api-key", "sk-x"}, &stdout, &stderr, deps); code != exitUsage {
+		t.Fatalf("exit = %d, want %d: %s", code, exitUsage, stderr.String())
 	}
 	if _, err := os.Stat(configPath); !os.IsNotExist(err) {
-		t.Fatalf("config must not be written on validation failure: %v", err)
-	}
-	store, err := config.ProviderKeyStoreAt(dir)
-	if err != nil {
-		t.Fatalf("ProviderKeyStoreAt: %v", err)
-	}
-	if _, ok, _ := store.Get("qg"); ok {
-		t.Fatal("credential store must not hold a key that failed validation")
+		t.Fatalf("config must not be written: %v", err)
 	}
 }

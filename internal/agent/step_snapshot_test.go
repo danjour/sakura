@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 type stepEchoTool struct{}
@@ -27,23 +27,23 @@ func (stepEchoTool) Run(_ context.Context, _ map[string]any) tools.Result {
 func TestRunCallsOnStepMessagesPerStep(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(stepEchoTool{})
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "step_echo"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "step_echo"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
-	var steps [][]qgruntime.Message
+	var steps [][]sakuraruntime.Message
 	result, err := Run(context.Background(), "go", provider, Options{
 		Registry: registry,
 		Cwd:      t.TempDir(),
-		OnStepMessages: func(messages []qgruntime.Message, loaded []string) {
-			cp := append([]qgruntime.Message(nil), messages...)
+		OnStepMessages: func(messages []sakuraruntime.Message, loaded []string) {
+			cp := append([]sakuraruntime.Message(nil), messages...)
 			steps = append(steps, cp)
 		},
 	})
@@ -59,7 +59,7 @@ func TestRunCallsOnStepMessagesPerStep(t *testing.T) {
 	}
 	foundTool := false
 	for _, m := range last {
-		if m.Role == qgruntime.MessageRoleTool && m.ToolCallID == "c1" {
+		if m.Role == sakuraruntime.MessageRoleTool && m.ToolCallID == "c1" {
 			foundTool = true
 		}
 	}

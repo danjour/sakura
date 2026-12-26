@@ -58,7 +58,7 @@ func TestWriteClipboardTempPrivateDir(t *testing.T) {
 	defer os.Remove(path)
 
 	if got := filepath.Dir(path); got != mustClipboardTempDir(t) {
-		t.Fatalf("temporário fora da pasta privada do qg: %q", got)
+		t.Fatalf("temporário fora da pasta privada do sakura: %q", got)
 	}
 	if runtime.GOOS != "windows" {
 		if info, err := os.Stat(path); err != nil || info.Mode().Perm()&0o077 != 0 {

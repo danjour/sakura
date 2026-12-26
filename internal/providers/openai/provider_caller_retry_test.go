@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
 )
 
 func flakyStatusServer(t *testing.T, failures int32, status int, headers map[string]string) (*httptest.Server, *int32) {
@@ -47,11 +47,11 @@ func testProvider(t *testing.T, server *httptest.Server) *Provider {
 
 func TestStreamCompletionWithoutMarkerKeepsInternalRetry(t *testing.T) {
 	server, hits := flakyStatusServer(t, 2, http.StatusServiceUnavailable, nil)
-	stream, err := testProvider(t, server).StreamCompletion(context.Background(), qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
-	collected := qgruntime.CollectStream(context.Background(), stream)
+	collected := sakuraruntime.CollectStream(context.Background(), stream)
 	if collected.Error != "" {
 		t.Fatalf("two 503s must be absorbed internally, got %q", collected.Error)
 	}
@@ -66,11 +66,11 @@ func TestStreamCompletionWithoutMarkerKeepsInternalRetry(t *testing.T) {
 func TestStreamCompletionWithMarkerMakesOneAttempt(t *testing.T) {
 	server, hits := flakyStatusServer(t, 99, http.StatusServiceUnavailable, nil)
 	ctx := providerio.WithCallerRetry(context.Background())
-	stream, err := testProvider(t, server).StreamCompletion(ctx, qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(ctx, sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
-	collected := qgruntime.CollectStream(ctx, stream)
+	collected := sakuraruntime.CollectStream(ctx, stream)
 	if collected.Error == "" {
 		t.Fatal("want the 503 surfaced, got success")
 	}
@@ -82,14 +82,14 @@ func TestStreamCompletionWithMarkerMakesOneAttempt(t *testing.T) {
 func TestStreamCompletionErrorCarriesStructuredRetryAfter(t *testing.T) {
 	server, _ := flakyStatusServer(t, 99, http.StatusTooManyRequests, map[string]string{"Retry-After": "12"})
 	ctx := providerio.WithCallerRetry(context.Background())
-	stream, err := testProvider(t, server).StreamCompletion(ctx, qgruntime.CompletionRequest{})
+	stream, err := testProvider(t, server).StreamCompletion(ctx, sakuraruntime.CompletionRequest{})
 	if err != nil {
 		t.Fatalf("StreamCompletion: %v", err)
 	}
 	events := readAll(stream)
 	var statusErr *providerio.StatusError
 	for _, event := range events {
-		if event.Type == qgruntime.StreamEventError && errors.As(event.Err, &statusErr) {
+		if event.Type == sakuraruntime.StreamEventError && errors.As(event.Err, &statusErr) {
 			break
 		}
 	}

@@ -3,8 +3,8 @@ package notify
 import "strings"
 
 const (
-	EnvWebhookURL     = "QG_NOTIFY_WEBHOOK_URL"
-	EnvWebhookSummary = "QG_NOTIFY_WEBHOOK_SUMMARY"
+	EnvWebhookURL     = "SAKURA_NOTIFY_WEBHOOK_URL"
+	EnvWebhookSummary = "SAKURA_NOTIFY_WEBHOOK_SUMMARY"
 )
 
 func MaybeAddWebhookSink(n *Notifier, env func(string) string, logf func(format string, args ...any)) {

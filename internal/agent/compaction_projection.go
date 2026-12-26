@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 const (
@@ -23,17 +23,17 @@ const (
 var compactionWordPattern = regexp.MustCompile(`[\p{L}\p{N}]+`)
 
 type compactionProjection struct {
-	messages  []qgruntime.Message
+	messages  []sakuraruntime.Message
 	truncated bool
 }
 
-func projectCompactionInput(messages []qgruntime.Message) compactionProjection {
+func projectCompactionInput(messages []sakuraruntime.Message) compactionProjection {
 	sections := make([]string, 0, len(messages))
 	previousSummary := ""
 	truncated := false
 	for index, message := range messages {
 		switch message.Role {
-		case qgruntime.MessageRoleUser:
+		case sakuraruntime.MessageRoleUser:
 			content := message.Content
 			if marker := strings.Index(content, preservedStateLabel); marker >= 0 {
 				content = content[:marker]
@@ -48,7 +48,7 @@ func projectCompactionInput(messages []qgruntime.Message) compactionProjection {
 			if content = clipInformativeWords(content, compactionUserWordBudget); content != "" {
 				sections = append(sections, fmt.Sprintf("[user #%d]\n%s", index, content))
 			}
-		case qgruntime.MessageRoleAssistant:
+		case sakuraruntime.MessageRoleAssistant:
 			lines := make([]string, 0, 1+len(message.ToolCalls))
 			if content := clipInformativeWords(message.Content, compactionAssistantWordBudget); content != "" {
 				lines = append(lines, content)
@@ -68,7 +68,7 @@ func projectCompactionInput(messages []qgruntime.Message) compactionProjection {
 			if len(lines) > 0 {
 				sections = append(sections, fmt.Sprintf("[assistant #%d]\n%s", index, strings.Join(lines, "\n")))
 			}
-		case qgruntime.MessageRoleTool:
+		case sakuraruntime.MessageRoleTool:
 			name := toolNameForResult(messages, index)
 			mustPreserve := name == "ask_user" || len(message.ChangedFiles) > 0
 			if !mustPreserve && !message.IsError && !isLikelyToolError(message.Content) {
@@ -97,7 +97,7 @@ func projectCompactionInput(messages []qgruntime.Message) compactionProjection {
 		brief = "[previous summary]\n" + previousSummary + "\n\n" + brief
 	}
 	return compactionProjection{
-		messages:  []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: strings.TrimSpace(brief)}},
+		messages:  []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: strings.TrimSpace(brief)}},
 		truncated: truncated,
 	}
 }
@@ -115,7 +115,7 @@ func capCompactionBrief(brief string) (string, bool) {
 	return strings.TrimSpace(head) + marker + strings.TrimSpace(tail), true
 }
 
-func compactionToolCallLine(call qgruntime.ToolCall) string {
+func compactionToolCallLine(call sakuraruntime.ToolCall) string {
 	detail := ""
 	if call.Freeform && call.Name == "apply_patch" {
 		detail = strings.Join(patchPaths(call.Arguments), ", ")

@@ -116,7 +116,7 @@ func Build(ctx context.Context, options BuildOptions) (BuildResult, error) {
 	if output == "" {
 		output = DefaultBuildOutput(rootDir, goos)
 	}
-	if err := buildQG(ctx, rootDir, output, version, goos, goarch); err != nil {
+	if err := buildSakura(ctx, rootDir, output, version, goos, goarch); err != nil {
 		return BuildResult{}, err
 	}
 	return BuildResult{
@@ -201,8 +201,8 @@ func Package(ctx context.Context, options PackageOptions) (PackageResult, error)
 	}
 	stagingDir := filepath.Join(stagingRoot, packageName)
 	archivePath := filepath.Join(releaseDir, archiveName)
-	artifactPath := filepath.Join(rootDir, QGArtifactName(goos))
-	stagedBinaryPath := filepath.Join(stagingDir, QGArtifactName(goos))
+	artifactPath := filepath.Join(rootDir, SakuraArtifactName(goos))
+	stagedBinaryPath := filepath.Join(stagingDir, SakuraArtifactName(goos))
 	helperArtifacts := map[string]string{}
 	if goos == "linux" {
 		helperPath := filepath.Join(rootDir, LinuxSandboxHelperArtifactName(goos))
@@ -227,7 +227,7 @@ func Package(ctx context.Context, options PackageOptions) (PackageResult, error)
 		return PackageResult{}, fmt.Errorf("create release dir: %w", err)
 	}
 
-	if err := buildQG(ctx, rootDir, artifactPath, version, goos, goarch); err != nil {
+	if err := buildSakura(ctx, rootDir, artifactPath, version, goos, goarch); err != nil {
 		return PackageResult{}, err
 	}
 	for name, path := range helperArtifacts {
@@ -264,47 +264,47 @@ func Package(ctx context.Context, options PackageOptions) (PackageResult, error)
 	}, nil
 }
 
-func QGArtifactName(goos string) string {
+func SakuraArtifactName(goos string) string {
 	if goos == "windows" {
-		return "qg.exe"
+		return "sakura.exe"
 	}
-	return "qg"
+	return "sakura"
 }
 
 func LinuxSandboxHelperArtifactName(goos string) string {
 	if goos == "windows" {
-		return "qg-linux-sandbox.exe"
+		return "sakura-linux-sandbox.exe"
 	}
-	return "qg-linux-sandbox"
+	return "sakura-linux-sandbox"
 }
 
 func LinuxSeccompHelperArtifactName(goos string) string {
 	if goos == "windows" {
-		return "qg-seccomp.exe"
+		return "sakura-seccomp.exe"
 	}
-	return "qg-seccomp"
+	return "sakura-seccomp"
 }
 
 func WindowsSandboxCommandRunnerArtifactName(goos string) string {
 	if goos == "windows" {
-		return "qg-windows-command-runner.exe"
+		return "sakura-windows-command-runner.exe"
 	}
-	return "qg-windows-command-runner"
+	return "sakura-windows-command-runner"
 }
 
 func WindowsSandboxSetupArtifactName(goos string) string {
 	if goos == "windows" {
-		return "qg-windows-sandbox-setup.exe"
+		return "sakura-windows-sandbox-setup.exe"
 	}
-	return "qg-windows-sandbox-setup"
+	return "sakura-windows-sandbox-setup"
 }
 
 func DefaultBuildOutput(rootDir string, goos string) string {
-	return filepath.Join(rootDir, QGArtifactName(goos))
+	return filepath.Join(rootDir, SakuraArtifactName(goos))
 }
 
 func BuildLdflags(version string) string {
-	return "-s -w -X github.com/quebragalho-dev/quebragalho-cli/internal/cli.version=" + version
+	return "-s -w -X sakura/internal/cli.version=" + version
 }
 
 func ReleasePlatform(goos string) (string, error) {
@@ -370,7 +370,7 @@ func ReleasePackageName(version string, goos string, goarch string) (string, err
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("qg-v%s-%s-%s", version, platform, arch), nil
+	return fmt.Sprintf("sakura-v%s-%s-%s", version, platform, arch), nil
 }
 
 func ReleaseArchiveName(version string, goos string, goarch string) (string, error) {
@@ -662,36 +662,36 @@ func PackageVersion(rootDir string) (string, error) {
 	return strings.TrimSpace(payload.Version), nil
 }
 
-func buildQG(ctx context.Context, rootDir string, output string, version string, goos string, goarch string) error {
-	return buildGoPackage(ctx, rootDir, output, version, goos, goarch, "./cmd/qg")
+func buildSakura(ctx context.Context, rootDir string, output string, version string, goos string, goarch string) error {
+	return buildGoPackage(ctx, rootDir, output, version, goos, goarch, "./cmd/sakura")
 }
 
 func buildLinuxSandboxHelper(ctx context.Context, rootDir string, output string, goos string, goarch string) error {
 	if goos != "linux" {
 		return nil
 	}
-	return buildGoPackage(ctx, rootDir, output, "", goos, goarch, "./cmd/qg-linux-sandbox")
+	return buildGoPackage(ctx, rootDir, output, "", goos, goarch, "./cmd/sakura-linux-sandbox")
 }
 
 func buildLinuxSeccompHelper(ctx context.Context, rootDir string, output string, goos string, goarch string) error {
 	if goos != "linux" {
 		return nil
 	}
-	return buildGoPackage(ctx, rootDir, output, "", goos, goarch, "./cmd/qg-seccomp")
+	return buildGoPackage(ctx, rootDir, output, "", goos, goarch, "./cmd/sakura-seccomp")
 }
 
 func buildWindowsSandboxCommandRunner(ctx context.Context, rootDir string, output string, goos string, goarch string) error {
 	if goos != "windows" {
 		return nil
 	}
-	return buildGoPackage(ctx, rootDir, output, "", goos, goarch, "./cmd/qg-windows-command-runner")
+	return buildGoPackage(ctx, rootDir, output, "", goos, goarch, "./cmd/sakura-windows-command-runner")
 }
 
 func buildWindowsSandboxSetup(ctx context.Context, rootDir string, output string, goos string, goarch string) error {
 	if goos != "windows" {
 		return nil
 	}
-	return buildGoPackage(ctx, rootDir, output, "", goos, goarch, "./cmd/qg-windows-sandbox-setup")
+	return buildGoPackage(ctx, rootDir, output, "", goos, goarch, "./cmd/sakura-windows-sandbox-setup")
 }
 
 func buildReleaseHelper(ctx context.Context, rootDir string, output string, goos string, goarch string, name string) error {
@@ -739,7 +739,7 @@ func smokeVersion(ctx context.Context, binaryPath string, version string) error 
 		}
 		return fmt.Errorf("smoke release binary: %s", output)
 	}
-	expected := "qg " + version
+	expected := "sakura " + version
 	if output != expected {
 		return fmt.Errorf("expected %s --version to print %s, got %s", filepath.Base(binaryPath), expected, output)
 	}
@@ -760,16 +760,16 @@ func copyPackageFiles(rootDir string, stagingDir string, artifactPath string, st
 			return err
 		}
 	}
-	if err := copyFile(filepath.Join(rootDir, "bin", "qg.js"), filepath.Join(stagingDir, "bin", "qg.js"), 0o755); err != nil {
+	if err := copyFile(filepath.Join(rootDir, "bin", "sakura.js"), filepath.Join(stagingDir, "bin", "sakura.js"), 0o755); err != nil {
 		return err
 	}
 	if goos != "windows" {
-		aliasPath := filepath.Join(stagingDir, "quebragalho")
+		aliasPath := filepath.Join(stagingDir, "sakura")
 		if err := os.Remove(aliasPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
-		if err := os.Symlink("qg", aliasPath); err != nil {
-			return fmt.Errorf("stage quebragalho alias: %w", err)
+		if err := os.Symlink("sakura", aliasPath); err != nil {
+			return fmt.Errorf("stage sakura alias: %w", err)
 		}
 	}
 	for name, source := range helperArtifacts {

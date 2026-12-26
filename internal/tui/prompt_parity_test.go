@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
 
 func TestPromptReplaceResolvesSupersededPrompt(t *testing.T) {

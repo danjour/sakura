@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
+	"sakura/internal/dictation"
 )
 
 type sttPartialMsg struct {

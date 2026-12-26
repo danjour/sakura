@@ -7,9 +7,9 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 func TestWidthTierSegments(t *testing.T) {
@@ -37,7 +37,7 @@ func TestWidthTierSegments(t *testing.T) {
 
 	for _, tc := range cases {
 		m := newModel(context.Background(), Options{
-			Cwd:          "/Users/dev/qg-project-workspace",
+			Cwd:          "/Users/dev/sakura-project-workspace",
 			ProviderName: "anthropic",
 			ModelName:    "muse-spark-1.3-contributor",
 		})
@@ -48,7 +48,7 @@ func TestWidthTierSegments(t *testing.T) {
 		if got := strings.Contains(title, "1M"); got != tc.wantCtx {
 			t.Errorf("width %d: title ctx = %v, want %v (%q)", tc.width, got, tc.wantCtx, title)
 		}
-		if got := strings.Contains(title, "qg-project-workspace"); got != tc.wantCwd {
+		if got := strings.Contains(title, "sakura-project-workspace"); got != tc.wantCwd {
 			t.Errorf("width %d: title cwd = %v, want %v (%q)", tc.width, got, tc.wantCwd, title)
 		}
 
@@ -69,18 +69,12 @@ func TestWidthTierSegments(t *testing.T) {
 		}
 
 		status := plainRender(t, m.statusLine(tc.width))
-		if strings.Contains(status, "interactive") || strings.Contains(status, "muse-spark-1.3-contributor") {
-			t.Errorf("width %d: status should not include surface or model (%q)", tc.width, status)
-		}
 		if !strings.Contains(status, "automático") {
 			t.Errorf("width %d: status should show the permission mode (%q)", tc.width, status)
 		}
 		divider := plainRender(t, m.composerTopBorder(tc.width))
 		if !strings.Contains(divider, "muse-spark-1.3-contributor") {
 			t.Errorf("width %d: composer divider must keep the model label (%q)", tc.width, divider)
-		}
-		if strings.Contains(divider, "automático") {
-			t.Errorf("width %d: composer divider should no longer show the mode (%q)", tc.width, divider)
 		}
 	}
 }
@@ -93,15 +87,12 @@ func TestTinyTierSingleSegmentAndRailLessCards(t *testing.T) {
 	if !strings.Contains(status, "automático") {
 		t.Fatalf("tiny status = %q, want the permission-mode chip", status)
 	}
-	if strings.Contains(status, "anthropic") || strings.Contains(status, "muse-spark-1.3-contributor") {
-		t.Fatalf("tiny status = %q, want mode only (no provider/model)", status)
+	if strings.Contains(status, "anthropic") {
+		t.Fatalf("tiny status = %q, want no provider", status)
 	}
 	divider := plainRender(t, m.composerTopBorder(40))
-	if !strings.Contains(divider, "muse-spark-1.3-contributor") {
+	if !strings.Contains(divider, "muse-spark") {
 		t.Fatalf("tiny composer divider = %q, want the model label", divider)
-	}
-	if strings.Contains(divider, "automático") {
-		t.Fatalf("tiny composer divider = %q, mode should have moved to the status line", divider)
 	}
 
 	row := transcriptRow{kind: rowToolResult, id: "c", tool: "grep", status: tools.StatusOK, detail: "a.go:1: x"}
@@ -113,41 +104,13 @@ func TestTinyTierSingleSegmentAndRailLessCards(t *testing.T) {
 	}
 }
 
-func TestTitleBarKeepsBranchWithoutWorkspaceOrModel(t *testing.T) {
-	m := newModel(context.Background(), Options{
-		Cwd:          "/workspace/qg",
-		ProviderName: "ollama-cloud",
-		ModelName:    "cogito-2.1:671b-extra-long-model-name-beyond-forty-columns",
-	})
-	m.gitBranch = "feat/tui-assistant-response-cleanup"
-
-	got := plainRender(t, m.titleBar(108))
-	for _, want := range []string{"", "feat/tui-assistant-response-cleanup"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("title bar = %q, missing %q", got, want)
-		}
-	}
-	if strings.Contains(got, "ollama-cloud") || strings.Contains(got, "cogito-2.1") || strings.Contains(got, " 0 ") {
-		t.Fatalf("title bar = %q, should not include old badge", got)
-	}
-	for index, line := range strings.Split(got, "\n") {
-		if width := lipgloss.Width(line); width > 108 {
-			t.Fatalf("title line %d width = %d, want <= 108: %q", index, width, line)
-		}
-	}
-}
-
-func TestComposerDividerRendersMetaAtExactFit(t *testing.T) {
-	m := newModel(context.Background(), Options{
-		ModelName:      "gpt-4o",
-		PermissionMode: agent.PermissionModeAsk,
-	})
-	meta := qgTheme.muted.Render("gpt-4o")
-	width := lipgloss.Width(meta) + 4
-
+func TestComposerBorderRendersModelAtExactFit(t *testing.T) {
+	m := newModel(context.Background(), Options{ModelName: "gpt-4o", PermissionMode: agent.PermissionModeAsk})
+	mode, _ := m.modeLabel()
+	width := lipgloss.Width(mode+statusSeparator+"gpt-4o") + 6
 	got := plainRender(t, m.composerTopBorder(width))
-	if !strings.Contains(got, "gpt-4o") {
-		t.Fatalf("exact-fit composer top border = %q, want the model label", got)
+	if want := "╭─ " + mode + statusSeparator + "gpt-4o ─╮"; got != want {
+		t.Fatalf("exact-fit border = %q, want %q", got, want)
 	}
 }
 
@@ -155,7 +118,7 @@ func TestViewNeverExceedsTerminalWidth(t *testing.T) {
 	diff := "+++ b/a.go\n@@ -1,1 +1,1 @@\n-old line that is reasonably long for the card\n+new line that is reasonably long for the card"
 	for _, width := range []int{24, 40, 58, 70, 80, 100, 120} {
 		m := newModel(context.Background(), Options{
-			Cwd:          "/Users/dev/qg-project-workspace",
+			Cwd:          "/Users/dev/sakura-project-workspace",
 			ProviderName: "anthropic",
 			ModelName:    "muse-spark-1.3-contributor",
 		})
@@ -171,7 +134,7 @@ func TestViewNeverExceedsTerminalWidth(t *testing.T) {
 		m.transcript = append(m.transcript,
 			transcriptRow{kind: rowUser, text: "please change the longest line in the file to something even longer than before"},
 			transcriptRow{kind: rowToolCall, id: "c1", tool: "grep", detail: "internal/cli", arg: "RegisterFlag|flag\\."},
-			transcriptRow{kind: rowToolResult, id: "c1", tool: "grep", status: tools.StatusOK, detail: "internal/cli/root.go:41: fs := flag.NewFlagSet(\"qg\", flag.ContinueOnError)"},
+			transcriptRow{kind: rowToolResult, id: "c1", tool: "grep", status: tools.StatusOK, detail: "internal/cli/root.go:41: fs := flag.NewFlagSet(\"sakura\", flag.ContinueOnError)"},
 			transcriptRow{kind: rowToolResult, id: "c2", tool: "edit_file", status: tools.StatusOK, detail: diff},
 			transcriptRow{kind: rowSystem, text: "Mode set to ask."},
 			transcriptRow{kind: rowAskUser, id: "ask1", text: "ask_user: which of these very long alternative naming schemes should the new flag adopt", detail: "1. choose between --version and --print-version  (--version, --print-version, keep both and alias them)"},
@@ -193,7 +156,7 @@ var permissionEventLongDetailFixture = agent.PermissionEvent{
 	Action:         agent.PermissionActionPrompt,
 	Permission:     "prompt",
 	PermissionMode: agent.PermissionModeAsk,
-	SideEffect:     "runs `go test ./... -timeout 600s` in /Users/dev/qg-project-workspace with network access",
+	SideEffect:     "runs `go test ./... -timeout 600s` in /Users/dev/sakura-project-workspace with network access",
 	Reason:         "command writes outside the workspace and downloads modules from the network proxy",
 	Risk:           sandbox.Risk{Level: sandbox.RiskMedium},
 }

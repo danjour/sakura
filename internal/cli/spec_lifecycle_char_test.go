@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sessions"
 )
 
 func TestSpecLifecycleCharCLIRefusals(t *testing.T) {
@@ -28,7 +28,7 @@ func TestSpecLifecycleCharCLIRefusals(t *testing.T) {
 		t.Fatal("reject of approved+impl must fail")
 	} else {
 		combined := stdout.String() + stderr.String()
-		if !strings.Contains(combined, "qg spec reject cannot reject an approved spec with an implementation session") {
+		if !strings.Contains(combined, "sakura spec reject cannot reject an approved spec with an implementation session") {
 			t.Fatalf("reject message changed: %q", combined)
 		}
 	}
@@ -44,7 +44,7 @@ func TestSpecLifecycleCharCLIRefusals(t *testing.T) {
 		t.Fatal("approve of rejected must fail")
 	} else {
 		combined := astdout.String() + astderr.String()
-		if !strings.Contains(combined, "qg spec approve cannot approve a rejected spec") {
+		if !strings.Contains(combined, "sakura spec approve cannot approve a rejected spec") {
 			t.Fatalf("approve message changed: %q", combined)
 		}
 	}

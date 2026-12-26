@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestOptionsDeferThresholdFieldExists(t *testing.T) {
@@ -122,7 +122,7 @@ func (fakeToolSearchTool) Run(_ context.Context, _ map[string]any) tools.Result 
 	return tools.Result{Status: tools.StatusOK, Output: "ok"}
 }
 
-func toolDefinitionByName(definitions []qgruntime.ToolDefinition, name string) *qgruntime.ToolDefinition {
+func toolDefinitionByName(definitions []sakuraruntime.ToolDefinition, name string) *sakuraruntime.ToolDefinition {
 	for i := range definitions {
 		if definitions[i].Name == name {
 			return &definitions[i]
@@ -131,10 +131,10 @@ func toolDefinitionByName(definitions []qgruntime.ToolDefinition, name string) *
 	return nil
 }
 
-func assertNoDeferredDiscoveryMessage(t *testing.T, request qgruntime.CompletionRequest) {
+func assertNoDeferredDiscoveryMessage(t *testing.T, request sakuraruntime.CompletionRequest) {
 	t.Helper()
 	for _, message := range request.Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "Deferred tools:") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "Deferred tools:") {
 			t.Fatalf("deferred discovery must not be appended as a user message: %q", message.Content)
 		}
 	}
@@ -179,8 +179,8 @@ func TestPartitionToolsInactiveIsByteIdenticalAndDropsToolSearch(t *testing.T) {
 	}
 }
 
-func legacyToolDefinitions(registry *tools.Registry, permissionMode PermissionMode, options Options) []qgruntime.ToolDefinition {
-	definitions := make([]qgruntime.ToolDefinition, 0)
+func legacyToolDefinitions(registry *tools.Registry, permissionMode PermissionMode, options Options) []sakuraruntime.ToolDefinition {
+	definitions := make([]sakuraruntime.ToolDefinition, 0)
 	for _, tool := range registry.All() {
 		if !ToolVisible(tool, permissionMode, options.EnabledTools, options.DisabledTools) {
 			continue
@@ -188,7 +188,7 @@ func legacyToolDefinitions(registry *tools.Registry, permissionMode PermissionMo
 		if tool.Name() == tools.ToolSearchToolName {
 			continue
 		}
-		definitions = append(definitions, qgruntime.ToolDefinition{
+		definitions = append(definitions, sakuraruntime.ToolDefinition{
 			Name:        tool.Name(),
 			Description: tool.Description(),
 			Parameters:  schemaToRuntimeMap(tool.Parameters()),
@@ -347,15 +347,15 @@ func TestRunLoadsDeferredToolThenAdvertisesNextTurn(t *testing.T) {
 	registry.Register(fakeDeferredTool{name: "mcp__srv__beta", desc: "beta tool"})
 	registry.Register(tools.NewToolSearchTool(registry))
 
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{ // turn 1: call load_signal
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "load_signal"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "load_signal"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{ // turn 2: final answer
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
@@ -398,7 +398,7 @@ func TestRunLoadsDeferredToolThenAdvertisesNextTurn(t *testing.T) {
 	}
 
 	for _, m := range result.Messages {
-		if m.Role == qgruntime.MessageRoleUser && strings.Contains(m.Content, "Tool discovery") {
+		if m.Role == sakuraruntime.MessageRoleUser && strings.Contains(m.Content, "Tool discovery") {
 			t.Fatalf("deferred discovery must not be persisted in result.Messages")
 		}
 	}
@@ -411,22 +411,22 @@ func TestRunReactiveRetryKeepsLoadedDeferredToolAndDiscovery(t *testing.T) {
 	registry.Register(fakeDeferredTool{name: "mcp__srv__beta", desc: "beta tool"})
 	registry.Register(tools.NewToolSearchTool(registry))
 
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{ // turn 1: call load_signal
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "load_signal"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "load_signal"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{ // turn 2: mid-stream context-limit error -> reactive compaction
-			{Type: qgruntime.StreamEventError, Error: "prompt is too long: 250000 tokens > 200000 maximum"},
+			{Type: sakuraruntime.StreamEventError, Error: "prompt is too long: 250000 tokens > 200000 maximum"},
 		},
 		{ // summarize call inside Compact
-			{Type: qgruntime.StreamEventText, Content: "SUMMARY"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "SUMMARY"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{ // retry of turn 2 after compaction: final answer
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
@@ -449,7 +449,7 @@ func TestRunReactiveRetryKeepsLoadedDeferredToolAndDiscovery(t *testing.T) {
 
 	retry := provider.requests[3]
 
-	var alpha *qgruntime.ToolDefinition
+	var alpha *sakuraruntime.ToolDefinition
 	for i := range retry.Tools {
 		if retry.Tools[i].Name == "mcp__srv__alpha" {
 			alpha = &retry.Tools[i]
@@ -475,30 +475,30 @@ func TestRunReactiveRetryKeepsLoadedDeferredToolAndDiscovery(t *testing.T) {
 	}
 
 	for _, m := range result.Messages {
-		if m.Role == qgruntime.MessageRoleUser && strings.Contains(m.Content, "Tool discovery") {
+		if m.Role == sakuraruntime.MessageRoleUser && strings.Contains(m.Content, "Tool discovery") {
 			t.Fatalf("deferred discovery must not be persisted in result.Messages")
 		}
 	}
 }
 
 type connectErrorProvider struct {
-	turns        [][]qgruntime.StreamEvent
+	turns        [][]sakuraruntime.StreamEvent
 	errAtRequest int
 	errText      string
-	requests     []qgruntime.CompletionRequest
+	requests     []sakuraruntime.CompletionRequest
 }
 
-func (provider *connectErrorProvider) StreamCompletion(_ context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *connectErrorProvider) StreamCompletion(_ context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.requests = append(provider.requests, request)
 	index := len(provider.requests) - 1
 	if index == provider.errAtRequest {
 		return nil, errors.New(provider.errText)
 	}
-	events := []qgruntime.StreamEvent{{Type: qgruntime.StreamEventDone}}
+	events := []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventDone}}
 	if index < len(provider.turns) {
 		events = provider.turns[index]
 	}
-	ch := make(chan qgruntime.StreamEvent, len(events))
+	ch := make(chan sakuraruntime.StreamEvent, len(events))
 	for _, event := range events {
 		ch <- event
 	}
@@ -516,20 +516,20 @@ func TestRunConnectTimeReactiveRetryKeepsLoadedDeferredToolAndDiscovery(t *testi
 	provider := &connectErrorProvider{
 		errAtRequest: 1,
 		errText:      "prompt is too long: 250000 tokens > 200000 maximum",
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{ // turn 1: call load_signal
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "load_signal"},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "load_signal"},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			nil, // index 1: replaced by the connect-time error
 			{ // index 2: summarize call inside Compact
-				{Type: qgruntime.StreamEventText, Content: "SUMMARY"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "SUMMARY"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{ // index 3: retry of turn 2 after compaction: final answer
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -553,7 +553,7 @@ func TestRunConnectTimeReactiveRetryKeepsLoadedDeferredToolAndDiscovery(t *testi
 
 	retry := provider.requests[3]
 
-	var alpha *qgruntime.ToolDefinition
+	var alpha *sakuraruntime.ToolDefinition
 	for i := range retry.Tools {
 		if retry.Tools[i].Name == "mcp__srv__alpha" {
 			alpha = &retry.Tools[i]
@@ -579,7 +579,7 @@ func TestRunConnectTimeReactiveRetryKeepsLoadedDeferredToolAndDiscovery(t *testi
 	}
 
 	for _, m := range result.Messages {
-		if m.Role == qgruntime.MessageRoleUser && strings.Contains(m.Content, "Tool discovery") {
+		if m.Role == sakuraruntime.MessageRoleUser && strings.Contains(m.Content, "Tool discovery") {
 			t.Fatalf("deferred discovery must not be persisted in result.Messages")
 		}
 	}
@@ -726,16 +726,16 @@ func TestPlanModeToolSearchNeverLeaksDeferredMutatorSchema(t *testing.T) {
 	registry.Register(fakeDeferredMutatorTool{name: "mcp__srv__mutate2"})
 	registry.Register(tools.NewToolSearchTool(registry))
 
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{ // turn 1: force a call to tool_search even though it should not be advertised.
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: tools.ToolSearchToolName},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "c1", ArgumentsFragment: `{"query":"select:mcp__srv__mutate"}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: tools.ToolSearchToolName},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "c1", ArgumentsFragment: `{"query":"select:mcp__srv__mutate"}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{ // turn 2: final answer.
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 
@@ -760,7 +760,7 @@ func TestPlanModeToolSearchNeverLeaksDeferredMutatorSchema(t *testing.T) {
 
 	var toolMessage string
 	for _, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			toolMessage = message.Content
 			break
 		}

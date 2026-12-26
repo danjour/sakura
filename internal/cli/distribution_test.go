@@ -191,8 +191,8 @@ func TestRunPluginAddListRemove(t *testing.T) {
 	pluginsDir := t.TempDir()
 	src := writeSourcePluginDir(t, filepath.Join(t.TempDir(), "src"), map[string]any{
 		"schemaVersion": float64(1),
-		"id":            "qg.demo",
-		"name":          "QG Demo",
+		"id":            "sakura.demo",
+		"name":          "Sakura Demo",
 		"version":       "0.1.0",
 	})
 	deps := appDeps{pluginsDir: func() string { return pluginsDir }}
@@ -201,16 +201,16 @@ func TestRunPluginAddListRemove(t *testing.T) {
 	if exit := runWithDeps([]string{"plugin", "add", src}, &stdout, &stderr, deps); exit != 0 {
 		t.Fatalf("plugin add exit = %d, stderr = %s", exit, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "qg.demo") {
+	if !strings.Contains(stdout.String(), "sakura.demo") {
 		t.Fatalf("add output missing id:\n%s", stdout.String())
 	}
 
 	stdout.Reset()
 	stderr.Reset()
-	if exit := runWithDeps([]string{"plugin", "info", "qg.demo"}, &stdout, &stderr, deps); exit != 0 {
+	if exit := runWithDeps([]string{"plugin", "info", "sakura.demo"}, &stdout, &stderr, deps); exit != 0 {
 		t.Fatalf("plugin info exit = %d, stderr = %s", exit, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "qg.demo") || !strings.Contains(stdout.String(), "manifesto:") {
+	if !strings.Contains(stdout.String(), "sakura.demo") || !strings.Contains(stdout.String(), "manifesto:") {
 		t.Fatalf("info output missing plugin details:\n%s", stdout.String())
 	}
 	if !strings.Contains(stdout.String(), "hash divergente: não") {
@@ -226,7 +226,7 @@ func TestRunPluginAddListRemove(t *testing.T) {
 		t.Fatalf("info kept English manifest label:\n%s", stdout.String())
 	}
 
-	manifestPath := filepath.Join(pluginsDir, "qg.demo", "plugin.json")
+	manifestPath := filepath.Join(pluginsDir, "sakura.demo", "plugin.json")
 	manifestData, err := os.ReadFile(manifestPath)
 	if err != nil {
 		t.Fatalf("read installed manifest: %v", err)
@@ -245,7 +245,7 @@ func TestRunPluginAddListRemove(t *testing.T) {
 	}
 	stdout.Reset()
 	stderr.Reset()
-	if exit := runWithDeps([]string{"plugin", "info", "qg.demo"}, &stdout, &stderr, deps); exit != 0 {
+	if exit := runWithDeps([]string{"plugin", "info", "sakura.demo"}, &stdout, &stderr, deps); exit != 0 {
 		t.Fatalf("plugin info after edit exit = %d, stderr = %s", exit, stderr.String())
 	}
 	if !strings.Contains(stdout.String(), "hash divergente: sim") {
@@ -253,7 +253,7 @@ func TestRunPluginAddListRemove(t *testing.T) {
 	}
 	stdout.Reset()
 	stderr.Reset()
-	if exit := runWithDeps([]string{"plugin", "info", "qg.demo", "--json"}, &stdout, &stderr, deps); exit != 0 {
+	if exit := runWithDeps([]string{"plugin", "info", "sakura.demo", "--json"}, &stdout, &stderr, deps); exit != 0 {
 		t.Fatalf("plugin info --json after edit exit = %d, stderr = %s", exit, stderr.String())
 	}
 	var afterJSON map[string]any
@@ -266,10 +266,10 @@ func TestRunPluginAddListRemove(t *testing.T) {
 
 	stdout.Reset()
 	stderr.Reset()
-	if exit := runWithDeps([]string{"plugin", "remove", "qg.demo"}, &stdout, &stderr, deps); exit != 0 {
+	if exit := runWithDeps([]string{"plugin", "remove", "sakura.demo"}, &stdout, &stderr, deps); exit != 0 {
 		t.Fatalf("plugin remove exit = %d, stderr = %s", exit, stderr.String())
 	}
-	if _, err := os.Stat(filepath.Join(pluginsDir, "qg.demo")); err == nil {
+	if _, err := os.Stat(filepath.Join(pluginsDir, "sakura.demo")); err == nil {
 		t.Fatalf("plugin dir should be gone after remove")
 	}
 }
@@ -299,7 +299,7 @@ func TestRunToolsMakeAndList(t *testing.T) {
 	if !strings.Contains(out, filepath.Join(toolsDir, "foo")) {
 		t.Fatalf("make output should print the created path:\n%s", out)
 	}
-	if !strings.Contains(out, "2. Rode `qg tools list` para confirmar o carregamento.") {
+	if !strings.Contains(out, "2. Rode `sakura tools list` para confirmar o carregamento.") {
 		t.Fatalf("tools make next steps missing Rode line:\n%s", out)
 	}
 	if !strings.Contains(out, "  manifesto: ") {
@@ -382,7 +382,7 @@ func TestRunToolsListSurfacesDiagnostics(t *testing.T) {
 func TestRunRemoveRejectsJSONFlag(t *testing.T) {
 	for _, args := range [][]string{
 		{"skill", "remove", "demo", "--json"},
-		{"plugin", "remove", "qg.demo", "--json"},
+		{"plugin", "remove", "sakura.demo", "--json"},
 	} {
 		var stdout, stderr bytes.Buffer
 		exit := runWithDeps(args, &stdout, &stderr, appDeps{

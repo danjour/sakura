@@ -94,7 +94,7 @@ func boundedHumanOutcomePreview(output string, artifactPath string) string {
 	if len(output) <= humanOutcomePreviewBytes {
 		return output
 	}
-	marker := "\n[qg] human preview shortened"
+	marker := "\n[sakura] human preview shortened"
 	if strings.TrimSpace(artifactPath) != "" {
 		marker += "; exact output: " + artifactPath
 	}

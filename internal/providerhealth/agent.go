@@ -7,9 +7,9 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providers/acpagent"
 )
 
 // agentTimeout covers starting an official client, which is usually a Node
@@ -39,7 +39,7 @@ func agentChecks(ctx context.Context, profile config.ProviderProfile, options Op
 			fmt.Sprintf("%s is not installed: the command %q was not found. To install it: %s.", descriptor.Name, spec.Command, spec.InstallHint), details, profile)}
 	}
 	checks := []Check{check("provider.auth", "Provider auth", StatusPass, CategoryAuth,
-		fmt.Sprintf("Provider %s signs in through %s; qg holds no credential for it.", providerName(profile), descriptor.Name), details, profile)}
+		fmt.Sprintf("Provider %s signs in through %s; sakura holds no credential for it.", providerName(profile), descriptor.Name), details, profile)}
 	if !options.Connectivity {
 		return checks
 	}

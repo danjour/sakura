@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
-func planUpdateTurn(status string) qgruntime.CollectedStream {
-	return qgruntime.CollectedStream{ToolCalls: []qgruntime.ToolCall{
+func planUpdateTurn(status string) sakuraruntime.CollectedStream {
+	return sakuraruntime.CollectedStream{ToolCalls: []sakuraruntime.ToolCall{
 		{Name: "update_plan", Arguments: `{"plan":[{"content":"step one","status":"` + status + `"}]}`},
 	}}
 }
@@ -18,7 +18,7 @@ func TestPlanReminderFiresOnTurnStaleness(t *testing.T) {
 	state.observeTurn(planUpdateTurn("in_progress"))
 
 	for range stalePlanTurnThreshold {
-		state.observeTurn(qgruntime.CollectedStream{Text: "still working…"})
+		state.observeTurn(sakuraruntime.CollectedStream{Text: "still working…"})
 	}
 
 	if state.toolCallsSincePlanUpdate >= staleToolCallThreshold {
@@ -34,7 +34,7 @@ func TestPlanReminderSkipsTurnStalenessWhenComplete(t *testing.T) {
 	state.observeTurn(planUpdateTurn("completed"))
 
 	for range stalePlanTurnThreshold + 3 {
-		state.observeTurn(qgruntime.CollectedStream{Text: "wrapping up…"})
+		state.observeTurn(sakuraruntime.CollectedStream{Text: "wrapping up…"})
 	}
 
 	if got := state.planReminder(stalePlanTurnThreshold + 5); got != "" {
@@ -46,7 +46,7 @@ func TestPlanUpdateResetsTurnStaleness(t *testing.T) {
 	state := newGuardState()
 	state.observeTurn(planUpdateTurn("in_progress"))
 	for range stalePlanTurnThreshold - 1 {
-		state.observeTurn(qgruntime.CollectedStream{Text: "working…"})
+		state.observeTurn(sakuraruntime.CollectedStream{Text: "working…"})
 	}
 	state.observeTurn(planUpdateTurn("in_progress"))
 	if got := state.planReminder(stalePlanTurnThreshold + 1); got != "" {

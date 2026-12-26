@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/credstore"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerurl"
+	"sakura/internal/config"
+	"sakura/internal/credstore"
+	"sakura/internal/oauth"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerurl"
 )
 
 type connectHarness struct {
@@ -127,7 +127,7 @@ func (h *connectHarness) seedAccountLogin(name string, token oauth.Token) {
 	if err := store.Save(oauth.ProviderKey(name), token); err != nil {
 		h.t.Fatalf("seed token: %v", err)
 	}
-	profile := config.ProviderProfile{Name: name, CatalogID: providercatalog.QGID, BaseURL: accountLoginBaseURL, Model: "corp-model", AuthMethod: config.AuthMethodOAuth}
+	profile := config.ProviderProfile{Name: name, CatalogID: providercatalog.SakuraID, BaseURL: accountLoginBaseURL, Model: "corp-model", AuthMethod: config.AuthMethodOAuth}
 	if _, err := config.ReplaceProvider(h.configPath, profile, true); err != nil {
 		h.t.Fatalf("seed profile: %v", err)
 	}
@@ -298,7 +298,7 @@ func TestStatusAndProfilesKeepOAuthAndAPIKeyProvidersSideBySide(t *testing.T) {
 	for _, status := range statuses {
 		byName[status.Name] = status
 	}
-	if got := byName["corp"]; got.Method != MethodOAuth || got.State != StateConnected || got.Active || got.Label != "Quebra Galho" || got.Model != "corp-model" {
+	if got := byName["corp"]; got.Method != MethodOAuth || got.State != StateConnected || got.Active || got.Label != "Sakura" || got.Model != "corp-model" {
 		t.Fatalf("corp status = %+v", got)
 	}
 	if got := byName["openai"]; got.Method != MethodAPIKey || got.State != StateConnected || !got.Active || got.Model != "gpt-4.1" {
@@ -338,7 +338,7 @@ func TestStatusReportsExpiredMissingAndBindingErrors(t *testing.T) {
 	moved := accountLoginToken(h.clock.Add(time.Hour), "rt-1")
 	moved.Binding.BaseURL = "https://elsewhere.example/v1"
 	h.seedAccountLogin("moved", moved)
-	if _, err := config.ReplaceProvider(h.configPath, config.ProviderProfile{Name: "gone", CatalogID: providercatalog.QGID, BaseURL: accountLoginBaseURL, AuthMethod: config.AuthMethodOAuth}, false); err != nil {
+	if _, err := config.ReplaceProvider(h.configPath, config.ProviderProfile{Name: "gone", CatalogID: providercatalog.SakuraID, BaseURL: accountLoginBaseURL, AuthMethod: config.AuthMethodOAuth}, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := config.ReplaceProvider(h.configPath, config.ProviderProfile{Name: "nokey", CatalogID: "openai", APIKeyStored: true, AuthMethod: config.AuthMethodAPIKey}, false); err != nil {
@@ -433,7 +433,7 @@ func TestDiscoveryValidatorListsModelsWithoutFollowingRedirects(t *testing.T) {
 	}))
 	defer endpoint.Close()
 
-	validate := DiscoveryValidator("qg/test")
+	validate := DiscoveryValidator("sakura/test")
 	profile := config.ProviderProfile{Name: "custom", ProviderKind: config.ProviderKindOpenAICompatible, BaseURL: endpoint.URL + "/v1", APIKey: "sk-valid"}
 	models, err := validate(context.Background(), profile)
 	if err != nil || len(models) != 2 || models[0] != "model-a" {
@@ -451,7 +451,7 @@ func TestDiscoveryValidatorListsModelsWithoutFollowingRedirects(t *testing.T) {
 func TestConnectRefusesNamesThatBelongToAnotherCatalogProvider(t *testing.T) {
 	h := newConnectHarness(t)
 	service := h.service()
-	for _, name := range []string{"openai", "claude", "QG"} {
+	for _, name := range []string{"openai", "claude", "Sakura"} {
 		_, err := service.ConnectAPIKey(context.Background(), APIKeyRequest{CatalogID: "custom", Name: name, BaseURL: "https://proxy.example/v1", Key: "sk-proxy"})
 		if !errors.Is(err, ErrInvalidName) || !strings.Contains(err.Error(), "--name") {
 			t.Fatalf("custom named %q: err = %v, want ErrInvalidName suggesting another --name", name, err)
@@ -484,7 +484,7 @@ func TestConnectAPIKeyKeepsTheOldLoginWhenTheKeyCannotBeSaved(t *testing.T) {
 
 func TestDisconnectNeverChangesTheActiveProvider(t *testing.T) {
 	h := newConnectHarness(t)
-	if err := os.WriteFile(h.configPath, []byte(`{"providers":[{"name":"qg","catalogID":"qg","apiKeyStored":true},{"name":"openai","catalogID":"openai","apiKeyStored":true,"authMethod":"api-key"}]}`), 0o600); err != nil {
+	if err := os.WriteFile(h.configPath, []byte(`{"providers":[{"name":"sakura","catalogID":"sakura","apiKeyStored":true},{"name":"openai","catalogID":"openai","apiKeyStored":true,"authMethod":"api-key"}]}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.keys().Set("openai", "sk-openai"); err != nil {

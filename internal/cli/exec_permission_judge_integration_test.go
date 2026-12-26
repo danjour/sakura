@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestRunExecHeadlessWithoutFlagNeverConsultsJudge(t *testing.T) {
-	t.Setenv("QG_API_KEY", "test-key")
+	t.Setenv("SAKURA_API_KEY", "test-key")
 	cwd := t.TempDir()
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
@@ -26,11 +26,11 @@ func TestRunExecHeadlessWithoutFlagNeverConsultsJudge(t *testing.T) {
 			resolved := execResolvedConfig()
 			resolved.Sandbox.DecisionModel = "jev-1.14"
 			resolved.Sandbox.Enabled = sandboxDisabled()
-			qg := config.ProviderProfile{Name: "qg", CatalogID: "qg", APIKey: "test-key"}
-			resolved.Providers = append(resolved.Providers, qg)
+			sakura := config.ProviderProfile{Name: "sakura", CatalogID: "sakura", APIKey: "test-key"}
+			resolved.Providers = append(resolved.Providers, sakura)
 			return resolved, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return toolCallingExecProvider{
 				toolCallID: "call_shell",
 				toolName:   "exec_command",
@@ -58,7 +58,7 @@ func sandboxDisabled() *bool {
 }
 
 func TestRunExecHeadlessWithoutFlagToolDoesNotExecute(t *testing.T) {
-	t.Setenv("QG_API_KEY", "test-key")
+	t.Setenv("SAKURA_API_KEY", "test-key")
 	cwd := t.TempDir()
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
@@ -72,11 +72,11 @@ func TestRunExecHeadlessWithoutFlagToolDoesNotExecute(t *testing.T) {
 			resolved := execResolvedConfig()
 			resolved.Sandbox.DecisionModel = "jev-1.14"
 			resolved.Sandbox.Enabled = sandboxDisabled()
-			qg := config.ProviderProfile{Name: "qg", CatalogID: "qg", APIKey: "test-key"}
-			resolved.Providers = append(resolved.Providers, qg)
+			sakura := config.ProviderProfile{Name: "sakura", CatalogID: "sakura", APIKey: "test-key"}
+			resolved.Providers = append(resolved.Providers, sakura)
 			return resolved, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return toolCallingExecProvider{
 				toolCallID: "call_write",
 				toolName:   "exec_command",
@@ -98,7 +98,7 @@ func TestRunExecHeadlessWithoutFlagToolDoesNotExecute(t *testing.T) {
 }
 
 func TestRunExecStreamParityWithoutFlag(t *testing.T) {
-	t.Setenv("QG_API_KEY", "test-key")
+	t.Setenv("SAKURA_API_KEY", "test-key")
 	runOnce := func(decisionModel string) string {
 		cwd := t.TempDir()
 		var stdout bytes.Buffer
@@ -111,11 +111,11 @@ func TestRunExecStreamParityWithoutFlag(t *testing.T) {
 				resolved := execResolvedConfig()
 				resolved.Sandbox.DecisionModel = decisionModel
 				resolved.Sandbox.Enabled = sandboxDisabled()
-				qg := config.ProviderProfile{Name: "qg", CatalogID: "qg", APIKey: "test-key"}
-				resolved.Providers = append(resolved.Providers, qg)
+				sakura := config.ProviderProfile{Name: "sakura", CatalogID: "sakura", APIKey: "test-key"}
+				resolved.Providers = append(resolved.Providers, sakura)
 				return resolved, nil
 			},
-			newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+			newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				return toolCallingExecProvider{
 					toolCallID: "call_shell",
 					toolName:   "exec_command",

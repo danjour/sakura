@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
-func mustWireJSON(t *testing.T, msgs []qgruntime.Message) string {
+func mustWireJSON(t *testing.T, msgs []sakuraruntime.Message) string {
 	t.Helper()
 	data, err := json.Marshal(msgs)
 	if err != nil {
@@ -27,9 +27,9 @@ func TestContinuationCharExactResume(t *testing.T) {
 		t.Fatal(err)
 	}
 	meta, _ := store.Get(s.SessionID)
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "hi"},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
 	}
 	snap := ContinuationSnapshot{SessionID: s.SessionID, ModelID: "m", EventSeq: meta.EventCount, Messages: msgs}
 	fresh, delta, err := store.CheckContinuationFresh(s.SessionID, &snap)
@@ -48,7 +48,7 @@ func TestContinuationCharStaleOldSnapshot(t *testing.T) {
 	if _, err := store.AppendEvent(s.SessionID, AppendEventInput{Type: EventMessage, Payload: map[string]any{"role": "user", "content": "a"}}); err != nil {
 		t.Fatal(err)
 	}
-	snap := ContinuationSnapshot{SessionID: s.SessionID, ModelID: "m", EventSeq: 0, Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "s"}}}
+	snap := ContinuationSnapshot{SessionID: s.SessionID, ModelID: "m", EventSeq: 0, Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "s"}}}
 	if _, err := store.AppendEvent(s.SessionID, AppendEventInput{Type: EventMessage, Payload: map[string]any{"role": "user", "content": "b"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestContinuationCharToleratedOnlyDelta(t *testing.T) {
 		t.Fatal(err)
 	}
 	meta, _ := store.Get(s.SessionID)
-	snap := ContinuationSnapshot{SessionID: s.SessionID, ModelID: "m", EventSeq: meta.EventCount, Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "s"}}}
+	snap := ContinuationSnapshot{SessionID: s.SessionID, ModelID: "m", EventSeq: meta.EventCount, Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "s"}}}
 	for _, ev := range []AppendEventInput{
 		{Type: EventUsage, Payload: map[string]any{"inputTokens": 1}},
 		{Type: EventError, Payload: map[string]any{"message": "x"}},
@@ -97,11 +97,11 @@ func TestContinuationCharCoveredVsUncoveredCall(t *testing.T) {
 	if _, err := store.AppendEvent(s.SessionID, AppendEventInput{Type: EventMessage, Payload: map[string]any{"role": "user", "content": "go"}}); err != nil {
 		t.Fatal(err)
 	}
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "go"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "", ToolCalls: []qgruntime.ToolCall{{ID: "c1", Name: "bash", Arguments: "{}"}}},
-		{Role: qgruntime.MessageRoleTool, Content: interruptedToolResultNotice, ToolCallID: "c1", IsError: true},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "go"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "", ToolCalls: []sakuraruntime.ToolCall{{ID: "c1", Name: "bash", Arguments: "{}"}}},
+		{Role: sakuraruntime.MessageRoleTool, Content: interruptedToolResultNotice, ToolCallID: "c1", IsError: true},
 	}
 	snap := ContinuationSnapshot{SessionID: s.SessionID, ModelID: "m", EventSeq: 1, Messages: msgs}
 	if _, err := store.AppendEvent(s.SessionID, AppendEventInput{Type: EventToolCall, Payload: map[string]any{"id": "c1", "name": "bash", "arguments": "{}"}}); err != nil {
@@ -126,10 +126,10 @@ func TestContinuationCharOrphanWireAndLogShareNotice(t *testing.T) {
 	if _, err := store.AppendEvent(s.SessionID, AppendEventInput{Type: EventMessage, Payload: map[string]any{"role": "user", "content": "go"}}); err != nil {
 		t.Fatal(err)
 	}
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "go"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "", ToolCalls: []qgruntime.ToolCall{{ID: "c9", Name: "write_file", Arguments: "{}"}}},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "go"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "", ToolCalls: []sakuraruntime.ToolCall{{ID: "c9", Name: "write_file", Arguments: "{}"}}},
 	}
 	wire := RepairOrphanToolCalls(msgs)
 	wireJSON := mustWireJSON(t, wire)
@@ -159,11 +159,11 @@ func TestContinuationCharOrphanWireAndLogShareNotice(t *testing.T) {
 }
 
 func TestContinuationCharModelFilter(t *testing.T) {
-	msgs := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "frozen"},
-		{Role: qgruntime.MessageRoleUser, Content: "hi"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "w", ToolCalls: []qgruntime.ToolCall{{ID: "c1", Name: "r", Arguments: "{}", ProviderCallID: "n1", Signature: "s"}}},
-		{Role: qgruntime.MessageRoleTool, Content: "out", ToolCallID: "c1", ToolCallProviderID: "n1"},
+	msgs := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "frozen"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "w", ToolCalls: []sakuraruntime.ToolCall{{ID: "c1", Name: "r", Arguments: "{}", ProviderCallID: "n1", Signature: "s"}}},
+		{Role: sakuraruntime.MessageRoleTool, Content: "out", ToolCallID: "c1", ToolCallProviderID: "n1"},
 	}
 	kept := FilterContinuationForModel(msgs, "a", "a")
 	if mustWireJSON(t, kept) != mustWireJSON(t, msgs) {
@@ -183,7 +183,7 @@ func TestContinuationCharModelFilter(t *testing.T) {
 }
 
 func TestContinuationCharInvalidSnapshot(t *testing.T) {
-	bad := ContinuationSnapshot{SessionID: "s1", ModelID: "m", Version: 99, EventSeq: 0, Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "s"}}}
+	bad := ContinuationSnapshot{SessionID: "s1", ModelID: "m", Version: 99, EventSeq: 0, Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "s"}}}
 	if err := ValidateContinuationSnapshot("s1", &bad); err == nil {
 		t.Fatal("bad version must be invalid")
 	}
@@ -191,9 +191,9 @@ func TestContinuationCharInvalidSnapshot(t *testing.T) {
 	if err := ValidateContinuationSnapshot("s1", &empty); err == nil {
 		t.Fatal("empty messages must be invalid")
 	}
-	orphan := ContinuationSnapshot{SessionID: "s1", ModelID: "m", Version: 1, EventSeq: 0, Messages: []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "s"},
-		{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{{ID: "zzz", Name: "x", Arguments: "{}"}}},
+	orphan := ContinuationSnapshot{SessionID: "s1", ModelID: "m", Version: 1, EventSeq: 0, Messages: []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "s"},
+		{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{{ID: "zzz", Name: "x", Arguments: "{}"}}},
 	}}
 	if err := ValidateContinuationSnapshot("s1", &orphan); err == nil {
 		t.Fatal("orphan call must be invalid")

@@ -3,7 +3,7 @@ package dictation
 import (
 	"bytes"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 const (

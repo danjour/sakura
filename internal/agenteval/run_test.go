@@ -172,7 +172,7 @@ func TestRunnerSelectsRequestedTask(t *testing.T) {
 			return CommandResult{ID: command.ID, ExitCode: 0}
 		},
 		ChangedFiles: func(context.Context, string) ([]string, error) {
-			return []string{"cmd/qg/main.go"}, nil
+			return []string{"cmd/sakura/main.go"}, nil
 		},
 	}
 
@@ -286,7 +286,7 @@ func runnerSuite() Suite {
 					Name:    "Other tests",
 					Command: []string{"go", "test", "./internal/cli"},
 				}},
-				ExpectedChangedFiles: []string{"cmd/qg/main.go"},
+				ExpectedChangedFiles: []string{"cmd/sakura/main.go"},
 			},
 		},
 	}

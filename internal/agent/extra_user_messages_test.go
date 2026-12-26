@@ -5,21 +5,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestRunSeedsExtraUserMessagesAsSeparateConsecutiveUserMessages(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	result, err := Run(context.Background(), "first prompt", provider, Options{
 		Cwd: t.TempDir(),
-		ExtraUserMessages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleUser, Content: "second prompt"},
-			{Role: qgruntime.MessageRoleUser, Content: "third prompt"},
+		ExtraUserMessages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleUser, Content: "second prompt"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "third prompt"},
 		},
 	})
 	if err != nil {
@@ -31,7 +31,7 @@ func TestRunSeedsExtraUserMessagesAsSeparateConsecutiveUserMessages(t *testing.T
 	messages := provider.requests[0].Messages
 	tail := []string{}
 	for _, message := range messages {
-		if message.Role == qgruntime.MessageRoleUser {
+		if message.Role == sakuraruntime.MessageRoleUser {
 			tail = append(tail, message.Content)
 		}
 	}
@@ -45,29 +45,29 @@ func TestRunSeedsExtraUserMessagesAsSeparateConsecutiveUserMessages(t *testing.T
 		}
 	}
 	for _, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "second\nthird") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "second\nthird") {
 			t.Fatal("extra user messages must not be merged into one text")
 		}
 	}
 }
 
 func TestRunSeedsExtraUserMessagesAfterContinuation(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
-	continuation := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "frozen system"},
-		{Role: qgruntime.MessageRoleUser, Content: "earlier question"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "earlier answer"},
+	continuation := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "frozen system"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "earlier question"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "earlier answer"},
 	}
 	_, err := Run(context.Background(), "first prompt", provider, Options{
 		Cwd:          t.TempDir(),
 		Continuation: continuation,
-		ExtraUserMessages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleUser, Content: "second prompt"},
+		ExtraUserMessages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleUser, Content: "second prompt"},
 		},
 	})
 	if err != nil {
@@ -81,33 +81,33 @@ func TestRunSeedsExtraUserMessagesAfterContinuation(t *testing.T) {
 	if len(messages) != 5 {
 		t.Fatalf("seed has %d messages, want 5: %#v", len(messages), flat)
 	}
-	if messages[0].Role != qgruntime.MessageRoleSystem || messages[0].Content != "frozen system" {
+	if messages[0].Role != sakuraruntime.MessageRoleSystem || messages[0].Content != "frozen system" {
 		t.Fatalf("seed[0] = %#v, want the frozen system", messages[0])
 	}
 	if messages[1].Content != "earlier question" || messages[2].Content != "earlier answer" {
 		t.Fatalf("replayed history = %#v / %#v, want earlier question/answer", messages[1].Content, messages[2].Content)
 	}
-	if messages[3].Role != qgruntime.MessageRoleUser || !strings.HasSuffix(messages[3].Content, "first prompt") {
+	if messages[3].Role != sakuraruntime.MessageRoleUser || !strings.HasSuffix(messages[3].Content, "first prompt") {
 		t.Fatalf("seed[3] = %#v, want the prompt-carrying user message", messages[3])
 	}
-	if messages[4].Role != qgruntime.MessageRoleUser || messages[4].Content != "second prompt" {
+	if messages[4].Role != sakuraruntime.MessageRoleUser || messages[4].Content != "second prompt" {
 		t.Fatalf("seed[4] = %#v, want user:second prompt", messages[4])
 	}
 }
 
 func TestRunSkipsEmptyAndNonUserExtraMessages(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	_, err := Run(context.Background(), "first prompt", provider, Options{
 		Cwd: t.TempDir(),
-		ExtraUserMessages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleUser, Content: "   "},
-			{Role: qgruntime.MessageRoleAssistant, Content: "not a user message"},
-			{Role: qgruntime.MessageRoleUser, Content: "second prompt"},
+		ExtraUserMessages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleUser, Content: "   "},
+			{Role: sakuraruntime.MessageRoleAssistant, Content: "not a user message"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "second prompt"},
 		},
 	})
 	if err != nil {
@@ -116,7 +116,7 @@ func TestRunSkipsEmptyAndNonUserExtraMessages(t *testing.T) {
 	messages := provider.requests[0].Messages
 	var userContents []string
 	for _, message := range messages {
-		if message.Role == qgruntime.MessageRoleUser {
+		if message.Role == sakuraruntime.MessageRoleUser {
 			userContents = append(userContents, message.Content)
 		}
 	}

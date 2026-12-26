@@ -5,23 +5,23 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestRecentEditsExtractsPathsAndNotes(t *testing.T) {
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{
 			{ID: "e1", Name: "write_file", Arguments: `{"path":"internal/foo.go","content":"package foo"}`},
 		}},
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "e1", Content: "Wrote internal/foo.go (12 lines)"},
-		{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "e1", Content: "Wrote internal/foo.go (12 lines)"},
+		{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{
 			{ID: "e2", Name: "edit_file", Arguments: `{"path":"internal/bar.go","old_string":"a","new_string":"b"}`},
 		}},
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "e2", Content: "Applied edit to internal/bar.go"},
-		{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "e2", Content: "Applied edit to internal/bar.go"},
+		{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{
 			{ID: "e3", Name: "apply_patch", Arguments: `{"patch":"*** Update File: internal/baz.go"}`},
 		}},
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "e3", Content: "Done!", ChangedFiles: []string{"internal/baz.go"}},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "e3", Content: "Done!", ChangedFiles: []string{"internal/baz.go"}},
 	}
 
 	edits := recentEdits(messages)
@@ -40,16 +40,16 @@ func TestRecentEditsExtractsPathsAndNotes(t *testing.T) {
 }
 
 func TestCompactionPreservesRecentEdits(t *testing.T) {
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "system"},
-		{Role: qgruntime.MessageRoleUser, Content: "add a flag"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "editing", ToolCalls: []qgruntime.ToolCall{
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "add a flag"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "editing", ToolCalls: []sakuraruntime.ToolCall{
 			{ID: "e1", Name: "write_file", Arguments: `{"path":"cmd/main.go","content":"..."}`},
 		}},
-		{Role: qgruntime.MessageRoleTool, ToolCallID: "e1", Content: "Wrote cmd/main.go (adds --version flag)"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "done"},
-		{Role: qgruntime.MessageRoleUser, Content: "continue"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "continuing"},
+		{Role: sakuraruntime.MessageRoleTool, ToolCallID: "e1", Content: "Wrote cmd/main.go (adds --version flag)"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "done"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "continue"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "continuing"},
 	}
 	summary := compactStateConversation(t, messages)
 

@@ -2,7 +2,7 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func (m model) handleAttachmentOpenFailed(msg attachmentOpenFailedMsg) (tea.Model, tea.Cmd) {

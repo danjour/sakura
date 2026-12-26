@@ -4,17 +4,17 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 type turnState struct {
-	messages     []qgruntime.Message
+	messages     []sakuraruntime.Message
 	suffixFused  bool
 	loaded       map[string]bool
 	toolDefCache schemaRenderMemo
 }
 
-func newTurnState(messages []qgruntime.Message, loaded map[string]bool, toolDefCache schemaRenderMemo) *turnState {
+func newTurnState(messages []sakuraruntime.Message, loaded map[string]bool, toolDefCache schemaRenderMemo) *turnState {
 	return &turnState{
 		messages:     messages,
 		loaded:       loaded,
@@ -37,7 +37,7 @@ func storedAssistantText(content string, suggestNextMessage bool) string {
 }
 
 // appendAssistant stores an assistant response in the turn history.
-func (s *turnState) appendAssistant(message qgruntime.Message, suggestNextMessage bool) {
+func (s *turnState) appendAssistant(message sakuraruntime.Message, suggestNextMessage bool) {
 	message.Content = storedAssistantText(message.Content, suggestNextMessage)
 	s.messages = append(s.messages, message)
 }
@@ -46,12 +46,12 @@ func (s *turnState) appendSuffixNote(content string) {
 	if strings.TrimSpace(content) == "" {
 		return
 	}
-	if s.suffixFused && len(s.messages) > 0 && s.messages[len(s.messages)-1].Role == qgruntime.MessageRoleUser {
+	if s.suffixFused && len(s.messages) > 0 && s.messages[len(s.messages)-1].Role == sakuraruntime.MessageRoleUser {
 		s.messages[len(s.messages)-1].Content += "\n\n" + content
 		return
 	}
-	s.messages = append(s.messages, qgruntime.Message{
-		Role:    qgruntime.MessageRoleUser,
+	s.messages = append(s.messages, sakuraruntime.Message{
+		Role:    sakuraruntime.MessageRoleUser,
 		Content: content,
 	})
 	s.suffixFused = true
@@ -73,7 +73,7 @@ func (s *turnState) emitStep(options Options) {
 	options.OnStepMessages(copyMessages(s.messages), s.loadedNames())
 }
 
-func (s *turnState) snapshot() []qgruntime.Message {
+func (s *turnState) snapshot() []sakuraruntime.Message {
 	return copyMessages(s.messages)
 }
 

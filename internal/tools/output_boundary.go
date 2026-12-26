@@ -18,7 +18,7 @@ const (
 func applyRegistryOutputBudget(tool Tool, toolName string, args map[string]any, result Result) Result {
 	budget := registryOutputBudget(toolName)
 	if budget.maxEstimatedTokens <= 0 && budget.hardMaxBytes <= 0 {
-		return result // preserve QG_TOOL_OUTPUT_CEILING_TOKENS=0 semantics
+		return result // preserve SAKURA_TOOL_OUTPUT_CEILING_TOKENS=0 semantics
 	}
 
 	category := resolveOutputCategory(tool, toolName, args)
@@ -187,7 +187,7 @@ func attachExistingSpill(toolName, output string, budget outputBudget, current b
 	if path == "" {
 		return current
 	}
-	notice := "[qg] full output received by budgeting layer saved to " + path + " (grep or read_file it instead of re-running)"
+	notice := "[sakura] full output received by budgeting layer saved to " + path + " (grep or read_file it instead of re-running)"
 	reduced := outputBudget{
 		maxEstimatedTokens: max(1, budget.maxEstimatedTokens-estimateOutputTokens("\n"+notice)),
 		hardMaxBytes:       max(1, budget.hardMaxBytes-len("\n"+notice)),

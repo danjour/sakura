@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
+	"sakura/internal/oauth"
 )
 
 func TestTokenStoreRoundTrip(t *testing.T) {
@@ -346,7 +346,7 @@ func TestTokenStoreStatusReportsPresenceWithoutToken(t *testing.T) {
 }
 
 func TestTokenStoreMigratesLegacyFile(t *testing.T) {
-	t.Setenv("QG_OAUTH_STORAGE", "file")
+	t.Setenv("SAKURA_OAUTH_STORAGE", "file")
 	dir := t.TempDir()
 	legacy := filepath.Join(dir, "mcp-oauth-tokens.json")
 	unified := filepath.Join(dir, "oauth-tokens.json")
@@ -441,7 +441,7 @@ func TestResolveTokenStorePathUsesXDG(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveTokenStorePath() error = %v", err)
 	}
-	want := filepath.Join(configHome, "qg", "mcp-oauth-tokens.json")
+	want := filepath.Join(configHome, "sakura", "mcp-oauth-tokens.json")
 	if path != want {
 		t.Fatalf("path = %q, want %q", path, want)
 	}
@@ -472,7 +472,7 @@ func indexOf(haystack, needle string) int {
 }
 
 func TestTokenStoreEncryptsByDefaultAndKeepsProviderLogins(t *testing.T) {
-	t.Setenv("QG_OAUTH_STORAGE", "")
+	t.Setenv("SAKURA_OAUTH_STORAGE", "")
 	unified := filepath.Join(t.TempDir(), "oauth-tokens.json")
 	plaintext := `{"schemaVersion":1,"tokens":{"mcp:old":{"access_token":"mcp-old-at"},"provider:corp":{"access_token":"corp-at","refresh_token":"corp-rt"}}}`
 	if err := os.WriteFile(unified, []byte(plaintext), 0o600); err != nil {

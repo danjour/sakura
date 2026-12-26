@@ -4,14 +4,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"sakura/internal/gateway"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
+	"sakura/internal/envstr"
 )
 
 const OpenAIBaseURL = "https://api.openai.com/v1"
 
-const QGBaseURL = "https://api.quebragalho.dev/v1"
+var SakuraBaseURL = gateway.BaseURL
+
 const AnthropicBaseURL = "https://api.anthropic.com"
 const GoogleBaseURL = "https://generativelanguage.googleapis.com"
 
@@ -31,7 +33,7 @@ const (
 const (
 	AuthMethodAPIKey = "api-key"
 	AuthMethodOAuth  = "oauth"
-	// AuthMethodAgent means the login lives in an official client; QG holds no
+	// AuthMethodAgent means the login lives in an official client; Sakura holds no
 	// credential for the profile.
 	AuthMethodAgent = "agent"
 )
@@ -484,7 +486,7 @@ type ResolveOptions struct {
 }
 
 type Overrides struct {
-	Specialist          bool // Resolve as a child process without the parent's QG_PROVIDER.
+	Specialist          bool // Resolve as a child process without the parent's SAKURA_PROVIDER.
 	ProjectTrustRoot    string
 	ActiveProvider      string
 	ActiveProviderModel string
@@ -543,8 +545,8 @@ type MCPServerConfig struct {
 	OAuth             *MCPOAuthConfig   `json:"oauth,omitempty"`
 	Disabled          bool              `json:"disabled,omitempty"`
 	ProjectConfigured bool              `json:"-"`
-	// RunScoped marks a server passed to one qg exec run (--mcp-config,
-	// QG_MCP_SERVERS). It never comes from or goes to a config file.
+	// RunScoped marks a server passed to one sakura exec run (--mcp-config,
+	// SAKURA_MCP_SERVERS). It never comes from or goes to a config file.
 	RunScoped   bool `json:"-"`
 	disabledSet bool
 	configured  bool

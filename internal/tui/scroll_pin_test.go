@@ -6,7 +6,7 @@ func TestSyncChatScrollPinsWhileScrolledUp(t *testing.T) {
 	m := transcriptViewTestModel()
 	m.altScreen = true
 	m.height = 12
-	m.transcript = []transcriptRow{{kind: rowAssistant, text: numberedLines(120)}}
+	m.transcript = []transcriptRow{{kind: rowAssistant, text: numberedLines(160)}}
 	m.chatScrollOffset = 5
 	if maxOffset := m.chatMaxScrollOffset(); maxOffset < m.chatScrollOffset {
 		t.Fatalf("test transcript should be scrollable, maxOffset=%d", maxOffset)

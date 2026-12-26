@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/execution"
+	"sakura/internal/hooks"
+	"sakura/internal/workspacetrust"
 )
 
 type trustSkip struct {
@@ -78,7 +78,7 @@ func projectHooksFileExists(workspaceRoot string) bool {
 	if workspaceRoot == "" {
 		return false
 	}
-	info, err := os.Stat(filepath.Join(workspaceRoot, ".qg", "hooks.json"))
+	info, err := os.Stat(filepath.Join(workspaceRoot, ".sakura", "hooks.json"))
 	return err == nil && !info.IsDir()
 }
 
@@ -96,17 +96,17 @@ func emitTrustNotice(stderr io.Writer, skips ...trustSkip) {
 		return
 	}
 	if storeErrored {
-		_, _ = fmt.Fprintln(stderr, "qg: the workspace-trust store could not be read; ignoring project hooks/plugins/MCP servers (fail-closed). Run 'qg trust' to enable.")
+		_, _ = fmt.Fprintln(stderr, "sakura: the workspace-trust store could not be read; ignoring project hooks/plugins/MCP servers (fail-closed). Run 'sakura trust' to enable.")
 		return
 	}
-	_, _ = fmt.Fprintln(stderr, "qg: ignoring project hooks/plugins/MCP servers in an untrusted workspace. Run 'qg trust' to enable.")
+	_, _ = fmt.Fprintln(stderr, "sakura: ignoring project hooks/plugins/MCP servers in an untrusted workspace. Run 'sakura trust' to enable.")
 }
 
 func emitProjectProviderNotice(stderr io.Writer, names []string) {
 	if stderr == nil || len(names) == 0 {
 		return
 	}
-	_, _ = fmt.Fprintf(stderr, "qg: ignoring project providers with a custom baseURL in an untrusted workspace (%s). Run 'qg trust' to enable.\n", formatProjectProviderNames(names))
+	_, _ = fmt.Fprintf(stderr, "sakura: ignoring project providers with a custom baseURL in an untrusted workspace (%s). Run 'sakura trust' to enable.\n", formatProjectProviderNames(names))
 }
 
 func formatProjectProviderNames(names []string) string {

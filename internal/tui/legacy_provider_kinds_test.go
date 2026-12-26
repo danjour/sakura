@@ -3,8 +3,8 @@ package tui
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
 )
 
 func TestLegacyAdHocDescriptorAPIFormatFallback(t *testing.T) {
@@ -33,11 +33,11 @@ func TestLegacyAdHocDescriptorKindDefault(t *testing.T) {
 	if got := providerWizardProviderKind(providercatalog.Descriptor{ID: "custom-x"}); got != "" {
 		t.Fatalf("providerWizardProviderKind(empty transport) = %q, want empty", got)
 	}
-	qg, err := providercatalog.Require(providercatalog.QGID)
+	sakura, err := providercatalog.Require(providercatalog.SakuraID)
 	if err != nil {
-		t.Fatalf("Require(qg) = %v", err)
+		t.Fatalf("Require(sakura) = %v", err)
 	}
-	if got := providerWizardProviderKind(qg); got != config.ProviderKindOpenAICompatible {
-		t.Fatalf("providerWizardProviderKind(qg) = %q, want openai-compatible", got)
+	if got := providerWizardProviderKind(sakura); got != config.ProviderKindOpenAICompatible {
+		t.Fatalf("providerWizardProviderKind(sakura) = %q, want openai-compatible", got)
 	}
 }

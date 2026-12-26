@@ -9,10 +9,10 @@ import (
 	"sync"
 	"testing"
 
-	openai "github.com/quebragalho-dev/quebragalho-cli/internal/providers/openai"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	openai "sakura/internal/providers/openai"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 type exactEchoTool struct{}
@@ -77,7 +77,7 @@ func TestExactWireSurvivesSnapshotRoundTrip(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(exactEchoTool{})
 	dir := t.TempDir()
-	run := func(provider *openai.Provider, prompt string, cont []qgruntime.Message, loaded []string) Result {
+	run := func(provider *openai.Provider, prompt string, cont []sakuraruntime.Message, loaded []string) Result {
 		t.Helper()
 		res, err := Run(context.Background(), prompt, provider, Options{
 			Registry: registry, Cwd: dir, Model: "proof-model",
@@ -100,7 +100,7 @@ func TestExactWireSurvivesSnapshotRoundTrip(t *testing.T) {
 	}
 	if err := store.WriteContinuation(sessions.ContinuationSnapshot{
 		SessionID: sess.SessionID, ModelID: "proof-model",
-		Messages: append([]qgruntime.Message(nil), r2.Messages...),
+		Messages: append([]sakuraruntime.Message(nil), r2.Messages...),
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestReconstructedWireSkipsTextSummary(t *testing.T) {
 	}
 	raw, _ := json.Marshal(decoded["messages"])
 	wire := string(raw)
-	for _, banned := range []string{"Previous session context", "Continuing QG session"} {
+	for _, banned := range []string{"Previous session context", "Continuing Sakura session"} {
 		if strings.Contains(wire, banned) {
 			t.Fatalf("reconstructed turn must not use the textual summary, found %q", banned)
 		}
@@ -218,14 +218,14 @@ func TestInterruptedHistoryRepairedBeforeSend(t *testing.T) {
 	}
 	registry := tools.NewRegistry()
 	registry.Register(exactEchoTool{})
-	interrupted := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "go"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "", ToolCalls: []qgruntime.ToolCall{
+	interrupted := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "go"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "", ToolCalls: []sakuraruntime.ToolCall{
 			{ID: "c1", Name: "exact_echo", Arguments: "{}"},
 			{ID: "c2", Name: "exact_echo", Arguments: "{}"},
 		}},
-		{Role: qgruntime.MessageRoleTool, Content: "echo-output-12345", ToolCallID: "c1"},
+		{Role: sakuraruntime.MessageRoleTool, Content: "echo-output-12345", ToolCallID: "c1"},
 	}
 	filtered := sessions.FilterContinuationForModel(sessions.RepairOrphanToolCalls(interrupted), "m-a", "m-b")
 	res, err := Run(context.Background(), "continue", provider, Options{

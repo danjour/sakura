@@ -100,7 +100,7 @@ func TestConfigPanelFullViewOnTallTerminal(t *testing.T) {
 
 func TestConfigPanelFullViewOnShortTerminal(t *testing.T) {
 	got := renderConfigRowsView(t, 80, 24, 0)
-	for _, want := range []string{"Configurações", "buscar >", "❯ Provedor", "Esc fechar", "↓ mais 14"} {
+	for _, want := range []string{"Configurações", "buscar >", "❯ Provedor", "Esc fechar", "↓ mais 11"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("80x24 view should show %q, got:\n%s", want, got)
 		}

@@ -5,7 +5,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type keybinding struct {
@@ -102,12 +102,12 @@ func (m model) renderKeybindingHelpLines(innerWidth int) []string {
 	keyColumn := keybindingKeyColumnWidth(groups)
 	lines := make([]string, 0, 64)
 	for _, group := range groups {
-		lines = append(lines, qgTheme.accent.Render(group.title))
+		lines = append(lines, sakuraTheme.accent.Render(group.title))
 		for _, binding := range group.bindings {
 			lines = append(lines, formatKeybindingLine(binding, keyColumn, innerWidth))
 		}
 	}
-	lines = append(lines, qgTheme.faint.Render(keybindingHelpFooter()))
+	lines = append(lines, sakuraTheme.faint.Render(keybindingHelpFooter()))
 	return lines
 }
 
@@ -129,19 +129,19 @@ func formatKeybindingLine(binding keybinding, keyColumn int, innerWidth int) str
 	if pad < 0 {
 		pad = 0
 	}
-	keyCell := qgTheme.ink.Render(keys) + strings.Repeat(" ", pad)
+	keyCell := sakuraTheme.ink.Render(keys) + strings.Repeat(" ", pad)
 	descBudget := innerWidth - 2 - keyColumn - 2
 	if descBudget < 4 {
 		descBudget = 4
 	}
-	desc := qgTheme.muted.Render(truncateDisplayWidth(binding.desc, descBudget))
+	desc := sakuraTheme.muted.Render(truncateDisplayWidth(binding.desc, descBudget))
 	return "  " + keyCell + "  " + desc
 }
 
 func (m model) renderKeybindingHelpOverlay(width int) string {
 	overlayWidth := keybindingHelpOverlayWidth(width)
 	lines := m.renderKeybindingHelpLines(overlayWidth - 4)
-	block := styledBlockFillTitle(overlayWidth, i18n.T(i18n.Key("tui.keybindings.title")), lines, qgTheme.line, lipgloss.NewStyle())
+	block := styledBlockFillTitle(overlayWidth, i18n.T(i18n.Key("tui.keybindings.title")), lines, sakuraTheme.line, lipgloss.NewStyle())
 	return centerRenderedBlock(block, width)
 }
 

@@ -5,41 +5,41 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
-func emptyTurn() []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{{Type: qgruntime.StreamEventDone}}
+func emptyTurn() []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventDone}}
 }
 
-func textTurn(content string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: content},
-		{Type: qgruntime.StreamEventDone},
+func textTurn(content string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: content},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
-func reasoningTurn(content string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventReasoning, Content: content},
-		{Type: qgruntime.StreamEventDone},
+func reasoningTurn(content string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventReasoning, Content: content},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
-func toolTurn(callID string, toolName string, args string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: toolName},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: args},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: callID},
-		{Type: qgruntime.StreamEventDone},
+func toolTurn(callID string, toolName string, args string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: toolName},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: args},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: callID},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
-func countUserMessagesContaining(messages []qgruntime.Message, needle string) int {
+func countUserMessagesContaining(messages []sakuraruntime.Message, needle string) int {
 	count := 0
 	for _, message := range messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, needle) {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, needle) {
 			count++
 		}
 	}
@@ -48,7 +48,7 @@ func countUserMessagesContaining(messages []qgruntime.Message, needle string) in
 
 func TestRunStopsAfterConsecutiveEmptyTurns(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			emptyTurn(),
 			emptyTurn(),
 			emptyTurn(),
@@ -79,7 +79,7 @@ func TestRunStopsAfterConsecutiveEmptyTurns(t *testing.T) {
 
 func TestRunResetsEmptyTurnCounterOnVisibleOutput(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			emptyTurn(),
 			emptyTurn(),
 			textTurn("here is real progress"), // resets the counter and is the final answer
@@ -104,7 +104,7 @@ func TestRunResetsEmptyTurnCounterOnVisibleOutput(t *testing.T) {
 
 func TestRunResetsEmptyTurnCounterOnReasoning(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			reasoningTurn("thinking 1"),
 			reasoningTurn("thinking 2"),
 			textTurn("done"),
@@ -133,7 +133,7 @@ func TestRunResetsEmptyTurnCounterOnToolCall(t *testing.T) {
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			emptyTurn(),
 			emptyTurn(),
 			toolTurn("call-1", "read_file", `{"path":"notes.txt"}`), // resets counter
@@ -188,14 +188,14 @@ func TestUnknownExecSessionProbingTripsFailureHalt(t *testing.T) {
 
 func TestGuardStateResetsToolOnlyStreakOnEmptyNonToolTurn(t *testing.T) {
 	var state guardState
-	toolOnly := qgruntime.CollectedStream{
-		ToolCalls: []qgruntime.ToolCall{{ID: "call", Name: "read_file", Arguments: `{}`}},
+	toolOnly := sakuraruntime.CollectedStream{
+		ToolCalls: []sakuraruntime.ToolCall{{ID: "call", Name: "read_file", Arguments: `{}`}},
 	}
 
 	for range toolOnlyProgressReminderAt - 1 {
 		state.observeTurn(toolOnly)
 	}
-	state.observeTurn(qgruntime.CollectedStream{})
+	state.observeTurn(sakuraruntime.CollectedStream{})
 	state.observeTurn(toolOnly)
 
 	if reminder := state.progressReminder(); reminder != "" {
@@ -208,18 +208,18 @@ func TestGuardStateResetsToolOnlyStreakOnEmptyNonToolTurn(t *testing.T) {
 
 func TestRunDoesNotCountDroppedToolCallTurnsAsEmpty(t *testing.T) {
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallDropped},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallDropped},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventToolCallDropped},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallDropped},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventToolCallDropped},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallDropped},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			textTurn("recovered"),
 		},
@@ -298,8 +298,8 @@ func TestPlanReminderWaitsForTurnThresholdAfterEnoughToolCalls(t *testing.T) {
 	}
 }
 
-func repeatedReadTurns(count int) [][]qgruntime.StreamEvent {
-	turns := make([][]qgruntime.StreamEvent, 0, count)
+func repeatedReadTurns(count int) [][]sakuraruntime.StreamEvent {
+	turns := make([][]sakuraruntime.StreamEvent, 0, count)
 	for range count {
 		turns = append(turns, toolTurn("call", "read_file", `{"path":"notes.txt"}`))
 	}
@@ -313,7 +313,7 @@ func TestRunDoesNotInjectPlanReminderForTrivialTask(t *testing.T) {
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			toolTurn("call-1", "read_file", `{"path":"notes.txt"}`), // single tool call
 			textTurn("done"), // immediately answers
 		},
@@ -342,7 +342,7 @@ func TestRunDoesNotInjectNotCalledReminderWhenPlanUsed(t *testing.T) {
 	registry.Register(tools.NewUpdatePlanTool())
 
 	provider := &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			toolTurn("call-1", "update_plan", `{"plan":[{"content":"step one"}]}`),
 			toolTurn("call-2", "read_file", `{"path":"notes.txt"}`),
 			textTurn("done"),
@@ -371,7 +371,7 @@ func TestRunInjectsStalePlanReminderAfterManyToolCalls(t *testing.T) {
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	registry.Register(tools.NewUpdatePlanTool())
 
-	turns := [][]qgruntime.StreamEvent{
+	turns := [][]sakuraruntime.StreamEvent{
 		toolTurn("plan-1", "update_plan", `{"plan":[{"content":"step one"}]}`),
 	}
 	for i := 0; i < staleToolCallThreshold+2; i++ {
@@ -403,7 +403,7 @@ func TestRunStalePlanReminderIsOneShotPerInterval(t *testing.T) {
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 	registry.Register(tools.NewUpdatePlanTool())
 
-	turns := [][]qgruntime.StreamEvent{
+	turns := [][]sakuraruntime.StreamEvent{
 		toolTurn("plan-1", "update_plan", `{"plan":[{"content":"step one"}]}`),
 	}
 	for i := 0; i < staleToolCallThreshold*2; i++ {
@@ -435,7 +435,7 @@ func TestRunInjectsToolOnlyProgressReminder(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewScopedReadFileTool(root, nil))
 
-	turns := make([][]qgruntime.StreamEvent, 0, toolOnlyProgressReminderAt+1)
+	turns := make([][]sakuraruntime.StreamEvent, 0, toolOnlyProgressReminderAt+1)
 	for i := 0; i < toolOnlyProgressReminderAt; i++ {
 		turns = append(turns, toolTurn("call", "read_file", `{"path":"notes.txt"}`))
 	}
@@ -457,7 +457,7 @@ func TestRunInjectsToolOnlyProgressReminder(t *testing.T) {
 	}
 	found := false
 	for _, message := range provider.requests[toolOnlyProgressReminderAt].Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, toolOnlyProgressReminderMarker) {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, toolOnlyProgressReminderMarker) {
 			found = true
 		}
 	}
@@ -480,13 +480,13 @@ func (alwaysFailingTool) Run(context.Context, map[string]any) tools.Result {
 	return tools.Result{Status: tools.StatusError, Output: "Error: Invalid arguments for flaky: thing is required"}
 }
 
-func repeatedFlakyTurns(n int) [][]qgruntime.StreamEvent {
-	turn := []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c", ToolName: "flaky"},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c"},
-		{Type: qgruntime.StreamEventDone},
+func repeatedFlakyTurns(n int) [][]sakuraruntime.StreamEvent {
+	turn := []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c", ToolName: "flaky"},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c"},
+		{Type: sakuraruntime.StreamEventDone},
 	}
-	turns := make([][]qgruntime.StreamEvent, 0, n)
+	turns := make([][]sakuraruntime.StreamEvent, 0, n)
 	for i := 0; i < n; i++ {
 		turns = append(turns, turn)
 	}
@@ -520,7 +520,7 @@ func TestRunInjectsToolFailureHintWithSchema(t *testing.T) {
 	}
 	found := false
 	for _, m := range provider.requests[2].Messages {
-		if m.Role == qgruntime.MessageRoleUser && strings.Contains(m.Content, toolFailureHintMarker) {
+		if m.Role == sakuraruntime.MessageRoleUser && strings.Contains(m.Content, toolFailureHintMarker) {
 			found = true
 			if !strings.Contains(m.Content, "object") { // schema rendered
 				t.Errorf("hint should include the tool schema, got %q", m.Content)

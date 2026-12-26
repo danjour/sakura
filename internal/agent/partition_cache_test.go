@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 type countingSchemaTool struct {
@@ -31,7 +31,7 @@ func (t countingSchemaTool) Run(_ context.Context, _ map[string]any) tools.Resul
 
 func TestRuntimeToolDefinitionMarksOnlyBuiltInApplyPatchFreeform(t *testing.T) {
 	builtIn := runtimeToolDefinition(tools.NewScopedApplyPatchTool(t.TempDir(), nil))
-	if builtIn.Type != qgruntime.ToolDefinitionFreeform {
+	if builtIn.Type != sakuraruntime.ToolDefinitionFreeform {
 		t.Fatalf("built-in apply_patch type = %q, want freeform", builtIn.Type)
 	}
 
@@ -51,7 +51,7 @@ func TestPartitionToolsCacheRendersOnceAndMatchesUncached(t *testing.T) {
 	uncached, _ := partitionTools(registry, PermissionModeAuto, Options{}, map[string]bool{})
 
 	base := calls
-	cache := map[string]qgruntime.ToolDefinition{}
+	cache := map[string]sakuraruntime.ToolDefinition{}
 	first, _ := partitionToolsCached(registry, PermissionModeAuto, Options{}, map[string]bool{}, cache)
 	rendersAfterFirst := calls - base
 	second, _ := partitionToolsCached(registry, PermissionModeAuto, Options{}, map[string]bool{}, cache)

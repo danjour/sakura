@@ -13,8 +13,8 @@ import (
 	"github.com/atotto/clipboard"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/i18n"
+	"sakura/internal/tools"
 )
 
 type transcriptSelectionPoint struct {
@@ -194,7 +194,7 @@ func (m model) renderHoverHighlight(rendered string, selectable []transcriptSele
 	if !matched {
 		return rendered
 	}
-	lines[index] = qgTheme.hover.Render(ansi.Strip(lines[index]))
+	lines[index] = sakuraTheme.hover.Render(ansi.Strip(lines[index]))
 	return strings.Join(lines, "\n")
 }
 
@@ -487,7 +487,11 @@ func transcriptRuleBodyItem(width int, gutter int) transcriptBodyItem {
 		heightCacheKey:    transcriptHeightKey{version: "transcript-body-height:v1:rule", kind: transcriptBodyItemRule, width: width, gutter: gutter},
 		heightCacheStable: true,
 		render: func(int) transcriptBodyRenderedItem {
-			rule := qgTheme.line.Render(strings.Repeat("─", width))
+			rule := sakuraTheme.line.Render(strings.Repeat("─", width))
+			if side := (width - 3) / 2; side > 0 {
+				rule = sakuraTheme.line.Render(strings.Repeat("─", side)) + sakuraTheme.petal.Render(" ❀ ") +
+					sakuraTheme.line.Render(strings.Repeat("─", width-3-side))
+			}
 			return transcriptBodyRenderedItem{lines: padTranscriptBodyLines([]string{rule, ""}, gutter)}
 		},
 	}
@@ -528,8 +532,8 @@ func (m model) renderExploreResultGroup(rows []transcriptRow, width int, rc rowC
 		key := rcKey(row.runID, row.id)
 		body = append(body, exploreCardLine(toolRowName(row), rc.hints[key], rc.args[key], row.detail, width, opts, marker))
 	}
-	head := qgTheme.green.Bold(true).Render(i18n.T("tui.final.explore.head"))
-	return toolCard(head, qgTheme.green.Render("•"), body, "", qgTheme.line, width)
+	head := sakuraTheme.toolName.Render(i18n.T("tui.final.explore.head"))
+	return toolCard(head, sakuraTheme.green.Render("•"), body, "", sakuraTheme.line, width)
 }
 
 func (m model) transcriptBodyItemsFromRows(rows []transcriptRow, width int) []transcriptBodyItem {
@@ -900,7 +904,7 @@ func (m model) renderTranscriptSelectableStyledLine(line transcriptSelectableLin
 	prefix := ansi.Cut(styledLine, 0, absoluteStart)
 	selected := ansi.Strip(ansi.Cut(styledLine, absoluteStart, absoluteEnd))
 	suffix := ansi.Cut(styledLine, absoluteEnd, lineWidth)
-	return prefix + qgTheme.selection.Render(selected) + suffix
+	return prefix + sakuraTheme.selection.Render(selected) + suffix
 }
 
 func (m model) renderSelectableSpecialistRowFn(rowIndex int, row transcriptRow, width int, rc rowContext, startBodyY int, renderFn rowRenderFn) (string, []transcriptSelectableLine) {
@@ -1026,7 +1030,7 @@ func (m model) renderSelectableReasoningBlock(rowIndex int, text string, expande
 				text:      plainLine,
 			}
 			selectable = append(selectable, meta)
-			rendered := styleAssistantMarkdownLine(line, qgTheme.sayText)
+			rendered := styleAssistantMarkdownLine(line, sakuraTheme.sayText)
 			lines = append(lines, fitStyledLine("  "+rendered, width))
 		}
 	}
@@ -1082,7 +1086,7 @@ func splitPlainAtDisplayWidth(text string, width int) (string, string) {
 func (m model) transcriptHitTestSource() (header string, items []transcriptBodyItem, width int) {
 	if m.transcriptDetailed {
 		width = chatWidth(m.width)
-		header = detailedTranscriptHeader(width) + "\n" + qgTheme.line.Render(strings.Repeat("-", width))
+		header = detailedTranscriptHeader(width) + "\n" + sakuraTheme.line.Render(strings.Repeat("-", width))
 		items = m.transcriptBodyItems(width, "", true)
 		return
 	}
@@ -1095,7 +1099,7 @@ func (m model) transcriptHitTestSource() (header string, items []transcriptBodyI
 }
 
 func (m model) transcriptHitTestBlocked() bool {
-	return !m.altScreen || m.height <= 0 || m.setup.visible || m.mcpAddWizard != nil ||
+	return !m.altScreen || m.height <= 0 || m.mcpAddWizard != nil ||
 		m.mcpManager != nil || m.picker != nil || m.providerPanel != nil || m.renamePrompt != nil || m.terminalAttach != nil || m.suggestionsActive()
 }
 

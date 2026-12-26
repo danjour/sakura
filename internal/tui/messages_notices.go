@@ -4,26 +4,9 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/updatenotice"
+	"sakura/internal/i18n"
 	"time"
 )
-
-func (m model) handleUpdateCheck(msg updateCheckMsg) (tea.Model, tea.Cmd) {
-	cfg := updatenotice.Config{}
-	if m.updateNotice != nil {
-		cfg = *m.updateNotice
-	}
-	m.updateAvailable = updatenotice.PromptVersion(cfg, msg.state)
-	return m, scheduleUpdateCheck()
-}
-
-func (m model) handleUpdateCheckTick(msg updateCheckTickMsg) (tea.Model, tea.Cmd) {
-	if !m.updateCheckEnabled() {
-		return m, nil
-	}
-	return m, m.updateCheckCmd()
-}
 
 func (m model) handleTranscriptCopied(msg transcriptCopiedMsg) (tea.Model, tea.Cmd) {
 	m.copyStatusSeq++
@@ -95,14 +78,6 @@ func (m model) handleDragEdgeScrollTick(msg dragEdgeScrollTickMsg) (tea.Model, t
 	}
 	m = m.dragToEdgeScroll(m.edgeScrollDelta, m.edgeScrollMouseX)
 	return m, dragEdgeScrollTickCmd(m.edgeScrollSeq)
-}
-
-func (m model) handleUsageAccountResult(msg usageAccountResult) (tea.Model, tea.Cmd) {
-	if m.picker != nil && m.picker == msg.picker {
-		m.picker.accountLoading = false
-		m.picker.account = &msg
-	}
-	return m, nil
 }
 
 func (m model) handleProviderQuotasResult(msg providerQuotasResult) (tea.Model, tea.Cmd) {

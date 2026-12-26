@@ -5,44 +5,44 @@ import (
 	"testing"
 )
 
-func TestWithoutQGCredentialsDropsBothQGKeyVars(t *testing.T) {
+func TestWithoutSakuraCredentialsDropsBothSakuraKeyVars(t *testing.T) {
 	env := []string{
 		"PATH=/usr/bin",
-		"QG_API_KEY=qg-sk-primary",
-		"QUEBRAGALHO_API_KEY=qg-sk-catalog",
-		"qg_api_key=qg-sk-lowercase",
-		"QG_API_KEY_HINT=keep",
+		"SAKURA_API_KEY=sakura-sk-primary",
+		"SAKURA_API_KEY=sakura-sk-catalog",
+		"sakura_api_key=sakura-sk-lowercase",
+		"SAKURA_API_KEY_HINT=keep",
 		"MALFORMED",
 		"HOME=/home/u",
 	}
 	original := append([]string(nil), env...)
 
-	got := WithoutQGCredentials(env)
-	want := []string{"PATH=/usr/bin", "QG_API_KEY_HINT=keep", "MALFORMED", "HOME=/home/u"}
+	got := WithoutSakuraCredentials(env)
+	want := []string{"PATH=/usr/bin", "SAKURA_API_KEY_HINT=keep", "MALFORMED", "HOME=/home/u"}
 	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("WithoutQGCredentials() = %v, want %v", got, want)
+		t.Fatalf("WithoutSakuraCredentials() = %v, want %v", got, want)
 	}
 	if !reflect.DeepEqual(env, original) {
-		t.Fatal("WithoutQGCredentials modified its input")
+		t.Fatal("WithoutSakuraCredentials modified its input")
 	}
 }
 
-func TestQGCredentialEnvVarsReturnsACopy(t *testing.T) {
-	names := QGCredentialEnvVars()
+func TestSakuraCredentialEnvVarsReturnsACopy(t *testing.T) {
+	names := SakuraCredentialEnvVars()
 	names[0] = "MUTATED"
-	if QGCredentialEnvVars()[0] != "QG_API_KEY" {
-		t.Fatal("QGCredentialEnvVars exposed its backing slice")
+	if SakuraCredentialEnvVars()[0] != "SAKURA_API_KEY" {
+		t.Fatal("SakuraCredentialEnvVars exposed its backing slice")
 	}
 }
 
-func TestQGCredentialEnvVarsCoverCatalogAuthVars(t *testing.T) {
-	descriptor, ok := Get(QGID)
+func TestSakuraCredentialEnvVarsCoverCatalogAuthVars(t *testing.T) {
+	descriptor, ok := Get(SakuraID)
 	if !ok {
-		t.Fatal("QG descriptor missing")
+		t.Fatal("Sakura descriptor missing")
 	}
 	for _, name := range descriptor.AuthEnvVars {
-		if !isQGCredentialEnvVar(name) {
-			t.Fatalf("catalog auth var %s is not in the QG credential env set", name)
+		if !isSakuraCredentialEnvVar(name) {
+			t.Fatalf("catalog auth var %s is not in the Sakura credential env set", name)
 		}
 	}
 }

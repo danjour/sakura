@@ -8,8 +8,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/testutil"
+	"sakura/internal/tools"
 )
 
 func TestSpawnAndHandoffAgentTypeEnumReflectsRoster(t *testing.T) {

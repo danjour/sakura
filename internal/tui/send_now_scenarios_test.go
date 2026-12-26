@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
 )
 
 func sendNowScenarioModel(t *testing.T, queue []string) model {
@@ -25,7 +25,7 @@ func lastProviderUserMessages(provider *fakeProvider) []string {
 	}
 	var out []string
 	for _, message := range provider.requests[len(provider.requests)-1].Messages {
-		if message.Role == qgruntime.MessageRoleUser {
+		if message.Role == sakuraruntime.MessageRoleUser {
 			out = append(out, message.Content)
 		}
 	}
@@ -34,9 +34,9 @@ func lastProviderUserMessages(provider *fakeProvider) []string {
 
 func TestSendNowNoSignalDoesNotSendRawSlashCommand(t *testing.T) {
 	m := sendNowScenarioModel(t, []string{"/model gpt-4o"})
-	m.provider = &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "answer"},
-		{Type: qgruntime.StreamEventDone},
+	m.provider = &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "answer"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	cancelled := false
 	m.runCancel = func() { cancelled = true }
@@ -95,9 +95,9 @@ func TestSendNowConfirmingSignalDoesNotBufferRawSlashCommand(t *testing.T) {
 
 func TestSendNowNoSignalDoesNotSendRawSpecialistMention(t *testing.T) {
 	m := sendNowScenarioModel(t, []string{"@reviewer fix this"})
-	m.provider = &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "answer"},
-		{Type: qgruntime.StreamEventDone},
+	m.provider = &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "answer"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m.input.SetValue("MARKDRAFT plain")
 
@@ -151,9 +151,9 @@ func TestSendNowConfirmingSignalDoesNotBufferRawSpecialistMention(t *testing.T) 
 
 func TestSendNowStillSendsPlainQueueAndDraft(t *testing.T) {
 	m := sendNowScenarioModel(t, []string{"MARKQUEUED plain"})
-	m.provider = &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "answer"},
-		{Type: qgruntime.StreamEventDone},
+	m.provider = &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "answer"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m.runCancel = func() {}
 	m.input.SetValue("MARKDRAFT plain")

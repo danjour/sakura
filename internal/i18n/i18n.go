@@ -29,9 +29,18 @@ func init() {
 var catalogs = map[Lang]map[Key]string{
 	PTBR: {},
 	EN:   {},
-	JA:   {},
-	KO:   {},
-	ZHCN: {},
+}
+
+func catalog(lang Lang) map[Key]string {
+	switch lang {
+	case JA:
+		return loadJA()
+	case KO:
+		return loadKO()
+	case ZHCN:
+		return loadZHCN()
+	}
+	return catalogs[lang]
 }
 
 func Language() Lang {
@@ -80,7 +89,7 @@ func T(key Key, args ...any) string {
 }
 
 func TextForLang(lang Lang, key Key, args ...any) string {
-	text, ok := catalogs[lang][key]
+	text, ok := catalog(lang)[key]
 	if !ok {
 		text, ok = catalogs[PTBR][key]
 	}
@@ -105,7 +114,7 @@ func Resolve(configured string, getenv func(string) string) Lang {
 	if getenv == nil {
 		getenv = os.Getenv
 	}
-	for _, value := range []string{configured, getenv("QG_LANG")} {
+	for _, value := range []string{configured, getenv("SAKURA_LANG")} {
 		trimmed := strings.TrimSpace(strings.ToLower(value))
 		if trimmed == "" || trimmed == "auto" {
 			continue

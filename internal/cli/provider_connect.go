@@ -4,16 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"io"
+	"sakura/internal/i18n"
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerconnect"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerurl"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerconnect"
+	"sakura/internal/providerurl"
+	"sakura/internal/redaction"
 )
 
 type providersConnectArgs struct {
@@ -140,7 +140,7 @@ func runProvidersConnectAgent(parsed providersConnectArgs, descriptor providerca
 }
 
 func runProvidersDisconnect(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
-	options, help, err := parseProviderNamesArgs(args, 1, "uso: qg providers disconnect <nome>")
+	options, help, err := parseProviderNamesArgs(args, 1, "uso: sakura providers disconnect <nome>")
 	if err != nil {
 		return writeExecUsageError(stderr, err.Error())
 	}

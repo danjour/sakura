@@ -5,13 +5,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/tools"
 )
 
 func baseRenderKeyInputs() (model, transcriptRow, rowContext, cardRenderOptions, int, bool) {
-	m := newModel(context.Background(), Options{Cwd: "/work/qg"})
-	m.cwd = "/work/qg"
+	m := newModel(context.Background(), Options{Cwd: "/work/sakura"})
+	m.cwd = "/work/sakura"
 	row := transcriptRow{
 		kind:   rowToolResult,
 		id:     "call_1",
@@ -32,7 +32,7 @@ func baseRenderKeyInputs() (model, transcriptRow, rowContext, cardRenderOptions,
 		args:  map[string]string{rcKey(3, "call_1"): "pattern"},
 		auto:  map[string]bool{rcKey(3, "call_1"): true},
 	}
-	opts := cardRenderOptions{bodyCap: cardBodyMaxLines, cwd: "/work/qg"}
+	opts := cardRenderOptions{bodyCap: cardBodyMaxLines, cwd: "/work/sakura"}
 	return m, row, rc, opts, 80, false
 }
 

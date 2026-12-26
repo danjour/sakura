@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
+	"sakura/internal/imageinput"
 )
 
 func TestClipboardTimeoutNoticeReachesTranscript(t *testing.T) {

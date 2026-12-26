@@ -5,7 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
 
 type flushedMsg struct{}
@@ -269,7 +269,7 @@ func (m *model) resetFlushFrontier(divider string) {
 	m.layoutState = newTranscriptLayoutState()
 	m.hover = hoverTarget{}
 	if divider != "" && m.flushedAny {
-		m.flushQueue = append(m.flushQueue, qgTheme.faint.Render(divider))
+		m.flushQueue = append(m.flushQueue, sakuraTheme.faint.Render(divider))
 	}
 }
 

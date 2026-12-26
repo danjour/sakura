@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/execution"
+	"sakura/internal/providercatalog"
 )
 
 type RemoteTool struct {
@@ -218,7 +218,7 @@ func (client *Client) initialize(ctx context.Context) error {
 		"protocolVersion": latestMCPProtocolVersion(),
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]any{
-			"name":    "qg",
+			"name":    "sakura",
 			"version": "dev",
 		},
 	}, &result); err != nil {
@@ -699,7 +699,7 @@ func (client *Client) notify(method string, params any) error {
 }
 
 func mergeProcessEnv(env map[string]string) []string {
-	merged := providercatalog.WithoutQGCredentials(os.Environ())
+	merged := providercatalog.WithoutSakuraCredentials(os.Environ())
 	for key, value := range env {
 		merged = append(merged, key+"="+value)
 	}

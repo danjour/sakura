@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/hooks"
+	"sakura/internal/mcp"
+	"sakura/internal/plugins"
+	"sakura/internal/tools"
 )
 
 func TestRunPluginsListsJSONAndText(t *testing.T) {
@@ -22,7 +22,7 @@ func TestRunPluginsListsJSONAndText(t *testing.T) {
 	result := plugins.LoadResult{
 		Plugins: []plugins.LoadedPlugin{{
 			SchemaVersion: 1,
-			ID:            "qg.docs",
+			ID:            "sakura.docs",
 			Name:          "Docs",
 			Version:       "1.0.0",
 			Enabled:       true,
@@ -60,7 +60,7 @@ func TestRunPluginsListsJSONAndText(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
 		t.Fatalf("plugin JSON failed to decode: %v\n%s", err, stdout.String())
 	}
-	if payload.Plugins[0].ID != "qg.docs" || payload.Plugins[0].Name != "Docs" || payload.Plugins[0].Version != "1.0.0" {
+	if payload.Plugins[0].ID != "sakura.docs" || payload.Plugins[0].Name != "Docs" || payload.Plugins[0].Version != "1.0.0" {
 		t.Fatalf("unexpected plugin JSON: %#v", payload)
 	}
 
@@ -70,12 +70,12 @@ func TestRunPluginsListsJSONAndText(t *testing.T) {
 	if exitCode != exitSuccess {
 		t.Fatalf("exitCode = %d stderr=%s", exitCode, stderr.String())
 	}
-	for _, want := range []string{"Plugins do QG:", "qg.docs", "Docs", "1.0.0", "1 prompt", "ativado"} {
+	for _, want := range []string{"Plugins do Sakura:", "sakura.docs", "Docs", "1.0.0", "1 prompt", "ativado"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Fatalf("plugin text missing %q: %s", want, stdout.String())
 		}
 	}
-	for _, banned := range []string{"QG Plugins:", "Plugins QG:", "Nenhum plugin local do QG carregado.", "Nenhum plugin QG local", "No local QG plugins loaded.", "1 tools,", "enabled", "author:", "license:", "keywords:", "Plugin diagnostics:", "Diagnóstico de plugins:"} {
+	for _, banned := range []string{"Sakura Plugins:", "Plugins Sakura:", "Nenhum plugin local do Sakura carregado.", "Nenhum plugin Sakura local", "No local Sakura plugins loaded.", "1 tools,", "enabled", "author:", "license:", "keywords:", "Plugin diagnostics:", "Diagnóstico de plugins:"} {
 		if strings.Contains(stdout.String(), banned) {
 			t.Fatalf("plugin text kept English %q: %s", banned, stdout.String())
 		}
@@ -88,7 +88,7 @@ func TestRunHooksListsRedactedJSONAndText(t *testing.T) {
 		Config: hooks.Config{
 			Enabled: true,
 			Hooks: []hooks.Definition{{
-				ID:      "qg.preflight",
+				ID:      "sakura.preflight",
 				Event:   hooks.EventBeforeTool,
 				Matcher: "bash",
 				Command: "node",
@@ -123,7 +123,7 @@ func TestRunHooksListsRedactedJSONAndText(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
 		t.Fatalf("hook JSON failed to decode: %v\n%s", err, stdout.String())
 	}
-	if payload.Hooks.Hooks[0].ID != "qg.preflight" {
+	if payload.Hooks.Hooks[0].ID != "sakura.preflight" {
 		t.Fatalf("unexpected hook JSON: %#v", payload)
 	}
 
@@ -133,13 +133,13 @@ func TestRunHooksListsRedactedJSONAndText(t *testing.T) {
 	if exitCode != exitSuccess {
 		t.Fatalf("exitCode = %d stderr=%s", exitCode, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Hooks do QG:") || !strings.Contains(stdout.String(), "qg.preflight") {
+	if !strings.Contains(stdout.String(), "Hooks do Sakura:") || !strings.Contains(stdout.String(), "sakura.preflight") {
 		t.Fatalf("unexpected hook text: %s", stdout.String())
 	}
 	if !strings.Contains(stdout.String(), "ativado") {
 		t.Fatalf("hook text missing pt state: %s", stdout.String())
 	}
-	for _, banned := range []string{"QG Hooks:", "Hooks QG:", "No hooks configured.", "Nenhum hook configurado.", "Hook diagnostics:", "Diagnóstico de hooks:", "enabled", "disabled"} {
+	for _, banned := range []string{"Sakura Hooks:", "Hooks Sakura:", "No hooks configured.", "Nenhum hook configurado.", "Hook diagnostics:", "Diagnóstico de hooks:", "enabled", "disabled"} {
 		if strings.Contains(stdout.String(), banned) {
 			t.Fatalf("hook text kept English %q: %s", banned, stdout.String())
 		}
@@ -340,7 +340,7 @@ func TestRunMCPPermissionsHelpDoesNotOpenStore(t *testing.T) {
 			if stderr.Len() != 0 {
 				t.Fatalf("expected empty stderr, got %q", stderr.String())
 			}
-			if !strings.Contains(stdout.String(), "qg mcp permissions") {
+			if !strings.Contains(stdout.String(), "sakura mcp permissions") {
 				t.Fatalf("expected help output, got %q", stdout.String())
 			}
 		})

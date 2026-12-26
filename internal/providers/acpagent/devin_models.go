@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
+	"sakura/internal/agentaccounts"
 )
 
 const devinModelsMaxOutput = 4 << 20
@@ -130,7 +130,7 @@ func ModelsFromCommand(ctx context.Context, options Options, modelsArgs []string
 	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	tmp, err := os.MkdirTemp("", "qg-models-")
+	tmp, err := os.MkdirTemp("", "sakura-models-")
 	if err != nil {
 		return nil, err
 	}

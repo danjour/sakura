@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/localcontrol"
+	"sakura/internal/skills"
+	"sakura/internal/tools"
 )
 
 func TestComputerUseBuiltinSkillAppearsAndRunsWithoutUserFile(t *testing.T) {

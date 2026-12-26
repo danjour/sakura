@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
 )
 
 func acceptDriftWorkspace(t *testing.T) (string, *sandbox.Engine) {
@@ -22,7 +22,7 @@ func acceptDriftWorkspace(t *testing.T) (string, *sandbox.Engine) {
 	}
 	acceptWrite(t, root, ".git/HEAD", "ref: refs/heads/main\n")
 	acceptWrite(t, root, "AGENTS.md", "# Regras da raiz\n\nUse gofmt.\n")
-	acceptWrite(t, root, "sub/QG.md", "# Regras do sub\n\nRode make lint.\n")
+	acceptWrite(t, root, "sub/SAKURA.md", "# Regras do sub\n\nRode make lint.\n")
 	acceptWrite(t, root, "sub/main.go", "package main\n")
 	store, err := sandbox.NewGrantStore(sandbox.StoreOptions{FilePath: filepath.Join(t.TempDir(), "grants.json")})
 	if err != nil {
@@ -31,18 +31,18 @@ func acceptDriftWorkspace(t *testing.T) (string, *sandbox.Engine) {
 	return root, sandbox.NewEngine(sandbox.EngineOptions{WorkspaceRoot: root, Store: store})
 }
 
-func acceptDriftTurn(t *testing.T, opts Options, prompt string, history []qgruntime.Message) Result {
+func acceptDriftTurn(t *testing.T, opts Options, prompt string, history []sakuraruntime.Message) Result {
 	t.Helper()
-	p := &mockProvider{turns: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	p := &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	opts.Continuation = history
 	result, err := Run(context.Background(), prompt, p, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Messages) == 0 || result.Messages[0].Role != qgruntime.MessageRoleSystem {
+	if len(result.Messages) == 0 || result.Messages[0].Role != sakuraruntime.MessageRoleSystem {
 		t.Fatalf("o turno deveria devolver o histórico começando pelo system")
 	}
 	return result
@@ -50,7 +50,7 @@ func acceptDriftTurn(t *testing.T, opts Options, prompt string, history []qgrunt
 
 func acceptDriftLastUser(result Result) string {
 	for i := len(result.Messages) - 1; i >= 0; i-- {
-		if result.Messages[i].Role == qgruntime.MessageRoleUser {
+		if result.Messages[i].Role == sakuraruntime.MessageRoleUser {
 			return result.Messages[i].Content
 		}
 	}
@@ -69,10 +69,10 @@ func TestAcceptCacheDriftNoteReportsRemovedGuideline(t *testing.T) {
 	opts := acceptCacheOptions(filepath.Join(root, "sub"))
 	opts.Sandbox = engine
 	first := acceptDriftTurn(t, opts, "primeira pergunta", nil)
-	if !strings.Contains(first.Messages[0].Content, "## Project guidelines (sub/QG.md)") {
-		t.Fatal("pré-condição: o system do 1º turno deveria trazer a diretriz de sub/QG.md")
+	if !strings.Contains(first.Messages[0].Content, "## Project guidelines (sub/SAKURA.md)") {
+		t.Fatal("pré-condição: o system do 1º turno deveria trazer a diretriz de sub/SAKURA.md")
 	}
-	if err := os.Remove(filepath.Join(root, "sub", "QG.md")); err != nil {
+	if err := os.Remove(filepath.Join(root, "sub", "SAKURA.md")); err != nil {
 		t.Fatal(err)
 	}
 	second := acceptDriftTurn(t, opts, "segunda pergunta", first.Messages)
@@ -81,8 +81,8 @@ func TestAcceptCacheDriftNoteReportsRemovedGuideline(t *testing.T) {
 	}
 	note := acceptDriftLastUser(second)
 	lower := strings.ToLower(note)
-	if !strings.Contains(note, "sub/QG.md") || (!strings.Contains(lower, "remov") && !strings.Contains(lower, "no longer")) {
-		t.Fatalf("a nota do sufixo não avisa que a diretriz de sub/QG.md foi removida:\n%s", note)
+	if !strings.Contains(note, "sub/SAKURA.md") || (!strings.Contains(lower, "remov") && !strings.Contains(lower, "no longer")) {
+		t.Fatalf("a nota do sufixo não avisa que a diretriz de sub/SAKURA.md foi removida:\n%s", note)
 	}
 	if !strings.HasSuffix(note, "segunda pergunta") {
 		t.Fatalf("a nota perdeu o prompt do turno:\n%s", note)
@@ -100,15 +100,15 @@ func TestAcceptCacheDriftNoteParenthesizedGuideline(t *testing.T) {
 			}
 		}
 		acceptWrite(t, root, ".git/HEAD", "ref: refs/heads/main\n")
-		acceptWrite(t, root, "app/(auth)/QG.md", "# Regras do grupo\n\nRode make lint.\n")
+		acceptWrite(t, root, "app/(auth)/SAKURA.md", "# Regras do grupo\n\nRode make lint.\n")
 		acceptWrite(t, root, "app/(auth)/page.go", "package page\n")
 		opts := acceptCacheOptions(dir)
 		first := acceptDriftTurn(t, opts, "primeira pergunta", nil)
-		if !strings.Contains(first.Messages[0].Content, "## Project guidelines (app/(auth)/QG.md)") {
-			t.Fatal("pré-condição: o system do 1º turno deveria trazer a diretriz de app/(auth)/QG.md")
+		if !strings.Contains(first.Messages[0].Content, "## Project guidelines (app/(auth)/SAKURA.md)") {
+			t.Fatal("pré-condição: o system do 1º turno deveria trazer a diretriz de app/(auth)/SAKURA.md")
 		}
 		if removed {
-			if err := os.Remove(filepath.Join(dir, "QG.md")); err != nil {
+			if err := os.Remove(filepath.Join(dir, "SAKURA.md")); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -116,7 +116,7 @@ func TestAcceptCacheDriftNoteParenthesizedGuideline(t *testing.T) {
 		if !removed && note != "segunda pergunta" {
 			t.Fatalf("nada mudou no workspace, mas o turno ganhou nota:\n%s", note)
 		}
-		if removed && !strings.Contains(note, "app/(auth)/QG.md") {
+		if removed && !strings.Contains(note, "app/(auth)/SAKURA.md") {
 			t.Fatalf("a nota não cita a diretriz removida pelo caminho inteiro:\n%s", note)
 		}
 	}
@@ -154,7 +154,7 @@ func TestAcceptCacheFirstCallGuidelineBytes(t *testing.T) {
 	first := acceptDriftTurn(t, acceptCacheOptions(filepath.Join(root, "sub")), "oi", nil)
 	const want = "</environment>\n\n" +
 		"## Project guidelines (AGENTS.md)\n\n# Regras da raiz\n\nUse gofmt.\n\n" +
-		"## Project guidelines (sub/QG.md)\n\n# Regras do sub\n\nRode make lint.\n\n" +
+		"## Project guidelines (sub/SAKURA.md)\n\n# Regras do sub\n\nRode make lint.\n\n" +
 		"## Repo map\n\nRepo: sub\n"
 	if system := first.Messages[0].Content; !strings.Contains(system, want) {
 		at := strings.Index(system, "</environment>")

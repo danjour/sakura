@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/cron"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/cron"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
 )
 
 func runCron(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {

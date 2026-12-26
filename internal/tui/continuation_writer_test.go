@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func withAsyncWriter(t *testing.T, fn func()) {
@@ -19,10 +19,10 @@ func withAsyncWriter(t *testing.T, fn func()) {
 	fn()
 }
 
-func writerTestMessages(tag string) []qgruntime.Message {
-	return []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: tag},
+func writerTestMessages(tag string) []sakuraruntime.Message {
+	return []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: tag},
 	}
 }
 
@@ -264,14 +264,14 @@ func BenchmarkContinuationWriterQueueLarge(b *testing.B) {
 	for i := range big {
 		big[i] = byte(i)
 	}
-	images := make([]qgruntime.ImageBlock, 6)
+	images := make([]sakuraruntime.ImageBlock, 6)
 	for i := range images {
-		images[i] = qgruntime.ImageBlock{MediaType: "image/png", Data: append([]byte(nil), big...)}
+		images[i] = sakuraruntime.ImageBlock{MediaType: "image/png", Data: append([]byte(nil), big...)}
 	}
-	base := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "sys"},
-		{Role: qgruntime.MessageRoleUser, Content: "look", Images: images},
-		{Role: qgruntime.MessageRoleAssistant, Content: "done"},
+	base := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "sys"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "look", Images: images},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "done"},
 	}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

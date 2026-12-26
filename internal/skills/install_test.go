@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/installtxn"
+	"sakura/internal/installtxn"
 )
 
 func initGitSkillRepo(t *testing.T, content string) string {
@@ -226,8 +226,8 @@ func writeSourceSkill(t *testing.T, dir string, content string) string {
 
 func writeWorkspaceMarker(t *testing.T, workspace string, name string) {
 	t.Helper()
-	marker := []byte("qg-install-txn v1\ntarget " + name + "\n")
-	if err := os.WriteFile(filepath.Join(workspace, ".qg-install-txn"), marker, 0o600); err != nil {
+	marker := []byte("sakura-install-txn v1\ntarget " + name + "\n")
+	if err := os.WriteFile(filepath.Join(workspace, ".sakura-install-txn"), marker, 0o600); err != nil {
 		t.Fatalf("write workspace marker: %v", err)
 	}
 }
@@ -999,7 +999,7 @@ func TestRecoveryLeavesAUserSkillNamedLikeAWorkspaceAlone(t *testing.T) {
 			if _, err := Install(context.Background(), InstallOptions{Source: gammaSource, Dir: dir}); err != nil {
 				t.Fatalf("seed gamma: %v", err)
 			}
-			notes := writeSourceSkill(t, filepath.Join(dir, ".qg-install-txn-notes"),
+			notes := writeSourceSkill(t, filepath.Join(dir, ".sakura-install-txn-notes"),
 				"---\nname: notes\ndescription: user authored.\n---\nnotes body\n")
 			if err := os.MkdirAll(filepath.Join(notes, "previous"), 0o755); err != nil {
 				t.Fatal(err)
@@ -1027,12 +1027,12 @@ func TestRecoveryLeavesAUserSkillNamedLikeAWorkspaceAlone(t *testing.T) {
 
 func TestAnUnrelatedSkillAtTheTargetIsNeverReplaced(t *testing.T) {
 	dir := t.TempDir()
-	workspace, err := os.MkdirTemp(dir, ".qg-install-txn-")
+	workspace, err := os.MkdirTemp(dir, ".sakura-install-txn-")
 	if err != nil {
 		t.Fatal(err)
 	}
-	marker := []byte("qg-install-txn v1\ntarget notes\n")
-	if err := os.WriteFile(filepath.Join(workspace, ".qg-install-txn"), marker, 0o600); err != nil {
+	marker := []byte("sakura-install-txn v1\ntarget notes\n")
+	if err := os.WriteFile(filepath.Join(workspace, ".sakura-install-txn"), marker, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	writeSourceSkill(t, filepath.Join(workspace, "previous"),

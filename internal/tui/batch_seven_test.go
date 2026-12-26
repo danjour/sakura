@@ -4,9 +4,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"context"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
 	"runtime"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 	"strings"
 	"testing"
 	"time"
@@ -17,13 +17,13 @@ func TestBatchSevenDocumentedContext(t *testing.T) {
 		t.Run(tc.id, func(t *testing.T) {
 			m := batchThreeLiveModel(t)
 			m.modelName = tc.id
-			m.modelPickerLiveByProvider["qg"][0].ID = tc.id
-			m.modelPickerLiveByProvider["qg"][0].APIModel.ID = tc.id
+			m.modelPickerLiveByProvider["sakura"][0].ID = tc.id
+			m.modelPickerLiveByProvider["sakura"][0].APIModel.ID = tc.id
 			assertNotContains(t, plainRender(t, m.statusLine(120)), "ctx")
 			m = batchSixOpen(m, "/usage")
 			assertContains(t, plainRender(t, m.pickerOverlay(120)), tc.want+" tokens")
 			n := int64(131072)
-			m.modelPickerLiveByProvider["qg"][0].APIModel.ContextLength = &n
+			m.modelPickerLiveByProvider["sakura"][0].APIModel.ContextLength = &n
 			assertContains(t, plainRender(t, m.statusLine(120)), "janela 131.1k")
 			assertContains(t, plainRender(t, m.pickerOverlay(120)), "131.072 tokens")
 			assertNotContains(t, plainRender(t, m.pickerOverlay(120)), "fallback/docs")
@@ -35,7 +35,7 @@ func TestBatchSevenEffortWithoutAbbreviation(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	for _, tc := range []struct{ local, api, want string }{{"", "", "n/d"}, {"", "high", "alto (API)"}, {"max", "high", "máximo"}, {"", "made-up", "n/d"}} {
 		m.reasoningEffort = ""
-		m.modelPickerLiveByProvider["qg"][0].DefaultReasoningEffort = tc.api
+		m.modelPickerLiveByProvider["sakura"][0].DefaultReasoningEffort = tc.api
 		if tc.local == "max" {
 			m.reasoningEffort = "max"
 		}
@@ -51,14 +51,13 @@ func TestBatchSevenTokenCountAndRate(t *testing.T) {
 		elapsed time.Duration
 		want    string
 	}{{time.Second, "850 tok/s"}, {time.Millisecond, "850 tok/s"}, {2 * time.Second, "425 tok/s"}, {0, ""}, {-time.Second, ""}} {
-		m, _ = m.recordUsageEvent(m.modelName, qgruntime.Usage{InputTokens: 11785, OutputTokens: 850, Elapsed: tc.elapsed}, transcriptRow{})
-		next, _ := m.Update(agentUsageProgressMsg{runID: m.activeRunID, usage: qgruntime.Usage{InputTokens: 11785, OutputTokens: 850, Elapsed: tc.elapsed}})
+		m, _ = m.recordUsageEvent(m.modelName, sakuraruntime.Usage{InputTokens: 11785, OutputTokens: 850, Elapsed: tc.elapsed}, transcriptRow{})
+		next, _ := m.Update(agentUsageProgressMsg{runID: m.activeRunID, usage: sakuraruntime.Usage{InputTokens: 11785, OutputTokens: 850, Elapsed: tc.elapsed}})
 		m = next.(model)
 		got := plainRender(t, m.statusLine(120))
 		assertNotContains(t, got, "tk/s")
-		assertNotContains(t, got, "tok/s")
 		assertNotContains(t, got, "12.635 tok")
-		receipt := callUsageRow(1, 1, m.modelName, qgruntime.Usage{InputTokens: 11785, OutputTokens: 850, Elapsed: tc.elapsed}, *m.apiModel(m.modelName))
+		receipt := callUsageRow(1, 1, m.modelName, sakuraruntime.Usage{InputTokens: 11785, OutputTokens: 850, Elapsed: tc.elapsed}, *m.apiModel(m.modelName))
 		rendered := plainRender(t, renderCallUsage(receipt, 120))
 		if tc.want != "" {
 			assertContains(t, rendered, m.modelName+" · "+tc.want+" · ")
@@ -77,7 +76,7 @@ func TestBatchSevenTokenCountAndRate(t *testing.T) {
 
 func TestBatchSevenLocalEffortIsNotAPISupport(t *testing.T) {
 	m := batchThreeLiveModel(t)
-	m.modelPickerLiveByProvider["qg"][0].APIModel.Capabilities.Reasoning = true
+	m.modelPickerLiveByProvider["sakura"][0].APIModel.Capabilities.Reasoning = true
 	m = batchSixOpen(m, "/effort")
 	got := plainRender(t, m.pickerOverlay(120))
 	assertNotContains(t, got, "não confirmado")
@@ -91,7 +90,7 @@ func TestBatchSevenStreamingProgressIsUnbilledAndIsolated(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	m.activeRunID = 3
 	m.pending = true
-	event := qgruntime.Usage{InputTokens: 11785, OutputTokens: 850, Elapsed: time.Second}
+	event := sakuraruntime.Usage{InputTokens: 11785, OutputTokens: 850, Elapsed: time.Second}
 	next, _ := m.Update(agentUsageProgressMsg{runID: 3, usage: event})
 	m = next.(model)
 	assertContains(t, plainRender(t, m.composerTopBorder(120)), "850 tok/s")
@@ -99,7 +98,7 @@ func TestBatchSevenStreamingProgressIsUnbilledAndIsolated(t *testing.T) {
 	if m.lastUsageSeen || m.usageTracker.Summary().LastRecord != nil {
 		t.Fatal("progress created accounting")
 	}
-	next, _ = m.Update(agentUsageProgressMsg{runID: 2, usage: qgruntime.Usage{OutputTokens: 999, Elapsed: time.Second}})
+	next, _ = m.Update(agentUsageProgressMsg{runID: 2, usage: sakuraruntime.Usage{OutputTokens: 999, Elapsed: time.Second}})
 	m = next.(model)
 	assertContains(t, plainRender(t, m.composerTopBorder(120)), "850 tok/s")
 	next, _ = m.Update(agentUsageProgressMsg{runID: 3})
@@ -112,12 +111,12 @@ func TestBatchSevenStreamingProgressIsUnbilledAndIsolated(t *testing.T) {
 func TestBatchSevenRuntimeStreamsBeforeReceipt(t *testing.T) {
 	m := batchThreeLiveModel(t)
 	m.activeRunID = 1
-	m.provider = &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "first"},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 12000, OutputTokens: 400}},
-		{Type: qgruntime.StreamEventText, Content: "second"},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{OutputTokens: 850}},
-		{Type: qgruntime.StreamEventDone},
+	m.provider = &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "first"},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 12000, OutputTokens: 400}},
+		{Type: sakuraruntime.StreamEventText, Content: "second"},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{OutputTokens: 850}},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	seen := false
 	m.pending = true

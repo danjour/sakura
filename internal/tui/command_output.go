@@ -1,12 +1,12 @@
 package tui
 
 import (
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 	"strings"
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/redaction"
 )
 
 type commandStatus string
@@ -87,7 +87,7 @@ func renderCommandCard(card commandCard) string {
 
 	title := compactCommandOutputText(card.Title)
 	if title == "" {
-		title = "QG"
+		title = "Sakura"
 	}
 	lines = append(lines, title)
 
@@ -160,7 +160,7 @@ func formatCommandOutput(output commandOutput) string {
 	status := normalizeCommandStatus(output.Status)
 	title := compactCommandOutputText(output.Title)
 	if title == "" {
-		lines = append(lines, "QG")
+		lines = append(lines, "Sakura")
 	} else {
 		lines = append(lines, title)
 	}

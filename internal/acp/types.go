@@ -21,9 +21,9 @@ const (
 	MethodFSReadTextFile         = "fs/read_text_file"
 	MethodFSWriteTextFile        = "fs/write_text_file"
 
-	// Vendor-prefixed QG extensions (clients that don't support them ignore the
+	// Vendor-prefixed Sakura extensions (clients that don't support them ignore the
 	// method and degrade cleanly, per the spec's _-prefixed convention).
-	MethodQGSetModel = "_qg/set_model"
+	MethodSakuraSetModel = "_sakura/set_model"
 )
 
 const (
@@ -373,12 +373,12 @@ type SetSessionConfigOptionResult struct {
 	ConfigOptions []SessionConfigOption `json:"configOptions"`
 }
 
-type QGSetModelParams struct {
+type SakuraSetModelParams struct {
 	SessionID string `json:"sessionId"`
 	Model     string `json:"model"`
 }
 
-type QGSetModelResult struct {
+type SakuraSetModelResult struct {
 	Model string `json:"model"`
 }
 

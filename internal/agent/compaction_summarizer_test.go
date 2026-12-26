@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 var markerPattern = regexp.MustCompile(`msg-\d+`)
@@ -18,18 +18,18 @@ type sizeLimitedSummarizer struct {
 	calls      int32
 }
 
-func (p *sizeLimitedSummarizer) StreamCompletion(_ context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *sizeLimitedSummarizer) StreamCompletion(_ context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	atomic.AddInt32(&p.calls, 1)
 	text := request.Messages[len(request.Messages)-1].Content
 	markers := markerPattern.FindAllString(text, -1)
-	ch := make(chan qgruntime.StreamEvent, 2)
+	ch := make(chan sakuraruntime.StreamEvent, 2)
 	if len(markers) > p.maxMarkers {
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: "context length exceeded"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: "context length exceeded"}
 		close(ch)
 		return ch, nil
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: strings.Join(markers, " ")}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: strings.Join(markers, " ")}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -39,10 +39,10 @@ type errorSummarizer struct {
 	calls   int32
 }
 
-func (p *errorSummarizer) StreamCompletion(_ context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *errorSummarizer) StreamCompletion(_ context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	atomic.AddInt32(&p.calls, 1)
-	ch := make(chan qgruntime.StreamEvent, 1)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: p.message}
+	ch := make(chan sakuraruntime.StreamEvent, 1)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: p.message}
 	close(ch)
 	return ch, nil
 }
@@ -52,25 +52,25 @@ type compressingSummarizer struct {
 	calls      int32
 }
 
-func (p *compressingSummarizer) StreamCompletion(_ context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *compressingSummarizer) StreamCompletion(_ context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	atomic.AddInt32(&p.calls, 1)
 	text := request.Messages[len(request.Messages)-1].Content
-	ch := make(chan qgruntime.StreamEvent, 2)
+	ch := make(chan sakuraruntime.StreamEvent, 2)
 	if len(markerPattern.FindAllString(text, -1)) > p.maxMarkers {
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: "context length exceeded"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: "context length exceeded"}
 		close(ch)
 		return ch, nil
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "S"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "S"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
 
 func TestSummarizeWithFallbackReSummarizesPartialsIntoOne(t *testing.T) {
-	messages := make([]qgruntime.Message, 4)
+	messages := make([]sakuraruntime.Message, 4)
 	for i := range messages {
-		messages[i] = qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: fmt.Sprintf("msg-%d body", i)}
+		messages[i] = sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: fmt.Sprintf("msg-%d body", i)}
 	}
 	provider := &compressingSummarizer{maxMarkers: 2}
 
@@ -88,9 +88,9 @@ func TestSummarizeWithFallbackReSummarizesPartialsIntoOne(t *testing.T) {
 
 func TestSummarizeWithFallbackChunksOnContextLimit(t *testing.T) {
 	const n = 8
-	messages := make([]qgruntime.Message, n)
+	messages := make([]sakuraruntime.Message, n)
 	for i := range messages {
-		messages[i] = qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: fmt.Sprintf("msg-%d some content", i)}
+		messages[i] = sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: fmt.Sprintf("msg-%d some content", i)}
 	}
 	provider := &sizeLimitedSummarizer{maxMarkers: 2}
 
@@ -110,9 +110,9 @@ func TestSummarizeWithFallbackChunksOnContextLimit(t *testing.T) {
 
 func TestSummarizeWithFallbackPropagatesNonContextErrors(t *testing.T) {
 	provider := &errorSummarizer{message: "auth error: invalid key"}
-	_, err := summarizeWithPlanner(context.Background(), provider, []qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: "msg-0"},
-		{Role: qgruntime.MessageRoleUser, Content: "msg-1"},
+	_, err := summarizeWithPlanner(context.Background(), provider, []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: "msg-0"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "msg-1"},
 	}, nil, newContextPlanner(contextPlannerConfig{}), nil)
 	if err == nil {
 		t.Fatal("expected a non-context-limit error to propagate")
@@ -124,8 +124,8 @@ func TestSummarizeWithFallbackPropagatesNonContextErrors(t *testing.T) {
 
 func TestSummarizeWithFallbackSingleMessageContextLimitSurfaces(t *testing.T) {
 	provider := &sizeLimitedSummarizer{maxMarkers: 0}
-	_, err := summarizeWithPlanner(context.Background(), provider, []qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: "msg-0 too big"},
+	_, err := summarizeWithPlanner(context.Background(), provider, []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: "msg-0 too big"},
 	}, nil, newContextPlanner(contextPlannerConfig{}), nil)
 	if err == nil {
 		t.Fatal("expected the context-limit error to surface for an unsplittable single message")
@@ -134,20 +134,20 @@ func TestSummarizeWithFallbackSingleMessageContextLimitSurfaces(t *testing.T) {
 
 type usageReportingSummarizer struct{}
 
-func (usageReportingSummarizer) StreamCompletion(_ context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent, 3)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "summary"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{PromptTokens: 100, CompletionTokens: 20}}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+func (usageReportingSummarizer) StreamCompletion(_ context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent, 3)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "summary"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{PromptTokens: 100, CompletionTokens: 20}}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	return ch, nil
 }
 
 func TestSummarizeForwardsUsageButNotText(t *testing.T) {
-	var got qgruntime.Usage
+	var got sakuraruntime.Usage
 	var calls int
-	summary, err := summarizeWithPlanner(context.Background(), usageReportingSummarizer{}, []qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: "hello"},
-	}, func(u qgruntime.Usage) { calls++; got = u }, newContextPlanner(contextPlannerConfig{}), nil)
+	summary, err := summarizeWithPlanner(context.Background(), usageReportingSummarizer{}, []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: "hello"},
+	}, func(u sakuraruntime.Usage) { calls++; got = u }, newContextPlanner(contextPlannerConfig{}), nil)
 	if err != nil {
 		t.Fatalf("summarize failed: %v", err)
 	}

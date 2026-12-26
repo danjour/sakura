@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
 )
 
 const defaultBaseURL = "https://api.anthropic.com"
@@ -101,7 +101,7 @@ func New(options Options) (*Provider, error) {
 		return nil, errors.New("anthropic provider requires a model")
 	}
 	if options.MaxTokens < 0 {
-		return nil, errors.New("qg Anthropic provider maxTokens must be a positive integer")
+		return nil, errors.New("sakura Anthropic provider maxTokens must be a positive integer")
 	}
 	maxTokens := options.MaxTokens
 	if maxTokens == 0 {
@@ -137,8 +137,8 @@ func New(options Options) (*Provider, error) {
 
 func (provider *Provider) StreamCompletion(
 	ctx context.Context,
-	request qgruntime.CompletionRequest,
-) (<-chan qgruntime.StreamEvent, error) {
+	request sakuraruntime.CompletionRequest,
+) (<-chan sakuraruntime.StreamEvent, error) {
 	mapped, err := provider.anthropicRequest(request)
 	if err != nil {
 		return nil, err
@@ -148,7 +148,7 @@ func (provider *Provider) StreamCompletion(
 		return nil, fmt.Errorf("encode Anthropic request: %w", err)
 	}
 
-	events := make(chan qgruntime.StreamEvent, 16)
+	events := make(chan sakuraruntime.StreamEvent, 16)
 	go func() {
 		defer close(events)
 		provider.stream(ctx, body, request.PromptCacheKey, events)
@@ -156,7 +156,7 @@ func (provider *Provider) StreamCompletion(
 	return events, nil
 }
 
-func (provider *Provider) stream(ctx context.Context, body []byte, sessionID string, events chan<- qgruntime.StreamEvent) {
+func (provider *Provider) stream(ctx context.Context, body []byte, sessionID string, events chan<- sakuraruntime.StreamEvent) {
 	streamCtx, cancelStream := context.WithCancel(ctx)
 	defer cancelStream()
 
@@ -182,7 +182,7 @@ func (provider *Provider) stream(ctx context.Context, body []byte, sessionID str
 			}
 		}, 0)
 	if err != nil {
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: provider.redact("provider stream error: " + err.Error())})
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: provider.redact("provider stream error: " + err.Error())})
 		return
 	}
 	defer func() {
@@ -203,8 +203,8 @@ func (provider *Provider) stream(ctx context.Context, body []byte, sessionID str
 	}
 	if errors.Is(err, providerio.ErrStreamIdle) || errors.Is(err, providerio.ErrStreamStalled) {
 		state.closeOpen(ctx, events)
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-			Type:  qgruntime.StreamEventError,
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+			Type:  sakuraruntime.StreamEventError,
 			Error: provider.redact("provider stream error: " + providerio.StreamTimeoutMessage(err, provider.streamIdleTimeout)),
 		})
 		return
@@ -215,12 +215,12 @@ func (provider *Provider) stream(ctx context.Context, body []byte, sessionID str
 			message = "upstream closed the stream before message_stop: " + message
 		}
 		state.closeOpen(ctx, events)
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: provider.redact("provider stream error: " + message)})
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: provider.redact("provider stream error: " + message)})
 		return
 	}
 	if err := ctx.Err(); err != nil {
 		state.closeOpen(ctx, events)
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: provider.redact("provider stream error: " + err.Error())})
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: provider.redact("provider stream error: " + err.Error())})
 		return
 	}
 	provider.emitDone(ctx, state, events)
@@ -238,12 +238,12 @@ func defaultMaxTokensForModel(model string) int {
 	}
 }
 
-func (provider *Provider) emitPayload(ctx context.Context, data string, state *streamState, events chan<- qgruntime.StreamEvent) bool {
+func (provider *Provider) emitPayload(ctx context.Context, data string, state *streamState, events chan<- sakuraruntime.StreamEvent) bool {
 	var payload streamPayload
 	if err := json.Unmarshal([]byte(data), &payload); err != nil {
 		state.closeOpen(ctx, events)
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-			Type:  qgruntime.StreamEventError,
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+			Type:  sakuraruntime.StreamEventError,
 			Error: provider.redact("provider stream error: malformed JSON: " + err.Error()),
 		})
 		state.done = true
@@ -262,7 +262,7 @@ func (provider *Provider) emitPayload(ctx context.Context, data string, state *s
 		}
 		if payload.ContentBlock != nil && payload.ContentBlock.Type == "tool_use" {
 			if payload.ContentBlock.ID == "" || payload.ContentBlock.Name == "" {
-				providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDropped})
+				providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDropped})
 				return true
 			}
 			state.startTool(ctx, payload.Index, payload.ContentBlock.ID, payload.ContentBlock.Name, events)
@@ -280,7 +280,7 @@ func (provider *Provider) emitPayload(ctx context.Context, data string, state *s
 		switch payload.Delta.Type {
 		case "text_delta":
 			if payload.Delta.Text != "" {
-				providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: payload.Delta.Text})
+				providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: payload.Delta.Text})
 			}
 		case "input_json_delta":
 			if payload.Delta.PartialJSON != "" {
@@ -310,8 +310,8 @@ func (provider *Provider) emitPayload(ctx context.Context, data string, state *s
 			message = firstNonEmpty(payload.Error.Message, payload.Error.Type, message)
 		}
 		state.closeOpen(ctx, events)
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-			Type:  qgruntime.StreamEventError,
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+			Type:  sakuraruntime.StreamEventError,
 			Error: provider.classifiedError(http.StatusInternalServerError, message),
 		})
 		state.done = true
@@ -320,28 +320,28 @@ func (provider *Provider) emitPayload(ctx context.Context, data string, state *s
 	return true
 }
 
-func (provider *Provider) emitDone(ctx context.Context, state *streamState, events chan<- qgruntime.StreamEvent) {
+func (provider *Provider) emitDone(ctx context.Context, state *streamState, events chan<- sakuraruntime.StreamEvent) {
 	state.closeOpen(ctx, events)
 	if state.hasInputUsage || state.hasOutputUsage {
-		usage, err := qgruntime.NormalizeUsage(qgruntime.TokenUsage{
+		usage, err := sakuraruntime.NormalizeUsage(sakuraruntime.TokenUsage{
 			InputTokens:       state.inputTokens + state.cacheReadTokens + state.cacheCreationTokens,
 			CachedInputTokens: state.cacheReadTokens,
 			CacheWriteTokens:  state.cacheCreationTokens,
 			OutputTokens:      state.outputTokens,
 		})
 		if err == nil {
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: usage})
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: usage})
 		}
 	}
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-		Type:            qgruntime.StreamEventDone,
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+		Type:            sakuraruntime.StreamEventDone,
 		FinishReason:    state.finishReason,
 		ReasoningBlocks: state.reasoningBlocks,
 	})
 	state.done = true
 }
 
-func (provider *Provider) emitHTTPError(ctx context.Context, response *http.Response, events chan<- qgruntime.StreamEvent) {
+func (provider *Provider) emitHTTPError(ctx context.Context, response *http.Response, events chan<- sakuraruntime.StreamEvent) {
 	body, _ := io.ReadAll(io.LimitReader(response.Body, 64*1024))
 	message := response.Status
 	if parsed := parseErrorMessage(body); parsed != "" {
@@ -354,20 +354,20 @@ func (provider *Provider) emitHTTPError(ctx context.Context, response *http.Resp
 		RetryAfter: providerio.RetryAfter(response),
 		Message:    provider.classifiedError(response.StatusCode, message),
 	}
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-		Type:  qgruntime.StreamEventError,
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+		Type:  sakuraruntime.StreamEventError,
 		Error: statusErr.Message,
 		Err:   statusErr,
 	})
 }
 
-func (provider *Provider) anthropicRequest(request qgruntime.CompletionRequest) (messagesRequest, error) {
+func (provider *Provider) anthropicRequest(request sakuraruntime.CompletionRequest) (messagesRequest, error) {
 	system, messages, err := mapMessages(request.Messages)
 	if err != nil {
 		return messagesRequest{}, err
 	}
 	if len(messages) == 0 {
-		return messagesRequest{}, errors.New("qg Anthropic provider requires at least one non-system message")
+		return messagesRequest{}, errors.New("sakura Anthropic provider requires at least one non-system message")
 	}
 
 	mapped := messagesRequest{
@@ -419,27 +419,27 @@ func applyMessageCacheBreakpoints(messages []anthropicMessage) {
 	}
 }
 
-func mapMessages(messages []qgruntime.Message) (string, []anthropicMessage, error) {
+func mapMessages(messages []sakuraruntime.Message) (string, []anthropicMessage, error) {
 	systemParts := []string{}
 	mapped := []anthropicMessage{}
 	for _, message := range messages {
 		content := message.Content
 		hasContent := strings.TrimSpace(content) != ""
 		switch message.Role {
-		case qgruntime.MessageRoleSystem:
+		case sakuraruntime.MessageRoleSystem:
 			if hasContent {
 				systemParts = append(systemParts, content)
 			}
-		case qgruntime.MessageRoleTool:
+		case sakuraruntime.MessageRoleTool:
 			if message.ToolCallID == "" {
-				return "", nil, errors.New("qg Anthropic provider requires toolCallId on tool result messages")
+				return "", nil, errors.New("sakura Anthropic provider requires toolCallId on tool result messages")
 			}
 			appendUserBlocks(&mapped, []map[string]any{{
 				"type":        "tool_result",
 				"tool_use_id": message.ToolCallID,
 				"content":     content,
 			}})
-		case qgruntime.MessageRoleAssistant:
+		case sakuraruntime.MessageRoleAssistant:
 			blocks := []map[string]any{}
 			for _, block := range message.Reasoning {
 				if block.Provider != providerName {
@@ -526,11 +526,11 @@ func parseToolArguments(argumentsJSON string, toolName string) (map[string]any, 
 	}
 	var parsed any
 	if err := json.Unmarshal([]byte(argumentsJSON), &parsed); err != nil {
-		return nil, fmt.Errorf("qg Anthropic provider could not parse tool arguments for %s as JSON", toolName)
+		return nil, fmt.Errorf("sakura Anthropic provider could not parse tool arguments for %s as JSON", toolName)
 	}
 	object, ok := parsed.(map[string]any)
 	if !ok || object == nil {
-		return nil, fmt.Errorf("qg Anthropic provider requires tool arguments for %s to be a JSON object", toolName)
+		return nil, fmt.Errorf("sakura Anthropic provider requires tool arguments for %s to be a JSON object", toolName)
 	}
 	return object, nil
 }
@@ -576,7 +576,7 @@ type toolBlock struct {
 type streamState struct {
 	tools               map[int]toolBlock
 	thinking            map[int]*thinkingBuf
-	reasoningBlocks     []qgruntime.ReasoningBlock
+	reasoningBlocks     []sakuraruntime.ReasoningBlock
 	inputTokens         int
 	outputTokens        int
 	cacheReadTokens     int
@@ -597,9 +597,9 @@ type thinkingBuf struct {
 func mapStopReason(reason string) string {
 	switch reason {
 	case "max_tokens":
-		return qgruntime.FinishReasonLength
+		return sakuraruntime.FinishReasonLength
 	case "refusal":
-		return qgruntime.FinishReasonContentFilter
+		return sakuraruntime.FinishReasonContentFilter
 	default:
 		return ""
 	}
@@ -635,7 +635,7 @@ func (state *streamState) stopThinking(index int) {
 	if !ok {
 		return
 	}
-	state.reasoningBlocks = append(state.reasoningBlocks, qgruntime.ReasoningBlock{
+	state.reasoningBlocks = append(state.reasoningBlocks, sakuraruntime.ReasoningBlock{
 		Provider:  providerName,
 		Type:      buf.kind,
 		Text:      buf.text.String(),
@@ -664,40 +664,40 @@ func (state *streamState) recordUsage(usage usage) {
 	}
 }
 
-func (state *streamState) startTool(ctx context.Context, index int, id string, name string, events chan<- qgruntime.StreamEvent) {
+func (state *streamState) startTool(ctx context.Context, index int, id string, name string, events chan<- sakuraruntime.StreamEvent) {
 	state.tools[index] = toolBlock{id: id, name: name}
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-		Type:       qgruntime.StreamEventToolCallStart,
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+		Type:       sakuraruntime.StreamEventToolCallStart,
 		ToolCallID: id,
 		ToolName:   name,
 	})
 }
 
-func (state *streamState) deltaTool(ctx context.Context, index int, fragment string, events chan<- qgruntime.StreamEvent) {
+func (state *streamState) deltaTool(ctx context.Context, index int, fragment string, events chan<- sakuraruntime.StreamEvent) {
 	tool, ok := state.tools[index]
 	if !ok || fragment == "" {
 		return
 	}
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-		Type:              qgruntime.StreamEventToolCallDelta,
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+		Type:              sakuraruntime.StreamEventToolCallDelta,
 		ToolCallID:        tool.id,
 		ArgumentsFragment: fragment,
 	})
 }
 
-func (state *streamState) stopTool(ctx context.Context, index int, events chan<- qgruntime.StreamEvent) {
+func (state *streamState) stopTool(ctx context.Context, index int, events chan<- sakuraruntime.StreamEvent) {
 	tool, ok := state.tools[index]
 	if !ok {
 		return
 	}
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-		Type:       qgruntime.StreamEventToolCallEnd,
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+		Type:       sakuraruntime.StreamEventToolCallEnd,
 		ToolCallID: tool.id,
 	})
 	delete(state.tools, index)
 }
 
-func (state *streamState) closeOpen(ctx context.Context, events chan<- qgruntime.StreamEvent) {
+func (state *streamState) closeOpen(ctx context.Context, events chan<- sakuraruntime.StreamEvent) {
 	for index := range state.tools {
 		state.stopTool(ctx, index, events)
 	}

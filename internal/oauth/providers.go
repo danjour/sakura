@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelref"
+	"sakura/internal/envstr"
+	"sakura/internal/providermodelref"
 )
 
 type Flow string
@@ -29,7 +29,7 @@ func NewRegistry() *Registry { return &Registry{} }
 func envKey(name, suffix string) string {
 	up := strings.ToUpper(name)
 	up = strings.NewReplacer("-", "_", ".", "_").Replace(up)
-	return "QG_OAUTH_" + up + "_" + suffix
+	return "SAKURA_OAUTH_" + up + "_" + suffix
 }
 
 func (r *Registry) ResolveConfig(name string, env map[string]string) (Config, Flow, error) {

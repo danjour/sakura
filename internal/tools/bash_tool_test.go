@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/execution"
+	"sakura/internal/sandbox"
 )
 
 func TestMain(m *testing.M) {
-	if len(os.Args) >= 3 && os.Args[1] == "--qg-bash-helper" {
+	if len(os.Args) >= 3 && os.Args[1] == "--sakura-bash-helper" {
 		if os.Args[2] == "echo-arg" {
 			if len(os.Args) < 4 {
 				fmt.Fprintln(os.Stderr, "echo-arg requires exactly one argument")
@@ -66,7 +66,7 @@ func runBashToolHelper(command string) {
 		fmt.Println("listening", listener.Addr().String())
 		server := &http.Server{
 			Handler: http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-				_, _ = response.Write([]byte("qg-server-ok"))
+				_, _ = response.Write([]byte("sakura-server-ok"))
 			}),
 		}
 		if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
@@ -138,7 +138,7 @@ func TestBashToolDescribesHostShellSyntax(t *testing.T) {
 }
 
 func TestDetectShellCommandIssueFlagsWindowsBashisms(t *testing.T) {
-	issue := detectShellCommandIssue(`cd /d/tmp/qg-pr-158 && ls -la`, "windows")
+	issue := detectShellCommandIssue(`cd /d/tmp/sakura-pr-158 && ls -la`, "windows")
 	if issue == nil {
 		t.Fatal("expected Windows bash-style cd command to be flagged")
 	}
@@ -150,7 +150,7 @@ func TestDetectShellCommandIssueFlagsWindowsBashisms(t *testing.T) {
 }
 
 func TestDetectShellCommandIssueAllowsWindowsCDSwitch(t *testing.T) {
-	issue := detectShellCommandIssue(`cd /d D:\tmp\qg-pr-158 && dir`, "windows")
+	issue := detectShellCommandIssue(`cd /d D:\tmp\sakura-pr-158 && dir`, "windows")
 	if issue != nil {
 		t.Fatalf("expected valid Windows cd /d switch to pass, got %#v", issue)
 	}
@@ -296,7 +296,7 @@ func TestDetectShellOutputIssueAddsWindowsSyntaxHint(t *testing.T) {
 		t.Fatal("expected Windows syntax error to get shell guidance")
 	}
 	rendered := appendShellIssueHint("stderr:\nThe syntax of the command is incorrect.\nexit_code: 1", *issue)
-	for _, want := range []string{"[qg] shell issue:", "Windows cmd.exe", "Suggestion:"} {
+	for _, want := range []string{"[sakura] shell issue:", "Windows cmd.exe", "Suggestion:"} {
 		if !strings.Contains(rendered, want) {
 			t.Fatalf("expected rendered hint to contain %q, got %q", want, rendered)
 		}
@@ -581,7 +581,7 @@ func TestBashToolRequireEscalatedMsysGuard(t *testing.T) {
 
 	t.Run("approved require_escalated still blocks an unrelated syntax issue", func(t *testing.T) {
 		result := registry.RunWithOptions(context.Background(), "bash", map[string]any{
-			"command":             `cd /d/tmp/qg-pr-158`,
+			"command":             `cd /d/tmp/sakura-pr-158`,
 			"sandbox_permissions": string(SandboxPermissionsRequireEscalated),
 		}, RunOptions{
 			PermissionGranted: true,
@@ -774,7 +774,7 @@ func TestBashToolPreservesEmbeddedQuotesOnWindows(t *testing.T) {
 	}
 	root := t.TempDir()
 	executable := shellQuote(os.Args[0])
-	commandText := executable + ` --qg-bash-helper echo-arg "hello / world"`
+	commandText := executable + ` --sakura-bash-helper echo-arg "hello / world"`
 
 	result := NewScopedBashTool(root, nil).Run(context.Background(), map[string]any{
 		"command": commandText,
@@ -813,7 +813,7 @@ func TestBashToolRunsCommandLineForLoopSyntax(t *testing.T) {
 
 func helperCommand(name string) string {
 	executable := shellQuote(os.Args[0])
-	return executable + " --qg-bash-helper " + name
+	return executable + " --sakura-bash-helper " + name
 }
 
 func helperFailureExitCode() int {

@@ -9,9 +9,8 @@ import (
 )
 
 const (
-	brandTitleGlyph    = "✦"
-	brandTitleName     = "qg"
-	brandTitleFullName = "quebragalho"
+	brandTitleGlyph = "✿"
+	brandTitleName  = "sakura"
 
 	windowTitleWaitGlyph     = "◈"
 	windowTitleReducedBusy   = "●"

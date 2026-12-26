@@ -10,13 +10,13 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/keyring"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/securefile"
+	"sakura/internal/fsutil"
+	"sakura/internal/keyring"
+	"sakura/internal/securefile"
 )
 
 const (
-	keyringService = "qg"
+	keyringService = "sakura"
 	keyringPrefix  = "apikey:"
 
 	encryptedFileName = "credentials.enc"
@@ -60,7 +60,7 @@ func New(options Options) (*Store, error) {
 	}
 	storage := strings.TrimSpace(options.Storage)
 	if storage == "" {
-		storage = strings.TrimSpace(env("QG_CRED_STORAGE"))
+		storage = strings.TrimSpace(env("SAKURA_CRED_STORAGE"))
 	}
 	if storage == "" {
 		if goos == "darwin" && kr.Available() {

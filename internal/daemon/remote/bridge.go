@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/daemon"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/daemon"
+	"sakura/internal/i18n"
 )
 
 const (

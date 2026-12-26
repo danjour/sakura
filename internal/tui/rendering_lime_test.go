@@ -11,12 +11,12 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sandbox"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
 
 var ansiPattern = regexp.MustCompile(`\x1b\[[0-9;]*m|\x1b\][^\a\x1b]*(?:\a|\x1b\\)`)
@@ -112,12 +112,12 @@ func TestAskUserQuestionnaireNamesWaitingForAnswer(t *testing.T) {
 		request: agent.AskUserRequest{
 			Header: "Quick question",
 			Questions: []agent.AskUserQuestion{{
-				Question: "Which task should QG handle first?",
+				Question: "Which task should Sakura handle first?",
 				Options:  []string{"Work helper"},
 			}},
 		},
 		states: newAskUserStates([]agent.AskUserQuestion{{
-			Question: "Which task should QG handle first?",
+			Question: "Which task should Sakura handle first?",
 			Options:  []string{"Work helper"},
 		}}),
 	}
@@ -955,7 +955,7 @@ func TestRunningToolCardShowsHeadAndSpinnerSlot(t *testing.T) {
 func TestResolvedToolCallCollapsesIntoResultCard(t *testing.T) {
 	rows := []transcriptRow{
 		{kind: rowToolCall, id: "call_1", tool: "read_file", detail: "README.md"},
-		{kind: rowToolResult, id: "call_1", tool: "read_file", status: tools.StatusOK, detail: "File: README.md\n\n1: # QG"},
+		{kind: rowToolResult, id: "call_1", tool: "read_file", status: tools.StatusOK, detail: "File: README.md\n\n1: # Sakura"},
 	}
 	rc := buildRowContext(rows)
 	if !rc.skip(rows[0]) {
@@ -978,7 +978,7 @@ func TestDiffCardBodyRendersCountsNumbersAndCap(t *testing.T) {
 	}, "\n")
 	row := transcriptRow{kind: rowToolResult, id: "call_1", tool: "write_file", status: tools.StatusOK, detail: diff}
 	styled := m.renderRow(row, 80, buildRowContext(nil))
-	for _, want := range []string{qgTheme.diffAdd.Render("+3"), qgTheme.diffDel.Render("-0")} {
+	for _, want := range []string{sakuraTheme.diffAdd.Render("+3"), sakuraTheme.diffDel.Render("-0")} {
 		if !strings.Contains(styled, want) {
 			t.Fatalf("diff card count tag should color additions/deletions, missing styled %q in:\n%s", want, styled)
 		}
@@ -1135,11 +1135,11 @@ func TestToolCardHeadCollapsesMultilineCommand(t *testing.T) {
 }
 
 func TestToolCardHeadStylesShellCommandButNotCommandOutput(t *testing.T) {
-	previous := qgTheme
-	defer func() { qgTheme = previous }()
-	_, qgTheme = themeForMode("nord", true)
+	previous := sakuraTheme
+	defer func() { sakuraTheme = previous }()
+	_, sakuraTheme = themeForMode("nord", true)
 
-	head := toolCardHead("bash", "gofmt -w calculator.go && go run . divide 9 2", "", "", "", "", false, qgTheme.green, false, 120, cardRenderOptions{})
+	head := toolCardHead("bash", "gofmt -w calculator.go && go run . divide 9 2", "", "", "", "", false, sakuraTheme.green, false, 120, cardRenderOptions{})
 	if !strings.Contains(head, "\x1b[") {
 		t.Fatalf("shell command head should be styled, got %q", head)
 	}
@@ -1187,10 +1187,10 @@ func TestExecCommandCardBodyShowsSessionAndExit(t *testing.T) {
 func TestLocalControlCardsUseFriendlyCompactLabels(t *testing.T) {
 	m := limeTestModel()
 
-	open := transcriptRow{kind: rowToolResult, id: "call_1", tool: "browser_open", status: tools.StatusOK, detail: "✓ QG - terminal agent\nhttp://localhost:8080/"}
+	open := transcriptRow{kind: rowToolResult, id: "call_1", tool: "browser_open", status: tools.StatusOK, detail: "✓ Sakura - terminal agent\nhttp://localhost:8080/"}
 	openRC := buildRowContext([]transcriptRow{{kind: rowToolCall, id: "call_1", tool: "browser_open", detail: "http://localhost:8080"}})
 	got := plainRender(t, m.renderRow(open, 100, openRC))
-	for _, want := range []string{"Aberto", "http://localhost:8080", "QG - terminal agent"} {
+	for _, want := range []string{"Aberto", "http://localhost:8080", "Sakura - terminal agent"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("browser_open card missing %q:\n%s", want, got)
 		}
@@ -1211,7 +1211,7 @@ func TestLocalControlCardsUseFriendlyCompactLabels(t *testing.T) {
 		t.Fatalf("browser_snapshot card should stay compact and friendly:\n%s", got)
 	}
 
-	artifact := transcriptRow{kind: rowToolResult, id: "call_3", tool: "capture_artifact", status: tools.StatusOK, detail: "Artifact captured: /tmp/qg-artifacts/page.png\n\nhelper wrote screenshot"}
+	artifact := transcriptRow{kind: rowToolResult, id: "call_3", tool: "capture_artifact", status: tools.StatusOK, detail: "Artifact captured: /tmp/sakura-artifacts/page.png\n\nhelper wrote screenshot"}
 	got = plainRender(t, m.renderRow(artifact, 100, buildRowContext(nil)))
 	for _, want := range []string{"Capturado", "page.png"} {
 		if !strings.Contains(got, want) {
@@ -1302,11 +1302,11 @@ func TestBashCardBodyShowsShellIssueHint(t *testing.T) {
 		"stderr:",
 		"The syntax of the command is incorrect.",
 		"exit_code: 1",
-		"[qg] shell issue: Windows cmd.exe rejected the command syntax.",
+		"[sakura] shell issue: Windows cmd.exe rejected the command syntax.",
 		"Suggestion: Use the cwd argument instead of cd.",
 	}, "\n")
 	row := transcriptRow{kind: rowToolResult, id: "call_1", tool: "bash", status: tools.StatusError, detail: detail}
-	rc := buildRowContext([]transcriptRow{{kind: rowToolCall, id: "call_1", tool: "bash", detail: "cd /d/tmp/qg-pr-158 && ls -la"}})
+	rc := buildRowContext([]transcriptRow{{kind: rowToolCall, id: "call_1", tool: "bash", detail: "cd /d/tmp/sakura-pr-158 && ls -la"}})
 	got := plainRender(t, m.renderRow(row, 96, rc))
 	for _, want := range []string{"shell issue", "Windows cmd.exe", "Suggestion:", "cwd"} {
 		if !strings.Contains(got, want) {
@@ -1408,9 +1408,6 @@ func TestComposerBoxFramesInputAndBottomModelLabel(t *testing.T) {
 			t.Fatalf("composer box = %q, missing %q", got, want)
 		}
 	}
-	if strings.Contains(got, "automático") {
-		t.Fatalf("composer box = %q, should not show the mode (moved to status line)", got)
-	}
 	if strings.Contains(got, "run ↵") {
 		t.Fatalf("composer box = %q, should not show run hint", got)
 	}
@@ -1480,22 +1477,12 @@ func TestMalformedToolArgumentResultIsHiddenFromChatSurface(t *testing.T) {
 	}
 }
 
-func TestStatusLineGroups(t *testing.T) {
+func TestComposerBorderCarriesStatus(t *testing.T) {
 	m := limeTestModel()
-	got := plainRender(t, m.statusLine(110))
-	if !strings.Contains(got, "● automático") {
-		t.Fatalf("status line = %q, missing the permission-mode chip", got)
-	}
-	if strings.Contains(got, "interactive") || strings.Contains(got, "test-model") || strings.Contains(got, "test-provider") {
-		t.Fatalf("status line = %q, should not include surface, model, or provider", got)
-	}
-	divider := plainRender(t, m.composerTopBorder(110))
-	if !strings.Contains(divider, "test-model") {
-		t.Fatalf("composer top border = %q, missing the model label", divider)
-	}
-	if strings.Contains(divider, "automático") {
-		t.Fatalf("composer divider = %q, should not show the mode (moved to status line)", divider)
-	}
+	border := plainRender(t, m.composerTopBorder(110))
+	assertContains(t, border, "automático"+statusSeparator+"test-model")
+	assertNotContains(t, border, "interactive")
+	assertNotContains(t, border, "test-provider")
 }
 
 func TestStatusLineShowsEffortWhenSet(t *testing.T) {
@@ -1509,7 +1496,7 @@ func TestStatusLineShowsEffortWhenSet(t *testing.T) {
 
 func TestStatusLineOmitsEffortWhenAuto(t *testing.T) {
 	m := limeTestModel()
-	m.cwd = "/workspace/qg"
+	m.cwd = "/workspace/sakura"
 	m.gitBranch = "main"
 	status := plainRender(t, m.statusLine(110))
 	for _, effort := range []string{"low", "medium", "high", "minimal", "xhigh", "none", "baixo", "médio", "alto", "muito alto", "máximo"} {
@@ -1519,47 +1506,6 @@ func TestStatusLineOmitsEffortWhenAuto(t *testing.T) {
 	}
 }
 
-func TestTitleBarShowsBranchWithoutWorkspaceOrModel(t *testing.T) {
-	m := limeTestModel()
-	m.width = 120
-	m.cwd = "/workspace/qg"
-	m.gitBranch = "main"
-	got := plainRender(t, m.titleBar(120))
-	for _, want := range []string{" main"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("title bar = %q, missing %q", got, want)
-		}
-	}
-	for _, notWant := range []string{"/workspace/qg", " 0 ", "qg /", "test-provider", "test-model"} {
-		if strings.Contains(got, notWant) {
-			t.Fatalf("title bar = %q, should not include old brand cluster %q", got, notWant)
-		}
-	}
-}
-
-func TestTitleBarStylesBranchWithoutWorkspace(t *testing.T) {
-	oldProfile := lipgloss.Writer.Profile
-	lipgloss.Writer.Profile = colorprofile.TrueColor
-	t.Cleanup(func() {
-		lipgloss.Writer.Profile = oldProfile
-	})
-
-	m := limeTestModel()
-	m.cwd = "/workspace/qg"
-	m.gitBranch = "main"
-	got := m.titleWorkspaceSegment()
-
-	highlightedBranch := qgTheme.muted.Render("") + " " + qgTheme.muted.Render("main")
-	assertNotContains(t, got, "/workspace/qg")
-	for _, want := range []string{highlightedBranch} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("title workspace segment = %q, missing styled segment %q", got, want)
-		}
-	}
-	if faintBranch := qgTheme.faint.Render("") + " " + qgTheme.faint.Render("main"); strings.Contains(got, faintBranch) {
-		t.Fatalf("title workspace segment = %q, branch should use highlighted title colour", got)
-	}
-}
 func TestFormatContextWindow(t *testing.T) {
 	cases := map[int]string{200000: "200K", 1000000: "1M", 128000: "128K", 0: ""}
 	for window, want := range cases {
@@ -1611,7 +1557,7 @@ func TestToolResultCardRendersInlineWithoutRail(t *testing.T) {
 		id:     "c",
 		tool:   "read_file",
 		status: tools.StatusOK,
-		detail: "File: README.md\n\n1: # QG\n2: line two",
+		detail: "File: README.md\n\n1: # Sakura\n2: line two",
 	}
 	card := plainRender(t, m.renderRow(row, 80, buildRowContext(nil)))
 	lines := strings.Split(card, "\n")
@@ -1847,9 +1793,9 @@ func TestModelPickerRowOmitsProviderTag(t *testing.T) {
 
 func TestModelPickerItemsCarryProviderTag(t *testing.T) {
 	m := newModel(context.Background(), Options{
-		ProviderName:    "qg",
+		ProviderName:    "sakura",
 		ModelName:       "muse-spark-1.3-contributor",
-		ProviderProfile: config.ProviderProfile{Name: "qg", CatalogID: "qg", Model: "muse-spark-1.3-contributor"},
+		ProviderProfile: config.ProviderProfile{Name: "sakura", CatalogID: "sakura", Model: "muse-spark-1.3-contributor"},
 	})
 	picker := m.newModelPicker()
 	if picker == nil {
@@ -1868,10 +1814,10 @@ func TestModelPickerItemsCarryProviderTag(t *testing.T) {
 
 func TestSpecReviewCardShowsBadgePathAndKeys(t *testing.T) {
 	got := plainRender(t, renderFocusedSpecReviewPrompt(pendingSpecReviewPrompt{
-		SpecFilePath: "/repo/specs/qg-1.md",
-		RelativePath: "specs/qg-1.md",
+		SpecFilePath: "/repo/specs/sakura-1.md",
+		RelativePath: "specs/sakura-1.md",
 	}, 80))
-	for _, want := range []string{"REVISÃO DE SPEC", "specs/qg-1.md", "[a] aprovar", "[r] rejeitar", "[e] editar arquivo", "[esc] cancelar"} {
+	for _, want := range []string{"REVISÃO DE SPEC", "specs/sakura-1.md", "[a] aprovar", "[r] rejeitar", "[e] editar arquivo", "[esc] cancelar"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("spec review card = %q, missing %q", got, want)
 		}

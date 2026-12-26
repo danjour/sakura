@@ -3,32 +3,33 @@ package providercatalog
 import (
 	"errors"
 	"reflect"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 )
 
-func TestCatalogListsQGFirstAndOnlyQGRecommended(t *testing.T) {
-	want := []string{"qg", "openai", "anthropic", "google", "openrouter", "xai", "groq", "deepseek", "mistral", "custom", "claude-agent", "codex-agent", "gemini-agent", "grok-agent", "antigravity-agent", "devin-agent"}
+func TestCatalogListsSakuraFirstAndOnlySakuraRecommended(t *testing.T) {
+	want := []string{"sakura", "openai", "anthropic", "google", "openrouter", "xai", "groq", "deepseek", "mistral", "custom", "claude-agent", "codex-agent", "gemini-agent", "grok-agent", "antigravity-agent", "devin-agent"}
 	if got := IDs(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("IDs() = %#v, want %#v", got, want)
 	}
 	for _, descriptor := range All() {
-		if descriptor.Recommended != (descriptor.ID == QGID) {
-			t.Fatalf("%s Recommended = %v, want only qg recommended", descriptor.ID, descriptor.Recommended)
+		if descriptor.Recommended != (descriptor.ID == SakuraID) {
+			t.Fatalf("%s Recommended = %v, want only sakura recommended", descriptor.ID, descriptor.Recommended)
 		}
 	}
 }
 
-func TestQGDescriptorDefaults(t *testing.T) {
-	descriptor, err := Require("qg")
+func TestSakuraDescriptorDefaults(t *testing.T) {
+	descriptor, err := Require("sakura")
 	if err != nil {
-		t.Fatalf("Require(qg) error = %v", err)
+		t.Fatalf("Require(sakura) error = %v", err)
 	}
 	if descriptor.Name == "" {
-		t.Fatal("qg should expose a display name")
+		t.Fatal("sakura should expose a display name")
 	}
-	if descriptor.DefaultBaseURL != "https://api.quebragalho.dev/v1" {
-		t.Fatalf("DefaultBaseURL = %q, want https://api.quebragalho.dev/v1", descriptor.DefaultBaseURL)
+	if descriptor.DefaultBaseURL != gateway.BaseURL {
+		t.Fatalf("DefaultBaseURL = %q, want the gateway URL", descriptor.DefaultBaseURL)
 	}
 	if descriptor.DefaultModel != "muse-ember-1.1" {
 		t.Fatalf("DefaultModel = %q, want muse-ember-1.1", descriptor.DefaultModel)
@@ -36,17 +37,17 @@ func TestQGDescriptorDefaults(t *testing.T) {
 	if descriptor.Transport != TransportOpenAICompatible {
 		t.Fatalf("Transport = %q, want %q", descriptor.Transport, TransportOpenAICompatible)
 	}
-	if !reflect.DeepEqual(descriptor.AuthEnvVars, []string{"QUEBRAGALHO_API_KEY"}) {
-		t.Fatalf("AuthEnvVars = %#v, want [QUEBRAGALHO_API_KEY]", descriptor.AuthEnvVars)
+	if !reflect.DeepEqual(descriptor.AuthEnvVars, []string{"SAKURA_API_KEY"}) {
+		t.Fatalf("AuthEnvVars = %#v, want [SAKURA_API_KEY]", descriptor.AuthEnvVars)
 	}
 	if !descriptor.RequiresAuth || !descriptor.APIKey {
-		t.Fatalf("qg RequiresAuth = %v APIKey = %v, want both true", descriptor.RequiresAuth, descriptor.APIKey)
+		t.Fatalf("sakura RequiresAuth = %v APIKey = %v, want both true", descriptor.RequiresAuth, descriptor.APIKey)
 	}
 	if descriptor.OAuth != nil || descriptor.CustomBaseURL {
-		t.Fatalf("qg must stay a plain API-key provider: %#v", descriptor)
+		t.Fatalf("sakura must stay a plain API-key provider: %#v", descriptor)
 	}
 	if !descriptor.Recommended {
-		t.Fatal("qg should be recommended")
+		t.Fatal("sakura should be recommended")
 	}
 }
 
@@ -224,10 +225,8 @@ func TestRuntimeUnsupportedTransportReportsReason(t *testing.T) {
 
 func TestLookupNormalizesIDsAndAliases(t *testing.T) {
 	for input, want := range map[string]string{
-		" qg ":                     "qg",
-		"QG":                       "qg",
-		"quebragalho":              "qg",
-		"Quebra Galho":             "qg",
+		" sakura ":                 "sakura",
+		"Sakura":                   "sakura",
 		"OpenAI":                   "openai",
 		"Claude":                   "anthropic",
 		"gemini":                   "google",
@@ -262,7 +261,7 @@ func TestLookupNormalizesIDsAndAliases(t *testing.T) {
 }
 
 func TestListByTransport(t *testing.T) {
-	if got := descriptorIDs(ListByTransport(TransportOpenAICompatible)); !reflect.DeepEqual(got, []string{"qg", "openrouter", "xai", "groq", "deepseek", "mistral", "custom"}) {
+	if got := descriptorIDs(ListByTransport(TransportOpenAICompatible)); !reflect.DeepEqual(got, []string{"sakura", "openrouter", "xai", "groq", "deepseek", "mistral", "custom"}) {
 		t.Fatalf("ListByTransport(openai-compatible) = %#v", got)
 	}
 	if got := descriptorIDs(ListByTransport("openai-codex")); len(got) != 0 {
@@ -279,11 +278,11 @@ func TestReturnedDescriptorsAreCopies(t *testing.T) {
 	descriptors[0].AuthEnvVars[0] = "BROKEN"
 	descriptors[0].SupportedAPIFormats[0] = "broken"
 
-	descriptor, ok := Get("qg")
+	descriptor, ok := Get("sakura")
 	if !ok {
-		t.Fatal("Get(qg) returned false")
+		t.Fatal("Get(sakura) returned false")
 	}
-	if descriptor.ID != "qg" || descriptor.AuthEnvVars[0] != "QUEBRAGALHO_API_KEY" || descriptor.SupportedAPIFormats[0] != APIFormatOpenAIChatCompletions {
+	if descriptor.ID != "sakura" || descriptor.AuthEnvVars[0] != "SAKURA_API_KEY" || descriptor.SupportedAPIFormats[0] != APIFormatOpenAIChatCompletions {
 		t.Fatalf("catalog entry mutated through All(): %#v", descriptor)
 	}
 }

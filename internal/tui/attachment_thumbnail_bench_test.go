@@ -7,11 +7,11 @@ import (
 	"image/png"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/termimage"
 )
 
-func screenshotBlock(tb testing.TB, width, height int) qgruntime.ImageBlock {
+func screenshotBlock(tb testing.TB, width, height int) sakuraruntime.ImageBlock {
 	tb.Helper()
 	img := image.NewNRGBA(image.Rect(0, 0, width, height))
 	state := uint32(2463534242)
@@ -41,7 +41,7 @@ func screenshotBlock(tb testing.TB, width, height int) qgruntime.ImageBlock {
 	if err := png.Encode(&encoded, img); err != nil {
 		tb.Fatal(err)
 	}
-	return qgruntime.ImageBlock{MediaType: "image/png", Data: encoded.Bytes()}
+	return sakuraruntime.ImageBlock{MediaType: "image/png", Data: encoded.Bytes()}
 }
 
 func BenchmarkAttachmentThumbnailTransmit(b *testing.B) {

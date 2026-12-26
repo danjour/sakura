@@ -81,7 +81,7 @@ func TestEffectiveReasoningEffort(t *testing.T) {
 }
 
 func TestEffectiveReasoningEffortUsesNameFallback(t *testing.T) {
-	gpt5 := ModelEntry{ID: "gpt-5-proxy", APIModel: "gpt-5", Provider: ProviderQG}
+	gpt5 := ModelEntry{ID: "gpt-5-proxy", APIModel: "gpt-5", Provider: ProviderSakura}
 	if got := EffortModelFromEntry(gpt5).Effective(ReasoningEffortHigh); got != ReasoningEffortHigh {
 		t.Errorf("supported (via name fallback) effort = %q; want high", got)
 	}
@@ -98,7 +98,7 @@ func TestEffectiveReasoningEffortUsesNameFallback(t *testing.T) {
 	}
 
 	reg := resolveTestRegistry(t)
-	picker := qgOffer(reg, "gpt-5")
+	picker := sakuraOffer(reg, "gpt-5")
 	if len(picker) == 0 {
 		t.Fatal("picker should advertise efforts for a gpt-5 name")
 	}

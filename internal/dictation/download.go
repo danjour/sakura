@@ -15,7 +15,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 const DefaultSherpaVersion = "v1.13.3"

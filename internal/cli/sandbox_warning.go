@@ -2,11 +2,11 @@ package cli
 
 import (
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"io"
 	"runtime"
+	"sakura/internal/i18n"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/sandbox"
 )
 
 func sandboxUnavailableSessionWarning(sandboxEnabled bool, backend sandbox.Backend) string {

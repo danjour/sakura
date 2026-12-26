@@ -5,19 +5,19 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
+	"sakura/internal/envstr"
 )
 
 func (store *Store) CreateChild(parentSessionID string, input ChildInput) (Metadata, error) {
 	if !ValidSessionID(parentSessionID) {
-		return Metadata{}, fmt.Errorf("invalid qg session id %q", parentSessionID)
+		return Metadata{}, fmt.Errorf("invalid sakura session id %q", parentSessionID)
 	}
 	parent, err := store.Get(parentSessionID)
 	if err != nil {
 		return Metadata{}, err
 	}
 	if parent == nil {
-		return Metadata{}, fmt.Errorf("qg session not found: %s", parentSessionID)
+		return Metadata{}, fmt.Errorf("sakura session not found: %s", parentSessionID)
 	}
 	parentEvents, err := store.ReadEvents(parent.SessionID)
 	if err != nil {
@@ -67,14 +67,14 @@ func (store *Store) CreateChild(parentSessionID string, input ChildInput) (Metad
 
 func (store *Store) ListChildren(parentSessionID string) ([]Metadata, error) {
 	if !ValidSessionID(parentSessionID) {
-		return nil, fmt.Errorf("invalid qg session id %q", parentSessionID)
+		return nil, fmt.Errorf("invalid sakura session id %q", parentSessionID)
 	}
 	parent, err := store.Get(parentSessionID)
 	if err != nil {
 		return nil, err
 	}
 	if parent == nil {
-		return nil, fmt.Errorf("qg session not found: %s", parentSessionID)
+		return nil, fmt.Errorf("sakura session not found: %s", parentSessionID)
 	}
 	all, err := store.List()
 	if err != nil {
@@ -101,14 +101,14 @@ func sortChildSessions(children []Metadata) {
 
 func (store *Store) Lineage(sessionID string) ([]Metadata, error) {
 	if !ValidSessionID(sessionID) {
-		return nil, fmt.Errorf("invalid qg session id %q", sessionID)
+		return nil, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	lineage := []Metadata{}
 	seen := map[string]bool{}
 	currentID := sessionID
 	for currentID != "" {
 		if seen[currentID] {
-			return nil, fmt.Errorf("cycle in qg session lineage at %s", currentID)
+			return nil, fmt.Errorf("cycle in sakura session lineage at %s", currentID)
 		}
 		seen[currentID] = true
 		session, err := store.Get(currentID)
@@ -116,7 +116,7 @@ func (store *Store) Lineage(sessionID string) ([]Metadata, error) {
 			return nil, err
 		}
 		if session == nil {
-			return nil, fmt.Errorf("qg session not found: %s", currentID)
+			return nil, fmt.Errorf("sakura session not found: %s", currentID)
 		}
 		lineage = append(lineage, *session)
 		currentID = session.ParentSessionID
@@ -129,14 +129,14 @@ func (store *Store) Lineage(sessionID string) ([]Metadata, error) {
 
 func (store *Store) Tree(rootSessionID string) (TreeNode, error) {
 	if !ValidSessionID(rootSessionID) {
-		return TreeNode{}, fmt.Errorf("invalid qg session id %q", rootSessionID)
+		return TreeNode{}, fmt.Errorf("invalid sakura session id %q", rootSessionID)
 	}
 	root, err := store.Get(rootSessionID)
 	if err != nil {
 		return TreeNode{}, err
 	}
 	if root == nil {
-		return TreeNode{}, fmt.Errorf("qg session not found: %s", rootSessionID)
+		return TreeNode{}, fmt.Errorf("sakura session not found: %s", rootSessionID)
 	}
 	all, err := store.List()
 	if err != nil {
@@ -159,12 +159,12 @@ func (store *Store) Tree(rootSessionID string) (TreeNode, error) {
 
 func (store *Store) treeFrom(sessionID string, byID map[string]Metadata, childrenByParent map[string][]Metadata, seen map[string]bool) (TreeNode, error) {
 	if seen[sessionID] {
-		return TreeNode{}, fmt.Errorf("cycle in qg session tree at %s", sessionID)
+		return TreeNode{}, fmt.Errorf("cycle in sakura session tree at %s", sessionID)
 	}
 	seen[sessionID] = true
 	session, ok := byID[sessionID]
 	if !ok {
-		return TreeNode{}, fmt.Errorf("qg session not found: %s", sessionID)
+		return TreeNode{}, fmt.Errorf("sakura session not found: %s", sessionID)
 	}
 	children := childrenByParent[sessionID]
 	node := TreeNode{Session: session, Children: make([]TreeNode, 0, len(children))}
@@ -189,7 +189,7 @@ func childTitle(title string, agentName string, parentTitle string) string {
 	if trimmed := strings.TrimSpace(parentTitle); trimmed != "" {
 		return trimmed + " (child)"
 	}
-	return "QG child session"
+	return "Sakura child session"
 }
 
 func childLinkPayload(parent *Metadata, child Metadata, input ChildInput, lastParentEvent Event) map[string]any {

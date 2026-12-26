@@ -14,34 +14,24 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerurl"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/oauth"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerurl"
+	"sakura/internal/redaction"
+	"sakura/internal/tui"
 )
-
-func defaultValidateLoginKey(ctx context.Context, key string) error {
-	descriptor, err := providercatalog.Require(providercatalog.QGID)
-	if err != nil {
-		return err
-	}
-	client := &http.Client{Timeout: 15 * time.Second}
-	return validateQuebraGalhoKey(ctx, descriptor.DefaultBaseURL, key, client)
-}
 
 func defaultValidateEndpointKey(ctx context.Context, baseURL, key string) error {
 	client := &http.Client{
 		Timeout:       15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	return validateQuebraGalhoKey(ctx, baseURL, key, client)
+	return validateKeyAt(ctx, baseURL, key, client)
 }
 
-func validateQuebraGalhoKey(ctx context.Context, baseURL, key string, client *http.Client) error {
+func validateKeyAt(ctx context.Context, baseURL, key string, client *http.Client) error {
 	if strings.TrimSpace(key) == "" {
 		return errors.New("API key is empty")
 	}
@@ -53,16 +43,16 @@ func validateQuebraGalhoKey(ctx context.Context, baseURL, key string, client *ht
 	req.Header.Set("Authorization", "Bearer "+key)
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("reach the gateway: %w", err)
+		return fmt.Errorf("reach the endpoint: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		return nil
 	}
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return fmt.Errorf("the gateway rejected the API key (HTTP %d)", resp.StatusCode)
+		return fmt.Errorf("the endpoint rejected the API key (HTTP %d)", resp.StatusCode)
 	}
-	return fmt.Errorf("unexpected gateway response (HTTP %d)", resp.StatusCode)
+	return fmt.Errorf("unexpected endpoint response (HTTP %d)", resp.StatusCode)
 }
 
 func runLogin(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
@@ -79,9 +69,6 @@ func runLogin(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) i
 	if parsed.apiKeyFromArgv {
 		warnAPIKeyArgv(stderr)
 	}
-	if parsed.device {
-		return runLoginDevice(stdout, stderr, deps, parsed.noBrowser)
-	}
 	if parsed.oauth != "" {
 		return runLoginOAuth(parsed, stdout, stderr, deps)
 	}
@@ -94,10 +81,7 @@ func runLogin(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) i
 	} else {
 		key = strings.TrimSpace(parsed.apiKey)
 	}
-	keyPrompt := helpText(i18n.CLIOutputLoginKeyPromptQG)
-	if parsed.baseURL != "" {
-		keyPrompt = helpText(i18n.CLIOutputLoginKeyPromptFor, parsed.name)
-	}
+	keyPrompt := helpText(i18n.CLIOutputLoginKeyPromptFor, parsed.name)
 	if key == "" {
 		key, err = readLoginKeyPrompt(stdout, deps.stdin, keyPrompt)
 		if err != nil {
@@ -107,25 +91,17 @@ func runLogin(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) i
 	if key == "" {
 		return writeExecUsageError(stderr, helpText(i18n.CLIErrorAPIKeyRequired))
 	}
-	validate := deps.validateLoginKey
-	if parsed.baseURL != "" {
-		endpointValidate := deps.validateEndpointKey
-		if endpointValidate == nil {
-			return writeAppError(stderr, "login validator unavailable", exitCrash)
-		}
-		validate = func(ctx context.Context, key string) error { return endpointValidate(ctx, parsed.baseURL, key) }
-	}
-	if validate == nil {
+	if deps.validateEndpointKey == nil {
 		return writeAppError(stderr, "login validator unavailable", exitCrash)
 	}
 	ctx, stop := signalContext()
 	defer stop()
-	if validateErr := validate(ctx, key); validateErr != nil {
+	if validateErr := deps.validateEndpointKey(ctx, parsed.baseURL, key); validateErr != nil {
 		msg := redaction.RedactString(validateErr.Error(), redaction.Options{ExtraSecretValues: []string{key}})
 		return writeAppError(stderr, helpText(i18n.CLIErrorLogin, msg), exitProvider)
 	}
 	result, saveErr := saveSetupProvider(deps, tui.SetupSelection{
-		CatalogID: providercatalog.QGID,
+		CatalogID: providercatalog.SakuraID,
 		Name:      parsed.name,
 		BaseURL:   parsed.baseURL,
 		Model:     parsed.model,
@@ -169,7 +145,7 @@ func runLoginOAuth(parsed loginArgs, stdout io.Writer, stderr io.Writer, deps ap
 		return writeAppError(stderr, redaction.ErrorMessage(err, secrets), exitCrash)
 	}
 	result, saveErr := saveSetupProvider(deps, tui.SetupSelection{
-		CatalogID: providercatalog.QGID,
+		CatalogID: providercatalog.SakuraID,
 		Name:      parsed.name,
 		BaseURL:   parsed.baseURL,
 		Model:     parsed.model,
@@ -196,87 +172,18 @@ func dropProfileKey(configPath, name string) error {
 	return err
 }
 
-func isQGGatewayName(name string) bool {
+func isSakuraGatewayName(name string) bool {
 	descriptor, ok := providercatalog.Get(name)
-	return ok && descriptor.ID == providercatalog.QGID
-}
-
-type qgDeviceAPI interface {
-	RequestDeviceCode(ctx context.Context) (qgaccount.DeviceAuth, error)
-	PollDeviceToken(ctx context.Context, auth qgaccount.DeviceAuth, opts qgaccount.DevicePollOptions) (string, error)
-}
-
-var _ qgDeviceAPI = (*qgaccount.Client)(nil)
-
-func qgDeviceClient(deps appDeps) (qgDeviceAPI, error) {
-	if deps.newQGDeviceClient != nil {
-		return deps.newQGDeviceClient()
-	}
-	return qgaccount.NewClient(""), nil
-}
-
-func runLoginDevice(stdout io.Writer, stderr io.Writer, deps appDeps, noBrowser bool) int {
-	client, err := qgDeviceClient(deps)
-	if err != nil {
-		return writeAppError(stderr, err.Error(), exitCrash)
-	}
-	ctx, stop := signalContext()
-	defer stop()
-	auth, err := client.RequestDeviceCode(ctx)
-	if err != nil {
-		msg := redaction.ErrorMessage(err, redaction.Options{})
-		return writeAppError(stderr, helpText(i18n.CLIErrorLoginDevice, msg), exitProvider)
-	}
-	uri := auth.VerificationURIComplete
-	if uri == "" {
-		uri = auth.VerificationURI
-	}
-	if _, err := fmt.Fprint(stdout, helpText(i18n.CLIErrorLoginDeviceApprove, uri, auth.UserCode)); err != nil {
-		return exitCrash
-	}
-	if !noBrowser && deps.openBrowser != nil {
-		openCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		if err := deps.openBrowser(openCtx, uri); err != nil {
-			_, _ = fmt.Fprint(stderr, helpText(i18n.CLIErrorBrowserOpen, err))
-		}
-		cancel()
-	}
-	key, err := client.PollDeviceToken(ctx, auth, qgaccount.DevicePollOptions{})
-	if err != nil {
-		msg := redaction.ErrorMessage(err, redaction.Options{ExtraSecretValues: []string{key}})
-		return writeAppError(stderr, helpText(i18n.CLIErrorLoginDevice, msg), exitProvider)
-	}
-	if deps.validateLoginKey == nil {
-		return writeAppError(stderr, "login validator unavailable", exitCrash)
-	}
-	if validateErr := deps.validateLoginKey(ctx, key); validateErr != nil {
-		msg := redaction.RedactString(validateErr.Error(), redaction.Options{ExtraSecretValues: []string{key}})
-		return writeAppError(stderr, helpText(i18n.CLIErrorLogin, msg), exitProvider)
-	}
-	result, saveErr := saveSetupProvider(deps, tui.SetupSelection{
-		CatalogID: providercatalog.QGID,
-		APIKey:    key,
-	}, setupSaveOptions{})
-	if saveErr != nil {
-		msg := redaction.RedactString(saveErr.Error(), redaction.Options{ExtraSecretValues: []string{key}})
-		return writeAppError(stderr, msg, exitCrash)
-	}
-	if result.KeyStoreFallback {
-		warnKeyStoreFallback(stderr, result.ConfigPath)
-	}
-	if _, err := fmt.Fprint(stdout, helpText(i18n.CLIOutputLoginAPIKeySaved, result.Provider.Name, result.ConfigPath)); err != nil {
-		return exitCrash
-	}
-	return exitSuccess
+	return ok && descriptor.ID == providercatalog.SakuraID
 }
 
 type loginArgs struct {
-	apiKey                  string
-	apiKeyStdin             bool
-	apiKeyFromArgv          bool
-	baseURL, name, model    string
-	oauth                   string
-	device, noBrowser, help bool
+	apiKey               string
+	apiKeyStdin          bool
+	apiKeyFromArgv       bool
+	baseURL, name, model string
+	oauth                string
+	noBrowser, help      bool
 }
 
 func parseLoginArgs(args []string) (loginArgs, error) {
@@ -317,8 +224,6 @@ func parseLoginArgs(args []string) (loginArgs, error) {
 				return loginArgs{}, err
 			}
 			parsed.setEndpointFlag(flag, value)
-		case arg == "--device":
-			parsed.device = true
 		case arg == "--no-browser":
 			parsed.noBrowser = true
 		case strings.HasPrefix(arg, "-"):
@@ -330,14 +235,8 @@ func parseLoginArgs(args []string) (loginArgs, error) {
 	if parsed.apiKeyFromArgv && parsed.apiKeyStdin {
 		return loginArgs{}, execUsageError{"use either --api-key or --api-key-stdin, not both"}
 	}
-	if parsed.device && strings.TrimSpace(parsed.apiKey) != "" {
-		return loginArgs{}, execUsageError{"--device and --api-key are mutually exclusive"}
-	}
-	if parsed.device && parsed.apiKeyStdin {
-		return loginArgs{}, execUsageError{"--device and --api-key-stdin are mutually exclusive"}
-	}
-	if parsed.noBrowser && !parsed.device && parsed.oauth == "" {
-		return loginArgs{}, execUsageError{"--no-browser requires --device or --oauth"}
+	if parsed.noBrowser && parsed.oauth == "" {
+		return loginArgs{}, execUsageError{"--no-browser requires --oauth"}
 	}
 	if parsed.oauth != "" {
 		switch {
@@ -378,22 +277,13 @@ func (a loginArgs) validateEndpoint() error {
 		label = "--oauth"
 	}
 	if a.baseURL == "" {
-		if a.name != "" {
-			return execUsageError{"--name requires --base-url"}
-		}
-		if a.model != "" {
-			return execUsageError{"--model requires --base-url"}
-		}
-		return nil
-	}
-	if a.device {
-		return execUsageError{"--device and --base-url are mutually exclusive"}
+		return execUsageError{"--base-url is required: `sakura login` saves a key for your own endpoint; for a known provider run `sakura providers connect <provider>`"}
 	}
 	if a.name == "" {
 		return execUsageError{"--base-url requires --name <profile> (the name of the saved endpoint profile)"}
 	}
-	if isQGGatewayName(a.name) {
-		return execUsageError{fmt.Sprintf("%s %q is reserved for the Quebra Galho gateway; pick another profile name", label, a.name)}
+	if isSakuraGatewayName(a.name) {
+		return execUsageError{fmt.Sprintf("%s %q is reserved; pick another profile name", label, a.name)}
 	}
 	if oauth.ValidateProviderName(a.name) != nil {
 		return execUsageError{fmt.Sprintf("invalid %s %q: use letters, digits, '.', '_' or '-' (max 64)", label, a.name)}

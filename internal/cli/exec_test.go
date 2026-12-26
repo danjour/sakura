@@ -14,13 +14,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/plugins"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/workspacetrust"
 )
 
 func TestRunExecHelpDocumentsM1Flags(t *testing.T) {
@@ -245,7 +245,7 @@ func TestRunExecUsesInitSessionIDAndSessionTitle(t *testing.T) {
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return echoExecProvider{}, nil
 		},
 	})
@@ -253,7 +253,7 @@ func TestRunExecUsesInitSessionIDAndSessionTitle(t *testing.T) {
 		t.Fatalf("exitCode = %d stdout=%s stderr=%s", exitCode, stdout.String(), stderr.String())
 	}
 
-	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "qg", "sessions")})
+	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "sakura", "sessions")})
 	session, err := store.Get("specialist_child")
 	if err != nil {
 		t.Fatalf("Get session returned error: %v", err)
@@ -272,7 +272,7 @@ func TestRunExecUsesInitSessionIDAndSessionTitle(t *testing.T) {
 func TestRunExecPersistsCallingSessionChildMetadata(t *testing.T) {
 	dataHome := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", dataHome)
-	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "qg", "sessions")})
+	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "sakura", "sessions")})
 	parent, err := store.Create(sessions.CreateInput{SessionID: "parent_session", Title: "Parent", Cwd: "/repo", ModelID: "gpt-parent", Provider: "openai"})
 	if err != nil {
 		t.Fatalf("Create parent returned error: %v", err)
@@ -297,7 +297,7 @@ func TestRunExecPersistsCallingSessionChildMetadata(t *testing.T) {
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return echoExecProvider{}, nil
 		},
 	})
@@ -564,7 +564,7 @@ func TestRunExecJSONRunStartWriteFailureSkipsAgent(t *testing.T) {
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return recordingExecProvider{called: &called}, nil
 		},
 	})
@@ -588,7 +588,7 @@ func TestRunExecUnsafeWarningWriteFailureSkipsAgent(t *testing.T) {
 		resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 			return execResolvedConfig(), nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return recordingExecProvider{called: &called}, nil
 		},
 	})
@@ -634,17 +634,17 @@ type recordingExecProvider struct {
 	called *bool
 }
 
-func (provider recordingExecProvider) StreamCompletion(context.Context, qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider recordingExecProvider) StreamCompletion(context.Context, sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	*provider.called = true
 	return nil, errors.New("provider should not run")
 }
 
 func TestRunPromptFlagRoutesToExecRunner(t *testing.T) {
-	execExitCode, execStdout, execStderr := runExecWithEcho(t, []string{"exec", "hello qg"})
+	execExitCode, execStdout, execStderr := runExecWithEcho(t, []string{"exec", "hello sakura"})
 
 	for _, args := range [][]string{
-		{"-p", "hello qg"},
-		{"--prompt", "hello qg"},
+		{"-p", "hello sakura"},
+		{"--prompt", "hello sakura"},
 	} {
 		t.Run(args[0], func(t *testing.T) {
 			exitCode, stdout, stderr := runExecWithEcho(t, args)
@@ -765,10 +765,10 @@ func TestRunExecUnsafeTextModeWarns(t *testing.T) {
 	if !strings.Contains(stdout, "hello") {
 		t.Fatalf("expected prompt in stdout, got %q", stdout)
 	}
-	if got := stderr; !strings.Contains(got, "[qg] Aviso:") || !strings.Contains(got, "--dangerously-skip-permissions") {
+	if got := stderr; !strings.Contains(got, "[sakura] Aviso:") || !strings.Contains(got, "--dangerously-skip-permissions") {
 		t.Fatalf("expected unsafe warning, got %q", got)
 	}
-	if strings.Contains(stderr, "[qg] WARNING:") {
+	if strings.Contains(stderr, "[sakura] WARNING:") {
 		t.Fatalf("warning kept English prefix, got %q", stderr)
 	}
 }
@@ -859,7 +859,7 @@ func TestResolveExecReasoningEffortGatingAndNotices(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, notice := resolveExecReasoningEffort(context.Background(), registry, config.ProviderProfile{CatalogID: "qg", Model: tc.model}, tc.requested, &execModelDiscovery{loaded: true})
+			got, notice := resolveExecReasoningEffort(context.Background(), registry, config.ProviderProfile{CatalogID: "sakura", Model: tc.model}, tc.requested, &execModelDiscovery{loaded: true})
 			if got != tc.want || !strings.Contains(notice, tc.wantNotice) || (tc.wantNotice == "" && notice != "") {
 				t.Fatalf("resolveExecReasoningEffort(%q, %q) = %q, %q; want %q, notice %q", tc.model, tc.requested, got, notice, tc.want, tc.wantNotice)
 			}
@@ -894,7 +894,7 @@ func TestRunExecUsesProjectConfigAndOpenAICompatibleProvider(t *testing.T) {
 	if err := workspacetrust.Trust(root); err != nil {
 		t.Fatal(err)
 	}
-	configDir := filepath.Join(root, ".qg")
+	configDir := filepath.Join(root, ".sakura")
 	if err := os.MkdirAll(configDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -995,7 +995,7 @@ func runExecWithEcho(t *testing.T, args []string) (int, string, string) {
 				MaxTurns: 3,
 			}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return echoExecProvider{}, nil
 		},
 		selectSandboxBackend: availableSandboxBackendStub,
@@ -1011,14 +1011,14 @@ func TestExecSessionRecorderWarnsOnRecordingFailure(t *testing.T) {
 		banned []string
 	}{
 		{"texto", execOutputText,
-			[]string{"[qg] Aviso: a sessão não foi gravada por completo: disk full"},
-			[]string{"[qg] WARNING:", "session not fully recorded"}},
+			[]string{"[sakura] Aviso: a sessão não foi gravada por completo: disk full"},
+			[]string{"[sakura] WARNING:", "session not fully recorded"}},
 		{"stream-json", execOutputStreamJSON,
-			[]string{"[qg] WARNING: session not fully recorded: disk full"},
-			[]string{"[qg] Aviso:", "gravada por completo"}},
+			[]string{"[sakura] WARNING: session not fully recorded: disk full"},
+			[]string{"[sakura] Aviso:", "gravada por completo"}},
 		{"json", execOutputJSON,
-			[]string{"[qg] WARNING: session not fully recorded: disk full"},
-			[]string{"[qg] Aviso:", "gravada por completo"}},
+			[]string{"[sakura] WARNING: session not fully recorded: disk full"},
+			[]string{"[sakura] Aviso:", "gravada por completo"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var failed bytes.Buffer
@@ -1045,28 +1045,28 @@ func TestExecSessionRecorderWarnsOnRecordingFailure(t *testing.T) {
 
 type canceledExecProvider struct{}
 
-func (canceledExecProvider) StreamCompletion(context.Context, qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (canceledExecProvider) StreamCompletion(context.Context, sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	return nil, context.Canceled
 }
 
 type echoExecProvider struct{}
 
-func (echoExecProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (echoExecProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	prompt := ""
 	for index := len(request.Messages) - 1; index >= 0; index-- {
-		if request.Messages[index].Role == qgruntime.MessageRoleUser {
+		if request.Messages[index].Role == sakuraruntime.MessageRoleUser {
 			prompt = request.Messages[index].Content
 			break
 		}
 	}
-	ch := make(chan qgruntime.StreamEvent, 2)
+	ch := make(chan sakuraruntime.StreamEvent, 2)
 	select {
 	case <-ctx.Done():
 		close(ch)
 		return ch, ctx.Err()
-	case ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: prompt}:
+	case ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: prompt}:
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -1075,10 +1075,10 @@ func clearProviderEnv(t *testing.T) {
 	t.Helper()
 
 	for _, key := range []string{
-		"QG_PROVIDER_COMMAND",
-		"QG_PROVIDER",
-		"QG_API_KEY",
-		"QUEBRAGALHO_API_KEY",
+		"SAKURA_PROVIDER_COMMAND",
+		"SAKURA_PROVIDER",
+		"SAKURA_API_KEY",
+		"SAKURA_API_KEY",
 		"OPENAI_API_KEY",
 		"OPENAI_BASE_URL",
 		"OPENAI_MODEL",
@@ -1146,7 +1146,7 @@ func runExecWithEffectiveModel(t *testing.T, effectiveModel string, args []strin
 				MaxTurns: 3,
 			}, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return echoExecProvider{}, nil
 		},
 	})
@@ -1283,20 +1283,20 @@ type escalatingExecProvider struct {
 	escalateOnce bool
 }
 
-func (provider *escalatingExecProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *escalatingExecProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	turn := provider.turns
 	provider.turns++
-	ch := make(chan qgruntime.StreamEvent, 4)
+	ch := make(chan sakuraruntime.StreamEvent, 4)
 	if provider.escalateOnce && turn == 0 {
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_escalate", ToolName: "escalate_model"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_escalate", ArgumentsFragment: "{}"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_escalate"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_escalate", ToolName: "escalate_model"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_escalate", ArgumentsFragment: "{}"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_escalate"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 		close(ch)
 		return ch, nil
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -1324,7 +1324,7 @@ func TestRunExecWiresModelSwitcherUnderFlag(t *testing.T) {
 			cfg.MaxTurns = 3
 			return cfg, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerModels = append(providerModels, profile.Model)
 			provider := &escalatingExecProvider{escalateOnce: len(builtProviders) == 0}
 			builtProviders = append(builtProviders, provider)
@@ -1402,7 +1402,7 @@ func TestRunExecAttributesUsageToEscalatedModel(t *testing.T) {
 			cfg.MaxTurns = 3
 			return cfg, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			escalate := builds == 0
 			builds++
 			return &usageEmittingEscalatingProvider{escalate: escalate}, nil
@@ -1412,7 +1412,7 @@ func TestRunExecAttributesUsageToEscalatedModel(t *testing.T) {
 		t.Fatalf("exitCode = %d stdout=%s stderr=%s", exitCode, stdout.String(), stderr.String())
 	}
 
-	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "qg", "sessions")})
+	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "sakura", "sessions")})
 	events, err := store.ReadEvents("escalation_run")
 	if err != nil {
 		t.Fatalf("ReadEvents returned error: %v", err)
@@ -1471,7 +1471,7 @@ func TestRunExecNilSwitchProviderKeepsOriginalAttribution(t *testing.T) {
 			cfg.MaxTurns = 3
 			return cfg, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			builds++
 			if builds == 1 {
 				return &escalateThenAnswerProvider{}, nil
@@ -1483,7 +1483,7 @@ func TestRunExecNilSwitchProviderKeepsOriginalAttribution(t *testing.T) {
 		t.Fatalf("exitCode = %d stdout=%s stderr=%s", exitCode, stdout.String(), stderr.String())
 	}
 
-	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "qg", "sessions")})
+	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "sakura", "sessions")})
 	events, err := store.ReadEvents("nil_switch_run")
 	if err != nil {
 		t.Fatalf("ReadEvents returned error: %v", err)
@@ -1511,22 +1511,22 @@ type escalateThenAnswerProvider struct {
 	turns int
 }
 
-func (provider *escalateThenAnswerProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *escalateThenAnswerProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	turn := provider.turns
 	provider.turns++
-	ch := make(chan qgruntime.StreamEvent, 6)
+	ch := make(chan sakuraruntime.StreamEvent, 6)
 	if turn == 0 {
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_escalate", ToolName: "escalate_model"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_escalate", ArgumentsFragment: "{}"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_escalate"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 3, OutputTokens: 4}}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_escalate", ToolName: "escalate_model"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_escalate", ArgumentsFragment: "{}"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_escalate"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 3, OutputTokens: 4}}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 		close(ch)
 		return ch, nil
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 5, OutputTokens: 7}}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 5, OutputTokens: 7}}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -1535,31 +1535,31 @@ type usageEmittingEscalatingProvider struct {
 	escalate bool
 }
 
-func (provider *usageEmittingEscalatingProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent, 6)
+func (provider *usageEmittingEscalatingProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent, 6)
 	if provider.escalate {
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_escalate", ToolName: "escalate_model"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_escalate", ArgumentsFragment: "{}"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_escalate"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 3, OutputTokens: 4}}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_escalate", ToolName: "escalate_model"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_escalate", ArgumentsFragment: "{}"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_escalate"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 3, OutputTokens: 4}}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 		close(ch)
 		return ch, nil
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 5, OutputTokens: 7}}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 5, OutputTokens: 7}}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
 
 type usageEmittingEchoProvider struct{}
 
-func (usageEmittingEchoProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent, 3)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 5, OutputTokens: 7}}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+func (usageEmittingEchoProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent, 3)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 5, OutputTokens: 7}}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -1591,7 +1591,7 @@ func TestRunExecUsageOmitsModelKeyWithoutEscalationFlag(t *testing.T) {
 			cfg.MaxTurns = 3
 			return cfg, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return usageEmittingEchoProvider{}, nil
 		},
 	})
@@ -1599,7 +1599,7 @@ func TestRunExecUsageOmitsModelKeyWithoutEscalationFlag(t *testing.T) {
 		t.Fatalf("exitCode = %d stdout=%s stderr=%s", exitCode, stdout.String(), stderr.String())
 	}
 
-	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "qg", "sessions")})
+	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "sakura", "sessions")})
 	events, err := store.ReadEvents("no_escalation_run")
 	if err != nil {
 		t.Fatalf("ReadEvents returned error: %v", err)
@@ -1627,22 +1627,22 @@ type usageThenAnswerProvider struct {
 	turns int
 }
 
-func (provider *usageThenAnswerProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *usageThenAnswerProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	turn := provider.turns
 	provider.turns++
-	ch := make(chan qgruntime.StreamEvent, 6)
+	ch := make(chan sakuraruntime.StreamEvent, 6)
 	if turn == 0 {
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_escalate", ToolName: "escalate_model"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_escalate", ArgumentsFragment: "{}"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_escalate"}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 3, OutputTokens: 4}}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_escalate", ToolName: "escalate_model"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_escalate", ArgumentsFragment: "{}"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_escalate"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 3, OutputTokens: 4}}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 		close(ch)
 		return ch, nil
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 5, OutputTokens: 7}}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 5, OutputTokens: 7}}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -1680,7 +1680,7 @@ func TestRunExecSwitcherErrorKeepsOriginalModelAttribution(t *testing.T) {
 			cfg.MaxTurns = 3
 			return cfg, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			builds++
 			if builds >= 2 {
 				return nil, errors.New("provider rebuild failed")
@@ -1695,7 +1695,7 @@ func TestRunExecSwitcherErrorKeepsOriginalModelAttribution(t *testing.T) {
 		t.Fatalf("newProvider builds = %d, want 2 (initial + one failed rebuild attempt)", builds)
 	}
 
-	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "qg", "sessions")})
+	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "sakura", "sessions")})
 	events, err := store.ReadEvents("switch_error_run")
 	if err != nil {
 		t.Fatalf("ReadEvents returned error: %v", err)
@@ -1806,7 +1806,7 @@ func TestRunExecTopTierDeclineNoSwitch(t *testing.T) {
 			cfg.MaxTurns = 3
 			return cfg, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			providerModels = append(providerModels, profile.Model)
 			return &escalatingExecProvider{escalateOnce: true}, nil
 		},
@@ -1839,7 +1839,7 @@ func TestExecTurnBudgetDefaultsToCeilingUnlessSet(t *testing.T) {
 	}
 }
 
-func TestExecWithoutProviderCitesQGSetupAndAPIKey(t *testing.T) {
+func TestExecWithoutProviderCitesConnect(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	exitCode := runWithDeps([]string{"exec", "hello"}, &stdout, &stderr, appDeps{
@@ -1854,12 +1854,12 @@ func TestExecWithoutProviderCitesQGSetupAndAPIKey(t *testing.T) {
 		t.Fatalf("exit = %d, want %d (provider error)", exitCode, exitProvider)
 	}
 	out := stderr.String()
-	for _, want := range []string{"QG_API_KEY", "QUEBRAGALHO_API_KEY", "rode `qg setup qg`", "rode `qg login`", "Nenhum provedor configurado.", "ou adicione .qg/config.json"} {
+	for _, want := range []string{"/connect", "sakura providers connect", "Nenhum provedor configurado."} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("stderr = %q, want it to cite %q", out, want)
 		}
 	}
-	for _, banned := range []string{"No provider configured.", "in your environment", "run `qg login`", "run `qg setup qg`", "(see `qg setup --help`)", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "qg auth"} {
+	for _, banned := range []string{"No provider configured.", "in your environment", "run `sakura login`", "run `sakura setup sakura`", "(see `sakura setup --help`)", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "sakura auth"} {
 		if strings.Contains(out, banned) {
 			t.Fatalf("stderr = %q, must not mention %q", out, banned)
 		}
@@ -1874,11 +1874,11 @@ func TestExecBrokenUserPluginWarningFollowsOutputFormat(t *testing.T) {
 		banned []string
 	}{
 		{"text", []string{"exec", "hello"},
-			[]string{"[qg] Aviso: falha ao ativar plugin:", "schemaVersion quebrado"},
-			[]string{"[qg] WARNING:", "plugin activation:"}},
+			[]string{"[sakura] Aviso: falha ao ativar plugin:", "schemaVersion quebrado"},
+			[]string{"[sakura] WARNING:", "plugin activation:"}},
 		{"stream-json", []string{"exec", "--output-format", "stream-json", "hello"},
-			[]string{"[qg] WARNING: plugin activation:", "schemaVersion quebrado"},
-			[]string{"[qg] Aviso:", "falha ao ativar"}},
+			[]string{"[sakura] WARNING: plugin activation:", "schemaVersion quebrado"},
+			[]string{"[sakura] Aviso:", "falha ao ativar"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
@@ -1917,11 +1917,11 @@ func TestExecBrokenUserPluginWarningFollowsOutputFormat(t *testing.T) {
 
 type modelIDEchoProvider struct{}
 
-func (modelIDEchoProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent, 3)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{ModelID: "provider-filled-model", InputTokens: 5, OutputTokens: 7}}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+func (modelIDEchoProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent, 3)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{ModelID: "provider-filled-model", InputTokens: 5, OutputTokens: 7}}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -1947,7 +1947,7 @@ func TestRunExecProviderModelIDNotEchoedWithoutJudge(t *testing.T) {
 			cfg.MaxTurns = 1
 			return cfg, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return modelIDEchoProvider{}, nil
 		},
 	})
@@ -1955,7 +1955,7 @@ func TestRunExecProviderModelIDNotEchoedWithoutJudge(t *testing.T) {
 		t.Fatalf("exitCode = %d stdout=%s stderr=%s", exitCode, stdout.String(), stderr.String())
 	}
 
-	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "qg", "sessions")})
+	store := sessions.NewStore(sessions.StoreOptions{RootDir: filepath.Join(dataHome, "sakura", "sessions")})
 	events, err := store.ReadEvents("modelid_echo_run")
 	if err != nil {
 		t.Fatalf("ReadEvents returned error: %v", err)

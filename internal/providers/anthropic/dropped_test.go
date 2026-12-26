@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestStreamCompletionEmitsDroppedOnNamelessToolUseBlock(t *testing.T) {
@@ -26,9 +26,9 @@ func TestStreamCompletionEmitsDroppedOnNamelessToolUseBlock(t *testing.T) {
 	var dropped, started int
 	for _, e := range events {
 		switch e.Type {
-		case qgruntime.StreamEventToolCallDropped:
+		case sakuraruntime.StreamEventToolCallDropped:
 			dropped++
-		case qgruntime.StreamEventToolCallStart:
+		case sakuraruntime.StreamEventToolCallStart:
 			started++
 		}
 	}
@@ -56,7 +56,7 @@ func TestStreamCompletionDoesNotDropValidToolUseBlock(t *testing.T) {
 	events := collectProviderEvents(t, provider)
 
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventToolCallDropped {
+		if e.Type == sakuraruntime.StreamEventToolCallDropped {
 			t.Errorf("valid tool_use block must not be dropped; events: %+v", events)
 		}
 	}

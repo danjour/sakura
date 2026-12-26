@@ -7,8 +7,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	qgSandbox "github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"golang.org/x/sys/windows"
+
+	"sakura/internal/execution"
+	sakuraSandbox "sakura/internal/sandbox"
 )
 
 var bashWaitDelay = 2 * time.Second
@@ -27,5 +29,11 @@ func applyWindowsShellCommandLine(command *exec.Cmd, commandText string, wrapped
 	if wrapped || !cmdFallback {
 		return
 	}
-	command.SysProcAttr = &syscall.SysProcAttr{CmdLine: qgSandbox.WindowsShellCommandLine(commandText)}
+	command.SysProcAttr = &syscall.SysProcAttr{CmdLine: sakuraSandbox.WindowsShellCommandLine(commandText)}
+}
+
+// detachConsole gives command its own hidden console, so a helper running
+// while the TUI is on screen cannot touch the terminal state.
+func detachConsole(command *exec.Cmd) {
+	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
 }

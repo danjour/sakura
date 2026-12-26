@@ -11,7 +11,7 @@ func TestConfigStoreRefusesSymlinkedLockFile(t *testing.T) {
 	t.Setenv("HOME", dir)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, "config"))
 	t.Setenv("XDG_DATA_HOME", filepath.Join(dir, "data"))
-	projectDir := filepath.Join(dir, ".qg")
+	projectDir := filepath.Join(dir, ".sakura")
 	if err := os.MkdirAll(projectDir, 0o700); err != nil {
 		t.Fatalf("project dir: %v", err)
 	}

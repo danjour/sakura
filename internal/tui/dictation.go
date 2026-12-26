@@ -11,9 +11,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/config"
+	"sakura/internal/dictation"
+	"sakura/internal/i18n"
 )
 
 type (
@@ -581,10 +581,10 @@ func needsLeadingSpace(state composerState) bool {
 func (m model) dictationStatusChip() string {
 	switch m.dictation.phase {
 	case dictStarting, dictRecording:
-		wave := qgTheme.amber.Render("● " + renderWaveBars(m.dictation.waveBars) + " REC")
-		return wave + qgTheme.muted.Render(i18n.T(i18n.TUIDictationStatusCancelHint, m.voiceCaptureStatus()))
+		wave := sakuraTheme.amber.Render("● " + renderWaveBars(m.dictation.waveBars) + " REC")
+		return wave + sakuraTheme.muted.Render(i18n.T(i18n.TUIDictationStatusCancelHint, m.voiceCaptureStatus()))
 	case dictTranscribing:
-		return qgTheme.accent.Render("●") + " " + qgTheme.muted.Render(i18n.T(i18n.TUIDictationTranscribing))
+		return sakuraTheme.accent.Render("●") + " " + sakuraTheme.muted.Render(i18n.T(i18n.TUIDictationTranscribing))
 	}
 	return ""
 }
@@ -682,7 +682,7 @@ func (m model) voiceModeIndicator() string {
 	if !m.dictation.voiceModeEnabled {
 		return ""
 	}
-	return qgTheme.accent.Render(i18n.T(i18n.TUIDictationVoiceIndicator)) + qgTheme.muted.Render(" · "+m.voiceCaptureStatus()+" · "+m.dictation.currentModelLabel())
+	return sakuraTheme.accent.Render(i18n.T(i18n.TUIDictationVoiceIndicator)) + sakuraTheme.muted.Render(" · "+m.voiceCaptureStatus()+" · "+m.dictation.currentModelLabel())
 }
 
 func dictationErrorText(err error) string {

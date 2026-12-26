@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
 )
 
 type capturedRequest struct {
@@ -54,19 +54,19 @@ func (transport *routeTransport) captured() []capturedRequest {
 	return append([]capturedRequest(nil), transport.requests...)
 }
 
-func collectProviderText(t *testing.T, provider qgruntime.Provider) qgruntime.CollectedStream {
+func collectProviderText(t *testing.T, provider sakuraruntime.Provider) sakuraruntime.CollectedStream {
 	t.Helper()
-	stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "be brief"},
-			{Role: qgruntime.MessageRoleUser, Content: "hi"},
+	stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "be brief"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
 		},
 		PromptCacheKey: "sess-dispatch",
 	})
 	if err != nil {
 		t.Fatalf("StreamCompletion() error = %v", err)
 	}
-	collected := qgruntime.CollectStream(context.Background(), stream)
+	collected := sakuraruntime.CollectStream(context.Background(), stream)
 	if collected.Error != "" {
 		t.Fatalf("stream error: %s", collected.Error)
 	}
@@ -211,10 +211,10 @@ func TestNewAuthErrorsPointAtTheRightCredential(t *testing.T) {
 		want    string
 		reject  string
 	}{
-		{name: "qg", profile: qgProfile(), want: "QG_API_KEY", reject: "/connect"},
-		{name: "openrouter", profile: config.ProviderProfile{Name: "openrouter", CatalogID: "openrouter", APIKey: "sk-or", Model: "openai/gpt-4.1"}, want: "rejected the API key", reject: "QG_API_KEY"},
-		{name: "anthropic", profile: config.ProviderProfile{Name: "anthropic", CatalogID: "anthropic", APIKey: "sk-ant", Model: "claude-sonnet-4-5"}, want: "rejected the API key", reject: "QG_API_KEY"},
-		{name: "google", profile: config.ProviderProfile{Name: "google", CatalogID: "google", APIKey: "g-key", Model: "gemini-2.5-pro"}, want: "rejected the API key", reject: "QG_API_KEY"},
+		{name: "sakura", profile: sakuraProfile(), want: "/connect", reject: "SAKURA_API_KEY"},
+		{name: "openrouter", profile: config.ProviderProfile{Name: "openrouter", CatalogID: "openrouter", APIKey: "sk-or", Model: "openai/gpt-4.1"}, want: "rejected the API key", reject: "SAKURA_API_KEY"},
+		{name: "anthropic", profile: config.ProviderProfile{Name: "anthropic", CatalogID: "anthropic", APIKey: "sk-ant", Model: "claude-sonnet-4-5"}, want: "rejected the API key", reject: "SAKURA_API_KEY"},
+		{name: "google", profile: config.ProviderProfile{Name: "google", CatalogID: "google", APIKey: "g-key", Model: "gemini-2.5-pro"}, want: "rejected the API key", reject: "SAKURA_API_KEY"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -222,13 +222,13 @@ func TestNewAuthErrorsPointAtTheRightCredential(t *testing.T) {
 			if err != nil {
 				t.Fatalf("New() error = %v", err)
 			}
-			stream, err := provider.StreamCompletion(context.Background(), qgruntime.CompletionRequest{
-				Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "hi"}},
+			stream, err := provider.StreamCompletion(context.Background(), sakuraruntime.CompletionRequest{
+				Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "hi"}},
 			})
 			if err != nil {
 				t.Fatalf("StreamCompletion() error = %v", err)
 			}
-			collected := qgruntime.CollectStream(context.Background(), stream)
+			collected := sakuraruntime.CollectStream(context.Background(), stream)
 			if !strings.HasPrefix(collected.Error, "auth error:") || !strings.Contains(collected.Error, tc.want) || strings.Contains(collected.Error, tc.reject) {
 				t.Fatalf("error = %q, want an auth error mentioning %q and not %q", collected.Error, tc.want, tc.reject)
 			}

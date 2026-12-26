@@ -2,33 +2,27 @@ package tui
 
 import (
 	"context"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediajobs"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerconnect"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/updatenotice"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/mediajobs"
+	"sakura/internal/modelregistry"
+	"sakura/internal/peermsg"
+	"sakura/internal/providerconnect"
+	"sakura/internal/providerhealth"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/skills"
+	"sakura/internal/tools"
+	"sakura/internal/usage"
 )
 
-type LogoutSummary struct{ Message string }
-
 type Options struct {
-	Logout func() (LogoutSummary, error)
-
 	ResumeSessionID   string
 	ShowResumePicker  bool
 	ResumeSessionLock *sessions.SessionLock
@@ -62,13 +56,12 @@ type Options struct {
 	StatusLine                  config.StatusLineConfig
 	StatusLineWarning           string
 	SandboxWarning              string
-	Provider                    qgruntime.Provider
-	NewProvider                 func(config.ProviderProfile) (qgruntime.Provider, error)
-	NewTurnSessionProvider      func(config.ProviderProfile, qgruntime.Provider) qgruntime.TurnSessionProvider
+	Provider                    sakuraruntime.Provider
+	NewProvider                 func(config.ProviderProfile) (sakuraruntime.Provider, error)
+	NewTurnSessionProvider      func(config.ProviderProfile, sakuraruntime.Provider) sakuraruntime.TurnSessionProvider
 	ProbeProviderHealth         func(context.Context, providerhealth.Options) providerhealth.Result
 	DiscoverProviderModels      func(context.Context, config.ProviderProfile) ([]providermodeldiscovery.Model, error)
 	Connector                   providerconnect.Connector
-	OpenBrowser                 func(ctx context.Context, url string) error
 	RuntimeMessageSink          func(tea.Msg)
 	PrepareRunCompletionWarning func()
 	RunCompletionWarning        func() string
@@ -91,21 +84,19 @@ type Options struct {
 	PrService                   *PrService
 	PeerService                 *peermsg.Service
 
-	AgentOptions          agent.Options
-	PermissionJudgeModel  string
-	NewPermissionJudge    func(string) agent.PermissionJudge
-	LoadSkills            func() []skills.Skill
-	AllowEscalation       bool
-	PermissionMode        agent.PermissionMode
-	ReasoningEffort       modelregistry.ReasoningEffort
-	ResponseStyle         string
-	Theme                 string
-	SavedTheme            string
-	Language              string
-	SavedResponseStyle    string
-	UpdateNotice          *updatenotice.Config
-	UpdateNoticeStateFile string
-	UserAgent             string
+	AgentOptions         agent.Options
+	PermissionJudgeModel string
+	NewPermissionJudge   func(string) agent.PermissionJudge
+	LoadSkills           func() []skills.Skill
+	AllowEscalation      bool
+	PermissionMode       agent.PermissionMode
+	ReasoningEffort      modelregistry.ReasoningEffort
+	ResponseStyle        string
+	Theme                string
+	SavedTheme           string
+	Language             string
+	SavedResponseStyle   string
+	UserAgent            string
 
 	Notify config.NotifyConfig
 
@@ -120,8 +111,6 @@ type Options struct {
 	SaveSTTKey   func(provider, key string) error
 
 	AltScreen bool
-
-	Setup SetupOptions
 }
 
 type MCPCommandResult struct {
@@ -135,33 +124,6 @@ type SandboxSetupCommandResult struct {
 	Output   string
 	Error    string
 	ExitCode int
-}
-
-type SetupOptions struct {
-	Visible        bool
-	Required       bool
-	ConfigPath     string
-	Providers      []SetupProviderOption
-	ValidateAPIKey func(context.Context, string) error
-	Save           func(SetupSelection) (SetupResult, error)
-	DeviceStart    func(context.Context) (DeviceAuth, any, error)
-	DeviceWait     func(context.Context, any) (string, error)
-	OpenBrowser    func(context.Context, string) error
-}
-
-type DeviceAuth struct {
-	UserCode, VerificationURI, VerificationURIComplete string
-	ExpiresAt                                          time.Time
-}
-
-type SetupProviderOption struct {
-	ID           string
-	Name         string
-	DefaultModel string
-	EnvVar       string
-	RequiresAuth bool
-	Local        bool
-	Recommended  bool
 }
 
 type SetupSelection struct {

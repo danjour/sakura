@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/secrets"
+	"sakura/internal/redaction"
+	"sakura/internal/secrets"
 )
 
 func TestAuditSecretsRedactionParity(t *testing.T) {

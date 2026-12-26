@@ -14,10 +14,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
 )
 
 func noExecMCPFile(string) ([]byte, error) {
@@ -88,7 +88,7 @@ func TestLoadExecMCPServersRejectsBadInput(t *testing.T) {
 		{name: "empty flag", flags: []string{"  "}, want: "vazio"},
 		{name: "invalid json", flags: []string{`{"mcpServers":`}, want: "JSON inválido"},
 		{name: "missing key", flags: []string{`{}`}, want: `falta a chave "mcpServers"`},
-		{name: "qg config shape", flags: []string{`{"mcp":{"servers":{}}}`}, want: `chave "mcp" não é aceita`},
+		{name: "sakura config shape", flags: []string{`{"mcp":{"servers":{}}}`}, want: `chave "mcp" não é aceita`},
 		{name: "bad server name", flags: []string{`{"mcpServers":{"bad name":{"url":"http://127.0.0.1:9"}}}`}, want: "invalid MCP server name"},
 		{name: "unknown type", flags: []string{`{"mcpServers":{"x":{"type":"carrier-pigeon"}}}`}, want: "servidores MCP desta execução"},
 		{name: "missing file", flags: []string{"nope.json"}, want: "não foi possível ler"},
@@ -134,7 +134,7 @@ func TestLoadExecMCPServersRefusesOAuth(t *testing.T) {
 	for _, entry := range []string{
 		`{"url":"http://127.0.0.1:9/mcp","auth":"oauth"}`,
 		`{"url":"http://127.0.0.1:9/mcp","auth":"OAuth"}`,
-		`{"url":"http://127.0.0.1:9/mcp","auth":"${QG_TEST_AUTH_MODE}"}`,
+		`{"url":"http://127.0.0.1:9/mcp","auth":"${SAKURA_TEST_AUTH_MODE}"}`,
 		`{"url":"http://127.0.0.1:9/mcp","oauth":{"clientID":"x"}}`,
 	} {
 		_, err := loadExecMCPServers([]string{`{"mcpServers":{"linear":` + entry + `}}`}, "", noExecMCPFile)
@@ -157,8 +157,8 @@ func TestLoadExecMCPServersMarksRunScoped(t *testing.T) {
 // NormalizeConfig skips the http/https check while the url still holds a
 // ${VAR}; the per-run loader checks the expanded value, without echoing it.
 func TestLoadExecMCPServersRevalidatesExpandedURL(t *testing.T) {
-	t.Setenv("QG_TEST_RUN_MCP_URL", "ftp://secret-host.example/mcp")
-	_, err := loadExecMCPServers([]string{`{"mcpServers":{"ui":{"type":"http","url":"${QG_TEST_RUN_MCP_URL}"}}}`}, "", noExecMCPFile)
+	t.Setenv("SAKURA_TEST_RUN_MCP_URL", "ftp://secret-host.example/mcp")
+	_, err := loadExecMCPServers([]string{`{"mcpServers":{"ui":{"type":"http","url":"${SAKURA_TEST_RUN_MCP_URL}"}}}`}, "", noExecMCPFile)
 	if err == nil || !strings.Contains(err.Error(), "http ou https") {
 		t.Fatalf("err = %v, want an http/https refusal", err)
 	}
@@ -166,13 +166,13 @@ func TestLoadExecMCPServersRevalidatesExpandedURL(t *testing.T) {
 		t.Fatalf("error echoes the expanded url: %v", err)
 	}
 
-	_, err = loadExecMCPServers([]string{`{"mcpServers":{"ui":{"type":"http","url":"${QG_TEST_RUN_MCP_URL_UNSET_X}"}}}`}, "", noExecMCPFile)
-	if err == nil || !strings.Contains(err.Error(), "QG_TEST_RUN_MCP_URL_UNSET_X") {
+	_, err = loadExecMCPServers([]string{`{"mcpServers":{"ui":{"type":"http","url":"${SAKURA_TEST_RUN_MCP_URL_UNSET_X}"}}}`}, "", noExecMCPFile)
+	if err == nil || !strings.Contains(err.Error(), "SAKURA_TEST_RUN_MCP_URL_UNSET_X") {
 		t.Fatalf("err = %v, want it to name the missing variable", err)
 	}
 
-	t.Setenv("QG_TEST_RUN_MCP_URL", "http://127.0.0.1:9/mcp")
-	if _, err := loadExecMCPServers([]string{`{"mcpServers":{"ui":{"type":"http","url":"${QG_TEST_RUN_MCP_URL}"}}}`}, "", noExecMCPFile); err != nil {
+	t.Setenv("SAKURA_TEST_RUN_MCP_URL", "http://127.0.0.1:9/mcp")
+	if _, err := loadExecMCPServers([]string{`{"mcpServers":{"ui":{"type":"http","url":"${SAKURA_TEST_RUN_MCP_URL}"}}}`}, "", noExecMCPFile); err != nil {
 		t.Fatalf("valid expanded url refused: %v", err)
 	}
 }
@@ -201,7 +201,7 @@ func TestRunExecRejectsMalformedMCPConfigBeforeWork(t *testing.T) {
 	code := runWithDeps([]string{"exec", "--list-tools", "--mcp-config", `{"mcp":{}}`}, &stdout, &stderr, appDeps{
 		getwd: func() (string, error) { return cwd, nil },
 		getenv: func(key string) string {
-			if key == "QG_LANG" {
+			if key == "SAKURA_LANG" {
 				return "pt"
 			}
 			return ""
@@ -340,7 +340,7 @@ func diffSnapshots(before, after map[string][32]byte) []string {
 func TestAcceptanceExecMCPConfigAddsRunServerWithoutTouchingUserConfig(t *testing.T) {
 	root := acceptanceHermeticEnv(t)
 	const secret = "per-run-secret-7f3a"
-	t.Setenv("QG_TEST_RUN_MCP_TOKEN", secret)
+	t.Setenv("SAKURA_TEST_RUN_MCP_TOKEN", secret)
 
 	userServer := newExecMCPTestServer(t, "user_lookup")
 	runServer := newExecMCPTestServer(t, "render_screen")
@@ -355,7 +355,7 @@ func TestAcceptanceExecMCPConfigAddsRunServerWithoutTouchingUserConfig(t *testin
 	}
 	// Warm-up run without the flag: on Windows the shell tool probes PowerShell,
 	// which writes its own startup cache under the (fake) LOCALAPPDATA. That is
-	// not QG state, so it is settled before the snapshot.
+	// not Sakura state, so it is settled before the snapshot.
 	var warm bytes.Buffer
 	if code := runWithDeps([]string{"exec", "--list-tools"}, &warm, &warm, deps); code != exitSuccess {
 		t.Fatalf("warm-up exit = %d: %s", code, warm.String())
@@ -363,7 +363,7 @@ func TestAcceptanceExecMCPConfigAddsRunServerWithoutTouchingUserConfig(t *testin
 	before := snapshotTree(t, root)
 	workspaceBefore := snapshotTree(t, workspace)
 
-	runConfig := `{"mcpServers":{"preview-ui":{"type":"http","url":"` + runServer.URL + `","headers":{"Authorization":"Bearer ${QG_TEST_RUN_MCP_TOKEN}"}}}}`
+	runConfig := `{"mcpServers":{"preview-ui":{"type":"http","url":"` + runServer.URL + `","headers":{"Authorization":"Bearer ${SAKURA_TEST_RUN_MCP_TOKEN}"}}}}`
 	var stdout, stderr bytes.Buffer
 	code := runWithDeps([]string{"exec", "--list-tools", "--permission-mode", "ask", "--mcp-config", runConfig}, &stdout, &stderr, deps)
 	output := stdout.String() + stderr.String()
@@ -403,14 +403,14 @@ func TestAcceptanceExecMCPConfigAddsRunServerWithoutTouchingUserConfig(t *testin
 	}
 }
 
-// QG_MCP_SERVERS takes a file path too, and a file with an unexpanded ${VAR}
+// SAKURA_MCP_SERVERS takes a file path too, and a file with an unexpanded ${VAR}
 // is all a host has to hand over: no secret in argv or in the file.
 func TestAcceptanceExecMCPServersEnvFile(t *testing.T) {
 	root := acceptanceHermeticEnv(t)
-	t.Setenv("QG_TEST_RUN_MCP_TOKEN", "env-file-secret")
+	t.Setenv("SAKURA_TEST_RUN_MCP_TOKEN", "env-file-secret")
 	runServer := newExecMCPTestServer(t, "render_screen")
 	file := filepath.Join(t.TempDir(), "run-mcp.json")
-	writeAcceptanceJSON(t, file, `{"mcpServers":{"preview-ui":{"url":"`+runServer.URL+`","headers":{"Authorization":"Bearer ${QG_TEST_RUN_MCP_TOKEN}"}}}}`)
+	writeAcceptanceJSON(t, file, `{"mcpServers":{"preview-ui":{"url":"`+runServer.URL+`","headers":{"Authorization":"Bearer ${SAKURA_TEST_RUN_MCP_TOKEN}"}}}}`)
 	t.Setenv(execMCPServersEnv, file)
 	before := snapshotTree(t, root)
 
@@ -425,13 +425,13 @@ func TestAcceptanceExecMCPServersEnvFile(t *testing.T) {
 		t.Fatalf("exec exit = %d: %s%s", code, stdout.String(), stderr.String())
 	}
 	if !strings.Contains(stdout.String(), "render_screen") {
-		t.Fatalf("QG_MCP_SERVERS server not offered to the model:\n%s", stdout.String())
+		t.Fatalf("SAKURA_MCP_SERVERS server not offered to the model:\n%s", stdout.String())
 	}
 	if auths := runServer.authorizations(); len(auths) == 0 || auths[0] != "Bearer env-file-secret" {
 		t.Fatalf("Authorization = %q", auths)
 	}
 	if changes := diffSnapshots(before, snapshotTree(t, root)); len(changes) > 0 {
-		t.Fatalf("QG_MCP_SERVERS run wrote to the user's config/state: %v", changes)
+		t.Fatalf("SAKURA_MCP_SERVERS run wrote to the user's config/state: %v", changes)
 	}
 }
 
@@ -530,7 +530,7 @@ func TestAcceptanceExecMCPConfigPermissionMatrixForCalls(t *testing.T) {
 			acceptanceHermeticEnv(t)
 			runServer := newExecMCPTestServer(t, "render_screen")
 			deps := execMCPAcceptanceDeps(t.TempDir())
-			deps.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+			deps.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				return toolCallingExecProvider{
 					toolCallID: "call_render",
 					toolName:   "mcp_preview_ui_render_screen",
@@ -585,7 +585,7 @@ func TestAcceptanceExecMCPConfigConnectsAfterValidation(t *testing.T) {
 			runServer := newExecMCPTestServer(t, "render_screen")
 			deps := execMCPAcceptanceDeps(t.TempDir())
 			deps.stdin = strings.NewReader("")
-			deps.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+			deps.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				if !tc.buildsProvider {
 					t.Fatal("provider must not run when validation fails")
 				}
@@ -647,13 +647,13 @@ func TestAcceptanceExecMCPConfigEnabledToolsNamesRunTool(t *testing.T) {
 func TestAcceptanceExecMCPConfigWarnsWhenRunServerIsDown(t *testing.T) {
 	acceptanceHermeticEnv(t)
 	const shortSecret = "zq7"
-	t.Setenv("QG_TEST_RUN_MCP_PATH", shortSecret)
+	t.Setenv("SAKURA_TEST_RUN_MCP_PATH", shortSecret)
 	down := httptest.NewServer(http.NotFoundHandler())
 	downURL := down.URL
 	down.Close()
 
 	var stdout, stderr bytes.Buffer
-	code := runWithDeps([]string{"exec", "--list-tools", "--permission-mode", "ask", "--mcp-config", `{"mcpServers":{"down-ui":{"url":"` + downURL + `/${QG_TEST_RUN_MCP_PATH}/mcp"}}}`}, &stdout, &stderr, execMCPAcceptanceDeps(t.TempDir()))
+	code := runWithDeps([]string{"exec", "--list-tools", "--permission-mode", "ask", "--mcp-config", `{"mcpServers":{"down-ui":{"url":"` + downURL + `/${SAKURA_TEST_RUN_MCP_PATH}/mcp"}}}`}, &stdout, &stderr, execMCPAcceptanceDeps(t.TempDir()))
 	if code != exitSuccess {
 		t.Fatalf("exit = %d, want the run to go on: %s%s", code, stdout.String(), stderr.String())
 	}
@@ -661,7 +661,7 @@ func TestAcceptanceExecMCPConfigWarnsWhenRunServerIsDown(t *testing.T) {
 	if !strings.Contains(warning, `"down-ui"`) || !strings.Contains(warning, "não conectou") {
 		t.Fatalf("stderr has no warning naming the server: %q", warning)
 	}
-	if !strings.Contains(warning, "${QG_TEST_RUN_MCP_PATH}") {
+	if !strings.Contains(warning, "${SAKURA_TEST_RUN_MCP_PATH}") {
 		t.Fatalf("warning does not carry the reason with the redacted reference: %q", warning)
 	}
 	if strings.Contains(stdout.String()+warning, shortSecret) {
@@ -749,7 +749,7 @@ func TestAcceptanceExecMCPConfigNeverUsesLegacyOAuthToken(t *testing.T) {
 // started by TestAcceptanceExecMCPConfigStdioStartsOnlyAfterValidation. It
 // records that it was started and exits.
 func TestExecMCPStdioMarkerHelper(t *testing.T) {
-	marker := os.Getenv("QG_TEST_STDIO_MARKER")
+	marker := os.Getenv("SAKURA_TEST_STDIO_MARKER")
 	if marker == "" {
 		return
 	}
@@ -779,13 +779,13 @@ func TestAcceptanceExecMCPConfigStdioStartsOnlyAfterValidation(t *testing.T) {
 			entry, err := json.Marshal(map[string]any{"mcpServers": map[string]any{"local-ui": map[string]any{
 				"command": os.Args[0],
 				"args":    []string{"-test.run=^TestExecMCPStdioMarkerHelper$"},
-				"env":     map[string]string{"QG_TEST_STDIO_MARKER": marker},
+				"env":     map[string]string{"SAKURA_TEST_STDIO_MARKER": marker},
 			}}})
 			if err != nil {
 				t.Fatal(err)
 			}
 			deps := execMCPAcceptanceDeps(workspace)
-			deps.newProvider = func(config.ProviderProfile) (qgruntime.Provider, error) {
+			deps.newProvider = func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				t.Fatal("provider must not run")
 				return nil, nil
 			}
@@ -803,8 +803,8 @@ func TestAcceptanceExecMCPConfigStdioStartsOnlyAfterValidation(t *testing.T) {
 	}
 }
 
-// QG_MCP_SERVERS is for this run only: once read it leaves the environment,
-// so shell commands, hooks, stdio servers and a nested qg exec do not load
+// SAKURA_MCP_SERVERS is for this run only: once read it leaves the environment,
+// so shell commands, hooks, stdio servers and a nested sakura exec do not load
 // the same servers again.
 func TestAcceptanceExecMCPServersEnvIsNotInherited(t *testing.T) {
 	acceptanceHermeticEnv(t)
@@ -813,7 +813,7 @@ func TestAcceptanceExecMCPServersEnvIsNotInherited(t *testing.T) {
 	entry, err := json.Marshal(map[string]any{"mcpServers": map[string]any{"local-ui": map[string]any{
 		"command": os.Args[0],
 		"args":    []string{"-test.run=^TestExecMCPStdioMarkerHelper$"},
-		"env":     map[string]string{"QG_TEST_STDIO_MARKER": marker},
+		"env":     map[string]string{"SAKURA_TEST_STDIO_MARKER": marker},
 	}}})
 	if err != nil {
 		t.Fatal(err)

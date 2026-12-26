@@ -15,12 +15,12 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/streamjson"
 )
 
 func TestParseExecTimeoutAndBudgetFlags(t *testing.T) {
@@ -155,8 +155,8 @@ func TestParseExecTimeoutAndBudgetFlags(t *testing.T) {
 
 type blockingTimeoutProvider struct{}
 
-func (blockingTimeoutProvider) StreamCompletion(ctx context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	ch := make(chan qgruntime.StreamEvent)
+func (blockingTimeoutProvider) StreamCompletion(ctx context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	ch := make(chan sakuraruntime.StreamEvent)
 	go func() {
 		defer close(ch)
 		<-ctx.Done()
@@ -183,7 +183,7 @@ func TestRunExecTimeoutStopsAndReturnsIncomplete(t *testing.T) {
 				resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 					return execResolvedConfig(), nil
 				},
-				newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+				newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 					return blockingTimeoutProvider{}, nil
 				},
 			})
@@ -246,21 +246,21 @@ func TestRunExecTimeoutStopsAndReturnsIncomplete(t *testing.T) {
 
 type multiTurnBudgetProvider struct {
 	turns        *atomic.Int32
-	usagePerTurn qgruntime.Usage
+	usagePerTurn sakuraruntime.Usage
 }
 
-func (p multiTurnBudgetProvider) StreamCompletion(ctx context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p multiTurnBudgetProvider) StreamCompletion(ctx context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	turn := p.turns.Add(1)
-	ch := make(chan qgruntime.StreamEvent, 8)
+	ch := make(chan sakuraruntime.StreamEvent, 8)
 	callID := "call_" + string(rune('0'+turn))
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: "list_files"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: `{}`}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: callID}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: p.usagePerTurn}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: "list_files"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: `{}`}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: callID}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: p.usagePerTurn}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -277,7 +277,7 @@ func TestRunExecMaxBudgetUSDStopsMultiTurnRun(t *testing.T) {
 			var turns atomic.Int32
 			provider := multiTurnBudgetProvider{
 				turns: &turns,
-				usagePerTurn: qgruntime.Usage{
+				usagePerTurn: sakuraruntime.Usage{
 					InputTokens:      100_000,
 					PromptTokens:     100_000,
 					OutputTokens:     10_000,
@@ -302,7 +302,7 @@ func TestRunExecMaxBudgetUSDStopsMultiTurnRun(t *testing.T) {
 					cfg.Provider.Model = "kimi-k3"
 					return cfg, nil
 				},
-				newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+				newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 					return provider, nil
 				},
 			})
@@ -363,11 +363,11 @@ func TestRunExecMaxBudgetUSDStopsMultiTurnRun(t *testing.T) {
 }
 
 func TestExecBudgetTrackerBRLEnforcementAndConcurrency(t *testing.T) {
-	pricing := readyPricing(map[string]qgaccount.ModelInfo{
+	pricing := readyPricing(map[string]sakuraaccount.ModelInfo{
 		"kimi-k3": {
 			ID:         "kimi-k3",
-			PricingBRL: qgaccount.ModelPricing{Currency: "BRL", Input: "2", Output: "10"},
-			Pricing:    qgaccount.ModelPricing{Currency: "USD", Input: "0.4", Output: "2"},
+			PricingBRL: sakuraaccount.ModelPricing{Currency: "BRL", Input: "2", Output: "10"},
+			Pricing:    sakuraaccount.ModelPricing{Currency: "USD", Input: "0.4", Output: "2"},
 		},
 	})
 	tracker := newExecBudgetTracker(0, 0.50, pricing)
@@ -406,25 +406,25 @@ func TestExecBudgetTrackerBRLEnforcementAndConcurrency(t *testing.T) {
 	}
 }
 
-func TestStartExecBudgetPricingNonQGRegistryFallback(t *testing.T) {
+func TestStartExecBudgetPricingNonSakuraRegistryFallback(t *testing.T) {
 	profile := config.ProviderProfile{
 		Name:      "openai",
 		CatalogID: "openai",
 		Model:     "kimi-k3",
 	}
 	if pricing := startExecPricing(context.Background(), profile, nil); pricing != nil {
-		t.Fatalf("startExecPricing for non-QG = %v, want nil", pricing)
+		t.Fatalf("startExecPricing for non-Sakura = %v, want nil", pricing)
 	}
 	budgetPricing := startExecBudgetPricing(context.Background(), profile, nil)
 	if budgetPricing == nil {
-		t.Fatal("startExecBudgetPricing for non-QG = nil, want static registry pricing")
+		t.Fatal("startExecBudgetPricing for non-Sakura = nil, want static registry pricing")
 	}
 	brl, usd := budgetPricing.cost("kimi-k3", agent.Usage{InputTokens: 1_000_000, OutputTokens: 100_000})
 	if brl != nil {
-		t.Fatalf("non-QG brl = %v, want nil", *brl)
+		t.Fatalf("non-Sakura brl = %v, want nil", *brl)
 	}
 	if usd == nil || *usd < 1.8099 || *usd > 1.8101 {
-		t.Fatalf("non-QG kimi-k3 usd = %v, want 1.81", usd)
+		t.Fatalf("non-Sakura kimi-k3 usd = %v, want 1.81", usd)
 	}
 }
 

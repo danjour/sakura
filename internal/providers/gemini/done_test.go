@@ -4,12 +4,12 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestEmitDoneMarksStateDoneThroughPointer(t *testing.T) {
 	t.Parallel()
-	events := make(chan qgruntime.StreamEvent, 4)
+	events := make(chan sakuraruntime.StreamEvent, 4)
 	state := &streamState{}
 	Stream{}.emitDone(context.Background(), state, events)
 	close(events)
@@ -19,7 +19,7 @@ func TestEmitDoneMarksStateDoneThroughPointer(t *testing.T) {
 	}
 	var sawDone bool
 	for event := range events {
-		if event.Type == qgruntime.StreamEventDone {
+		if event.Type == sakuraruntime.StreamEventDone {
 			sawDone = true
 		}
 	}

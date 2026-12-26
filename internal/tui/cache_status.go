@@ -10,11 +10,11 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/usage"
 )
 
 type cacheDrop struct {
@@ -70,36 +70,18 @@ func cacheHitBand(hit float64) string {
 
 var cacheOrange = lipgloss.NewStyle().Foreground(lipgloss.Color("#F29B4E"))
 
-func (m model) statusBranchFull() string {
-	if branch := strings.TrimSpace(m.gitBranch); branch != "" {
-		return qgTheme.line.Render(" │ ") + qgTheme.muted.Render(" "+truncateDisplayWidth(branch, 24))
-	}
-	return ""
-}
-
-func (m model) statusReserveRight(cacheSeg string) string {
-	reserveRight := m.contextStatusFull()
-	if cacheSeg != "" {
-		if reserveRight != "" {
-			reserveRight += qgTheme.line.Render(" │ ")
-		}
-		reserveRight += cacheSeg
-	}
-	return reserveRight
-}
-
 func cacheStatusSegment(data cacheStatusData) (string, int) {
 	if !data.hasData {
-		seg := qgTheme.muted.Render("cache —")
+		seg := sakuraTheme.muted.Render("cache —")
 		return seg, lipgloss.Width(seg)
 	}
 	var seg string
 	pct := fmt.Sprintf("cache %d%%", cacheHitPercent(data.hit))
 	switch cacheHitBand(data.hit) {
 	case "green":
-		seg = qgTheme.green.Render(pct)
+		seg = sakuraTheme.green.Render(pct)
 	case "amber":
-		seg = qgTheme.amber.Render(pct)
+		seg = sakuraTheme.amber.Render(pct)
 	default:
 		seg = cacheOrange.Render(pct)
 	}
@@ -266,7 +248,7 @@ func (m model) seedUsageFromSessionEvents(events []sessions.Event) model {
 	return m
 }
 
-func parseUsageEventUsage(payload json.RawMessage) (string, qgruntime.Usage, bool, bool) {
+func parseUsageEventUsage(payload json.RawMessage) (string, sakuraruntime.Usage, bool, bool) {
 	var call struct {
 		Input      *int   `json:"promptTokens"`
 		Output     *int   `json:"completionTokens"`
@@ -277,9 +259,9 @@ func parseUsageEventUsage(payload json.RawMessage) (string, qgruntime.Usage, boo
 		Summarizer bool   `json:"summarizer"`
 	}
 	if json.Unmarshal(payload, &call) != nil || call.Input == nil || call.Output == nil {
-		return "", qgruntime.Usage{}, false, false
+		return "", sakuraruntime.Usage{}, false, false
 	}
-	return call.Model, qgruntime.Usage{
+	return call.Model, sakuraruntime.Usage{
 		InputTokens:       *call.Input,
 		OutputTokens:      *call.Output,
 		CachedInputTokens: call.Cached,
@@ -305,9 +287,9 @@ func (m model) cacheSessionLines() []string {
 	var band lipgloss.Style
 	switch cacheHitBand(hit) {
 	case "green":
-		band = qgTheme.green
+		band = sakuraTheme.green
 	case "amber":
-		band = qgTheme.amber
+		band = sakuraTheme.amber
 	default:
 		band = cacheOrange
 	}
@@ -322,7 +304,7 @@ func (m model) cacheSessionLines() []string {
 		i18n.T("tui.final.cache.sessionTitle"),
 		band.Render(strings.Repeat("█", filled)+strings.Repeat("░", 20-filled)) +
 			" " + band.Render(fmt.Sprintf("%d%%", shown)) +
-			" " + qgTheme.faint.Render(i18n.T("tui.final.cache.target")),
+			" " + sakuraTheme.faint.Render(i18n.T("tui.final.cache.target")),
 		i18n.T("tui.final.cache.fromCache", formatCacheCount(cached), formatCacheCount(input)),
 	}
 	if economy, ok := m.cacheEconomy(); ok {
@@ -352,7 +334,7 @@ func (m model) cacheEconomy() (string, bool) {
 		if !ok {
 			return "", false
 		}
-		billed, err := pricing.Cost(qgruntime.Usage{
+		billed, err := pricing.Cost(sakuraruntime.Usage{
 			InputTokens:       call.input,
 			OutputTokens:      call.output,
 			CachedInputTokens: call.cached,
@@ -360,7 +342,7 @@ func (m model) cacheEconomy() (string, bool) {
 		if err != nil {
 			return "", false
 		}
-		full, err := pricing.Cost(qgruntime.Usage{
+		full, err := pricing.Cost(sakuraruntime.Usage{
 			InputTokens:  call.input,
 			OutputTokens: call.output,
 		})
@@ -374,17 +356,17 @@ func (m model) cacheEconomy() (string, bool) {
 	return i18n.T("tui.final.cache.economy", formatCacheBRL(saved), formatCacheBRL(without)), true
 }
 
-func (m model) brlPricingForModel(modelID string) (qgaccount.ModelPricing, bool) {
+func (m model) brlPricingForModel(modelID string) (sakuraaccount.ModelPricing, bool) {
 	for _, candidate := range m.discoveredModelsForActiveProvider() {
 		if candidate.Source == "live" && strings.EqualFold(candidate.ID, strings.TrimSpace(modelID)) && candidate.APIModel != nil {
 			pricing := candidate.APIModel.PricingBRL
 			if pricing.Currency == "BRL" && strings.TrimSpace(pricing.CachedInput) != "" {
 				return pricing, true
 			}
-			return qgaccount.ModelPricing{}, false
+			return sakuraaccount.ModelPricing{}, false
 		}
 	}
-	return qgaccount.ModelPricing{}, false
+	return sakuraaccount.ModelPricing{}, false
 }
 
 func formatCacheLastCall(u usage.Normalized, amount, currency string) string {

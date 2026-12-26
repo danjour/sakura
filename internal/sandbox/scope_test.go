@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/testutil"
 )
 
 func TestScopeValidateMultiRootSymlinkTraversalPreferred(t *testing.T) {
@@ -97,7 +97,7 @@ func TestScopeAddTildeExpansion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewScope: %v", err)
 	}
-	if _, err := scope.Add("~nonexistent-subdir-qg-test"); err == nil {
+	if _, err := scope.Add("~nonexistent-subdir-sakura-test"); err == nil {
 		t.Fatal("Add(~nonexistent-subdir) = nil error, want rejection")
 	}
 }
@@ -191,11 +191,11 @@ func TestDefaultTempWriteRootCandidatesMatchPlatformEnvironment(t *testing.T) {
 	}
 
 	unix := defaultTempWriteRootCandidatesForGOOS("linux", env(map[string]string{
-		"TMPDIR": "/var/tmp/qg",
+		"TMPDIR": "/var/tmp/sakura",
 		"TEMP":   "/ignored",
 		"TMP":    "/ignored",
 	}))
-	if len(unix) != 2 || unix[0] != "/tmp" || unix[1] != "/var/tmp/qg" {
+	if len(unix) != 2 || unix[0] != "/tmp" || unix[1] != "/var/tmp/sakura" {
 		t.Fatalf("unix temp roots = %#v, want /tmp and TMPDIR", unix)
 	}
 }
@@ -212,7 +212,7 @@ func rootsCoverPath(roots []string, path string) bool {
 func outsideDefaultTempPath(workspaceRoot string, elems ...string) string {
 	volume := filepath.VolumeName(workspaceRoot)
 	root := volume + string(filepath.Separator)
-	parts := append([]string{root, "qg-sandbox-outside-test"}, elems...)
+	parts := append([]string{root, "sakura-sandbox-outside-test"}, elems...)
 	return filepath.Join(parts...)
 }
 

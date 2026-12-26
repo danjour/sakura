@@ -53,7 +53,7 @@ func (k *Keyring) Set(service, account, secret string) error {
 		_, err := k.exec([]byte(line), "security", "-i")
 		return wrap("set", err)
 	case "linux":
-		_, err := k.exec([]byte(secret), "secret-tool", "store", "--label", "qg", "service", service, "account", account)
+		_, err := k.exec([]byte(secret), "secret-tool", "store", "--label", "sakura", "service", service, "account", account)
 		return wrap("set", err)
 	default:
 		return ErrUnsupported

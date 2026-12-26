@@ -9,11 +9,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/i18n"
+	"sakura/internal/plugins"
+	"sakura/internal/redaction"
+	"sakura/internal/skills"
+	"sakura/internal/tools"
 )
 
 type distributionAddOptions struct {
@@ -57,7 +57,7 @@ func runSkillAdd(args []string, dir string, stdout io.Writer, stderr io.Writer) 
 		return exitSuccess
 	}
 	if source == "" {
-		return writeExecUsageError(stderr, "usage: qg skill add <git-url|path> [--force] [--json]")
+		return writeExecUsageError(stderr, "usage: sakura skill add <git-url|path> [--force] [--json]")
 	}
 	if dir == "" {
 		return writeAppError(stderr, helpText(i18n.CLIErrorSkillsDirNotFound), exitCrash)
@@ -108,7 +108,7 @@ func runSkillInfo(args []string, dir string, stdout io.Writer, stderr io.Writer)
 		return exitSuccess
 	}
 	if name == "" {
-		return writeExecUsageError(stderr, "usage: qg skill info <name> [--json]")
+		return writeExecUsageError(stderr, "usage: sakura skill info <name> [--json]")
 	}
 	info, ok := skills.InfoFromRoots(dir, skills.GlobalRoots(dir), name)
 	if !ok {
@@ -157,7 +157,7 @@ func runSkillRemove(args []string, dir string, stdout io.Writer, stderr io.Write
 		return writeExecUsageError(stderr, helpText(i18n.CLIErrorSkillRemoveJSON))
 	}
 	if name == "" {
-		return writeExecUsageError(stderr, "usage: qg skill remove <name>")
+		return writeExecUsageError(stderr, "usage: sakura skill remove <name>")
 	}
 	if err := skills.Remove(dir, name); err != nil {
 		return writeAppError(stderr, redaction.ErrorMessage(err, redaction.Options{}), exitUsage)
@@ -180,7 +180,7 @@ func runPluginAdd(args []string, dir string, stdout io.Writer, stderr io.Writer)
 		return exitSuccess
 	}
 	if source == "" {
-		return writeExecUsageError(stderr, "usage: qg plugin add <git-url|path> [--force] [--json]")
+		return writeExecUsageError(stderr, "usage: sakura plugin add <git-url|path> [--force] [--json]")
 	}
 	if dir == "" {
 		return writeAppError(stderr, helpText(i18n.CLIErrorPluginsDirNotFound), exitCrash)
@@ -235,7 +235,7 @@ func runPluginRemove(args []string, dir string, stdout io.Writer, stderr io.Writ
 		return writeExecUsageError(stderr, helpText(i18n.CLIErrorPluginRemoveJSON))
 	}
 	if id == "" {
-		return writeExecUsageError(stderr, "usage: qg plugin remove <id>")
+		return writeExecUsageError(stderr, "usage: sakura plugin remove <id>")
 	}
 	if err := plugins.Remove(dir, id); err != nil {
 		return writeAppError(stderr, redaction.ErrorMessage(err, redaction.Options{}), exitUsage)
@@ -258,7 +258,7 @@ func runPluginInfo(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 		return exitSuccess
 	}
 	if id == "" {
-		return writeExecUsageError(stderr, "usage: qg plugins info <id> [--user] [--json]")
+		return writeExecUsageError(stderr, "usage: sakura plugins info <id> [--user] [--json]")
 	}
 
 	cwd, err := deps.getwd()
@@ -353,7 +353,7 @@ func pluginLoadOptions(deps appDeps, cwd string, userOnly bool) plugins.LoadOpti
 	opts := plugins.LoadOptions{Cwd: cwd, ExcludeProject: userOnly}
 	roots := []plugins.Root{{Source: plugins.SourceUser, Path: deps.pluginsDir()}}
 	if !userOnly {
-		roots = append(roots, plugins.Root{Source: plugins.SourceProject, Path: filepath.Join(cwd, ".qg", "plugins")})
+		roots = append(roots, plugins.Root{Source: plugins.SourceProject, Path: filepath.Join(cwd, ".sakura", "plugins")})
 	}
 	opts.Roots = roots
 	return opts
@@ -423,7 +423,7 @@ func runToolsMake(args []string, dir string, stdout io.Writer, stderr io.Writer)
 		}
 	}
 	if name == "" {
-		return writeExecUsageError(stderr, "usage: qg tools make <name> [--runtime shell|node|python] [--description text]")
+		return writeExecUsageError(stderr, "usage: sakura tools make <name> [--runtime shell|node|python] [--description text]")
 	}
 	if dir == "" {
 		return writeAppError(stderr, helpText(i18n.CLIErrorToolsDirNotFound), exitCrash)

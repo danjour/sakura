@@ -11,30 +11,30 @@ import (
 	"testing"
 
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraruntime"
 )
 
 type captureSystemPromptProvider struct {
 	systemPrompt string
 }
 
-func (p *captureSystemPromptProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *captureSystemPromptProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	for _, msg := range request.Messages {
-		if msg.Role == qgruntime.MessageRoleSystem {
+		if msg.Role == sakuraruntime.MessageRoleSystem {
 			p.systemPrompt = msg.Content
 			break
 		}
 	}
-	ch := make(chan qgruntime.StreamEvent, 2)
+	ch := make(chan sakuraruntime.StreamEvent, 2)
 	select {
 	case <-ctx.Done():
 		close(ch)
 		return ch, ctx.Err()
-	case ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "ok"}:
+	case ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "ok"}:
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -265,7 +265,7 @@ func TestRunExecSystemPromptEndToEnd(t *testing.T) {
 			resolveConfig: func(_ string, _ config.Overrides) (config.ResolvedConfig, error) {
 				return execResolvedConfig(), nil
 			},
-			newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+			newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				return provider, nil
 			},
 		})

@@ -8,14 +8,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/providerhealth"
+	"sakura/internal/sakuraruntime"
 )
 
 func seedStoredProviderKey(t *testing.T, providerName, key string) (userConfigPath string) {
 	t.Helper()
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
 	dir := t.TempDir()
 	store, err := config.ProviderKeyStoreAt(dir)
 	if err != nil {
@@ -48,7 +48,7 @@ func TestFillAppDepsWrapsNewProviderWithStoredKey(t *testing.T) {
 	var captured config.ProviderProfile
 	deps := fillAppDeps(appDeps{
 		userConfigPath: func() (string, error) { return configPath, nil },
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			captured = profile
 			return nil, nil
 		},
@@ -83,13 +83,13 @@ func TestFillAppDepsWrapsProbeProviderHealthWithStoredKey(t *testing.T) {
 }
 
 func TestBuildProviderNeverExportsSessionProviderToEnv(t *testing.T) {
-	// The session provider must never be written into QG_PROVIDER: child
+	// The session provider must never be written into SAKURA_PROVIDER: child
 	// processes inherit the process environment, and a specialist that pins
 	// a bare model would then resolve against the parent session's provider
 	// instead of the user's configured default.
 	t.Setenv(config.ActiveProviderEnv, "configured-default")
 	deps := appDeps{
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return nil, nil
 		},
 	}
@@ -103,7 +103,7 @@ func TestBuildProviderNeverExportsSessionProviderToEnv(t *testing.T) {
 	}
 
 	failing := appDeps{
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return nil, errors.New("boom")
 		},
 	}
@@ -156,7 +156,7 @@ func TestRunExecEscalationSwitchKeepsStoredKey(t *testing.T) {
 			cfg.MaxTurns = 3
 			return cfg, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			builtProfiles = append(builtProfiles, profile)
 			return &usageEmittingEscalatingProvider{escalate: len(builtProfiles) == 1}, nil
 		},

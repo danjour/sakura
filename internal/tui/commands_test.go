@@ -13,11 +13,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	internalmcp "github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	internalmcp "sakura/internal/mcp"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func applyCommandResult(t *testing.T, m model, cmd tea.Cmd) model {
@@ -60,7 +60,7 @@ func TestFormatCommandHelpLinesGroupsCommandsByStableOrder(t *testing.T) {
 		"  /mcp (/mcp-status) - Mostra servidores MCP.",
 		"  /search <query> (/find) - Busca nos eventos da sessão. Exige o termo de busca.",
 		"meta:",
-		"  /exit (/quit) - Sai do QG.",
+		"  /exit (/quit) - Sai do Sakura.",
 	} {
 		if !strings.Contains(help, want) {
 			t.Fatalf("expected grouped help to contain %q, got:\n%s", want, help)
@@ -130,9 +130,9 @@ func TestMegaBrainCommandWiresPassedWorkspaceChecksAsEvidence(t *testing.T) {
 		{name: "selfcorrect tests without mega-brain", commands: []string{"/selfcorrect on"}, wantEvidence: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			provider := &fakeProvider{events: []qgruntime.StreamEvent{
-				{Type: qgruntime.StreamEventText, Content: "ok"},
-				{Type: qgruntime.StreamEventDone},
+			provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+				{Type: sakuraruntime.StreamEventText, Content: "ok"},
+				{Type: sakuraruntime.StreamEventDone},
 			}}
 			m := newModel(context.Background(), Options{
 				Cwd:            root,
@@ -266,7 +266,7 @@ func TestMCPCommandRendersConfiguredStateWithoutAgentRun(t *testing.T) {
 	m.mcpConfig = config.MCPConfig{Servers: map[string]config.MCPServerConfig{
 		"docs": {
 			Type:    "stdio",
-			Command: "qg-docs-mcp",
+			Command: "sakura-docs-mcp",
 			Args:    []string{"--workspace", "."},
 		},
 		"github": {
@@ -325,8 +325,8 @@ func TestMCPCommandRendersConfiguredStateWithoutAgentRun(t *testing.T) {
 		"persistent grants:",
 		"server grants:",
 		"OAuth",
-		"add: qg mcp add",
-		"disconnect: qg mcp disable",
+		"add: sakura mcp add",
+		"disconnect: sakura mcp disable",
 	} {
 		if strings.Contains(text, unwanted) {
 			t.Fatalf("MCP manager overlay should not include old status report text %q:\n%s", unwanted, text)
@@ -834,7 +834,7 @@ func TestMCPManagerRunsSelectedServerAction(t *testing.T) {
 	m := newModel(context.Background(), Options{
 		PermissionMode: agent.PermissionModeAsk,
 		MCPConfig: config.MCPConfig{Servers: map[string]config.MCPServerConfig{
-			"docs": {Type: "stdio", Command: "qg-docs-mcp"},
+			"docs": {Type: "stdio", Command: "sakura-docs-mcp"},
 		}},
 		MCPCommand: func(_ context.Context, args []string) MCPCommandResult {
 			called = append([]string{}, args...)
@@ -842,7 +842,7 @@ func TestMCPManagerRunsSelectedServerAction(t *testing.T) {
 				ExitCode: 0,
 				Output:   "MCP server docs is now disabled.",
 				Config: config.MCPConfig{Servers: map[string]config.MCPServerConfig{
-					"docs": {Type: "stdio", Command: "qg-docs-mcp", Disabled: true},
+					"docs": {Type: "stdio", Command: "sakura-docs-mcp", Disabled: true},
 				}},
 			}
 		},
@@ -888,7 +888,7 @@ func TestMCPCommandRunsManagerActionAndRefreshesState(t *testing.T) {
 	m := newModel(context.Background(), Options{
 		PermissionMode: agent.PermissionModeAsk,
 		MCPConfig: config.MCPConfig{Servers: map[string]config.MCPServerConfig{
-			"docs": {Type: "stdio", Command: "qg-docs-mcp"},
+			"docs": {Type: "stdio", Command: "sakura-docs-mcp"},
 		}},
 		MCPCommand: func(_ context.Context, args []string) MCPCommandResult {
 			if !reflect.DeepEqual(args, []string{"disable", "docs"}) {
@@ -898,7 +898,7 @@ func TestMCPCommandRunsManagerActionAndRefreshesState(t *testing.T) {
 				ExitCode: 0,
 				Output:   "MCP server docs is now disabled.",
 				Config: config.MCPConfig{Servers: map[string]config.MCPServerConfig{
-					"docs": {Type: "stdio", Command: "qg-docs-mcp", Disabled: true},
+					"docs": {Type: "stdio", Command: "sakura-docs-mcp", Disabled: true},
 				}},
 			}
 		},
@@ -920,7 +920,7 @@ func TestMCPCommandRunsManagerActionAndRefreshesState(t *testing.T) {
 		"Ação de MCP concluída",
 		"MCP server docs is now disabled.",
 		"docs · disabled · stdio",
-		"qg mcp enable docs",
+		"sakura mcp enable docs",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("/mcp action text missing %q:\n%s", want, text)
@@ -937,12 +937,12 @@ func TestMCPCommandPreservesQuotedArguments(t *testing.T) {
 				ExitCode: 0,
 				Output:   "Added MCP server docs.",
 				Config: config.MCPConfig{Servers: map[string]config.MCPServerConfig{
-					"docs": {Type: "stdio", Command: `C:\Program Files\docs mcp.exe`, Args: []string{"--label", "QG Docs"}},
+					"docs": {Type: "stdio", Command: `C:\Program Files\docs mcp.exe`, Args: []string{"--label", "Sakura Docs"}},
 				}},
 			}
 		},
 	})
-	m.input.SetValue(`/mcp add docs -- "C:\Program Files\docs mcp.exe" --label "QG Docs"`)
+	m.input.SetValue(`/mcp add docs -- "C:\Program Files\docs mcp.exe" --label "Sakura Docs"`)
 
 	updated, cmd := m.Update(testKey(tea.KeyEnter))
 	next := updated.(model)
@@ -951,7 +951,7 @@ func TestMCPCommandPreservesQuotedArguments(t *testing.T) {
 		t.Fatal("expected /mcp add to run asynchronously")
 	}
 	next = applyCommandResult(t, next, cmd)
-	want := []string{"add", "docs", "--", `C:\Program Files\docs mcp.exe`, "--label", "QG Docs"}
+	want := []string{"add", "docs", "--", `C:\Program Files\docs mcp.exe`, "--label", "Sakura Docs"}
 	if !reflect.DeepEqual(called, want) {
 		t.Fatalf("MCPCommand args = %#v, want %#v", called, want)
 	}
@@ -963,7 +963,7 @@ func TestMCPCommandPreservesQuotedArguments(t *testing.T) {
 func TestMCPCommandDoesNotApplyFailedConfig(t *testing.T) {
 	m := newModel(context.Background(), Options{
 		MCPConfig: config.MCPConfig{Servers: map[string]config.MCPServerConfig{
-			"docs": {Type: "stdio", Command: "qg-docs-mcp"},
+			"docs": {Type: "stdio", Command: "sakura-docs-mcp"},
 		}},
 		MCPCommand: func(_ context.Context, args []string) MCPCommandResult {
 			return MCPCommandResult{
@@ -1249,7 +1249,7 @@ func slashHelpRenderedRow(c commandDefinition) string {
 }
 
 var slashHelpBaseCuts = map[int][]string{
-	50:  {"/model", "/stt-model", "/voice", "/plan", "/permissions", "/stop", "/attach", "/sandbox-setup", "/skills", "/usage", "/context", "/image", "/add-dir", "/new", "/btw", "/search", "/resume", "/github", "/rename", "/spec", "/init", "/compact", "/autocompact", "/transcript", "/rewind", "/effort", "/connect", "/providers", "/conta", "/style", "/selfcorrect", "/mega-brain", "/edit", "/export", "/loop", "/goal", "/doctor", "/logout", "/config", "/theme", "/statusline", "/memory"},
+	50:  {"/model", "/stt-model", "/voice", "/plan", "/permissions", "/stop", "/attach", "/sandbox-setup", "/skills", "/usage", "/context", "/image", "/add-dir", "/new", "/btw", "/search", "/resume", "/github", "/rename", "/spec", "/init", "/compact", "/autocompact", "/transcript", "/rewind", "/effort", "/connect", "/providers", "/conta", "/style", "/selfcorrect", "/mega-brain", "/edit", "/export", "/loop", "/goal", "/doctor", "/config", "/theme", "/statusline", "/memory"},
 	80:  {"/voice", "/plan", "/attach", "/skills", "/image", "/add-dir", "/btw", "/search", "/compact", "/rewind", "/effort", "/conta", "/style", "/selfcorrect", "/loop", "/goal", "/doctor", "/config", "/theme", "/statusline"},
 	120: {"/image", "/add-dir", "/selfcorrect", "/loop", "/goal", "/statusline"},
 }

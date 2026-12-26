@@ -5,28 +5,28 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
-func continuationHistory(system string) []qgruntime.Message {
-	return []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: system},
-		{Role: qgruntime.MessageRoleUser, Content: "a"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "", ToolCalls: []qgruntime.ToolCall{
+func continuationHistory(system string) []sakuraruntime.Message {
+	return []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: system},
+		{Role: sakuraruntime.MessageRoleUser, Content: "a"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "", ToolCalls: []sakuraruntime.ToolCall{
 			{ID: "c1", Name: "bash", Arguments: `{"command":"ls"}`},
 		}},
-		{Role: qgruntime.MessageRoleTool, Content: "out", ToolCallID: "c1"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "pergunta?"},
+		{Role: sakuraruntime.MessageRoleTool, Content: "out", ToolCallID: "c1"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "pergunta?"},
 	}
 }
 
 func textAnswerProvider(answer string) *mockProvider {
 	return &mockProvider{
-		turns: [][]qgruntime.StreamEvent{
+		turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventText, Content: answer},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: answer},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		},
 	}
@@ -50,13 +50,13 @@ func TestRunWithContinuationSeedsPriorMessages(t *testing.T) {
 	}
 	got := provider.requests[0].Messages
 	wantContents := []string{frozen, "a", "", "out", "pergunta?", "Sim"}
-	wantRoles := []qgruntime.MessageRole{
-		qgruntime.MessageRoleSystem,
-		qgruntime.MessageRoleUser,
-		qgruntime.MessageRoleAssistant,
-		qgruntime.MessageRoleTool,
-		qgruntime.MessageRoleAssistant,
-		qgruntime.MessageRoleUser,
+	wantRoles := []sakuraruntime.MessageRole{
+		sakuraruntime.MessageRoleSystem,
+		sakuraruntime.MessageRoleUser,
+		sakuraruntime.MessageRoleAssistant,
+		sakuraruntime.MessageRoleTool,
+		sakuraruntime.MessageRoleAssistant,
+		sakuraruntime.MessageRoleUser,
 	}
 	if len(got) != len(wantContents) {
 		t.Fatalf("request messages = %d, want %d", len(got), len(wantContents))
@@ -72,7 +72,7 @@ func TestRunWithContinuationSeedsPriorMessages(t *testing.T) {
 	if got[3].ToolCallID != "c1" {
 		t.Fatalf("tool result call id = %q, want c1", got[3].ToolCallID)
 	}
-	if len(result.Messages) == 0 || result.Messages[0].Role != qgruntime.MessageRoleSystem || result.Messages[0].Content != frozen {
+	if len(result.Messages) == 0 || result.Messages[0].Role != sakuraruntime.MessageRoleSystem || result.Messages[0].Content != frozen {
 		t.Fatalf("result must carry the frozen system at [0]")
 	}
 }
@@ -100,11 +100,11 @@ func TestRunWithContinuationAnnouncesChangedSections(t *testing.T) {
 	if len(got) != 6 {
 		t.Fatalf("request messages = %d, want 6", len(got))
 	}
-	if got[0].Role != qgruntime.MessageRoleSystem || got[0].Content != frozen {
+	if got[0].Role != sakuraruntime.MessageRoleSystem || got[0].Content != frozen {
 		t.Fatalf("system message must stay the frozen one byte-for-byte")
 	}
 	last := got[5]
-	if last.Role != qgruntime.MessageRoleUser {
+	if last.Role != sakuraruntime.MessageRoleUser {
 		t.Fatalf("last message role = %q, want user", last.Role)
 	}
 	want := "[context update]\n" + conciseStyleSection + "\n\nSim"
@@ -164,18 +164,18 @@ func TestRunCarriesLoadedDeferredTools(t *testing.T) {
 		registry.Register(continuationLoaderTool{})
 		return registry
 	}
-	loadTurn := []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "tool_search"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-		{Type: qgruntime.StreamEventDone},
+	loadTurn := []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "tool_search"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+		{Type: sakuraruntime.StreamEventDone},
 	}
-	answerTurn := []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	answerTurn := []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 
-	firstProvider := &mockProvider{turns: [][]qgruntime.StreamEvent{loadTurn, answerTurn}}
+	firstProvider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{loadTurn, answerTurn}}
 	first, err := Run(context.Background(), "load T", firstProvider, Options{
 		Cwd: dir, Registry: newRegistry(), DeferThreshold: 1,
 	})
@@ -195,7 +195,7 @@ func TestRunCarriesLoadedDeferredTools(t *testing.T) {
 		Cwd:                 dir,
 		Registry:            newRegistry(),
 		DeferThreshold:      1,
-		Continuation:        []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: frozen}},
+		Continuation:        []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: frozen}},
 		LoadedDeferredTools: []string{"T"},
 	})
 	if err != nil {
@@ -216,9 +216,9 @@ func TestRunCarriesLoadedDeferredTools(t *testing.T) {
 func orderRecordingSummarizer(main *mockProvider, mainRequestsAtSummarize *int) func(context.Context, string) (Provider, error) {
 	return func(context.Context, string) (Provider, error) {
 		*mainRequestsAtSummarize = len(main.requests)
-		return &mockProvider{turns: [][]qgruntime.StreamEvent{{
-			{Type: qgruntime.StreamEventText, Content: "prior work summary"},
-			{Type: qgruntime.StreamEventDone},
+		return &mockProvider{turns: [][]sakuraruntime.StreamEvent{{
+			{Type: sakuraruntime.StreamEventText, Content: "prior work summary"},
+			{Type: sakuraruntime.StreamEventDone},
 		}}}, nil
 	}
 }
@@ -228,18 +228,18 @@ func TestRunWithContinuationCompactsBeforeFirstRequest(t *testing.T) {
 	options := Options{Cwd: dir, ContextWindow: 1000}
 	frozen := buildSystemPromptParts(options).prompt
 	bigBody := strings.Repeat("x", 4000)
-	continuation := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: frozen},
-		{Role: qgruntime.MessageRoleUser, Content: "a1"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "r1"},
-		{Role: qgruntime.MessageRoleUser, Content: "a2"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "r2"},
-		{Role: qgruntime.MessageRoleUser, Content: "a3"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "r3"},
-		{Role: qgruntime.MessageRoleUser, Content: "a4"},
-		{Role: qgruntime.MessageRoleAssistant, Content: "r4"},
-		{Role: qgruntime.MessageRoleUser, Content: bigBody},
-		{Role: qgruntime.MessageRoleAssistant, Content: "r5"},
+	continuation := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: frozen},
+		{Role: sakuraruntime.MessageRoleUser, Content: "a1"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "r1"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "a2"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "r2"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "a3"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "r3"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "a4"},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "r4"},
+		{Role: sakuraruntime.MessageRoleUser, Content: bigBody},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "r5"},
 	}
 	provider := textAnswerProvider("ok")
 	mainRequestsAtSummarize := -1
@@ -278,16 +278,16 @@ func TestRunWithoutContinuationUnchanged(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("request messages = %d, want [system, user]", len(got))
 	}
-	if got[0].Role != qgruntime.MessageRoleSystem || got[0].Content != wantSystem {
+	if got[0].Role != sakuraruntime.MessageRoleSystem || got[0].Content != wantSystem {
 		t.Fatalf("system message drifted from buildSystemPromptParts")
 	}
-	if got[1].Role != qgruntime.MessageRoleUser || got[1].Content != "hello" {
+	if got[1].Role != sakuraruntime.MessageRoleUser || got[1].Content != "hello" {
 		t.Fatalf("user message = (%q, %q), want (user, hello)", got[1].Role, got[1].Content)
 	}
-	if len(result.Messages) != 3 || result.Messages[0].Role != qgruntime.MessageRoleSystem {
+	if len(result.Messages) != 3 || result.Messages[0].Role != sakuraruntime.MessageRoleSystem {
 		t.Fatalf("result must start with the system message")
 	}
-	if result.Messages[2].Role != qgruntime.MessageRoleAssistant || result.Messages[2].Content != "ok" {
+	if result.Messages[2].Role != sakuraruntime.MessageRoleAssistant || result.Messages[2].Content != "ok" {
 		t.Fatalf("result assistant message = (%q, %q), want (assistant, ok)", result.Messages[2].Role, result.Messages[2].Content)
 	}
 }
@@ -304,8 +304,8 @@ func TestContinuationFitsContextHonorsWindowAndAutoCompactLimit(t *testing.T) {
 		t.Fatal("small continuation must fit a 100k context window")
 	}
 
-	medium := append([]qgruntime.Message(nil), small...)
-	medium = append(medium, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: strings.Repeat("x", 100_000)})
+	medium := append([]sakuraruntime.Message(nil), small...)
+	medium = append(medium, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: strings.Repeat("x", 100_000)})
 
 	if !ContinuationFitsContext("next", Options{Cwd: dir, ContextWindow: 100_000, Continuation: medium}) {
 		t.Fatal("25k continuation must fit 100k automatic window")
@@ -314,13 +314,13 @@ func TestContinuationFitsContextHonorsWindowAndAutoCompactLimit(t *testing.T) {
 		t.Fatal("25k continuation must not fit explicit 20k autoCompactLimit")
 	}
 
-	eightyK := append([]qgruntime.Message(nil), small...)
-	eightyK = append(eightyK, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: strings.Repeat("y", 300_000)})
+	eightyK := append([]sakuraruntime.Message(nil), small...)
+	eightyK = append(eightyK, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: strings.Repeat("y", 300_000)})
 	if !ContinuationFitsContext("next", Options{Cwd: dir, ContextWindow: 100_000, AutoCompactLimit: -1, Continuation: eightyK}) {
 		t.Fatal("~80k continuation must fit 100k window when proactive autocompact is off")
 	}
-	overWindow := append([]qgruntime.Message(nil), small...)
-	overWindow = append(overWindow, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: strings.Repeat("z", 440_000)})
+	overWindow := append([]sakuraruntime.Message(nil), small...)
+	overWindow = append(overWindow, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: strings.Repeat("z", 440_000)})
 	if ContinuationFitsContext("next", Options{Cwd: dir, ContextWindow: 100_000, AutoCompactLimit: -1, Continuation: overWindow}) {
 		t.Fatal("continuation exceeding context window must report false even when autocompact is off")
 	}

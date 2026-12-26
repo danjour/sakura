@@ -13,16 +13,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerconnect"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelcatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/oauth"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerconnect"
+	"sakura/internal/providerhealth"
+	"sakura/internal/providermodelcatalog"
+	"sakura/internal/redaction"
 )
 
 type Status string
@@ -143,7 +143,7 @@ func runtimeCheck(runtime string) Check {
 	if runtime == "" {
 		runtime = "go"
 	}
-	return check("runtime.go", "Go runtime", StatusPass, fmt.Sprintf("QG Go runtime is available (%s).", runtime), map[string]any{"runtime": runtime})
+	return check("runtime.go", "Go runtime", StatusPass, fmt.Sprintf("Sakura Go runtime is available (%s).", runtime), map[string]any{"runtime": runtime})
 }
 
 func configFilesCheck(userPath string, projectPath string) Check {
@@ -155,9 +155,9 @@ func configFilesCheck(userPath string, projectPath string) Check {
 		details["projectConfigPath"] = projectPath
 	}
 	if len(details) == 0 {
-		return check("config.files", "Config files", StatusWarn, "No explicit QG config files were inspected.", nil)
+		return check("config.files", "Config files", StatusWarn, "No explicit Sakura config files were inspected.", nil)
 	}
-	return check("config.files", "Config files", StatusPass, "QG config file inputs are available for inspection.", details)
+	return check("config.files", "Config files", StatusPass, "Sakura config file inputs are available for inspection.", details)
 }
 
 // lookPath finds an official client's command; tests replace it.
@@ -173,14 +173,14 @@ func agentConfigCheck(profile config.ProviderProfile) Check {
 	descriptor, ok := providercatalog.Get(profile.CatalogID)
 	if !ok || descriptor.Agent == nil {
 		return check("provider.config", "Provider config", StatusFail,
-			fmt.Sprintf("Provider %s signs in through an official client, but %q is not one. Run `qg providers catalog` to see the available ones.", providerName(profile), profile.CatalogID), details)
+			fmt.Sprintf("Provider %s signs in through an official client, but %q is not one. Run `sakura providers catalog` to see the available ones.", providerName(profile), profile.CatalogID), details)
 	}
 	if _, err := lookPath(descriptor.Agent.Command); err != nil {
 		return check("provider.config", "Provider config", StatusFail,
 			fmt.Sprintf("Provider %s signs in through %s, but the command %q was not found. To install it: %s.", providerName(profile), descriptor.Name, descriptor.Agent.Command, descriptor.Agent.InstallHintText()), details)
 	}
 	return check("provider.config", "Provider config", StatusPass,
-		fmt.Sprintf("Provider config loaded for %s; the login is held by %s, not by qg.", providerName(profile), descriptor.Name), details)
+		fmt.Sprintf("Provider config loaded for %s; the login is held by %s, not by sakura.", providerName(profile), descriptor.Name), details)
 }
 
 func providerConfigCheck(profile config.ProviderProfile) Check {
@@ -218,15 +218,15 @@ func providerConfigCheck(profile config.ProviderProfile) Check {
 func oauthReconnectCommand(profile config.ProviderProfile) string {
 	name := strings.ToLower(strings.TrimSpace(profile.Name))
 	if oauth.ValidateProviderName(name) != nil {
-		return "qg login --oauth <perfil> --base-url <url>"
+		return "sakura login --oauth <perfil> --base-url <url>"
 	}
-	return fmt.Sprintf("qg login --oauth %s --base-url <url>", name)
+	return fmt.Sprintf("sakura login --oauth %s --base-url <url>", name)
 }
 
 func missingCredentialMessage(profile config.ProviderProfile) string {
 	descriptor, ok := providercatalog.Get(profile.CatalogID)
-	if !ok || descriptor.ID == providercatalog.QGID {
-		return fmt.Sprintf("No API key configured for %s. Set %s in your environment or run `qg login`, then run `qg setup qg` (see `qg setup --help`).", providerName(profile), providercatalog.KeyEnvHint)
+	if !ok || descriptor.ID == providercatalog.SakuraID {
+		return fmt.Sprintf("No API key configured for %s. Use /connect in sakura or run `sakura providers connect <provider>`.", providerName(profile))
 	}
 	message := fmt.Sprintf("No API key configured for %s. Run `%s`", providerName(profile), providerconnect.ConnectCommand(profile))
 	if envVar := strings.TrimSpace(profile.APIKeyEnv); envVar != "" {
@@ -272,7 +272,7 @@ func providerModelCheck(profile config.ProviderProfile) Check {
 	if strings.TrimSpace(profile.Model) == "" {
 		return check("provider.model", "Provider model", StatusFail, "Provider model is required.", map[string]any{"provider": providerName(profile)})
 	}
-	if !qgGatewayProfile(profile) {
+	if !sakuraGatewayProfile(profile) {
 		return passThroughModelCheck(profile)
 	}
 	registry, err := modelregistry.DefaultRegistry()
@@ -282,7 +282,7 @@ func providerModelCheck(profile config.ProviderProfile) Check {
 	model, err := registry.Require(profile.Model)
 	if err != nil {
 		if profile.ProviderKind == config.ProviderKindOpenAICompatible || profile.ProviderKind == config.ProviderKindAnthropicCompat {
-			return check("provider.model", "Provider model", StatusWarn, fmt.Sprintf("Custom %s model was not found in the QG registry; runtime will pass it through to the configured provider. Run `qg doctor --connectivity` to validate the endpoint and auth.", profile.ProviderKind), map[string]any{"model": profile.Model, "provider": providerName(profile)})
+			return check("provider.model", "Provider model", StatusWarn, fmt.Sprintf("Custom %s model was not found in the Sakura registry; runtime will pass it through to the configured provider. Run `sakura doctor --connectivity` to validate the endpoint and auth.", profile.ProviderKind), map[string]any{"model": profile.Model, "provider": providerName(profile)})
 		}
 		return check("provider.model", "Provider model", StatusFail, "Provider model is invalid: "+err.Error(), map[string]any{"model": profile.Model})
 	}
@@ -297,12 +297,12 @@ func providerModelCheck(profile config.ProviderProfile) Check {
 	})
 }
 
-func qgGatewayProfile(profile config.ProviderProfile) bool {
+func sakuraGatewayProfile(profile config.ProviderProfile) bool {
 	descriptor, ok := providercatalog.Get(profile.CatalogID)
-	if ok && descriptor.ID == providercatalog.QGID {
+	if ok && descriptor.ID == providercatalog.SakuraID {
 		return true
 	}
-	gateway, ok := providercatalog.Get(providercatalog.QGID)
+	gateway, ok := providercatalog.Get(providercatalog.SakuraID)
 	if !ok {
 		return false
 	}
@@ -328,7 +328,7 @@ func passThroughModelCheck(profile config.ProviderProfile) Check {
 			}
 		}
 	}
-	return check("provider.model", "Provider model", StatusWarn, fmt.Sprintf("Model %s is not in the known list for %s; runtime will pass it through to the configured provider. Run `qg doctor --connectivity` to validate the endpoint and auth.", model, providerName(profile)), details)
+	return check("provider.model", "Provider model", StatusWarn, fmt.Sprintf("Model %s is not in the known list for %s; runtime will pass it through to the configured provider. Run `sakura doctor --connectivity` to validate the endpoint and auth.", model, providerName(profile)), details)
 }
 
 func connectivityCheck(profile config.ProviderProfile, enabled bool, modelStatus Status, health *providerhealth.Result) Check {
@@ -336,7 +336,7 @@ func connectivityCheck(profile config.ProviderProfile, enabled bool, modelStatus
 		if emptyProviderProfile(profile) || modelStatus == StatusFail {
 			return check("provider.connectivity", "Provider connectivity", StatusWarn, "Connectivity check was skipped because provider runtime did not resolve.", nil)
 		}
-		return check("provider.connectivity", "Provider connectivity", StatusWarn, "Connectivity probe skipped. Run `qg doctor --connectivity` to probe the provider endpoint.", map[string]any{"baseURL": profile.BaseURL})
+		return check("provider.connectivity", "Provider connectivity", StatusWarn, "Connectivity probe skipped. Run `sakura doctor --connectivity` to probe the provider endpoint.", map[string]any{"baseURL": profile.BaseURL})
 	}
 	if health != nil {
 		if providerCheck := health.PrimaryCheck(); providerCheck != nil {
@@ -462,7 +462,7 @@ func configValidationCheck(userPath string, projectPath string) Check {
 		}
 	}
 	if len(paths) == 0 {
-		return check("config.validation", "Config validation", StatusWarn, "No QG config files were available to validate.", nil)
+		return check("config.validation", "Config validation", StatusWarn, "No Sakura config files were available to validate.", nil)
 	}
 
 	status := StatusPass
@@ -508,9 +508,9 @@ func configValidationCheck(userPath string, projectPath string) Check {
 	}
 
 	if status == StatusPass {
-		return check("config.validation", "Config validation", StatusPass, "QG config files parsed and validated successfully.", nil)
+		return check("config.validation", "Config validation", StatusPass, "Sakura config files parsed and validated successfully.", nil)
 	}
-	return check("config.validation", "Config validation", status, fmt.Sprintf("QG config validation found %d issue(s).", issueCount), details)
+	return check("config.validation", "Config validation", status, fmt.Sprintf("Sakura config validation found %d issue(s).", issueCount), details)
 }
 
 func jsonParsePosition(data []byte) (int, int, bool) {

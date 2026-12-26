@@ -1,11 +1,11 @@
 package agent
 
 import (
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
 	"regexp"
+	"sakura/internal/sandbox"
 )
 
-const PrIdentityStaleMeta = "qg.pr_identity_stale"
+const PrIdentityStaleMeta = "sakura.pr_identity_stale"
 
 var prMutatingCommandPattern = regexp.MustCompile(`(?i)\b(gh\s+pr\s+(create|close|merge|reopen|ready|edit)|glab\s+mr\s+(create|close|merge|reopen)|git\s+push)\b`)
 

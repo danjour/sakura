@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envbool"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/envbool"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
 )
 
 const defaultBaseURL = "https://api.openai.com/v1"
@@ -40,7 +40,7 @@ type Options struct {
 	// caller supplies a session identity. Used for openai-compatible gateways
 	// (NVIDIA NIM, strict local proxies, …) that validate and reject unknown
 	// request fields instead of ignoring them. Official OpenAI keeps the field
-	// enabled; the QG_DISABLE_PROMPT_CACHE_KEY env kill switch still applies
+	// enabled; the SAKURA_DISABLE_PROMPT_CACHE_KEY env kill switch still applies
 	// on top for any endpoint.
 	DisablePromptCacheKey bool
 	SessionHeader         string
@@ -120,14 +120,14 @@ func New(options Options) (*Provider, error) {
 
 func (provider *Provider) StreamCompletion(
 	ctx context.Context,
-	request qgruntime.CompletionRequest,
-) (<-chan qgruntime.StreamEvent, error) {
+	request sakuraruntime.CompletionRequest,
+) (<-chan sakuraruntime.StreamEvent, error) {
 	body, err := json.Marshal(provider.openAIRequest(request))
 	if err != nil {
 		return nil, fmt.Errorf("encode OpenAI request: %w", err)
 	}
 
-	events := make(chan qgruntime.StreamEvent, 16)
+	events := make(chan sakuraruntime.StreamEvent, 16)
 	go func() {
 		defer close(events)
 		provider.stream(ctx, body, request.PromptCacheKey, events)
@@ -136,7 +136,7 @@ func (provider *Provider) StreamCompletion(
 	return events, nil
 }
 
-func (provider *Provider) stream(ctx context.Context, body []byte, sessionID string, events chan<- qgruntime.StreamEvent) {
+func (provider *Provider) stream(ctx context.Context, body []byte, sessionID string, events chan<- sakuraruntime.StreamEvent) {
 	started := time.Now()
 	endpoint := provider.endpoint
 
@@ -165,14 +165,14 @@ func (provider *Provider) stream(ctx context.Context, body []byte, sessionID str
 		}, 0)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: provider.redact("provider stream error: " + ctxErr.Error())})
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: provider.redact("provider stream error: " + ctxErr.Error())})
 			return
 		}
 		if humanized, ok := providerio.UpstreamUnreachable(err.Error()); ok {
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: provider.redact(humanized)})
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: provider.redact(humanized)})
 			return
 		}
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: provider.redact("provider stream error: " + err.Error())})
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: provider.redact("provider stream error: " + err.Error())})
 		return
 	}
 	defer func() {
@@ -193,8 +193,8 @@ func (provider *Provider) stream(ctx context.Context, body []byte, sessionID str
 		if emit, _ := state.transition(streamEvError, ""); emit {
 			state.flushBufferedContent(events)
 			state.closeBufferedOpen(events)
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-				Type:  qgruntime.StreamEventError,
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+				Type:  sakuraruntime.StreamEventError,
 				Error: provider.redact("provider stream error: " + providerio.StreamTimeoutMessage(err, provider.streamIdleTimeout)),
 			})
 		}
@@ -215,7 +215,7 @@ func (provider *Provider) stream(ctx context.Context, body []byte, sessionID str
 				if errors.Is(err, io.ErrUnexpectedEOF) {
 					message = "upstream closed the stream without a terminator ([DONE]): " + message
 				}
-				providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: provider.redact("provider stream error: " + message)})
+				providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: provider.redact("provider stream error: " + message)})
 			}
 			return
 		}
@@ -224,14 +224,14 @@ func (provider *Provider) stream(ctx context.Context, body []byte, sessionID str
 		if emit, _ := state.transition(streamEvError, ""); emit {
 			state.flushBufferedContent(events)
 			state.closeBufferedOpen(events)
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: provider.redact("provider stream error: " + ctxErr.Error())})
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: provider.redact("provider stream error: " + ctxErr.Error())})
 		}
 		return
 	}
 	if emit, _ := state.transition(streamEvCleanEnd, ""); emit {
 		state.flushContent(ctx, events)
 		state.closeOpen(ctx, events)
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventDone, FinishReason: state.finishReason})
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone, FinishReason: state.finishReason})
 	}
 }
 
@@ -244,14 +244,14 @@ var openAIStreamErrorStatusByCode = map[string]int{
 	"invalid_api_key":     http.StatusUnauthorized,
 }
 
-func (provider *Provider) emitPayload(ctx context.Context, data string, state *toolState, events chan<- qgruntime.StreamEvent) bool {
+func (provider *Provider) emitPayload(ctx context.Context, data string, state *toolState, events chan<- sakuraruntime.StreamEvent) bool {
 	var chunk streamChunk
 	if err := json.Unmarshal([]byte(data), &chunk); err != nil {
 		if emit, _ := state.transition(streamEvError, ""); emit {
 			state.flushContent(ctx, events)
 			state.closeOpen(ctx, events)
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-				Type:  qgruntime.StreamEventError,
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+				Type:  sakuraruntime.StreamEventError,
 				Error: provider.redact("provider stream error: malformed JSON: " + err.Error()),
 			})
 		}
@@ -279,8 +279,8 @@ func (provider *Provider) emitPayload(ctx context.Context, data string, state *t
 		if emit {
 			state.flushContent(ctx, events)
 			state.closeOpen(ctx, events)
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-				Type:  qgruntime.StreamEventError,
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+				Type:  sakuraruntime.StreamEventError,
 				Error: provider.classifiedError(statusCode, chunk.Error.Message),
 			})
 		}
@@ -294,12 +294,12 @@ func (provider *Provider) emitChunk(
 	ctx context.Context,
 	chunk streamChunk,
 	state *toolState,
-	events chan<- qgruntime.StreamEvent,
+	events chan<- sakuraruntime.StreamEvent,
 ) {
 	for _, choice := range chunk.Choices {
 		if reasoning := choice.Delta.reasoningText(); reasoning != "" {
-			providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-				Type:    qgruntime.StreamEventReasoning,
+			providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+				Type:    sakuraruntime.StreamEventReasoning,
 				Content: reasoning,
 			})
 		}
@@ -323,9 +323,9 @@ func (provider *Provider) emitChunk(
 		if !state.callStarted.IsZero() {
 			elapsed = time.Since(state.callStarted)
 		}
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-			Type: qgruntime.StreamEventUsage,
-			Usage: qgruntime.Usage{
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+			Type: sakuraruntime.StreamEventUsage,
+			Usage: sakuraruntime.Usage{
 				ModelID: provider.model, Elapsed: elapsed,
 				PromptTokens:      chunk.Usage.PromptTokens,
 				CompletionTokens:  chunk.Usage.CompletionTokens,
@@ -347,15 +347,15 @@ func (delta streamDelta) reasoningText() string {
 func mapFinishReason(reason string) string {
 	switch reason {
 	case "length":
-		return qgruntime.FinishReasonLength
+		return sakuraruntime.FinishReasonLength
 	case "content_filter":
-		return qgruntime.FinishReasonContentFilter
+		return sakuraruntime.FinishReasonContentFilter
 	default:
 		return ""
 	}
 }
 
-func (provider *Provider) emitHTTPError(ctx context.Context, response *http.Response, events chan<- qgruntime.StreamEvent) {
+func (provider *Provider) emitHTTPError(ctx context.Context, response *http.Response, events chan<- sakuraruntime.StreamEvent) {
 	body, _ := io.ReadAll(io.LimitReader(response.Body, 64*1024))
 	message := strings.TrimSpace(string(body))
 	var parsed struct {
@@ -368,7 +368,7 @@ func (provider *Provider) emitHTTPError(ctx context.Context, response *http.Resp
 		message = response.Status
 	}
 	if humanized, ok := providerio.UpstreamUnreachable(message); ok {
-		providerio.SendEvent(ctx, events, qgruntime.StreamEvent{Type: qgruntime.StreamEventError, Error: provider.redact(humanized), Err: &providerio.StatusError{
+		providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventError, Error: provider.redact(humanized), Err: &providerio.StatusError{
 			StatusCode: response.StatusCode,
 			RetryAfter: providerio.RetryAfter(response),
 			Message:    provider.redact(humanized),
@@ -380,8 +380,8 @@ func (provider *Provider) emitHTTPError(ctx context.Context, response *http.Resp
 		RetryAfter: providerio.RetryAfter(response),
 		Message:    provider.classifiedError(response.StatusCode, message),
 	}
-	providerio.SendEvent(ctx, events, qgruntime.StreamEvent{
-		Type:  qgruntime.StreamEventError,
+	providerio.SendEvent(ctx, events, sakuraruntime.StreamEvent{
+		Type:  sakuraruntime.StreamEventError,
 		Error: statusErr.Message,
 		Err:   statusErr,
 	})
@@ -399,17 +399,17 @@ func (provider *Provider) redact(message string) string {
 	return providerio.Redact(message, provider.apiKey, provider.authHeaderValue)
 }
 
-func sendBufferedEvent(events chan<- qgruntime.StreamEvent, event qgruntime.StreamEvent) {
+func sendBufferedEvent(events chan<- sakuraruntime.StreamEvent, event sakuraruntime.StreamEvent) {
 	select {
 	case events <- event:
 	default:
 	}
 }
 
-func (provider *Provider) openAIRequest(request qgruntime.CompletionRequest) chatCompletionRequest {
+func (provider *Provider) openAIRequest(request sakuraruntime.CompletionRequest) chatCompletionRequest {
 	messages := make([]chatMessage, 0, len(request.Messages))
 	for _, message := range request.Messages {
-		if message.Role == qgruntime.MessageRoleAssistant &&
+		if message.Role == sakuraruntime.MessageRoleAssistant &&
 			strings.TrimSpace(message.Content) == "" && len(message.ToolCalls) == 0 {
 			continue
 		}
@@ -437,7 +437,7 @@ func (provider *Provider) openAIRequest(request qgruntime.CompletionRequest) cha
 	// cache routing. Official OpenAI accepts it; many openai-compatible
 	// gateways (NVIDIA NIM, strict local proxies) reject unknown fields with a
 	// 400. Those providers are constructed with DisablePromptCacheKey, and any
-	// endpoint can still force-omit via QG_DISABLE_PROMPT_CACHE_KEY=1.
+	// endpoint can still force-omit via SAKURA_DISABLE_PROMPT_CACHE_KEY=1.
 	if key := strings.TrimSpace(request.PromptCacheKey); key != "" && !provider.disablePromptCacheKey && !promptCacheKeyDisabled() {
 		mapped.PromptCacheKey = key
 	}
@@ -470,7 +470,7 @@ func normalizeToolParameters(parameters map[string]any) map[string]any {
 }
 
 func promptCacheKeyDisabled() bool {
-	return envbool.Loose(os.Getenv("QG_DISABLE_PROMPT_CACHE_KEY"))
+	return envbool.Loose(os.Getenv("SAKURA_DISABLE_PROMPT_CACHE_KEY"))
 }
 
 func openAIReasoningEffort(requested string) string {
@@ -482,13 +482,13 @@ func openAIReasoningEffort(requested string) string {
 	}
 }
 
-func mapMessage(message qgruntime.Message) chatMessage {
+func mapMessage(message sakuraruntime.Message) chatMessage {
 	mapped := chatMessage{
 		Role:       string(message.Role),
 		ToolCallID: message.ToolCallID,
 	}
 
-	if len(message.Images) == 0 || message.Role != qgruntime.MessageRoleUser {
+	if len(message.Images) == 0 || message.Role != sakuraruntime.MessageRoleUser {
 		mapped.Content = message.Content
 	} else {
 		parts := make([]contentPart, 0, len(message.Images)+1)

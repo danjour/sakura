@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/proxydial"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	qgSandbox "github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/proxydial"
+	"sakura/internal/redaction"
+	sakuraSandbox "sakura/internal/sandbox"
 )
 
 const (
@@ -159,7 +159,7 @@ func (tool webFetchTool) RejectBeforePermission(args map[string]any) (Result, bo
 	return Result{}, false
 }
 
-func (tool webFetchTool) RunWithSandbox(ctx context.Context, args map[string]any, _ *qgSandbox.Engine) Result {
+func (tool webFetchTool) RunWithSandbox(ctx context.Context, args map[string]any, _ *sakuraSandbox.Engine) Result {
 	return tool.run(ctx, args)
 }
 
@@ -197,7 +197,7 @@ func (tool webFetchTool) run(ctx context.Context, args map[string]any) Result {
 	if err != nil {
 		return errorResult("Error: Invalid URL for web_fetch: " + err.Error())
 	}
-	request.Header.Set("User-Agent", "qg-web-fetch/0.1")
+	request.Header.Set("User-Agent", "sakura-web-fetch/0.1")
 	request.Header.Set("Accept", "text/*, application/json, application/xhtml+xml, application/xml;q=0.9, */*;q=0.5")
 
 	client := tool.clientForRun()

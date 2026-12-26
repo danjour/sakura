@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/config"
+	"sakura/internal/sessions"
 )
 
 func TestStatusLineDefaultIdentical(t *testing.T) {
@@ -77,7 +77,7 @@ func TestStatusLineCustomMultiline(t *testing.T) {
 }
 
 func TestStatusLineFieldValidation(t *testing.T) {
-	for _, id := range []string{"mode", "effort", "voice", "background", "goal", "loop", "context", "branch", "update", "cwd", "cache", "model", "speed", "cost", "time"} {
+	for _, id := range []string{"mode", "effort", "voice", "background", "goal", "loop", "context", "branch", "cwd", "cache", "model", "speed", "cost", "time"} {
 		if !statuslineFieldKnown(id) {
 			t.Fatalf("catalog id %q unknown", id)
 		}
@@ -154,37 +154,9 @@ func TestStatusLineCustomShowsMissingNoticesOnOwnLine(t *testing.T) {
 		}
 	})
 
-	t.Run("update notice on own line even with three field lines", func(t *testing.T) {
-		m := base()
-		m.statuslineCfg = config.StatusLineConfig{
-			Lines: []config.StatusLineLine{
-				{Left: []string{"mode"}},
-				{Left: []string{"branch"}},
-				{Left: []string{"cwd"}},
-			},
-		}
-		m.updateAvailable = "v0.9.9"
-		lines := strings.Split(plainRender(t, m.statusLine(160)), "\n")
-		if len(lines) != 4 {
-			t.Fatalf("expected 4 lines (3 field lines + update notice), got %d:\n%s", len(lines), strings.Join(lines, "\n"))
-		}
-		if !strings.Contains(lines[3], "nova versão v0.9.9") {
-			t.Fatalf("last line missing update notice, got %q", lines[3])
-		}
-	})
 }
 
 func TestStatusLineCustomKeepsIncludedNoticeFieldsUnchanged(t *testing.T) {
-	withUpdate := limeTestModel()
-	withUpdate.statuslineCfg = config.StatusLineConfig{
-		Lines: []config.StatusLineLine{{Left: []string{"mode"}, Right: []string{"update"}}},
-	}
-	withUpdate.updateAvailable = "v0.9.9"
-	gotUpdate := strings.Split(plainRender(t, withUpdate.statusLine(160)), "\n")
-	if len(gotUpdate) != 1 || !strings.Contains(gotUpdate[0], "nova versão v0.9.9") {
-		t.Fatalf("layout including update should stay 1 line with update in place, got %d:\n%s", len(gotUpdate), strings.Join(gotUpdate, "\n"))
-	}
-
 	withVoice := limeTestModel()
 	withVoice.statuslineCfg = config.StatusLineConfig{
 		Lines: []config.StatusLineLine{{Left: []string{"mode", "voice"}}},

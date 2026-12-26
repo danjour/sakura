@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/fsutil"
+	"sakura/internal/userdirs"
 )
 
 const (
@@ -68,7 +68,7 @@ func DefaultRoot(env map[string]string) string {
 		env = map[string]string{}
 	}
 	dataHome, _ := userdirs.DataHome(userdirs.MapEnvironment(env), userdirs.DataModeXDGUnvalidated)
-	return filepath.Join(dataHome, "qg", "cron")
+	return filepath.Join(dataHome, "sakura", "cron")
 }
 
 func envMap() map[string]string {

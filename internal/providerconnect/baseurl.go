@@ -3,8 +3,8 @@ package providerconnect
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
 )
 
 func EffectiveBaseURL(profile config.ProviderProfile) string {

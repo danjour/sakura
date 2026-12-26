@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
 )
 
 func characterizePickerKind(kind pickerKind) string {
@@ -80,10 +80,10 @@ func TestTUISlashCommandCharacterization(t *testing.T) {
 		characterizeSlashOutcome(log, label, m, cmd, execute)
 	}
 	run("/model", "/model", func(m *model) {
-		m.providerProfile = config.ProviderProfile{CatalogID: "qg"}
-		m.providerName = "qg"
+		m.providerProfile = config.ProviderProfile{CatalogID: "sakura"}
+		m.providerName = "sakura"
 		m.modelName = "muse-spark-1.3-contributor"
-		m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"qg": {{ID: m.modelName, Source: "live", APIModel: &qgaccount.ModelInfo{ID: m.modelName}}}}
+		m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"sakura": {{ID: m.modelName, Source: "live", APIModel: &sakuraaccount.ModelInfo{ID: m.modelName}}}}
 	}, false)
 	run("/mcp", "/mcp", nil, false)
 	run("/compact", "/compact", func(m *model) {

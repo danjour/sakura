@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 const slRefreshSlack = 750 * time.Millisecond
@@ -85,24 +85,24 @@ type slChattyProvider struct {
 
 var slTurnPrompt = regexp.MustCompile(`^turno (\d+)$`)
 
-func (p *slChattyProvider) StreamCompletion(_ context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *slChattyProvider) StreamCompletion(_ context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	turn := 0
-	if n := len(request.Messages); n > 0 && request.Messages[n-1].Role == qgruntime.MessageRoleUser {
+	if n := len(request.Messages); n > 0 && request.Messages[n-1].Role == sakuraruntime.MessageRoleUser {
 		if match := slTurnPrompt.FindStringSubmatch(strings.TrimSpace(request.Messages[n-1].Content)); match != nil {
 			turn, _ = strconv.Atoi(match[1])
 		}
 	}
-	ch := make(chan qgruntime.StreamEvent, p.deltas+3)
+	ch := make(chan sakuraruntime.StreamEvent, p.deltas+3)
 	if turn == 0 {
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "ok"}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "ok"}
 	} else {
 		for i := 0; i < p.deltas; i++ {
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "x "}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "x "}
 		}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: fmt.Sprintf("\nFIM-DO-TURNO-%d", turn)}
-		ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: turn*1000 + 321, OutputTokens: 7}}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: fmt.Sprintf("\nFIM-DO-TURNO-%d", turn)}
+		ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: turn*1000 + 321, OutputTokens: 7}}
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }

@@ -7,29 +7,29 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
 )
 
 type sessionEventScriptProvider struct {
-	scripts [][]qgruntime.StreamEvent
+	scripts [][]sakuraruntime.StreamEvent
 	calls   int
 }
 
-func (provider *sessionEventScriptProvider) StreamCompletion(_ context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *sessionEventScriptProvider) StreamCompletion(_ context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	index := provider.calls
 	provider.calls++
 	if len(provider.scripts) == 0 {
-		ch := make(chan qgruntime.StreamEvent)
+		ch := make(chan sakuraruntime.StreamEvent)
 		close(ch)
 		return ch, nil
 	}
 	if index >= len(provider.scripts) {
 		index = len(provider.scripts) - 1
 	}
-	ch := make(chan qgruntime.StreamEvent, len(provider.scripts[index]))
+	ch := make(chan sakuraruntime.StreamEvent, len(provider.scripts[index]))
 	for _, event := range provider.scripts[index] {
 		ch <- event
 	}
@@ -37,12 +37,12 @@ func (provider *sessionEventScriptProvider) StreamCompletion(_ context.Context, 
 	return ch, nil
 }
 
-func toolCallStream(id, name, arguments string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: id, ToolName: name},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: id, ArgumentsFragment: arguments},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: id},
-		{Type: qgruntime.StreamEventDone},
+func toolCallStream(id, name, arguments string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: id, ToolName: name},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: id, ArgumentsFragment: arguments},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: id},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
@@ -79,13 +79,13 @@ func TestExecSessionEventPayloadCharacterization(t *testing.T) {
 	isolateCLIUserState(t)
 	workspace := t.TempDir()
 	store := sessions.NewStore(sessions.StoreOptions{RootDir: t.TempDir()})
-	provider := &sessionEventScriptProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &sessionEventScriptProvider{scripts: [][]sakuraruntime.StreamEvent{
 		toolCallStream("call_write", "write_file", `{"path":"notes.txt","content":"hello"}`),
 		toolCallStream("call_glob", "glob", `{"pattern":"*.txt"}`),
 		{
-			{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 11, OutputTokens: 5, CachedInputTokens: 3, CacheWriteTokens: 2, ReasoningTokens: 1}},
-			{Type: qgruntime.StreamEventText, Content: "exec done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 11, OutputTokens: 5, CachedInputTokens: 3, CacheWriteTokens: 2, ReasoningTokens: 1}},
+			{Type: sakuraruntime.StreamEventText, Content: "exec done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	var stdout bytes.Buffer
@@ -105,7 +105,7 @@ func TestExecSessionEventPayloadCharacterization(t *testing.T) {
 			return resolved, nil
 		},
 		resolveMCPConfig: func(string, bool) (config.MCPConfig, error) { return config.MCPConfig{}, nil },
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return provider, nil
 		},
 		newSessionStore: func() *sessions.Store { return store },
@@ -175,7 +175,7 @@ func TestExecSpecSessionEventPayloadCharacterization(t *testing.T) {
 			}, nil
 		},
 		resolveMCPConfig: func(string, bool) (config.MCPConfig, error) { return config.MCPConfig{}, nil },
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return provider, nil
 		},
 		newSessionStore: func() *sessions.Store { return store },
@@ -209,7 +209,7 @@ func TestExecSpecSessionEventPayloadCharacterization(t *testing.T) {
 	if err := json.Unmarshal(events[2].Payload, &resultPayload); err != nil {
 		t.Fatalf("decode spec tool result: %v", err)
 	}
-	relativePath := ".qg/specs/2026-06-08-review-flow.md"
+	relativePath := ".sakura/specs/2026-06-08-review-flow.md"
 	specPath := filepath.Join(workspace, filepath.FromSlash(relativePath))
 	wantResult := map[string]any{
 		"toolCallId":   "call-1",
@@ -219,13 +219,13 @@ func TestExecSpecSessionEventPayloadCharacterization(t *testing.T) {
 		"changedFiles": []any{relativePath},
 		"meta": map[string]any{
 			"control":                "spec_review_required",
-			"emitted_bytes":          "58",
-			"estimated_tokens":       "14",
+			"emitted_bytes":          "62",
+			"estimated_tokens":       "15",
 			"output_budget_category": "default",
-			"output_budget_estimated_original_tokens": "14",
-			"output_budget_estimated_retained_tokens": "14",
-			"output_budget_original_bytes":            "58",
-			"output_budget_retained_bytes":            "58",
+			"output_budget_estimated_original_tokens": "15",
+			"output_budget_estimated_retained_tokens": "15",
+			"output_budget_original_bytes":            "62",
+			"output_budget_retained_bytes":            "62",
 			"output_budget_spill_created":             "false",
 			"relativePath":                            relativePath,
 			"specFilePath":                            specPath,

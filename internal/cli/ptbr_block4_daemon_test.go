@@ -5,14 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/daemon"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/daemon/remote"
+	"sakura/internal/daemon"
+	"sakura/internal/daemon/remote"
 )
 
 func TestPTBRDaemonHelpStatusAndUsageErrors(t *testing.T) {
 	isolateDaemonPaths(t)
 
-	if code, out, _ := runDaemonCLI(t, "--help"); code != exitSuccess || !strings.Contains(out, "Uso: qg daemon") {
+	if code, out, _ := runDaemonCLI(t, "--help"); code != exitSuccess || !strings.Contains(out, "Uso: sakura daemon") {
 		t.Fatalf("--help exit=%d out=%q", code, out)
 	}
 	for _, tc := range []struct {

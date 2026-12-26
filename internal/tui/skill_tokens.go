@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
+	"sakura/internal/skills"
 )
 
 type skillTokenSpan struct {

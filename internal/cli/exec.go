@@ -12,27 +12,27 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/accountswitch"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/errhint"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/jsonschema"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lsp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/notify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/accountswitch"
+	"sakura/internal/agent"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/config"
+	"sakura/internal/errhint"
+	"sakura/internal/i18n"
+	"sakura/internal/imageinput"
+	"sakura/internal/jsonschema"
+	"sakura/internal/lsp"
+	"sakura/internal/modelregistry"
+	"sakura/internal/notify"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/providers"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
+	"sakura/internal/trace"
 )
 
 const (
@@ -178,10 +178,10 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 		options.apiKey = key
 	}
 	// Per-run MCP servers are read before any worktree or sandbox exists, so a
-	// malformed --mcp-config / QG_MCP_SERVERS stops the run with nothing created.
+	// malformed --mcp-config / SAKURA_MCP_SERVERS stops the run with nothing created.
 	mcpServersEnv := execGetenv(deps)(execMCPServersEnv)
 	// The servers are now in memory; leaving the variable set would hand them
-	// to every shell command, hook, stdio server and nested qg exec of the run.
+	// to every shell command, hook, stdio server and nested sakura exec of the run.
 	_ = os.Unsetenv(execMCPServersEnv)
 	options.mcpServers, err = loadExecMCPServers(options.mcpConfigs, mcpServersEnv, os.ReadFile)
 	if err != nil {
@@ -304,7 +304,7 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 	sessionTitle := execSessionTitle(options, prompt)
 
 	if !config.HasProviderProfile(resolved.Provider) || resolved.ProviderSynthesizedFromModelOverride {
-		return writeExecProviderError(stdout, stderr, options.outputFormat, "provider_error", "No provider configured. Set "+providercatalog.KeyEnvHint+" in your environment or run `qg login`, then run `qg setup qg` (see `qg setup --help`), or add .qg/config.json.")
+		return writeExecProviderError(stdout, stderr, options.outputFormat, "provider_error", noProviderMessage)
 	}
 	modelDiscovery := &execModelDiscovery{profile: resolved.Provider}
 	images, err := resolveExecImages(options.imagePaths, workspaceRoot)
@@ -414,7 +414,7 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 	currentModel := resolved.Provider.Model
 	turnSessions, _ := providers.OptimizedTurnSessions(resolved.Provider, provider, providers.Options{})
 	var modelSwitcher func(context.Context, string) (agent.Provider, error)
-	var modelSessionSwitcher func(context.Context, string) (qgruntime.TurnSessionProvider, error)
+	var modelSessionSwitcher func(context.Context, string) (sakuraruntime.TurnSessionProvider, error)
 	if options.allowEscalation {
 		modelSwitcher, modelSessionSwitcher = providers.EscalationSwitchers(
 			resolved.Provider, provider, deps.newProvider,
@@ -434,7 +434,7 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 		fmt.Fprintf(stderr, "[notify] "+format+"\n", args...)
 	})
 	if options.useSpec && resolveTracePath(options) != "" {
-		return writeExecFormatUsageError(stdout, stderr, options.outputFormat, "--trace / QG_TRACE are not supported for spec-draft runs")
+		return writeExecFormatUsageError(stdout, stderr, options.outputFormat, "--trace / SAKURA_TRACE are not supported for spec-draft runs")
 	}
 	if code := connectRunMCPServers(); code != exitSuccess {
 		return code
@@ -474,7 +474,7 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 	}
 
 	preparedSession := sessions.PreparedExec{}
-	var resumeMessages []qgruntime.Message
+	var resumeMessages []sakuraruntime.Message
 	var resumeLoadedTools []string
 	if shouldUseExecSession(options) {
 		preparedSession, err = sessions.PrepareExec(sessions.PrepareExecOptions{
@@ -533,7 +533,7 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 		traceRecorder = trace.NewRecorder(preparedSession.Session.SessionID, runID, "")
 		defer func() {
 			if err := writeTraceSnapshot(traceSnapshot, tracePath, stderr); err != nil {
-				fmt.Fprintf(stderr, "[qg] failed to write trace: %s\n", err)
+				fmt.Fprintf(stderr, "[sakura] failed to write trace: %s\n", err)
 			}
 		}()
 	}
@@ -747,13 +747,13 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 		}
 	}
 	if persistContinuation {
-		agentOptions.OnStepMessages = func(messages []qgruntime.Message, loaded []string) {
+		agentOptions.OnStepMessages = func(messages []sakuraruntime.Message, loaded []string) {
 			sessionRecorder.saveContinuation(currentModel, resolved.Provider.Name, forwardEffort, messages, loaded)
 		}
 	}
 	if autoProbe != nil {
 		previousOnStepMessages := agentOptions.OnStepMessages
-		agentOptions.OnStepMessages = func(messages []qgruntime.Message, loaded []string) {
+		agentOptions.OnStepMessages = func(messages []sakuraruntime.Message, loaded []string) {
 			if previousOnStepMessages != nil {
 				previousOnStepMessages(messages, loaded)
 			}
@@ -764,7 +764,7 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 	var result agent.Result
 	autoMergedPartial := ""
 	autoHadProgress := false
-	var autoContinuation []qgruntime.Message
+	var autoContinuation []sakuraruntime.Message
 	var autoContinuationLoaded []string
 	attemptPrompt := agentPrompt
 	attemptOptions := agentOptions
@@ -947,25 +947,25 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 		}
 		if partialTotal != "" || attemptTools > 0 {
 			autoHadProgress = true
-			continuation := append([]qgruntime.Message(nil), result.Messages...)
+			continuation := append([]sakuraruntime.Message(nil), result.Messages...)
 			if len(continuation) == 0 {
 				continuation = append(continuation, autoContinuation...)
 				if len(autoContinuation) == 0 {
 					continuation = append(continuation, agentOptions.Continuation...)
-					continuation = append(continuation, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: agentPrompt})
+					continuation = append(continuation, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: agentPrompt})
 				}
 				fallbackText := partial
 				if fallbackText == "" {
 					fallbackText = partialTotal
 				}
 				if fallbackText != "" {
-					continuation = append(continuation, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: fallbackText})
+					continuation = append(continuation, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: fallbackText})
 				}
 			} else if partial != "" {
-				continuation = append(continuation, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: partial})
+				continuation = append(continuation, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: partial})
 			}
 			if toolText := strings.TrimSpace(autoAttemptToolText.String()); toolText != "" {
-				continuation = append(continuation, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: toolText})
+				continuation = append(continuation, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: toolText})
 			}
 			autoContinuation = continuation
 			autoContinuationLoaded = append([]string(nil), result.LoadedDeferredTools...)
@@ -1056,7 +1056,7 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 		"role":    "assistant",
 		"content": result.FinalAnswer,
 	}
-	if tools := qgruntime.NormalizeClientToolUses(result.ClientTools); len(tools) > 0 {
+	if tools := sakuraruntime.NormalizeClientToolUses(result.ClientTools); len(tools) > 0 {
 		assistantPayload["clientTools"] = tools
 	}
 	sessionRecorder.append(sessions.EventMessage, assistantPayload)
@@ -1294,7 +1294,7 @@ func resolveExecJSONSchema(options execOptions, deps appDeps) (string, error) {
 	return strings.TrimSpace(string(data)), nil
 }
 
-func resolveExecPrompt(options execOptions, workspaceRoot string, stdin io.Reader) (string, []qgruntime.ImageBlock, error) {
+func resolveExecPrompt(options execOptions, workspaceRoot string, stdin io.Reader) (string, []sakuraruntime.ImageBlock, error) {
 	if options.inputFormat == execInputStreamJSON {
 		input := ""
 		if options.file != "" {
@@ -1356,7 +1356,7 @@ func resolveExecPrompt(options execOptions, workspaceRoot string, stdin io.Reade
 
 	prompt := strings.TrimSpace(strings.Join(parts, "\n\n"))
 	if prompt == "" {
-		return "", nil, execUsageError{"Prompt required. Use `qg exec \"prompt\"` or `qg exec --file prompt.txt`."}
+		return "", nil, execUsageError{"Prompt required. Use `sakura exec \"prompt\"` or `sakura exec --file prompt.txt`."}
 	}
 	return prompt, nil, nil
 }
@@ -1436,11 +1436,11 @@ func readExecSystemPromptFile(flag string, rawPath string, workspaceRoot string)
 	return content, nil
 }
 
-func resolveExecImages(paths []string, workspaceRoot string) ([]qgruntime.ImageBlock, error) {
+func resolveExecImages(paths []string, workspaceRoot string) ([]sakuraruntime.ImageBlock, error) {
 	if len(paths) == 0 {
 		return nil, nil
 	}
-	images := make([]qgruntime.ImageBlock, 0, len(paths))
+	images := make([]sakuraruntime.ImageBlock, 0, len(paths))
 	for _, path := range paths {
 		image, err := imageinput.LoadFile(path, workspaceRoot)
 		if err != nil {
@@ -1452,7 +1452,7 @@ func resolveExecImages(paths []string, workspaceRoot string) ([]qgruntime.ImageB
 }
 
 func writeExecUsageError(stderr io.Writer, message string) int {
-	if _, err := fmt.Fprintf(stderr, "[qg] %s\n", humanExecMessage(message)); err != nil {
+	if _, err := fmt.Fprintf(stderr, "[sakura] %s\n", humanExecMessage(message)); err != nil {
 		return exitCrash
 	}
 	return exitUsage
@@ -1485,11 +1485,11 @@ func writeExecProviderError(stdout io.Writer, stderr io.Writer, format execOutpu
 		}
 		return exitProvider
 	}
-	if _, err := fmt.Fprintf(stderr, "[qg] %s\n", humanExecMessage(message)); err != nil {
+	if _, err := fmt.Fprintf(stderr, "[sakura] %s\n", humanExecMessage(message)); err != nil {
 		return exitCrash
 	}
 	if hint := errhint.CLIHint(errors.New(message)); hint != "" {
-		if _, err := fmt.Fprintf(stderr, "[qg] %s\n", hint); err != nil {
+		if _, err := fmt.Fprintf(stderr, "[sakura] %s\n", hint); err != nil {
 			return exitCrash
 		}
 	}
@@ -1662,7 +1662,7 @@ func resolveExecReasoningEffort(ctx context.Context, registry modelregistry.Regi
 	}
 }
 
-func execClientToolEvents(provider qgruntime.Provider) int {
+func execClientToolEvents(provider sakuraruntime.Provider) int {
 	if p, ok := provider.(*acpagent.Provider); ok {
 		return p.ClientToolEvents()
 	}
@@ -1739,7 +1739,7 @@ func resolveTracePath(options execOptions) string {
 	if v := strings.TrimSpace(options.tracePath); v != "" {
 		return v
 	}
-	if v := strings.TrimSpace(os.Getenv("QG_TRACE")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("SAKURA_TRACE")); v != "" {
 		return v
 	}
 	return ""

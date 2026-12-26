@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
 )
 
 type Normalized struct {
@@ -22,7 +22,7 @@ type Normalized struct {
 
 type RecordInput struct {
 	ModelID string
-	Usage   qgruntime.Usage
+	Usage   sakuraruntime.Usage
 	Source  string
 }
 
@@ -118,7 +118,7 @@ func (tracker *Tracker) Record(input RecordInput) (Record, error) {
 	sequence := tracker.nextSeq
 	tracker.nextSeq++
 	record := Record{
-		ID:        fmt.Sprintf("qg_usage_%d", sequence),
+		ID:        fmt.Sprintf("sakura_usage_%d", sequence),
 		Sequence:  sequence,
 		ModelID:   model.ID,
 		Provider:  model.Provider,
@@ -139,7 +139,7 @@ func (tracker *Tracker) recordUnknownModel(input RecordInput) (Record, error) {
 	sequence := tracker.nextSeq
 	tracker.nextSeq++
 	return Record{
-		ID:        fmt.Sprintf("qg_usage_%d", sequence),
+		ID:        fmt.Sprintf("sakura_usage_%d", sequence),
 		Sequence:  sequence,
 		ModelID:   input.ModelID,
 		Source:    input.Source,
@@ -186,40 +186,40 @@ func (tracker *Tracker) Reset() {
 	tracker.nextSeq = 1
 }
 
-func Normalize(usage qgruntime.Usage) (Normalized, qgruntime.Usage, error) {
+func Normalize(usage sakuraruntime.Usage) (Normalized, sakuraruntime.Usage, error) {
 	inputTokens, err := nonNegative(firstNonZero(usage.InputTokens, usage.PromptTokens), "inputTokens")
 	if err != nil {
-		return Normalized{}, qgruntime.Usage{}, err
+		return Normalized{}, sakuraruntime.Usage{}, err
 	}
 	outputTokens, err := nonNegative(firstNonZero(usage.OutputTokens, usage.CompletionTokens), "outputTokens")
 	if err != nil {
-		return Normalized{}, qgruntime.Usage{}, err
+		return Normalized{}, sakuraruntime.Usage{}, err
 	}
 	cachedInputTokens, err := nonNegative(usage.CachedInputTokens, "cachedInputTokens")
 	if err != nil {
-		return Normalized{}, qgruntime.Usage{}, err
+		return Normalized{}, sakuraruntime.Usage{}, err
 	}
 	if cachedInputTokens > inputTokens {
 		cachedInputTokens = inputTokens
 	}
 	cacheWriteTokens, err := nonNegative(usage.CacheWriteTokens, "cacheWriteTokens")
 	if err != nil {
-		return Normalized{}, qgruntime.Usage{}, err
+		return Normalized{}, sakuraruntime.Usage{}, err
 	}
 	if cacheWriteTokens > inputTokens-cachedInputTokens {
 		cacheWriteTokens = inputTokens - cachedInputTokens
 	}
 	reasoningTokens, err := nonNegative(usage.ReasoningTokens, "reasoningTokens")
 	if err != nil {
-		return Normalized{}, qgruntime.Usage{}, err
+		return Normalized{}, sakuraruntime.Usage{}, err
 	}
 	contextUsed, err := nonNegative(usage.ContextUsed, "contextUsed")
 	if err != nil {
-		return Normalized{}, qgruntime.Usage{}, err
+		return Normalized{}, sakuraruntime.Usage{}, err
 	}
 	contextWindow, err := nonNegative(usage.ContextWindow, "contextWindow")
 	if err != nil {
-		return Normalized{}, qgruntime.Usage{}, err
+		return Normalized{}, sakuraruntime.Usage{}, err
 	}
 	normalized := Normalized{
 		InputTokens:       inputTokens,
@@ -231,7 +231,7 @@ func Normalize(usage qgruntime.Usage) (Normalized, qgruntime.Usage, error) {
 		ContextUsed:       contextUsed,
 		ContextWindow:     contextWindow,
 	}
-	return normalized, qgruntime.Usage{
+	return normalized, sakuraruntime.Usage{
 		InputTokens:       inputTokens,
 		PromptTokens:      inputTokens,
 		CachedInputTokens: cachedInputTokens,

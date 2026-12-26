@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/redaction"
+	"sakura/internal/tools"
 )
 
 func executeAskUser(ctx context.Context, registry *tools.Registry, call ToolCall, args map[string]any, permissionMode PermissionMode, options Options) (ToolResult, error) {

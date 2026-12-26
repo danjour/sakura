@@ -5,12 +5,12 @@ import (
 	"os"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelref"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/providermodelref"
+	"sakura/internal/sakuraruntime"
 )
 
-const CompactionModelEnv = "QG_COMPACTION_MODEL"
+const CompactionModelEnv = "SAKURA_COMPACTION_MODEL"
 
 const compactionMainSentinel = "main"
 
@@ -37,11 +37,11 @@ func compactionProfileFor(profiles []config.ProviderProfile, base config.Provide
 	return config.ProviderProfile{}, false
 }
 
-func CompactionSummarizerFactory(base config.ProviderProfile, preference string, profiles []config.ProviderProfile, newProvider func(config.ProviderProfile) (qgruntime.Provider, error)) func(context.Context, string) (qgruntime.Provider, error) {
+func CompactionSummarizerFactory(base config.ProviderProfile, preference string, profiles []config.ProviderProfile, newProvider func(config.ProviderProfile) (sakuraruntime.Provider, error)) func(context.Context, string) (sakuraruntime.Provider, error) {
 	if newProvider == nil {
 		return nil
 	}
-	return func(_ context.Context, mainModelID string) (qgruntime.Provider, error) {
+	return func(_ context.Context, mainModelID string) (sakuraruntime.Provider, error) {
 		profile := base
 		modelRef := strings.TrimSpace(preference)
 		providerSwitched := false

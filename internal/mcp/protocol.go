@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 var mcpKnownProtocolVersions = []string{"2024-11-05", "2025-03-26", "2025-06-18"}

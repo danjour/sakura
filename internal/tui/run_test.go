@@ -10,15 +10,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestUseAltScreenForInteractiveChat(t *testing.T) {
 	if !useAltScreen(Options{}) {
 		t.Fatal("normal chat should use the alternate screen")
-	}
-	if !useAltScreen(Options{Setup: SetupOptions{Visible: true}}) {
-		t.Fatal("setup takeover should also use the alternate screen")
 	}
 }
 
@@ -35,9 +32,9 @@ func TestTerminalImageFrameCache(t *testing.T) {
 		want    string
 	}{
 		{name: "absolute config", options: Options{UserConfigPath: absConfig}, want: filepath.Join(filepath.Dir(absConfig), "images", "frame-cache")},
-		{name: "relative config falls back", options: Options{UserConfigPath: "config.json"}, want: filepath.Join(configRoot, "qg", "images", "frame-cache")},
-		{name: "whitespace config falls back", options: Options{UserConfigPath: "   "}, want: filepath.Join(configRoot, "qg", "images", "frame-cache")},
-		{name: "empty config falls back", options: Options{}, want: filepath.Join(configRoot, "qg", "images", "frame-cache")},
+		{name: "relative config falls back", options: Options{UserConfigPath: "config.json"}, want: filepath.Join(configRoot, "sakura", "images", "frame-cache")},
+		{name: "whitespace config falls back", options: Options{UserConfigPath: "   "}, want: filepath.Join(configRoot, "sakura", "images", "frame-cache")},
+		{name: "empty config falls back", options: Options{}, want: filepath.Join(configRoot, "sakura", "images", "frame-cache")},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -50,10 +47,10 @@ func TestTerminalImageFrameCache(t *testing.T) {
 
 	unavailable := func() (string, error) { return "", errors.New("unavailable") }
 	blank := func() (string, error) { return "", nil }
-	if got, want := terminalImageFrameCacheWith(Options{}, unavailable, cacheDir), filepath.Join(cacheRoot, "qg", "images", "frame-cache"); canonicalTestPath(t, got) != canonicalTestPath(t, want) {
+	if got, want := terminalImageFrameCacheWith(Options{}, unavailable, cacheDir), filepath.Join(cacheRoot, "sakura", "images", "frame-cache"); canonicalTestPath(t, got) != canonicalTestPath(t, want) {
 		t.Fatalf("cache fallback = %q, want %q", got, want)
 	}
-	if got, want := terminalImageFrameCacheWith(Options{}, blank, cacheDir), filepath.Join(cacheRoot, "qg", "images", "frame-cache"); canonicalTestPath(t, got) != canonicalTestPath(t, want) {
+	if got, want := terminalImageFrameCacheWith(Options{}, blank, cacheDir), filepath.Join(cacheRoot, "sakura", "images", "frame-cache"); canonicalTestPath(t, got) != canonicalTestPath(t, want) {
 		t.Fatalf("blank config root fallback = %q, want %q", got, want)
 	}
 	if got := terminalImageFrameCacheWith(Options{}, unavailable, unavailable); got != "" {
@@ -131,7 +128,7 @@ func TestExitKeepsUserImageFile(t *testing.T) {
 	userFile := writeExitTestFile(t, filepath.Join(dir, "foto-do-usuario.png"))
 	staged := writeExitTestFile(t, filepath.Join(dir, "paste-2.png"))
 	final := model{
-		pendingImages:      []qgruntime.ImageBlock{{}, {}},
+		pendingImages:      []sakuraruntime.ImageBlock{{}, {}},
 		pendingImageLabels: []string{filepath.Base(userFile), "clipboard"},
 		pendingImageTemps:  []string{"", staged},
 	}

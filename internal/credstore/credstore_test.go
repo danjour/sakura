@@ -142,7 +142,7 @@ func TestKeyringRequestedButUnavailableErrors(t *testing.T) {
 func TestEnvSelectsStorage(t *testing.T) {
 	dir := t.TempDir()
 	env := func(k string) string {
-		if k == "QG_CRED_STORAGE" {
+		if k == "SAKURA_CRED_STORAGE" {
 			return "encrypted-file"
 		}
 		return ""

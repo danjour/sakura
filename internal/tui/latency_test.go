@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sessions"
 )
 
 func TestAvgTurnLatencyText(t *testing.T) {

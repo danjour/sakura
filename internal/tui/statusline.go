@@ -5,15 +5,13 @@ import (
 	"strings"
 	"time"
 
-	"charm.land/lipgloss/v2"
-
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
 )
 
 var statuslineFieldIDs = []string{
 	"mode", "effort", "voice", "background", "goal", "loop",
-	"context", "branch", "update", "cwd", "cache",
+	"context", "branch", "cwd", "cache",
 	"model", "speed", "cost", "time",
 }
 
@@ -40,9 +38,9 @@ func unknownStatusLineFields(cfg config.StatusLineConfig) []string {
 
 func (m model) statuslineSeparator() string {
 	if sep := m.statuslineCfg.Separator; sep != "" {
-		return qgTheme.line.Render(sep)
+		return sakuraTheme.line.Render(sep)
 	}
-	return qgTheme.line.Render(" │ ")
+	return sakuraTheme.line.Render(" │ ")
 }
 
 func (m model) statusLineCustom(width int) string {
@@ -77,7 +75,7 @@ func (m model) statusLineCustom(width int) string {
 		out = append(out, fitStyledLine("  "+cmdLine, width))
 	}
 	if m.statuslineCmdErr != "" && strings.TrimSpace(m.statuslineCmdOutput) == "" && len(out) < maxStatusLineRenderLines {
-		out = append(out, fitStyledLine("  "+qgTheme.faint.Render(m.statuslineCmdErr), width))
+		out = append(out, fitStyledLine("  "+sakuraTheme.faint.Render(m.statuslineCmdErr), width))
 	}
 	if hint, ok := m.customConfirmHintLine(width); ok {
 		if len(out) == 0 {
@@ -115,20 +113,11 @@ func (m model) dictationDownloadActive() bool {
 func (m model) customMissingNoticesLine(lines []config.StatusLineLine, sep string, width int) string {
 	var parts []string
 	if !statuslineHasField(lines, "voice") && m.dictationDownloadActive() {
-		parts = append(parts, qgTheme.accent.Render("⬇ ")+qgTheme.muted.Render(m.dictationDownloadBarText(width, "  ", "")))
+		parts = append(parts, sakuraTheme.accent.Render("⬇ ")+sakuraTheme.muted.Render(m.dictationDownloadBarText(width, "  ", "")))
 	}
 	if !statuslineHasField(lines, "loop") && !m.exitConfirmActive && !m.cancelConfirmActive && !m.clearConfirmActive {
 		if loopSummary := m.loopFooterSummary(); loopSummary != "" {
-			parts = append(parts, qgTheme.accent.Render("↻ ")+qgTheme.muted.Render(loopSummary))
-		}
-	}
-	if !statuslineHasField(lines, "update") {
-		used := 2
-		if len(parts) > 0 {
-			used += lipgloss.Width(strings.Join(parts, sep)) + lipgloss.Width(sep)
-		}
-		if upd := m.updateNoticeSegment(maxInt(0, width-used)); upd != "" {
-			parts = append(parts, upd)
+			parts = append(parts, sakuraTheme.accent.Render("↻ ")+sakuraTheme.muted.Render(loopSummary))
 		}
 	}
 	if len(parts) == 0 {
@@ -141,7 +130,7 @@ func (m model) customConfirmHintLine(width int) (string, bool) {
 	prefix := "  "
 	btwChip := ""
 	if m.btw.active {
-		btwChip = qgTheme.amber.Render("BTW") + qgTheme.muted.Render(" · ")
+		btwChip = sakuraTheme.amber.Render("BTW") + sakuraTheme.muted.Render(" · ")
 	}
 	switch {
 	case m.exitConfirmActive:
@@ -153,11 +142,11 @@ func (m model) customConfirmHintLine(width int) (string, bool) {
 				text = i18n.T(i18n.KeyTUIStatuslineVideoGenerating, n)
 			}
 		}
-		return fitStyledLine(prefix+btwChip+qgTheme.amber.Render("●")+" "+qgTheme.amber.Render(text), width), true
+		return fitStyledLine(prefix+btwChip+sakuraTheme.amber.Render("●")+" "+sakuraTheme.amber.Render(text), width), true
 	case m.cancelConfirmActive:
-		return fitStyledLine(prefix+btwChip+qgTheme.amber.Render("●")+" "+qgTheme.amber.Render(escCancelConfirmLabel()), width), true
+		return fitStyledLine(prefix+btwChip+sakuraTheme.amber.Render("●")+" "+sakuraTheme.amber.Render(escCancelConfirmLabel()), width), true
 	case m.clearConfirmActive:
-		return fitStyledLine(prefix+btwChip+qgTheme.amber.Render("●")+" "+qgTheme.amber.Render(escClearConfirmLabel()), width), true
+		return fitStyledLine(prefix+btwChip+sakuraTheme.amber.Render("●")+" "+sakuraTheme.amber.Render(escClearConfirmLabel()), width), true
 	default:
 		return "", false
 	}
@@ -179,16 +168,16 @@ func (m model) statuslineSegment(id string, width int) string {
 	switch id {
 	case "mode":
 		modeText, modeStyle := m.modeLabel()
-		chip := qgTheme.accent.Render("●") + " " + modeStyle.Render(modeText)
+		chip := sakuraTheme.accent.Render("●") + " " + modeStyle.Render(modeText)
 		if m.btw.active {
-			chip = qgTheme.amber.Render("BTW") + qgTheme.muted.Render(" · ") + chip
+			chip = sakuraTheme.amber.Render("BTW") + sakuraTheme.muted.Render(" · ") + chip
 		}
 		return chip
 	case "effort":
-		return qgTheme.accent.Render(m.statusEffort())
+		return sakuraTheme.accent.Render(m.statusEffort())
 	case "voice":
 		if m.dictationDownloadActive() {
-			return qgTheme.accent.Render("⬇ ") + qgTheme.muted.Render(m.dictationDownloadBarText(width, "  ", ""))
+			return sakuraTheme.accent.Render("⬇ ") + sakuraTheme.muted.Render(m.dictationDownloadBarText(width, "  ", ""))
 		}
 		if chip := m.dictationStatusChip(); chip != "" && m.dictation.active() {
 			return chip
@@ -198,26 +187,24 @@ func (m model) statuslineSegment(id string, width int) string {
 		return m.backgroundTerminalSummary()
 	case "goal":
 		if summary := m.goalFooterSummary(); summary != "" {
-			return qgTheme.accent.Render("◎ ") + qgTheme.muted.Render(summary)
+			return sakuraTheme.accent.Render("◎ ") + sakuraTheme.muted.Render(summary)
 		}
 		return ""
 	case "loop":
 		if summary := m.loopFooterSummary(); summary != "" {
-			return qgTheme.accent.Render("↻ ") + qgTheme.muted.Render(summary)
+			return sakuraTheme.accent.Render("↻ ") + sakuraTheme.muted.Render(summary)
 		}
 		return ""
 	case "context":
 		return m.contextStatusText(width)
 	case "branch":
 		if branch := strings.TrimSpace(m.gitBranch); branch != "" {
-			return qgTheme.muted.Render(truncateDisplayWidth(branch, 24))
+			return sakuraTheme.muted.Render(truncateDisplayWidth(branch, 24))
 		}
 		return ""
-	case "update":
-		return m.updateNoticeSegment(width)
 	case "cwd":
 		if cwd := strings.TrimSpace(m.cwd); cwd != "" {
-			return qgTheme.faint.Render(truncateDisplayWidth(shortenPath(cwd), maxInt(8, width/3)))
+			return sakuraTheme.faint.Render(truncateDisplayWidth(shortenPath(cwd), maxInt(8, width/3)))
 		}
 		return ""
 	case "cache":
@@ -228,26 +215,26 @@ func (m model) statuslineSegment(id string, width int) string {
 			if account := m.accountStatusLabel(); account != "" {
 				name += " · " + i18n.T(i18n.KeyTUIStatuslineAccount, account)
 			}
-			return qgTheme.accent.Render(truncateDisplayWidth(name, 48))
+			return sakuraTheme.accent.Render(truncateDisplayWidth(name, 48))
 		}
 		return ""
 	case "speed":
 		if rate, live := m.rateText(); rate != "" {
 			if live {
 				number, _, _ := strings.Cut(rate, " ")
-				return qgTheme.accent.Render("●") + " " + qgTheme.accent.Render(number) + qgTheme.faint.Render(" tok/s")
+				return sakuraTheme.accent.Render("●") + " " + sakuraTheme.accent.Render(number) + sakuraTheme.faint.Render(" tok/s")
 			}
-			return qgTheme.faint.Render(rate)
+			return sakuraTheme.faint.Render(rate)
 		}
 		return ""
 	case "cost":
 		if total, ok := m.sessionCostBRLRat(); ok {
-			return qgTheme.muted.Render(formatBRLRat(total))
+			return sakuraTheme.muted.Render(formatBRLRat(total))
 		}
 		return ""
 	case "time":
 		if elapsed := m.sessionElapsed(); elapsed != "" {
-			return qgTheme.muted.Render(elapsed)
+			return sakuraTheme.muted.Render(elapsed)
 		}
 		return ""
 	default:

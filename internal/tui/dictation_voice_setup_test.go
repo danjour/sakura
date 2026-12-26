@@ -11,8 +11,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
+	"sakura/internal/config"
+	"sakura/internal/dictation"
 )
 
 func voiceSetupController() dictationController {
@@ -160,7 +160,7 @@ func TestVoiceSetupFirstUsePanel(t *testing.T) {
 		t.Errorf("panel title = %q", next.picker.title)
 	}
 	for _, want := range []string{
-		"Para ditar, o QG baixa uma vez o reconhecimento de fala.",
+		"Para ditar, o Sakura baixa uma vez o reconhecimento de fala.",
 		"sua voz não é enviada a lugar nenhum.",
 	} {
 		if !strings.Contains(next.picker.header, want) {

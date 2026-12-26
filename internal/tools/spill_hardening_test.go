@@ -12,9 +12,9 @@ import (
 
 func spillDirName() string {
 	if uid := os.Getuid(); uid >= 0 {
-		return fmt.Sprintf("qg-tool-output-%d", uid)
+		return fmt.Sprintf("sakura-tool-output-%d", uid)
 	}
-	return "qg-tool-output"
+	return "sakura-tool-output"
 }
 
 func TestSpillDirRejectsSymlink(t *testing.T) {

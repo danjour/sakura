@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestStreamCompletionIdleTimeoutAbortsStalledStream(t *testing.T) {
@@ -38,9 +38,9 @@ func TestStreamCompletionIdleTimeoutAbortsStalledStream(t *testing.T) {
 		t.Fatalf("StreamCompletion returned error: %v", err)
 	}
 
-	done := make(chan []qgruntime.StreamEvent, 1)
+	done := make(chan []sakuraruntime.StreamEvent, 1)
 	go func() { done <- readAll(stream) }()
-	var events []qgruntime.StreamEvent
+	var events []sakuraruntime.StreamEvent
 	select {
 	case events = <-done:
 	case <-time.After(3 * time.Second):
@@ -49,10 +49,10 @@ func TestStreamCompletionIdleTimeoutAbortsStalledStream(t *testing.T) {
 
 	var gotText, gotIdleError bool
 	for _, e := range events {
-		if e.Type == qgruntime.StreamEventText && e.Content == "hi" {
+		if e.Type == sakuraruntime.StreamEventText && e.Content == "hi" {
 			gotText = true
 		}
-		if e.Type == qgruntime.StreamEventError && strings.Contains(strings.ToLower(e.Error), "idle") {
+		if e.Type == sakuraruntime.StreamEventError && strings.Contains(strings.ToLower(e.Error), "idle") {
 			gotIdleError = true
 		}
 	}

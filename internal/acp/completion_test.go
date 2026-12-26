@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func (h *clientHarness) newSession(t *testing.T, cwd string) string {
@@ -33,7 +33,7 @@ func (h *clientHarness) prompt(t *testing.T, id, text string) string {
 func TestACPIncomplete(t *testing.T) {
 	deps := testDeps(t)
 	const reason = "reached the max-turns limit without completing"
-	deps.RunAgent = func(context.Context, string, qgruntime.Provider, agent.Options) (agent.Result, error) {
+	deps.RunAgent = func(context.Context, string, sakuraruntime.Provider, agent.Options) (agent.Result, error) {
 		return agent.Result{Incomplete: true, IncompleteReason: reason}, nil
 	}
 	h := newHarness(t, deps)
@@ -47,26 +47,26 @@ func TestACPIncomplete(t *testing.T) {
 }
 
 type scriptedProvider struct {
-	requests []qgruntime.CompletionRequest
-	turns    [][]qgruntime.StreamEvent
+	requests []sakuraruntime.CompletionRequest
+	turns    [][]sakuraruntime.StreamEvent
 }
 
-func (p *scriptedProvider) StreamCompletion(ctx context.Context, req qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *scriptedProvider) StreamCompletion(ctx context.Context, req sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	i := len(p.requests)
 	p.requests = append(p.requests, req)
 	if i >= len(p.turns) {
 		return fakeProvider{text: "Done."}.StreamCompletion(ctx, req)
 	}
-	ch := make(chan qgruntime.StreamEvent, len(p.turns[i])+1)
+	ch := make(chan sakuraruntime.StreamEvent, len(p.turns[i])+1)
 	for _, ev := range p.turns[i] {
 		ch <- ev
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
 
-func (p *scriptedProvider) provider(config.ProviderProfile) (qgruntime.Provider, error) {
+func (p *scriptedProvider) provider(config.ProviderProfile) (sakuraruntime.Provider, error) {
 	return p, nil
 }
 
@@ -78,7 +78,7 @@ func TestACPCompletionNudge(t *testing.T) {
 	}{{"default", "{}", 2}, {"off", `{"acpCompletionGate":false}`, 1}} {
 		t.Run(tc.name, func(t *testing.T) {
 			deps := testDeps(t)
-			p := &scriptedProvider{turns: [][]qgruntime.StreamEvent{{{Type: qgruntime.StreamEventText, Content: "Let me read the file:"}}}}
+			p := &scriptedProvider{turns: [][]sakuraruntime.StreamEvent{{{Type: sakuraruntime.StreamEventText, Content: "Let me read the file:"}}}}
 			deps.NewProvider = p.provider
 			resolve := deps.ResolveConfig
 			deps.ResolveConfig = func(root string, o config.Overrides) (config.ResolvedConfig, error) {
@@ -101,11 +101,11 @@ func TestACPContinuation(t *testing.T) {
 	for _, mode := range []string{"next prompt", "load", "missing"} {
 		t.Run(mode, func(t *testing.T) {
 			deps := testDeps(t)
-			p := &scriptedProvider{turns: [][]qgruntime.StreamEvent{{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "plan", ToolName: "update_plan"},
-				{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "plan", ArgumentsFragment: `{"plan":[{"content":"write","status":"completed"}]}`},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "plan"},
-				{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 23}},
+			p := &scriptedProvider{turns: [][]sakuraruntime.StreamEvent{{
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "plan", ToolName: "update_plan"},
+				{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "plan", ArgumentsFragment: `{"plan":[{"content":"write","status":"completed"}]}`},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "plan"},
+				{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 23}},
 			}}}
 			deps.NewProvider = p.provider
 			cwd := t.TempDir()
@@ -136,7 +136,7 @@ func TestACPContinuation(t *testing.T) {
 			}
 			found := false
 			for _, m := range messages {
-				if m.Role == qgruntime.MessageRoleTool && m.ToolCallID == "plan" && m.Content != "" {
+				if m.Role == sakuraruntime.MessageRoleTool && m.ToolCallID == "plan" && m.Content != "" {
 					found = true
 				}
 			}

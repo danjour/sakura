@@ -10,29 +10,25 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/charmbracelet/x/term"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/browser"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediajobs"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/update"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/worktrees"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/execution"
+	"sakura/internal/hooks"
+	"sakura/internal/i18n"
+	"sakura/internal/mcp"
+	"sakura/internal/mediajobs"
+	"sakura/internal/modelregistry"
+	"sakura/internal/peermsg"
+	"sakura/internal/plugins"
+	"sakura/internal/providers"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/skills"
+	"sakura/internal/tools"
+	"sakura/internal/tui"
+	"sakura/internal/worktrees"
 )
 
 type tuiRuntimeBundle struct {
@@ -54,12 +50,11 @@ type tuiRuntimeBundle struct {
 	workspaceRoot   string
 	trustRoot       string
 	resolved        config.ResolvedConfig
-	onboarding      bool
 	userConfigPath  string
 	doctorUserPath  string
 	projectCfgPath  string
 	scope           *sandbox.Scope
-	provider        qgruntime.Provider
+	provider        sakuraruntime.Provider
 	registry        *tools.Registry
 	mediaCatalog    *agent.MediaCatalog
 	videoJobs       *mediajobs.Tracker
@@ -170,7 +165,7 @@ func (b *tuiRuntimeBundle) loadConfig() error {
 		_, _ = fmt.Fprintln(b.stderr, helpText(i18n.CLIErrorTUIModelIgnoredNoProvider))
 		b.modelFlag = ""
 	}
-	if err != nil {
+	if err != nil && !errors.Is(err, config.ErrEnvProviderOnly) {
 		if errors.Is(err, config.ErrProviderRequiresModel) || !errors.Is(err, config.ErrNoActiveProvider) {
 			return err
 		}
@@ -180,35 +175,8 @@ func (b *tuiRuntimeBundle) loadConfig() error {
 	return nil
 }
 
-func (b *tuiRuntimeBundle) prepareUpdateAndPaths() (int, bool) {
+func (b *tuiRuntimeBundle) preparePaths() (int, bool) {
 	browserView := b.deps.browserView()
-	tui.ApplyUpdatePromptTheme(b.theme, b.resolved.Preferences.Theme, os.Getenv("QG_THEME"))
-	if code, proceed := runUpdateStartup(context.Background(), b.stderr, updateStartupDeps{
-		currentVersion: version,
-		stdinIsTTY:     term.IsTerminal(os.Stdin.Fd()),
-		env:            browserView.getenv,
-		args:           os.Args,
-		runPrompt:      tui.RunUpdatePrompt,
-		openURL: func(url string) error {
-			if browserView.openBrowser != nil {
-				return browserView.openBrowser(context.Background(), url)
-			}
-			return browser.Open(context.Background(), url)
-		},
-		applyUpdate: func(ctx context.Context) (string, error) {
-			result, err := update.Apply(ctx, update.Options{CurrentVersion: version})
-			if err != nil {
-				return "", err
-			}
-			if !result.Applied {
-				return "", nil
-			}
-			return result.BinaryPath, nil
-		},
-		relaunch: relaunchBinary,
-	}); !proceed {
-		return code, false
-	}
 	userConfigPath, err := browserView.userConfigPath()
 	if err != nil {
 		return writeAppError(b.stderr, "failed to resolve user config path: "+err.Error(), 1), false
@@ -226,12 +194,9 @@ func (b *tuiRuntimeBundle) prepareUpdateAndPaths() (int, bool) {
 
 func (b *tuiRuntimeBundle) resolveSetup() {
 	flagProvider := b.resolved.Provider.Name
-	b.resolved, b.onboarding = resolveInteractiveSetup(b.resolved)
+	b.resolved = resolveUsableProvider(b.resolved)
 	switch {
 	case b.modelFlag == "":
-	case b.onboarding:
-		_, _ = fmt.Fprintln(b.stderr, helpText(i18n.CLIErrorTUIModelIgnoredSetup))
-		b.modelFlag = ""
 	case b.resolved.Provider.Name != flagProvider:
 		_, _ = fmt.Fprint(b.stderr, helpText(i18n.CLIErrorTUIModelIgnoredNoCredential, flagProvider, b.resolved.Provider.Name))
 		b.modelFlag = ""
@@ -278,7 +243,7 @@ func (b *tuiRuntimeBundle) buildRunnerAndSandbox() error {
 	if notice, err := sandboxStore.ConsumeMigrationNotice(); err != nil {
 		return errors.New("failed to migrate sandbox grants: " + err.Error())
 	} else if notice != "" {
-		_, _ = fmt.Fprintln(b.stderr, "[qg] "+notice)
+		_, _ = fmt.Fprintln(b.stderr, "[sakura] "+notice)
 	}
 	b.sandboxStore = sandboxStore
 	b.sandboxBackend = sandboxDeps.selectSandboxBackend(sandbox.BackendOptions{})
@@ -323,7 +288,7 @@ func (b *tuiRuntimeBundle) registerConfiguredMCP() error {
 	b.mcpPermStore = mcpPermissionStore
 	mcpTokenStore, err := mcpDeps.newMCPTokenStore()
 	if err != nil {
-		_, _ = fmt.Fprintf(b.stderr, "[qg] warning: failed to initialize MCP OAuth tokens: %s\n", err)
+		_, _ = fmt.Fprintf(b.stderr, "[sakura] warning: failed to initialize MCP OAuth tokens: %s\n", err)
 		mcpTokenStore = nil
 		err = nil
 	}
@@ -437,7 +402,7 @@ func (b *tuiRuntimeBundle) shutdown() {
 	if b.worktreeLock && b.worktreePath != "" {
 		worktree := b.deps.worktreeView()
 		if releaseErr := worktree.releaseWorktree(context.Background(), worktrees.Options{Cwd: b.trustRoot, BaseDir: b.worktreeDir}, b.worktreePath); releaseErr != nil {
-			_, _ = fmt.Fprintf(b.stderr, "qg: failed to release worktree lock on %s: %s\n", redactCLIString(b.worktreePath), redactCLIString(releaseErr.Error()))
+			_, _ = fmt.Fprintf(b.stderr, "sakura: failed to release worktree lock on %s: %s\n", redactCLIString(b.worktreePath), redactCLIString(releaseErr.Error()))
 		}
 	}
 	if b.worktree && b.worktreePath != "" {
@@ -447,8 +412,7 @@ func (b *tuiRuntimeBundle) shutdown() {
 
 func (b *tuiRuntimeBundle) run() int {
 	lastEntry, lastOK := b.resolved.Preferences.LastModelSelection()
-	applyLastAtStart := b.resolved.Preferences.OpenLastModelEnabled() && lastOK && strings.TrimSpace(b.modelFlag) == "" && strings.TrimSpace(b.resumeSessionID) == "" && !b.resumePicker && !b.onboarding
-	updateNotice, updateNoticeState := buildUpdateNoticeOptions(b.deps.getenv)
+	applyLastAtStart := b.resolved.Preferences.OpenLastModelEnabled() && lastOK && strings.TrimSpace(b.modelFlag) == "" && strings.TrimSpace(b.resumeSessionID) == "" && !b.resumePicker
 	promptHistoryPath, promptHistoryErr := tui.DefaultPromptHistoryPath(b.workspaceRoot)
 	return b.deps.runTUI(context.Background(), tui.Options{
 		Cwd:                        b.workspaceRoot,
@@ -459,8 +423,6 @@ func (b *tuiRuntimeBundle) run() int {
 		SavedTheme:                 b.resolved.Preferences.Theme,
 		Language:                   b.resolved.Preferences.Language,
 		SavedResponseStyle:         b.resolved.Preferences.ResponseStyle,
-		UpdateNotice:               updateNotice,
-		UpdateNoticeStateFile:      updateNoticeState,
 		UserConfigPath:             b.userConfigPath,
 		DoctorUserConfigPath:       b.doctorUserPath,
 		ProjectConfigPath:          b.projectCfgPath,
@@ -500,7 +462,7 @@ func (b *tuiRuntimeBundle) run() int {
 		),
 		Provider:    b.provider,
 		NewProvider: b.deps.newProvider,
-		NewTurnSessionProvider: func(profile config.ProviderProfile, provider qgruntime.Provider) qgruntime.TurnSessionProvider {
+		NewTurnSessionProvider: func(profile config.ProviderProfile, provider sakuraruntime.Provider) sakuraruntime.TurnSessionProvider {
 			if provider == nil {
 				return nil
 			}
@@ -584,47 +546,5 @@ func (b *tuiRuntimeBundle) run() int {
 		STTDownloadRoot:           b.sttRoot,
 		STTKeyStatus:              newSTTKeyStatus(b.resolved, b.userConfigPath),
 		SaveSTTKey:                newSaveSTTKey(b.userConfigPath),
-		Logout: func() (tui.LogoutSummary, error) {
-			result, err := logoutQG(b.deps, io.Discard)
-			if err != nil {
-				return tui.LogoutSummary{}, err
-			}
-			return tui.LogoutSummary{Message: logoutMessage(result)}, nil
-		},
-		Setup: tui.SetupOptions{
-			Visible:        b.onboarding,
-			Required:       b.onboarding,
-			ConfigPath:     b.userConfigPath,
-			Providers:      setupProviderOptions(),
-			ValidateAPIKey: b.deps.validateLoginKey,
-			Save: func(selection tui.SetupSelection) (tui.SetupResult, error) {
-				return saveSetupProvider(b.deps, selection, setupSaveOptions{})
-			},
-			DeviceStart: func(ctx context.Context) (tui.DeviceAuth, any, error) {
-				client, err := qgDeviceClient(b.deps)
-				if err != nil {
-					return tui.DeviceAuth{}, nil, err
-				}
-				auth, err := client.RequestDeviceCode(ctx)
-				return tui.DeviceAuth{
-					UserCode:                auth.UserCode,
-					VerificationURI:         auth.VerificationURI,
-					VerificationURIComplete: auth.VerificationURIComplete,
-					ExpiresAt:               auth.ExpiresAt,
-				}, auth, err
-			},
-			DeviceWait: func(ctx context.Context, opaque any) (string, error) {
-				client, err := qgDeviceClient(b.deps)
-				if err != nil {
-					return "", err
-				}
-				auth, ok := opaque.(qgaccount.DeviceAuth)
-				if !ok {
-					return "", fmt.Errorf("device login: unexpected auth state %T", opaque)
-				}
-				return client.PollDeviceToken(ctx, auth, qgaccount.DevicePollOptions{})
-			},
-			OpenBrowser: b.deps.openBrowser,
-		},
 	})
 }

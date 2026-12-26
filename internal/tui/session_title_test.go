@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 func titleProvider(title string) *fakeProvider {
-	return &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: title},
-		{Type: qgruntime.StreamEventDone},
+	return &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: title},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 }
 
@@ -134,10 +134,10 @@ func TestSessionTitleIsAuto(t *testing.T) {
 	if !sessionTitleIsAuto("", events) {
 		t.Fatal("an empty title must count as auto")
 	}
-	if !sessionTitleIsAuto("Sessão TUI do QG", events) {
+	if !sessionTitleIsAuto("Sessão TUI do Sakura", events) {
 		t.Fatal("the default placeholder title must count as auto")
 	}
-	if !sessionTitleIsAuto("QG TUI session", events) {
+	if !sessionTitleIsAuto("Sakura TUI session", events) {
 		t.Fatal("the legacy placeholder title must count as auto")
 	}
 	if sessionTitleIsAuto("Hand Picked Name", events) {

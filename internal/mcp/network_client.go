@@ -122,7 +122,7 @@ func (client *networkClient) initialize(ctx context.Context) error {
 		"protocolVersion": latestMCPProtocolVersion(),
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]any{
-			"name":    "qg",
+			"name":    "sakura",
 			"version": "dev",
 		},
 	}, &result); err != nil {
@@ -146,7 +146,7 @@ func (client *remoteSSEClient) initialize(ctx context.Context) error {
 		"protocolVersion": latestMCPProtocolVersion(),
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]any{
-			"name":    "qg",
+			"name":    "sakura",
 			"version": "dev",
 		},
 	}, &result); err != nil {
@@ -868,7 +868,7 @@ func (transport *oauthRoundTripper) RoundTrip(request *http.Request) (*http.Resp
 
 	refreshed, refreshErr := transport.source.Refresh(request.Context())
 	if refreshErr != nil {
-		return nil, fmt.Errorf("MCP OAuth token refresh failed for %s: re-run `qg mcp oauth login %s`: %w", transport.serverName, transport.serverName, refreshErr)
+		return nil, fmt.Errorf("MCP OAuth token refresh failed for %s: re-run `sakura mcp oauth login %s`: %w", transport.serverName, transport.serverName, refreshErr)
 	}
 
 	retry, _, err := cloneRequestWithBearer(request, refreshed)
@@ -923,7 +923,7 @@ func (source *storeTokenSource) AccessToken(ctx context.Context) (string, error)
 		return "", err
 	}
 	if !ok || strings.TrimSpace(token.AccessToken) == "" {
-		return "", fmt.Errorf("no stored OAuth token for MCP server %s: run `qg mcp oauth login %s`", source.server.Name, source.server.Name)
+		return "", fmt.Errorf("no stored OAuth token for MCP server %s: run `sakura mcp oauth login %s`", source.server.Name, source.server.Name)
 	}
 	return token.AccessToken, nil
 }
@@ -952,7 +952,7 @@ func oauthHTTPClient(server Server) (*http.Client, error) {
 	}
 	// A per-run server never opens the token store: that would run the legacy
 	// migration and could hand it a token saved under the same name for
-	// another target. qg exec refuses auth there; this keeps the guarantee.
+	// another target. sakura exec refuses auth there; this keeps the guarantee.
 	if server.RunScoped {
 		return nil, fmt.Errorf("MCP server %s is per-run and cannot use OAuth", server.Name)
 	}

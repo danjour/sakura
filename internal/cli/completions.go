@@ -2,8 +2,8 @@ package cli
 
 import (
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"io"
+	"sakura/internal/i18n"
 	"sort"
 	"strings"
 )
@@ -21,7 +21,7 @@ type completionContext struct {
 }
 
 var completionRoot = completionNode{
-	flags: []string{"-h", "--help", "-v", "--version", "-p", "--prompt", "-c", "--continue", "--resume", "--add-dir", "--allow-escalation", "--no-browser", "--theme", "-m", "--model", "--reasoning-effort", "-w", "--worktree", "--worktree-dir", "--dangerously-skip-permissions", "--skip-permissions-unsafe", "--yolo"},
+	flags: []string{"-h", "--help", "-v", "--version", "-p", "--prompt", "-c", "--continue", "--resume", "--add-dir", "--allow-escalation", "--theme", "-m", "--model", "--reasoning-effort", "-w", "--worktree", "--worktree-dir", "--dangerously-skip-permissions", "--skip-permissions-unsafe", "--yolo"},
 	children: []completionNode{
 		{names: []string{"exec"}, flags: []string{
 			"-h", "--help", "-f", "--file", "--image", "--add-dir", "--mode", "-m", "--model", "--api-key-stdin",
@@ -43,16 +43,13 @@ var completionRoot = completionNode{
 		},
 		{names: []string{"daemon"}, children: leafNodes("start", "stop", "status", "run", "attach", "serve-remote", "link")},
 		{names: []string{"setup"}, flags: []string{"--name", "--model", "--base-url", "--api-key-stdin", "--api-key-env", "--verify", "--json", "-h", "--help"}},
-		{names: []string{"login"}, flags: []string{"--api-key-stdin", "--base-url", "--name", "--model", "--device", "--oauth", "--no-browser", "-h", "--help"}},
-		{names: []string{"logout"}, flags: []string{"--json", "-h", "--help"}},
+		{names: []string{"login"}, flags: []string{"--api-key-stdin", "--base-url", "--name", "--model", "--oauth", "--no-browser", "-h", "--help"}},
 		{names: []string{"config"}},
 		{names: []string{"models"}, children: []completionNode{{names: []string{"list", "ls"}}}},
 		{names: []string{"roles", "role"}, children: []completionNode{
 			{names: []string{"list", "ls"}}, {names: []string{"set"}},
 			{names: []string{"unset", "clear", "reset", "rm", "remove"}},
 		}},
-		{names: []string{"balance"}},
-		{names: []string{"key"}},
 		{names: []string{"whoami"}},
 		{names: []string{"providers"}, children: []completionNode{
 			{names: []string{"current"}}, {names: []string{"list"}}, {names: []string{"catalog"}},
@@ -113,8 +110,6 @@ var completionRoot = completionNode{
 			{names: []string{"policy"}}, {names: []string{"setup"}}, {names: []string{"check"}},
 			{names: []string{"grants"}, children: leafNodes("list", "allow", "deny", "revoke", "clear")},
 		}},
-		{names: []string{"update"}},
-		{names: []string{"upgrade"}},
 		{names: []string{"worktrees", "worktree"}, children: leafNodes("prepare", "release")},
 		{names: []string{"verify"}},
 		{names: []string{"trust"}, children: leafNodes("list", "remove")},
@@ -150,7 +145,7 @@ func runCompletions(args []string, stdout io.Writer, stderr io.Writer) int {
 		return exitSuccess
 	}
 	if len(args) == 0 {
-		return writeExecUsageError(stderr, "shell required. Use `qg completions <bash|zsh|fish|powershell|elvish>`.")
+		return writeExecUsageError(stderr, "shell required. Use `sakura completions <bash|zsh|fish|powershell|elvish>`.")
 	}
 	if len(args) != 1 {
 		return writeExecUsageError(stderr, fmt.Sprintf("unexpected completions argument %q", args[1]))
@@ -254,7 +249,7 @@ func shellWords(values []string) string {
 }
 
 func writeBashCompletions(w io.Writer, contexts []completionContext) error {
-	if _, err := fmt.Fprintln(w, "# bash completion for qg\n_qg() {\n  local cur context token i candidates\n  cur=\"${COMP_WORDS[COMP_CWORD]}\"\n  context=\"\""); err != nil {
+	if _, err := fmt.Fprintln(w, "# bash completion for sakura\n_sakura() {\n  local cur context token i candidates\n  cur=\"${COMP_WORDS[COMP_CWORD]}\"\n  context=\"\""); err != nil {
 		return err
 	}
 	if err := writePOSIXContextLoop(w, contexts, "  for ((i = 1; i < COMP_CWORD; i++)); do", "    token=\"${COMP_WORDS[i]}\"", "  done"); err != nil {
@@ -263,12 +258,12 @@ func writeBashCompletions(w io.Writer, contexts []completionContext) error {
 	if err := writePOSIXCandidateCase(w, contexts, "  "); err != nil {
 		return err
 	}
-	_, err := fmt.Fprintln(w, "  COMPREPLY=( $(compgen -W \"$candidates\" -- \"$cur\") )\n}\ncomplete -F _qg qg")
+	_, err := fmt.Fprintln(w, "  COMPREPLY=( $(compgen -W \"$candidates\" -- \"$cur\") )\n}\ncomplete -F _sakura sakura")
 	return err
 }
 
 func writeZshCompletions(w io.Writer, contexts []completionContext) error {
-	if _, err := fmt.Fprintln(w, "#compdef qg\n_qg() {\n  local context token i\n  local -a candidates\n  context=\"\""); err != nil {
+	if _, err := fmt.Fprintln(w, "#compdef sakura\n_sakura() {\n  local context token i\n  local -a candidates\n  context=\"\""); err != nil {
 		return err
 	}
 	if err := writePOSIXContextLoop(w, contexts, "  for ((i = 2; i < CURRENT; i++)); do", "    token=\"${words[i]}\"", "  done"); err != nil {
@@ -282,7 +277,7 @@ func writeZshCompletions(w io.Writer, contexts []completionContext) error {
 			return err
 		}
 	}
-	_, err := fmt.Fprintln(w, "  esac\n  compadd -- \"${candidates[@]}\"\n}\ncompdef _qg qg")
+	_, err := fmt.Fprintln(w, "  esac\n  compadd -- \"${candidates[@]}\"\n}\ncompdef _sakura sakura")
 	return err
 }
 
@@ -331,7 +326,7 @@ func quotedWords(values []string) string {
 }
 
 func writeFishCompletions(w io.Writer, contexts []completionContext) error {
-	if _, err := fmt.Fprintln(w, "# fish completion for qg\nfunction __qg_completion_context\n    set -l context ''\n    set -l tokens (commandline -opc)"); err != nil {
+	if _, err := fmt.Fprintln(w, "# fish completion for sakura\nfunction __sakura_completion_context\n    set -l context ''\n    set -l tokens (commandline -opc)"); err != nil {
 		return err
 	}
 	if _, err := fmt.Fprintln(w, "    for token in $tokens[2..-1]\n        switch \"$context|$token\""); err != nil {
@@ -351,7 +346,7 @@ func writeFishCompletions(w io.Writer, contexts []completionContext) error {
 		if path == "" {
 			path = "__root__"
 		}
-		if _, err := fmt.Fprintf(w, "complete -c qg -f -n 'test (__qg_completion_context) = %q' -a %q\n", path, shellWords(context.candidates)); err != nil {
+		if _, err := fmt.Fprintf(w, "complete -c sakura -f -n 'test (__sakura_completion_context) = %q' -a %q\n", path, shellWords(context.candidates)); err != nil {
 			return err
 		}
 	}
@@ -359,7 +354,7 @@ func writeFishCompletions(w io.Writer, contexts []completionContext) error {
 }
 
 func writePowerShellCompletions(w io.Writer, contexts []completionContext) error {
-	if _, err := fmt.Fprintln(w, "# PowerShell completion for qg\nRegister-ArgumentCompleter -Native -CommandName qg -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $context = ''\n    $elements = @($commandAst.CommandElements)\n    $limit = $elements.Count\n    if ($wordToComplete -ne '' -and $limit -gt 1) { $limit-- }\n    for ($i = 1; $i -lt $limit; $i++) {\n        $token = $elements[$i].Extent.Text\n        switch (\"$context|$token\") {"); err != nil {
+	if _, err := fmt.Fprintln(w, "# PowerShell completion for sakura\nRegister-ArgumentCompleter -Native -CommandName sakura -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $context = ''\n    $elements = @($commandAst.CommandElements)\n    $limit = $elements.Count\n    if ($wordToComplete -ne '' -and $limit -gt 1) { $limit-- }\n    for ($i = 1; $i -lt $limit; $i++) {\n        $token = $elements[$i].Extent.Text\n        switch (\"$context|$token\") {"); err != nil {
 		return err
 	}
 	transitions := allTransitions(contexts)
@@ -389,7 +384,7 @@ func powershellWords(values []string) string {
 }
 
 func writeElvishCompletions(w io.Writer, contexts []completionContext) error {
-	if _, err := fmt.Fprintln(w, "# Elvish completion for qg\nset edit:completion:arg-completer[qg] = {|@args|\n    var context = ''\n    for token $args[1..-1] {"); err != nil {
+	if _, err := fmt.Fprintln(w, "# Elvish completion for sakura\nset edit:completion:arg-completer[sakura] = {|@args|\n    var context = ''\n    for token $args[1..-1] {"); err != nil {
 		return err
 	}
 	transitions := allTransitions(contexts)

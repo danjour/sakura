@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestModelSupportsVisionTUI(t *testing.T) {
@@ -153,10 +153,10 @@ func TestSubmitThreadsImagesThenClears(t *testing.T) {
 	root := t.TempDir()
 	writeTestPNG(t, root, "photo.png")
 
-	captured := make(chan []qgruntime.ImageBlock, 1)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	captured := make(chan []sakuraruntime.ImageBlock, 1)
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 
 	m := newModel(context.Background(), Options{
@@ -168,7 +168,7 @@ func TestSubmitThreadsImagesThenClears(t *testing.T) {
 		SessionStore: testSessionStore(t),
 	})
 	m.agentOptions.OnText = func(string) {}
-	m.captureRunImages = func(imgs []qgruntime.ImageBlock) { captured <- imgs }
+	m.captureRunImages = func(imgs []sakuraruntime.ImageBlock) { captured <- imgs }
 
 	m.input.SetValue("/image photo.png")
 	updated, _ := m.handleSubmit()
@@ -219,10 +219,10 @@ func TestSubmitDropsImagesWhenModelSwitchedToNonVision(t *testing.T) {
 	root := t.TempDir()
 	writeTestPNG(t, root, "photo.png")
 
-	captured := make(chan []qgruntime.ImageBlock, 1)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	captured := make(chan []sakuraruntime.ImageBlock, 1)
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 
 	m := newModel(context.Background(), Options{
@@ -234,7 +234,7 @@ func TestSubmitDropsImagesWhenModelSwitchedToNonVision(t *testing.T) {
 		SessionStore: testSessionStore(t),
 	})
 	m.agentOptions.OnText = func(string) {}
-	m.captureRunImages = func(imgs []qgruntime.ImageBlock) { captured <- imgs }
+	m.captureRunImages = func(imgs []sakuraruntime.ImageBlock) { captured <- imgs }
 
 	m.input.SetValue("/image photo.png")
 	updated, _ := m.handleSubmit()
@@ -402,9 +402,9 @@ func TestSubmitPrependsDocumentTextThenClears(t *testing.T) {
 	root := t.TempDir()
 	writeTestPDF(t, root, "spec.pdf", "Top secret design notes")
 
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		Cwd:          root,
@@ -441,7 +441,7 @@ func TestSubmitPrependsDocumentTextThenClears(t *testing.T) {
 	}
 	msgs := provider.requests[0].Messages
 	last := msgs[len(msgs)-1]
-	if last.Role != qgruntime.MessageRoleUser {
+	if last.Role != sakuraruntime.MessageRoleUser {
 		t.Fatalf("last message role = %v, want user", last.Role)
 	}
 	if !strings.Contains(last.Content, "Top secret design notes") {
@@ -474,10 +474,10 @@ func TestRenderAttachmentChips(t *testing.T) {
 func TestRetryResendsAttachments(t *testing.T) {
 	root := t.TempDir()
 
-	captured := make(chan []qgruntime.ImageBlock, 1)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "ok"},
-		{Type: qgruntime.StreamEventDone},
+	captured := make(chan []sakuraruntime.ImageBlock, 1)
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "ok"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		Cwd:          root,
@@ -488,10 +488,10 @@ func TestRetryResendsAttachments(t *testing.T) {
 		SessionStore: testSessionStore(t),
 	})
 	m.agentOptions.OnText = func(string) {}
-	m.captureRunImages = func(imgs []qgruntime.ImageBlock) { captured <- imgs }
+	m.captureRunImages = func(imgs []sakuraruntime.ImageBlock) { captured <- imgs }
 
 	m.lastPrompt = "describe both"
-	m.lastImages = []qgruntime.ImageBlock{{MediaType: "image/png", Data: []byte{0x89, 'P', 'N', 'G'}}}
+	m.lastImages = []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: []byte{0x89, 'P', 'N', 'G'}}}
 	m.lastImageLabels = []string{"photo.png"}
 	m.lastDocuments = []pendingDocument{{label: "spec.pdf", text: "Top secret design notes"}}
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
+	"sakura/internal/providermodeldiscovery"
 )
 
 func TestClipboardImageMsgAttachesImage(t *testing.T) {
@@ -25,9 +25,9 @@ func TestClipboardImageMsgAttachesImage(t *testing.T) {
 
 func TestClipboardImageAPIVisionCapabilityAllowsPaste(t *testing.T) {
 	info := decodeTestAPIModel(t, `{"id":"minimax-m4","capabilities":{"tools":true,"vision":true,"reasoning":true},"input_modalities":null}`)
-	m := newModel(context.Background(), Options{ModelName: "minimax-m4", ProviderName: "qg"})
+	m := newModel(context.Background(), Options{ModelName: "minimax-m4", ProviderName: "sakura"})
 	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{
-		"qg": {{ID: "minimax-m4", APIModel: info}},
+		"sakura": {{ID: "minimax-m4", APIModel: info}},
 	}
 
 	updated, _ := m.attachClipboardImage([]byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}, "image/png")
@@ -40,9 +40,9 @@ func TestClipboardImageAPIVisionCapabilityAllowsPaste(t *testing.T) {
 
 func TestClipboardImageAPIVisionFalseRefusesPaste(t *testing.T) {
 	info := decodeTestAPIModel(t, `{"id":"gpt-5-api-text","capabilities":{"tools":true,"vision":false,"reasoning":true},"input_modalities":null}`)
-	m := newModel(context.Background(), Options{ModelName: "gpt-5-api-text", ProviderName: "qg"})
+	m := newModel(context.Background(), Options{ModelName: "gpt-5-api-text", ProviderName: "sakura"})
 	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{
-		"qg": {{ID: "gpt-5-api-text", APIModel: info}},
+		"sakura": {{ID: "gpt-5-api-text", APIModel: info}},
 	}
 
 	updated, _ := m.attachClipboardImage([]byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}, "image/png")

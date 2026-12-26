@@ -3,8 +3,8 @@ package tools
 import (
 	"context"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/imageinput"
+	"sakura/internal/sakuraruntime"
 )
 
 const ViewImageToolName = "view_image"
@@ -62,7 +62,7 @@ func (tool viewImageTool) run(args map[string]any, unsafe bool) Result {
 	return Result{
 		Status: StatusOK,
 		Output: "Viewing " + relativePath + " (" + image.MediaType + ").",
-		Images: []qgruntime.ImageBlock{image},
+		Images: []sakuraruntime.ImageBlock{image},
 		Meta:   map[string]string{"media_type": image.MediaType},
 	}
 }

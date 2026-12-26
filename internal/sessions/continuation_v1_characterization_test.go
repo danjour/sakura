@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestContinuationV1RoundTripExact(t *testing.T) {
@@ -17,20 +17,20 @@ func TestContinuationV1RoundTripExact(t *testing.T) {
 	if _, err := store.AppendEvent(session.SessionID, AppendEventInput{Type: EventMessage, Payload: map[string]any{"role": "user", "content": "hi"}}); err != nil {
 		t.Fatalf("AppendEvent: %v", err)
 	}
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: "frozen system"},
-		{Role: qgruntime.MessageRoleUser, Content: "look at this", Images: []qgruntime.ImageBlock{{MediaType: "image/png", Data: []byte{0, 1, 2, 3, 250, 251, 252, 253, 254, 255}}}},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: "frozen system"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "look at this", Images: []sakuraruntime.ImageBlock{{MediaType: "image/png", Data: []byte{0, 1, 2, 3, 250, 251, 252, 253, 254, 255}}}},
 		{
-			Role:    qgruntime.MessageRoleAssistant,
+			Role:    sakuraruntime.MessageRoleAssistant,
 			Content: "working",
-			Reasoning: []qgruntime.ReasoningBlock{{
+			Reasoning: []sakuraruntime.ReasoningBlock{{
 				Provider:  "anthropic",
 				Type:      "thinking",
 				Text:      "private reasoning with signed bytes",
 				Signature: "reasoning-signature",
 				Data:      "opaque-provider-data",
 			}},
-			ToolCalls: []qgruntime.ToolCall{{
+			ToolCalls: []sakuraruntime.ToolCall{{
 				ID:             "call-internal-1",
 				ProviderCallID: "fc-provider-1",
 				Name:           "read_file",
@@ -40,8 +40,8 @@ func TestContinuationV1RoundTripExact(t *testing.T) {
 			}},
 			ChangedFiles: []string{"internal/sessions/continuation.go", "internal/tui/session.go"},
 		},
-		{Role: qgruntime.MessageRoleTool, Content: "tool result", ToolCallID: "call-internal-1", ToolCallProviderID: "fc-provider-1", IsError: true},
-		{Role: qgruntime.MessageRoleAssistant, Content: "done"},
+		{Role: sakuraruntime.MessageRoleTool, Content: "tool result", ToolCallID: "call-internal-1", ToolCallProviderID: "fc-provider-1", IsError: true},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "done"},
 	}
 	snap := ContinuationSnapshot{
 		SessionID:       session.SessionID,
@@ -78,11 +78,11 @@ func TestContinuationV1ValidationCharacterization(t *testing.T) {
 		SessionID: "cont_valid",
 		ModelID:   "model",
 		EventSeq:  1,
-		Messages: []qgruntime.Message{
-			{Role: qgruntime.MessageRoleSystem, Content: "system"},
-			{Role: qgruntime.MessageRoleUser, Content: "hi"},
-			{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{{ID: "c1", Name: "read_file", Arguments: "{}"}}},
-			{Role: qgruntime.MessageRoleTool, Content: "ok", ToolCallID: "c1"},
+		Messages: []sakuraruntime.Message{
+			{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+			{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
+			{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{{ID: "c1", Name: "read_file", Arguments: "{}"}}},
+			{Role: sakuraruntime.MessageRoleTool, Content: "ok", ToolCallID: "c1"},
 		},
 	}
 	if err := ValidateContinuationSnapshot(valid.SessionID, &valid); err != nil {
@@ -92,7 +92,7 @@ func TestContinuationV1ValidationCharacterization(t *testing.T) {
 		"unsupported version": func(s *ContinuationSnapshot) { s.Version++ },
 		"session mismatch":    func(s *ContinuationSnapshot) { s.SessionID = "other" },
 		"empty messages":      func(s *ContinuationSnapshot) { s.Messages = nil },
-		"bad first role":      func(s *ContinuationSnapshot) { s.Messages[0].Role = qgruntime.MessageRoleAssistant },
+		"bad first role":      func(s *ContinuationSnapshot) { s.Messages[0].Role = sakuraruntime.MessageRoleAssistant },
 		"unknown role":        func(s *ContinuationSnapshot) { s.Messages[1].Role = "wizard" },
 		"missing result":      func(s *ContinuationSnapshot) { s.Messages = s.Messages[:3] },
 		"result without id":   func(s *ContinuationSnapshot) { s.Messages[3].ToolCallID = "" },
@@ -101,8 +101,8 @@ func TestContinuationV1ValidationCharacterization(t *testing.T) {
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
 			snap := valid
-			snap.Messages = append([]qgruntime.Message(nil), valid.Messages...)
-			snap.Messages[2].ToolCalls = append([]qgruntime.ToolCall(nil), valid.Messages[2].ToolCalls...)
+			snap.Messages = append([]sakuraruntime.Message(nil), valid.Messages...)
+			snap.Messages[2].ToolCalls = append([]sakuraruntime.ToolCall(nil), valid.Messages[2].ToolCalls...)
 			mutate(&snap)
 			if err := ValidateContinuationSnapshot(valid.SessionID, &snap); err == nil {
 				t.Fatal("expected validation error")
@@ -124,10 +124,10 @@ func TestContinuationV1FreshnessCharacterization(t *testing.T) {
 		return &ContinuationSnapshot{
 			SessionID: "cont_fresh_char",
 			EventSeq:  seq,
-			Messages: []qgruntime.Message{
-				{Role: qgruntime.MessageRoleSystem, Content: "system"},
-				{Role: qgruntime.MessageRoleAssistant, ToolCalls: []qgruntime.ToolCall{{ID: "covered", Name: "read_file", Arguments: "{}"}}},
-				{Role: qgruntime.MessageRoleTool, Content: "ok", ToolCallID: "covered"},
+			Messages: []sakuraruntime.Message{
+				{Role: sakuraruntime.MessageRoleSystem, Content: "system"},
+				{Role: sakuraruntime.MessageRoleAssistant, ToolCalls: []sakuraruntime.ToolCall{{ID: "covered", Name: "read_file", Arguments: "{}"}}},
+				{Role: sakuraruntime.MessageRoleTool, Content: "ok", ToolCallID: "covered"},
 			},
 		}
 	}
@@ -171,7 +171,7 @@ func TestContinuationV1RewindInvalidation(t *testing.T) {
 		SessionID: session.SessionID,
 		ModelID:   "model",
 		EventSeq:  3,
-		Messages:  []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "system"}},
+		Messages:  []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "system"}},
 	}
 	if err := (&continuationV1Backend{store: store}).Write(snap); err != nil {
 		t.Fatalf("WriteContinuation v1: %v", err)

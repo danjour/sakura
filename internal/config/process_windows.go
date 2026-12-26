@@ -5,7 +5,7 @@ package config
 import (
 	"os/exec"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 func configureCommandProcess(cmd *exec.Cmd) {

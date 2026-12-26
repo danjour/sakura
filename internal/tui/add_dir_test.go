@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/agent"
+	"sakura/internal/sandbox"
+	"sakura/internal/testutil"
 )
 
 func TestParseCommandRecognizesAddDir(t *testing.T) {

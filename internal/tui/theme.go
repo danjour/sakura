@@ -16,6 +16,7 @@ type tuiTheme struct {
 	faint      lipgloss.Style
 	faintest   lipgloss.Style
 	accent     lipgloss.Style
+	petal      lipgloss.Style // light blossom; ink outside the sakura palettes
 	green      lipgloss.Style
 	red        lipgloss.Style
 	amber      lipgloss.Style
@@ -83,6 +84,7 @@ type palette struct {
 	faint     string
 	faintest  string
 	accent    string
+	petal     string
 	green     string
 	red       string
 	amber     string
@@ -106,12 +108,16 @@ type palette struct {
 func buildTheme(p palette) tuiTheme {
 	col := func(s string) color.Color { return lipgloss.Color(s) }
 	fg := func(s string) lipgloss.Style { return lipgloss.NewStyle().Foreground(col(s)) }
+	if p.petal == "" {
+		p.petal = p.ink
+	}
 	return tuiTheme{
 		ink:        fg(p.ink),
 		muted:      fg(p.muted),
 		faint:      fg(p.faint),
 		faintest:   fg(p.faintest),
 		accent:     fg(p.accent).Bold(true),
+		petal:      fg(p.petal),
 		green:      fg(p.green),
 		red:        fg(p.red),
 		amber:      fg(p.amber),
@@ -155,10 +161,10 @@ func buildTheme(p palette) tuiTheme {
 		panel:           lipgloss.NewStyle().Background(col(p.panel)),
 		userPromptPanel: lipgloss.NewStyle().Background(col(p.promptBg)),
 
-		modeAuto:   fg(p.green).Bold(true),
-		modeAsk:    fg(p.amber),
+		modeAuto:   fg(p.ink),
+		modeAsk:    fg(p.muted),
 		modeUnsafe: fg(p.red).Bold(true),
-		modePlan:   fg(p.blue).Bold(true),
+		modePlan:   fg(p.accent).Bold(true),
 
 		accentColor: col(p.accent),
 		inkColor:    col(p.ink),
@@ -182,6 +188,7 @@ func invertedPalette(p palette) palette {
 	p.faint = invertPaletteColor(p.faint)
 	p.faintest = invertPaletteColor(p.faintest)
 	p.accent = invertPaletteColor(p.accent)
+	p.petal = invertPaletteColor(p.petal)
 	p.green = invertPaletteColor(p.green)
 	p.red = invertPaletteColor(p.red)
 	p.amber = invertPaletteColor(p.amber)
@@ -300,14 +307,15 @@ func colorChannel(value float64) int {
 
 func buildSystemThemeForTerminal(terminalDark bool) tuiTheme {
 	base := lipgloss.NewStyle()
-	accentColor := lipgloss.Color(darkPalette.accent)
+	p := darkPalette
 	if !terminalDark {
-		accentColor = lipgloss.Color(lightPalette.accent)
+		p = lightPalette
 	}
-	greenColor := lipgloss.Color("2")
-	redColor := lipgloss.Color("1")
-	amberColor := lipgloss.Color("3")
-	blueColor := lipgloss.Color("4")
+	accentColor := lipgloss.Color(p.accent)
+	greenColor := lipgloss.Color(p.green)
+	redColor := lipgloss.Color(p.red)
+	amberColor := lipgloss.Color(p.amber)
+	blueColor := lipgloss.Color(p.blue)
 	surfaces := darkSystemSurfaces
 	if !terminalDark {
 		surfaces = lightSystemSurfaces
@@ -329,14 +337,15 @@ func buildSystemThemeForTerminal(terminalDark bool) tuiTheme {
 		faint:      base.Faint(true),
 		faintest:   base.Faint(true),
 		accent:     accent,
+		petal:      base.Foreground(lipgloss.Color(p.petal)),
 		green:      green,
 		red:        red,
 		amber:      amber,
 		blue:       blue,
 		gitAdd:     green,
 		gitDel:     red,
-		line:       base.Faint(true),
-		lineStrong: base.Faint(true),
+		line:       base.Foreground(lipgloss.Color(p.line2)),
+		lineStrong: base.Foreground(lipgloss.Color(p.line2)),
 		selection:  base.Background(selectionBg),
 		hover:      base.Underline(true),
 
@@ -372,10 +381,10 @@ func buildSystemThemeForTerminal(terminalDark bool) tuiTheme {
 		panel:           base,
 		userPromptPanel: base,
 
-		modeAuto:   green.Bold(true),
-		modeAsk:    amber,
+		modeAuto:   base,
+		modeAsk:    base.Faint(true),
 		modeUnsafe: red.Bold(true),
-		modePlan:   blue.Bold(true),
+		modePlan:   accent,
 
 		accentColor: accentColor,
 		inkColor:    noColor,
@@ -386,7 +395,7 @@ func buildSystemThemeForTerminal(terminalDark bool) tuiTheme {
 	}
 }
 
-var qgTheme = buildTheme(darkPalette)
+var sakuraTheme = buildTheme(darkPalette)
 var themeRevision int
 
 func (t tuiTheme) onPanel(style lipgloss.Style) lipgloss.Style {

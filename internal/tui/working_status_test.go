@@ -7,7 +7,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func TestWorkingStatusDoesNotDuplicatePlan(t *testing.T) {
@@ -80,10 +80,10 @@ func TestWorkingStatusAnimationAdvancesAcrossActiveRun(t *testing.T) {
 	}
 	firstPlain, secondPlain := []rune(plainRender(t, first)), []rune(plainRender(t, second))
 	if len(firstPlain) < 3 || len(secondPlain) < 3 || string(firstPlain[2:]) != string(secondPlain[2:]) || !strings.Contains(string(firstPlain), "Trabalhando") {
-		t.Fatalf("status animation must preserve its text while the grid moves:\nfirst:  %q\nsecond: %q", string(firstPlain), string(secondPlain))
+		t.Fatalf("status animation must preserve its text while the blossom moves:\nfirst:  %q\nsecond: %q", string(firstPlain), string(secondPlain))
 	}
 	if got := plainRender(t, m.workingStatusIndicator()); len([]rune(got)) != 2 {
-		t.Fatalf("working status indicator = %q, want a compact two-cell 3x3 grid", got)
+		t.Fatalf("working status indicator = %q, want a two-cell blossom", got)
 	}
 	m.spinnerPhase = 0
 	firstLabel := m.workingStatusLabel()
@@ -96,11 +96,8 @@ func TestWorkingStatusAnimationAdvancesAcrossActiveRun(t *testing.T) {
 		t.Fatalf("working label shimmer changed its text: %q", got)
 	}
 
-	if got := workingDriveLevels(0)[3]; got != workingDriveBright {
-		t.Fatalf("chevron lead cell level = %v, want bright", got)
-	}
 	if got := workingDriveLevelAt(5, 4*workingDriveStep); got != workingDriveBright {
-		t.Fatalf("first Trabalhando letter level = %v, want bright after the grid", got)
+		t.Fatalf("first Trabalhando letter level = %v, want bright after the blossom", got)
 	}
 
 	m.reducedMotion = true
@@ -210,7 +207,7 @@ func TestBeginRunResetsQuietGenerationClock(t *testing.T) {
 }
 
 func TestQuietGenerationHintEscalatesPastHalfIdleTimeout(t *testing.T) {
-	t.Setenv("QG_STREAM_IDLE_TIMEOUT", "30s")
+	t.Setenv("SAKURA_STREAM_IDLE_TIMEOUT", "30s")
 	base := time.Date(2026, 6, 25, 12, 0, 0, 0, time.UTC)
 	m := model{now: func() time.Time { return base }}
 	m.activeRunID = 7

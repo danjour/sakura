@@ -12,21 +12,21 @@ import (
 	"testing"
 
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuraruntime"
 )
 
 type scriptedExecProvider struct {
 	replies  []string
-	requests []qgruntime.CompletionRequest
+	requests []sakuraruntime.CompletionRequest
 }
 
 func (p *scriptedExecProvider) Name() string {
 	return "scripted"
 }
 
-func (p *scriptedExecProvider) StreamCompletion(_ context.Context, req qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *scriptedExecProvider) StreamCompletion(_ context.Context, req sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	idx := len(p.requests)
 	p.requests = append(p.requests, req)
 	reply := ""
@@ -35,9 +35,9 @@ func (p *scriptedExecProvider) StreamCompletion(_ context.Context, req qgruntime
 	} else if len(p.replies) > 0 {
 		reply = p.replies[len(p.replies)-1]
 	}
-	ch := make(chan qgruntime.StreamEvent, 2)
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: reply}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch := make(chan sakuraruntime.StreamEvent, 2)
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: reply}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }
@@ -134,7 +134,7 @@ func TestRunExecJSONSchemaValidationErrorsBeforeProvider(t *testing.T) {
 				resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 					return execResolvedConfig(), nil
 				},
-				newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+				newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 					providerCalled = true
 					return nil, errors.New("should not be called")
 				},
@@ -172,7 +172,7 @@ func TestRunExecJSONSchemaEndToEndPassAndRetry(t *testing.T) {
 			cfg.MaxTurns = 6
 			return cfg, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return provider, nil
 		},
 		selectSandboxBackend: availableSandboxBackendStub,
@@ -210,7 +210,7 @@ func TestRunExecJSONSchemaFileAndJSONOutput(t *testing.T) {
 			cfg.MaxTurns = 4
 			return cfg, nil
 		},
-		newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return provider, nil
 		},
 		selectSandboxBackend: availableSandboxBackendStub,
@@ -243,7 +243,7 @@ func TestRunExecJSONSchemaExhaustedRetriesExitsIncomplete(t *testing.T) {
 					cfg.MaxTurns = 6
 					return cfg, nil
 				},
-				newProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+				newProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 					return provider, nil
 				},
 				selectSandboxBackend: availableSandboxBackendStub,

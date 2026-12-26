@@ -4,7 +4,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspaceindex"
+	"sakura/internal/workspaceindex"
 )
 
 var extToLanguage = map[string]string{

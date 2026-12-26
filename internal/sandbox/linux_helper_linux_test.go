@@ -32,7 +32,7 @@ func TestLinuxSandboxInnerStageReliesOnOuterNamespaceForNetworkDeny(t *testing.T
 	code := runLinuxSandboxInnerStage(LinuxSandboxHelperConfig{
 		PermissionProfile: PermissionProfile{Network: NetworkPolicy{Mode: NetworkDeny}},
 		BlockUnixSockets:  true,
-		Command:           []string{"definitely-not-a-real-qg-test-command"},
+		Command:           []string{"definitely-not-a-real-sakura-test-command"},
 	}, &stderr)
 
 	if code != 127 {
@@ -60,7 +60,7 @@ func TestLinuxSandboxInnerStageFailsClosedWhenUnixSocketBlockFails(t *testing.T)
 	code := runLinuxSandboxInnerStage(LinuxSandboxHelperConfig{
 		PermissionProfile: PermissionProfile{Network: NetworkPolicy{Mode: NetworkAllow}},
 		BlockUnixSockets:  true,
-		Command:           []string{"definitely-not-a-real-qg-test-command"},
+		Command:           []string{"definitely-not-a-real-sakura-test-command"},
 	}, &stderr)
 
 	if code != 125 {
@@ -69,7 +69,7 @@ func TestLinuxSandboxInnerStageFailsClosedWhenUnixSocketBlockFails(t *testing.T)
 	if !strings.Contains(stderr.String(), "não foi possível aplicar o bloqueio obrigatório de sockets Unix") {
 		t.Fatalf("stderr = %q, want clear Portuguese Unix-socket failure", stderr.String())
 	}
-	if strings.Contains(stderr.String(), "exec command") || strings.Contains(stderr.String(), "definitely-not-a-real-qg-test-command") {
+	if strings.Contains(stderr.String(), "exec command") || strings.Contains(stderr.String(), "definitely-not-a-real-sakura-test-command") {
 		t.Fatalf("command execution was attempted after the Unix-socket filter failure: %q", stderr.String())
 	}
 }
@@ -87,7 +87,7 @@ func TestLinuxSandboxInnerStageSkipsIsolatedNetworkGuardWhenNetworkAllowed(t *te
 	var stderr bytes.Buffer
 	code := runLinuxSandboxInnerStage(LinuxSandboxHelperConfig{
 		PermissionProfile: PermissionProfile{Network: NetworkPolicy{Mode: NetworkAllow}},
-		Command:           []string{"definitely-not-a-real-qg-test-command"},
+		Command:           []string{"definitely-not-a-real-sakura-test-command"},
 	}, &stderr)
 
 	if code != 127 {

@@ -3,7 +3,7 @@ package acp
 import (
 	"encoding/json"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
 
 func buildPermissionOptions(req agent.PermissionRequest) []PermissionOption {

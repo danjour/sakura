@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func acceptanceStateLines(state, name string) int {
@@ -291,8 +291,8 @@ func TestAcceptanceMCPCallDeliveredToAStdioServerIsNeverResent(t *testing.T) {
 
 func TestAcceptanceMCPRedactionStartsAtEightCharacters(t *testing.T) {
 	acceptanceHermeticEnv(t)
-	t.Setenv("QG_ACCEPT_SEVEN", "q7q7q7q")
-	t.Setenv("QG_ACCEPT_EIGHT", "e8e8e8e8")
+	t.Setenv("SAKURA_ACCEPT_SEVEN", "q7q7q7q")
+	t.Setenv("SAKURA_ACCEPT_EIGHT", "e8e8e8e8")
 	server := newAcceptanceHTTPServer(t, func(_ *acceptanceHTTPServer, message rpcMessage, w http.ResponseWriter, r *http.Request) bool {
 		if message.Method != "initialize" {
 			return false
@@ -303,8 +303,8 @@ func TestAcceptanceMCPRedactionStartsAtEightCharacters(t *testing.T) {
 		return true
 	})
 	_, runtime := acceptanceRegister(t, acceptanceConfig(t,
-		`{"seven":{"type":"http","url":"`+server.URL+`","headers":{"X-Label":"${QG_ACCEPT_SEVEN}"}},`+
-			`"eight":{"type":"http","url":"`+server.URL+`","headers":{"X-Label":"${QG_ACCEPT_EIGHT}"}}}`))
+		`{"seven":{"type":"http","url":"`+server.URL+`","headers":{"X-Label":"${SAKURA_ACCEPT_SEVEN}"}},`+
+			`"eight":{"type":"http","url":"`+server.URL+`","headers":{"X-Label":"${SAKURA_ACCEPT_EIGHT}"}}}`))
 
 	for _, check := range []struct {
 		server string
@@ -328,7 +328,7 @@ func TestAcceptanceMCPRedactionStartsAtEightCharacters(t *testing.T) {
 func TestAcceptanceMCPSuccessfulResultKeepsExpandedValues(t *testing.T) {
 	acceptanceHermeticEnv(t)
 	const token = "tok-echo-90210"
-	t.Setenv("QG_ACCEPT_TOKEN", token)
+	t.Setenv("SAKURA_ACCEPT_TOKEN", token)
 	server := newAcceptanceHTTPServer(t, func(_ *acceptanceHTTPServer, message rpcMessage, w http.ResponseWriter, r *http.Request) bool {
 		if message.Method != "tools/call" {
 			return false
@@ -336,7 +336,7 @@ func TestAcceptanceMCPSuccessfulResultKeepsExpandedValues(t *testing.T) {
 		writeHTTPRPCResponse(t, w, message.ID, map[string]any{"content": []Content{{Type: "text", Text: "session " + r.Header.Get("X-Token")}}})
 		return true
 	})
-	registry, _ := acceptanceRegister(t, acceptanceConfig(t, `{"s":{"type":"http","url":"`+server.URL+`","headers":{"X-Token":"${QG_ACCEPT_TOKEN}"}}}`))
+	registry, _ := acceptanceRegister(t, acceptanceConfig(t, `{"s":{"type":"http","url":"`+server.URL+`","headers":{"X-Token":"${SAKURA_ACCEPT_TOKEN}"}}}`))
 
 	result, returned := acceptanceRun(t, registry, "mcp_s_lookup", acceptanceTimeoutBound)
 	if !returned || result.Status != tools.StatusOK {
@@ -349,8 +349,8 @@ func TestAcceptanceMCPSuccessfulResultKeepsExpandedValues(t *testing.T) {
 
 func TestAcceptanceMCPReasonShowsVariableReferenceReadably(t *testing.T) {
 	acceptanceHermeticEnv(t)
-	t.Setenv("QG_ACCEPT_PATH_KEY", "path-key-31415")
-	cfg := acceptanceConfig(t, `{"down":{"type":"http","url":"http://127.0.0.1:1/${QG_ACCEPT_PATH_KEY}/mcp"}}`)
+	t.Setenv("SAKURA_ACCEPT_PATH_KEY", "path-key-31415")
+	cfg := acceptanceConfig(t, `{"down":{"type":"http","url":"http://127.0.0.1:1/${SAKURA_ACCEPT_PATH_KEY}/mcp"}}`)
 	registry := tools.NewRegistry()
 	runtime, err := RegisterTools(context.Background(), registry, cfg, RegisterOptions{ConnectTimeout: 2 * time.Second})
 	if err != nil {
@@ -386,7 +386,7 @@ func TestAcceptanceMCPRefusesInitializeWithoutProtocolVersion(t *testing.T) {
 			registry, runtime := acceptanceRegister(t, acceptanceConfig(t, `{"bare":{"type":"http","url":"`+server.URL+`"}}`))
 			reason, skipped := acceptanceSkippedReason(runtime, "bare")
 			if !skipped || registryHasTool(registry, "mcp_bare_lookup") {
-				t.Fatal("server whose initialize names no protocolVersion was connected; qg must refuse it with a reason")
+				t.Fatal("server whose initialize names no protocolVersion was connected; sakura must refuse it with a reason")
 			}
 			if !strings.Contains(reason, "protocolVersion") {
 				t.Fatalf("reason %q does not say the protocolVersion is missing", reason)

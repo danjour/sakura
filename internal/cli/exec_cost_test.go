@@ -3,9 +3,9 @@ package cli
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/agent"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraaccount"
 )
 
 func TestExecPricingUsesStaticDecisionModelCost(t *testing.T) {
@@ -15,7 +15,7 @@ func TestExecPricingUsesStaticDecisionModelCost(t *testing.T) {
 	}
 	done := make(chan struct{})
 	close(done)
-	pricing := &execPricing{done: done, models: map[string]qgaccount.ModelInfo{}, registry: &registry}
+	pricing := &execPricing{done: done, models: map[string]sakuraaccount.ModelInfo{}, registry: &registry}
 	_, usd := pricing.cost("jev-1.14", agent.Usage{InputTokens: 1_000_000})
 	if usd == nil || *usd != 0.042 {
 		t.Fatalf("jev-1.14 usd cost = %v, want 0.042", usd)
@@ -29,7 +29,7 @@ func TestExecPricingUsesLunaDecisionModelCost(t *testing.T) {
 	}
 	done := make(chan struct{})
 	close(done)
-	pricing := &execPricing{done: done, models: map[string]qgaccount.ModelInfo{}, registry: &registry}
+	pricing := &execPricing{done: done, models: map[string]sakuraaccount.ModelInfo{}, registry: &registry}
 	_, usd := pricing.cost("gpt-6-luna-decisions", agent.Usage{InputTokens: 1_000_000})
 	if usd == nil || *usd != 0.10 {
 		t.Fatalf("gpt-6-luna-decisions usd cost = %v, want 0.10", usd)
@@ -43,7 +43,7 @@ func TestExecPricingUsesLunaDecisionModelCost(t *testing.T) {
 func TestExecPricingUnknownModelHasNoCost(t *testing.T) {
 	done := make(chan struct{})
 	close(done)
-	pricing := &execPricing{done: done, models: map[string]qgaccount.ModelInfo{}}
+	pricing := &execPricing{done: done, models: map[string]sakuraaccount.ModelInfo{}}
 	if brl, usd := pricing.cost("missing-model", agent.Usage{InputTokens: 1}); brl != nil || usd != nil {
 		t.Fatalf("unknown cost = %v/%v", brl, usd)
 	}

@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/pathjail"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/i18n"
+	"sakura/internal/pathjail"
+	"sakura/internal/tools"
 )
 
 type Gateway interface {
@@ -647,7 +647,7 @@ func (t *Tracker) downloadIntoTemp(id string) (string, error) {
 	if strings.TrimSpace(t.root) == "" {
 		return "", errors.New(i18n.T(i18n.MediajobsDownloadWorkdirUnavailable))
 	}
-	staging, err := os.CreateTemp("", "qg-video-*.mp4")
+	staging, err := os.CreateTemp("", "sakura-video-*.mp4")
 	if err != nil {
 		return "", errors.New(i18n.T(i18n.MediajobsDownloadPrepareFailed, err))
 	}
@@ -690,7 +690,7 @@ func (t *Tracker) saveMP4(id, staged string) (string, string, error) {
 		if attempt > 0 {
 			name = stem + "-" + itoa(attempt+1) + ".mp4"
 		}
-		rel := filepath.Join("qg-media", name)
+		rel := filepath.Join("sakura-media", name)
 		file, cleaned, err := pathjail.CreateFileExclusive(root, rel)
 		if err != nil {
 			if errors.Is(err, fs.ErrExist) {

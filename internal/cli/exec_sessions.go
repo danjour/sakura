@@ -3,18 +3,18 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 	"io"
+	"sakura/internal/i18n"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/accountswitch"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/accountswitch"
+	"sakura/internal/agent"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/config"
+	"sakura/internal/providercatalog"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 type execSessionRecorder struct {
@@ -83,7 +83,7 @@ func preflightExecSessionWithStore(options execOptions, store *sessions.Store) e
 			return err
 		}
 		if session == nil {
-			return execUsageError{"QG session not found: " + options.fork}
+			return execUsageError{"Sakura session not found: " + options.fork}
 		}
 	case options.resume != "":
 		session, err := store.Get(options.resume)
@@ -91,10 +91,10 @@ func preflightExecSessionWithStore(options execOptions, store *sessions.Store) e
 			return err
 		}
 		if session == nil {
-			return execUsageError{"QG session not found: " + options.resume}
+			return execUsageError{"Sakura session not found: " + options.resume}
 		}
 		if !session.CanResumeExec(options.tag, options.callingSessionID) {
-			return execUsageError{"QG session is not resumable: " + options.resume}
+			return execUsageError{"Sakura session is not resumable: " + options.resume}
 		}
 	case options.resumeLatest:
 		latest, err := store.LatestResumable()
@@ -102,7 +102,7 @@ func preflightExecSessionWithStore(options execOptions, store *sessions.Store) e
 			return err
 		}
 		if latest == nil {
-			return execUsageError{"No QG sessions available to resume."}
+			return execUsageError{"No Sakura sessions available to resume."}
 		}
 	}
 	return nil
@@ -170,7 +170,7 @@ func createSessionTitle(prompt string) string {
 		title = cutRuneBoundary(title, 80)
 	}
 	if title == "" {
-		return "QG exec session"
+		return "Sakura exec session"
 	}
 	return title
 }
@@ -233,7 +233,7 @@ func (recorder *execSessionRecorder) appendInputs(inputs []sessions.AppendEventI
 	}
 }
 
-func (recorder *execSessionRecorder) saveContinuation(modelID, provider, effort string, messages []qgruntime.Message, loadedTools []string) {
+func (recorder *execSessionRecorder) saveContinuation(modelID, provider, effort string, messages []sakuraruntime.Message, loadedTools []string) {
 	if recorder.err != nil || recorder.prepared.Store == nil || recorder.prepared.Session.SessionID == "" {
 		return
 	}
@@ -250,7 +250,7 @@ func (recorder *execSessionRecorder) saveContinuation(modelID, provider, effort 
 		Provider:        provider,
 		ReasoningEffort: effort,
 		EventSeq:        recorder.lastSeq,
-		Messages:        append([]qgruntime.Message(nil), confirmed...),
+		Messages:        append([]sakuraruntime.Message(nil), confirmed...),
 		LoadedTools:     append([]string(nil), loadedTools...),
 	}
 	if recorder.deferFirstCheckpoint && !recorder.firstCheckpointStored {
@@ -263,7 +263,7 @@ func (recorder *execSessionRecorder) saveContinuation(modelID, provider, effort 
 	_ = recorder.prepared.Store.Continuations().Write(snap)
 }
 
-func (recorder *execSessionRecorder) saveContinuationFinal(modelID, provider, effort string, messages []qgruntime.Message, loadedTools []string) {
+func (recorder *execSessionRecorder) saveContinuationFinal(modelID, provider, effort string, messages []sakuraruntime.Message, loadedTools []string) {
 	if recorder.err != nil || recorder.prepared.Store == nil || recorder.prepared.Session.SessionID == "" {
 		return
 	}
@@ -283,7 +283,7 @@ func (recorder *execSessionRecorder) saveContinuationFinal(modelID, provider, ef
 		Provider:        provider,
 		ReasoningEffort: effort,
 		EventSeq:        recorder.lastSeq,
-		Messages:        append([]qgruntime.Message(nil), repaired...),
+		Messages:        append([]sakuraruntime.Message(nil), repaired...),
 		LoadedTools:     append([]string(nil), loadedTools...),
 	})
 }
@@ -301,7 +301,7 @@ func (recorder *execSessionRecorder) warnIfRecordingFailed(stderr io.Writer, for
 	recorder.flushDeferredUsage()
 	if recorder.err != nil {
 		if format == execOutputJSON || format == execOutputStreamJSON {
-			fmt.Fprintf(stderr, "[qg] WARNING: session not fully recorded: %v\n", recorder.err)
+			fmt.Fprintf(stderr, "[sakura] WARNING: session not fully recorded: %v\n", recorder.err)
 			return
 		}
 		fmt.Fprint(stderr, helpText(i18n.CLIErrorExecSessionRecording, recorder.err))

@@ -5,8 +5,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
 )
 
 type roleSummary struct {
@@ -93,7 +93,7 @@ func runRolesSet(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 		}
 	}
 	if len(positional) != 2 {
-		return writeExecUsageError(stderr, "usage: qg roles set <role> <model>")
+		return writeExecUsageError(stderr, "usage: sakura roles set <role> <model>")
 	}
 	roleName := config.NormalizeRoleName(positional[0])
 	modelName := strings.TrimSpace(positional[1])
@@ -108,11 +108,11 @@ func runRolesSet(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 	}
 	userConfigPath, err := deps.userConfigPath()
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] config_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] config_error: %s\n", err)
 		return exitCrash
 	}
 	if _, err := config.SetRoleModel(userConfigPath, roleName, modelName); err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] config_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] config_error: %s\n", err)
 		return exitCrash
 	}
 	if jsonOutput {
@@ -149,7 +149,7 @@ func runRolesUnset(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 		}
 	}
 	if len(positional) != 1 {
-		return writeExecUsageError(stderr, "usage: qg roles unset <role>")
+		return writeExecUsageError(stderr, "usage: sakura roles unset <role>")
 	}
 	roleName := config.NormalizeRoleName(positional[0])
 	if !config.IsValidRole(roleName) {
@@ -157,11 +157,11 @@ func runRolesUnset(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 	}
 	userConfigPath, err := deps.userConfigPath()
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] config_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] config_error: %s\n", err)
 		return exitCrash
 	}
 	if _, err := config.SetRoleModel(userConfigPath, roleName, ""); err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] config_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] config_error: %s\n", err)
 		return exitCrash
 	}
 	if jsonOutput {

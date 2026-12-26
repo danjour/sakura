@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usercommands"
+	"sakura/internal/usercommands"
 )
 
 func loopTestModel(t *testing.T, now time.Time) model {

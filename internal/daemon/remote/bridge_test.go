@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/daemon"
+	"sakura/internal/daemon"
 )
 
 type fakeLines struct{ ch <-chan string }
@@ -90,7 +90,7 @@ func genTestCert(t *testing.T) (certFile, keyFile string) {
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(1),
-		Subject:      pkix.Name{CommonName: "qg-remote-test"},
+		Subject:      pkix.Name{CommonName: "sakura-remote-test"},
 		NotBefore:    time.Now().Add(-time.Hour),
 		NotAfter:     time.Now().Add(time.Hour),
 		KeyUsage:     x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,

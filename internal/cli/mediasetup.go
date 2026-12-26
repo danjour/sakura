@@ -7,45 +7,45 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediajobs"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/mediajobs"
+	"sakura/internal/providercatalog"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/tools"
 )
 
 const mediaCatalogTimeout = 15 * time.Second
 
-func mediaAccountFor(profile config.ProviderProfile) *qgaccount.Client {
-	if profile.CatalogID != providercatalog.QGID && profile.Name != providercatalog.QGID {
+func mediaAccountFor(profile config.ProviderProfile) *sakuraaccount.Client {
+	if profile.CatalogID != providercatalog.SakuraID && profile.Name != providercatalog.SakuraID {
 		return nil
 	}
 	authed := discoveryCredentialProfile(profile)
 	if strings.TrimSpace(authed.APIKey) == "" {
 		return nil
 	}
-	account := qgaccount.NewClient(authed.APIKey)
+	account := sakuraaccount.NewClient(authed.APIKey)
 	if baseURL := strings.TrimSpace(authed.BaseURL); baseURL != "" {
 		account.BaseURL = baseURL
 	}
 	return account
 }
 
-func fetchMediaModels(ctx context.Context, account *qgaccount.Client) ([]agent.MediaModel, error) {
+func fetchMediaModels(ctx context.Context, account *sakuraaccount.Client) ([]agent.MediaModel, error) {
 	models, err := account.Models(ctx)
 	if err != nil {
 		return nil, err
 	}
 	catalog := make([]agent.MediaModel, 0, len(models))
-	for _, entry := range qgaccount.ImageModels(models) {
+	for _, entry := range sakuraaccount.ImageModels(models) {
 		var names []string
 		if entry.DisplayName != nil && strings.TrimSpace(*entry.DisplayName) != "" {
 			names = []string{strings.TrimSpace(*entry.DisplayName)}
 		}
 		catalog = append(catalog, agent.MediaModel{ID: entry.ID, DisplayNames: names, Kind: agent.MediaKindImage, Price1KBRL: imageGeneratePrice1KBRL(entry)})
 	}
-	for _, entry := range qgaccount.VideoModels(models) {
+	for _, entry := range sakuraaccount.VideoModels(models) {
 		var names []string
 		if entry.DisplayName != nil && strings.TrimSpace(*entry.DisplayName) != "" {
 			names = []string{strings.TrimSpace(*entry.DisplayName)}
@@ -58,7 +58,7 @@ func fetchMediaModels(ctx context.Context, account *qgaccount.Client) ([]agent.M
 	return catalog, nil
 }
 
-func videoFloorPricePerSecondBRL(entry qgaccount.ModelInfo) string {
+func videoFloorPricePerSecondBRL(entry sakuraaccount.ModelInfo) string {
 	best := ""
 	bestRat := new(big.Rat)
 	bestRes := 0
@@ -98,7 +98,7 @@ func videoResolutionPixels(resolution string) (int, bool) {
 	return number, true
 }
 
-func imageGeneratePrice1KBRL(entry qgaccount.ModelInfo) string {
+func imageGeneratePrice1KBRL(entry sakuraaccount.ModelInfo) string {
 	for _, row := range entry.ImagePricingBRL {
 		if !strings.EqualFold(strings.TrimSpace(row.Operation), "generate") {
 			continue

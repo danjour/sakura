@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestVisionDropWarning(t *testing.T) {
@@ -12,7 +12,7 @@ func TestVisionDropWarning(t *testing.T) {
 		t.Fatalf("no images should give no warning, got %q", got)
 	}
 
-	withImg := model{pendingImages: make([]qgruntime.ImageBlock, 2)}
+	withImg := model{pendingImages: make([]sakuraruntime.ImageBlock, 2)}
 	warn := withImg.visionDropWarning()
 	if !strings.Contains(warn, "descartadas") || !strings.Contains(warn, "2 imagem(ns)") {
 		t.Fatalf("expected a drop warning naming the count, got %q", warn)

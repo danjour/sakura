@@ -104,7 +104,7 @@ func TestBrowserRunUsesHelperManifest(t *testing.T) {
 	if err := os.WriteFile(helper, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatalf("write helper: %v", err)
 	}
-	t.Setenv(EnvHelperManifest, `{"version":1,"helpers":{"agent-browser":{"command":`+quoteJSON(helper)+`,"pathPrepend":[`+quoteJSON(binDir)+`],"env":{"QG_HELPER_TEST":"1"}}}}`)
+	t.Setenv(EnvHelperManifest, `{"version":1,"helpers":{"agent-browser":{"command":`+quoteJSON(helper)+`,"pathPrepend":[`+quoteJSON(binDir)+`],"env":{"SAKURA_HELPER_TEST":"1"}}}}`)
 
 	runner := &fakeCommandRunner{}
 	browser := NewBrowser(BrowserOptions{
@@ -118,8 +118,8 @@ func TestBrowserRunUsesHelperManifest(t *testing.T) {
 	if runner.path != helper {
 		t.Fatalf("runner path = %q, want manifest helper %q", runner.path, helper)
 	}
-	if !envContains(runner.env, "QG_HELPER_TEST=1") {
-		t.Fatalf("env = %#v, want QG_HELPER_TEST", runner.env)
+	if !envContains(runner.env, "SAKURA_HELPER_TEST=1") {
+		t.Fatalf("env = %#v, want SAKURA_HELPER_TEST", runner.env)
 	}
 	pathValue := envValue(runner.env, "PATH")
 	if !strings.HasPrefix(pathValue, binDir+string(os.PathListSeparator)) && pathValue != binDir {
@@ -130,7 +130,7 @@ func TestBrowserRunUsesHelperManifest(t *testing.T) {
 func TestBrowserRunUsesManifestPrefixArgs(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	runner := &fakeCommandRunner{}
-	t.Setenv(EnvHelperManifest, `{"version":1,"helpers":{"agent-browser":{"command":"cmd.exe","prefixArgs":["/d","/s","/c","C:\\qg\\agent-browser.cmd"]}}}`)
+	t.Setenv(EnvHelperManifest, `{"version":1,"helpers":{"agent-browser":{"command":"cmd.exe","prefixArgs":["/d","/s","/c","C:\\sakura\\agent-browser.cmd"]}}}`)
 	browser := NewBrowser(BrowserOptions{
 		Enabled: true,
 		Runner:  runner,
@@ -142,7 +142,7 @@ func TestBrowserRunUsesManifestPrefixArgs(t *testing.T) {
 	if runner.path != "cmd.exe" {
 		t.Fatalf("runner path = %q, want cmd.exe", runner.path)
 	}
-	want := []string{"/d", "/s", "/c", `C:\qg\agent-browser.cmd`, "open", "https://example.com"}
+	want := []string{"/d", "/s", "/c", `C:\sakura\agent-browser.cmd`, "open", "https://example.com"}
 	if !reflect.DeepEqual(runner.args, want) {
 		t.Fatalf("runner args = %#v, want %#v", runner.args, want)
 	}
@@ -152,7 +152,7 @@ func TestMergeEnvReplacesPathCaseInsensitivelyOnWindows(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("Windows env keys are case-insensitive")
 	}
-	env := mergeEnv([]string{`Path=C:\Windows`, "QG=1"}, []string{`PATH=C:\QG`})
+	env := mergeEnv([]string{`Path=C:\Windows`, "Sakura=1"}, []string{`PATH=C:\Sakura`})
 	pathCount := 0
 	for _, item := range env {
 		key, value, ok := strings.Cut(item, "=")
@@ -160,8 +160,8 @@ func TestMergeEnvReplacesPathCaseInsensitivelyOnWindows(t *testing.T) {
 			continue
 		}
 		pathCount++
-		if value != `C:\QG` {
-			t.Fatalf("PATH value = %q, want C:\\QG", value)
+		if value != `C:\Sakura` {
+			t.Fatalf("PATH value = %q, want C:\\Sakura", value)
 		}
 	}
 	if pathCount != 1 {
@@ -172,7 +172,7 @@ func TestMergeEnvReplacesPathCaseInsensitivelyOnWindows(t *testing.T) {
 func TestBrowserRunUsesAdjacentPackagedHelper(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	root := t.TempDir()
-	native := filepath.Join(root, "qg")
+	native := filepath.Join(root, "sakura")
 	if err := os.WriteFile(native, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatalf("write native: %v", err)
 	}
@@ -204,7 +204,7 @@ func TestBrowserRunUsesAdjacentPackagedHelper(t *testing.T) {
 func TestBrowserRunUsesAdjacentPackagedNodeBinHelper(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	root := t.TempDir()
-	native := filepath.Join(root, "qg")
+	native := filepath.Join(root, "sakura")
 	if err := os.WriteFile(native, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatalf("write native: %v", err)
 	}
@@ -266,7 +266,7 @@ func TestDesktopDefaultDriverAndMissingHint(t *testing.T) {
 	t.Setenv("PATH", "")
 	t.Setenv(EnvHelperManifest, "")
 	oldExecutablePath := executablePath
-	executablePath = func() (string, error) { return filepath.Join(t.TempDir(), "qg"), nil }
+	executablePath = func() (string, error) { return filepath.Join(t.TempDir(), "sakura"), nil }
 	t.Cleanup(func() { executablePath = oldExecutablePath })
 
 	desktop := NewDesktop(DesktopOptions{Enabled: true})
@@ -282,7 +282,7 @@ func TestDesktopDefaultDriverAndMissingHint(t *testing.T) {
 func TestHelperEnsureRunsBeforePATHWhenHelperPathUnset(t *testing.T) {
 	t.Setenv(EnvHelperManifest, "")
 	oldExecutablePath := executablePath
-	executablePath = func() (string, error) { return filepath.Join(t.TempDir(), "qg"), nil }
+	executablePath = func() (string, error) { return filepath.Join(t.TempDir(), "sakura"), nil }
 	t.Cleanup(func() { executablePath = oldExecutablePath })
 
 	pathDir := t.TempDir()
@@ -352,7 +352,7 @@ func TestHelperEnsureSkippedWhenHelperPathConfigured(t *testing.T) {
 func TestHelperEnsureFallsBackToPATHWhenEmptyAndPropagatesError(t *testing.T) {
 	t.Setenv(EnvHelperManifest, "")
 	oldExecutablePath := executablePath
-	executablePath = func() (string, error) { return filepath.Join(t.TempDir(), "qg"), nil }
+	executablePath = func() (string, error) { return filepath.Join(t.TempDir(), "sakura"), nil }
 	t.Cleanup(func() { executablePath = oldExecutablePath })
 
 	pathDir := t.TempDir()
@@ -435,7 +435,7 @@ func stubSnapChromiumEnv(t *testing.T, goos string, snapExists bool, home string
 	t.Setenv("USERPROFILE", home)
 	t.Setenv(EnvHelperManifest, "")
 	oldExecutablePath := executablePath
-	executablePath = func() (string, error) { return filepath.Join(t.TempDir(), "qg"), nil }
+	executablePath = func() (string, error) { return filepath.Join(t.TempDir(), "sakura"), nil }
 	oldGOOS := browserGOOS
 	browserGOOS = goos
 	oldSnap := snapChromiumExists
@@ -464,7 +464,7 @@ func TestBrowserRunSetsSnapChromiumTmpDirOnLinux(t *testing.T) {
 		Ensure:  func(context.Context) (string, error) { return ensuredBin, nil },
 	})
 
-	wantTmp := filepath.Join(home, "snap", "chromium", "common", "qg-agent-browser-tmp")
+	wantTmp := filepath.Join(home, "snap", "chromium", "common", "sakura-agent-browser-tmp")
 	for _, cmdArgs := range [][]string{{"open", "https://example.com"}, {"snapshot", "-i"}} {
 		if _, err := browser.Run(context.Background(), cmdArgs...); err != nil {
 			t.Fatalf("Run(%v) returned error: %v", cmdArgs, err)
@@ -507,7 +507,7 @@ func TestBrowserRunSnapChromiumTmpDirRespectsSnapTmpAndOverridesOutsideTmp(t *te
 	t.Run("overrides-outside-and-traversal-tmpdir", func(t *testing.T) {
 		home := canonicalPath(t, t.TempDir())
 		stubSnapChromiumEnv(t, "linux", true, home)
-		wantTmp := filepath.Join(home, "snap", "chromium", "common", "qg-agent-browser-tmp")
+		wantTmp := filepath.Join(home, "snap", "chromium", "common", "sakura-agent-browser-tmp")
 
 		for _, badTmp := range []string{
 			"/tmp/user-1000",
@@ -548,7 +548,7 @@ func TestBrowserRunSnapChromiumTmpDirRespectsSnapTmpAndOverridesOutsideTmp(t *te
 		if got := envValue(runner.env, "TMPDIR"); got != "" {
 			t.Fatalf("overlay TMPDIR = %q, want empty so user TMPDIR %q is preserved", got, customSnapTmp)
 		}
-		defaultTmp := filepath.Join(home, "snap", "chromium", "common", "qg-agent-browser-tmp")
+		defaultTmp := filepath.Join(home, "snap", "chromium", "common", "sakura-agent-browser-tmp")
 		if _, err := os.Stat(defaultTmp); !os.IsNotExist(err) {
 			t.Fatalf("default snap tmp %q should not be created when user TMPDIR is already under ~/snap/chromium", defaultTmp)
 		}
@@ -669,7 +669,7 @@ func stubWindowsBrowserFS(t *testing.T, goos string, existingFiles []string, dir
 	}
 
 	oldExecutablePath := executablePath
-	executablePath = func() (string, error) { return filepath.Join(t.TempDir(), "qg"), nil }
+	executablePath = func() (string, error) { return filepath.Join(t.TempDir(), "sakura"), nil }
 	oldGOOS := browserGOOS
 	browserGOOS = goos
 	oldFileExists := browserFileExists

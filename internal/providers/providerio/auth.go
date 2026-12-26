@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/trace"
 )
 
 type TokenResolver func(ctx context.Context, forceRefresh bool) (header string, value string, ok bool, err error)
@@ -54,8 +54,8 @@ func SendWithAuthRetry(
 }
 
 const (
-	OAuthAuthHint  = "the provider rejected your account login — reconnect it with /connect (or `qg providers connect`), then retry."
-	APIKeyAuthHint = "the provider rejected the API key — check or replace it with /connect (or `qg providers connect`), then retry."
+	OAuthAuthHint  = "the provider rejected your account login — reconnect it with /connect (or `sakura providers connect`), then retry."
+	APIKeyAuthHint = "the provider rejected the API key — check or replace it with /connect (or `sakura providers connect`), then retry."
 )
 
 func ClassifiedErrorWithAuthHint(statusCode int, message string, authHint string, secrets ...string) string {

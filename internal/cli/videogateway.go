@@ -6,9 +6,9 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediagen"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mediajobs"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/mediagen"
+	"sakura/internal/mediajobs"
+	"sakura/internal/sakuraaccount"
 )
 
 type mediagenVideoGateway struct {
@@ -17,7 +17,7 @@ type mediagenVideoGateway struct {
 
 var _ mediajobs.Gateway = (*mediagenVideoGateway)(nil)
 
-func newMediagenVideoGateway(account *qgaccount.Client) *mediagenVideoGateway {
+func newMediagenVideoGateway(account *sakuraaccount.Client) *mediagenVideoGateway {
 	return &mediagenVideoGateway{client: mediagen.NewClient(account)}
 }
 

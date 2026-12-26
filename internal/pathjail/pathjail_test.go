@@ -43,9 +43,9 @@ func TestAnAncestorLinkCannotRedirectAWrite(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	linkDir(t, outside, filepath.Join(workspace, ".qg"))
+	linkDir(t, outside, filepath.Join(workspace, ".sakura"))
 
-	handle, relative, err := Open(workspace, filepath.Join(workspace, ".qg", "store"))
+	handle, relative, err := Open(workspace, filepath.Join(workspace, ".sakura", "store"))
 	if err != nil {
 		t.Fatalf("Open should confine, not refuse outright: %v", err)
 	}
@@ -321,7 +321,7 @@ func TestCreateFileExclusiveHappyPathNested(t *testing.T) {
 	}
 	defer handle.Close()
 
-	file, name, err := CreateFileExclusive(handle, filepath.Join(relative, "qg-media", "2026", "12", "img.png"))
+	file, name, err := CreateFileExclusive(handle, filepath.Join(relative, "sakura-media", "2026", "12", "img.png"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,10 +332,10 @@ func TestCreateFileExclusiveHappyPathNested(t *testing.T) {
 	if err := file.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if name != filepath.Join(relative, "qg-media", "2026", "12", "img.png") {
+	if name != filepath.Join(relative, "sakura-media", "2026", "12", "img.png") {
 		t.Errorf("returned path %q is not the cleaned relative name asked for", name)
 	}
-	got, err := os.ReadFile(filepath.Join(workspace, "qg-media", "2026", "12", "img.png"))
+	got, err := os.ReadFile(filepath.Join(workspace, "sakura-media", "2026", "12", "img.png"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -343,10 +343,10 @@ func TestCreateFileExclusiveHappyPathNested(t *testing.T) {
 		t.Errorf("streamed content = %q, want %q", got, want)
 	}
 	if runtime.GOOS != "windows" {
-		if info, err := os.Stat(filepath.Join(workspace, "qg-media", "2026", "12", "img.png")); err != nil || info.Mode().Perm() != 0o644 {
+		if info, err := os.Stat(filepath.Join(workspace, "sakura-media", "2026", "12", "img.png")); err != nil || info.Mode().Perm() != 0o644 {
 			t.Errorf("file mode = %v (err=%v), want 0644", info, err)
 		}
-		if info, err := os.Stat(filepath.Join(workspace, "qg-media")); err != nil || info.Mode().Perm() != 0o755 {
+		if info, err := os.Stat(filepath.Join(workspace, "sakura-media")); err != nil || info.Mode().Perm() != 0o755 {
 			t.Errorf("created dir mode = %v (err=%v), want 0755", info, err)
 		}
 	}
@@ -427,7 +427,7 @@ func TestCreateFileExclusiveRefusesAbsolute(t *testing.T) {
 		// A volume (drive letter, UNC, drive-relative) escapes on Windows and is
 		// meaningless elsewhere; only expressible (and only dangerous) there, so
 		// only the refusal is asserted, with no direct write.
-		if _, _, err := CreateFileExclusive(handle, `C:qg-abs-test.png`); !errors.Is(err, ErrEscapes) {
+		if _, _, err := CreateFileExclusive(handle, `C:sakura-abs-test.png`); !errors.Is(err, ErrEscapes) {
 			t.Errorf("CreateFileExclusive(drive-relative) = %v, want ErrEscapes", err)
 		}
 	}

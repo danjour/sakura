@@ -9,7 +9,7 @@ import (
 )
 
 func TestPTBRConfigCommand(t *testing.T) {
-	m := newModel(context.Background(), Options{ModelName: "muse-spark-1.3-contributor", ProviderName: "qg"})
+	m := newModel(context.Background(), Options{ModelName: "muse-spark-1.3-contributor", ProviderName: "sakura"})
 	m.input.SetValue("/config")
 
 	updated, cmd := m.Update(testKey(tea.KeyEnter))

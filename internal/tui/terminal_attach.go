@@ -11,8 +11,8 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/execution"
+	"sakura/internal/i18n"
 )
 
 type terminalAttachState struct {
@@ -173,7 +173,7 @@ func (m model) pollTerminalAutoAttach(msg terminalAutoAttachTickMsg) (model, tea
 func (m model) terminalAttachCanOpen() bool {
 	return m.noBlockingModalExceptAttach() &&
 		!m.helpOverlay && !m.leaderHelpOverlay && !m.runDetailsOpen &&
-		!m.subchat.active && !m.fileView.active && !m.setup.visible &&
+		!m.subchat.active && !m.fileView.active &&
 		!m.transcriptDetailed && !m.suggestionsActive()
 }
 
@@ -351,7 +351,7 @@ func (m model) terminalAttachOverlay(width int) string {
 	if command == "" {
 		command = i18n.T("tui.notice.bgTerm.commandFallback")
 	}
-	titlePrefix := qgTheme.accent.Render("●") + " " + i18n.T("tui.notice.bgTerm.overlayTitle") + "  "
+	titlePrefix := sakuraTheme.accent.Render("●") + " " + i18n.T("tui.notice.bgTerm.overlayTitle") + "  "
 	titleSuffix := "  " + i18n.T("tui.notice.bgTerm.overlayRunning")
 	titleBudget := width - 5 - lipgloss.Width(titleSuffix)
 	title := titlePrefix + truncateRunes(command, maxInt(0, titleBudget-lipgloss.Width(titlePrefix))) + titleSuffix
@@ -368,11 +368,11 @@ func (m model) terminalAttachOverlay(width int) string {
 		cursor = 0
 	}
 	if cursor >= 0 {
-		tail[cursor] += qgTheme.accent.Render("▌")
+		tail[cursor] += sakuraTheme.accent.Render("▌")
 	}
 	footer := i18n.T("tui.notice.bgTerm.overlayFooter", state.sessionID)
 	lines := make([]string, 0, len(tail)+1)
 	lines = append(lines, tail...)
-	lines = append(lines, qgTheme.faint.Render(footer))
-	return styledBlockFillTitle(width, title, lines, qgTheme.lineStrong, lipgloss.NewStyle())
+	lines = append(lines, sakuraTheme.faint.Render(footer))
+	return styledBlockFillTitle(width, title, lines, sakuraTheme.lineStrong, lipgloss.NewStyle())
 }

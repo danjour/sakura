@@ -225,8 +225,8 @@ func TestCrossProcessMutationExcludesAndPreserves(t *testing.T) {
 
 	child := exec.Command(os.Args[0], "-test.run=^TestConfigConcurrentHelperProcess$")
 	child.Env = append(os.Environ(),
-		"QG_CONFIG_CONCURRENT_HELPER=1",
-		"QG_CONFIG_CONCURRENT_PATH="+path,
+		"SAKURA_CONFIG_CONCURRENT_HELPER=1",
+		"SAKURA_CONFIG_CONCURRENT_PATH="+path,
 	)
 	stdout, err := child.StdoutPipe()
 	if err != nil {
@@ -279,12 +279,12 @@ func TestCrossProcessMutationExcludesAndPreserves(t *testing.T) {
 }
 
 func TestConfigConcurrentHelperProcess(t *testing.T) {
-	if os.Getenv("QG_CONFIG_CONCURRENT_HELPER") == "" {
+	if os.Getenv("SAKURA_CONFIG_CONCURRENT_HELPER") == "" {
 		t.Skip("helper process for TestCrossProcessMutationExcludesAndPreserves")
 	}
-	path := os.Getenv("QG_CONFIG_CONCURRENT_PATH")
+	path := os.Getenv("SAKURA_CONFIG_CONCURRENT_PATH")
 	if path == "" {
-		t.Fatal("QG_CONFIG_CONCURRENT_PATH is required")
+		t.Fatal("SAKURA_CONFIG_CONCURRENT_PATH is required")
 	}
 	fmt.Println("ready")
 	if _, err := SetTheme(path, "child-theme"); err != nil {

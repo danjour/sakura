@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/sessions"
+	"sakura/internal/tui"
 )
 
 func TestSplitLeadingRootFlagsAbsorbsResumeID(t *testing.T) {

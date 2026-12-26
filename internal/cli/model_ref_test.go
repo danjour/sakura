@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tui"
 )
 
 func TestModelRefResolvesOnce(t *testing.T) {
@@ -69,7 +69,7 @@ func TestHandoffChecksTheSuccessorNotTheParent(t *testing.T) {
 	}
 	buildErr := errors.New("cannot build runtime")
 	var selected string
-	deps := fillAppDeps(appDeps{newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+	deps := fillAppDeps(appDeps{newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 		selected = profile.Name + "/" + profile.Model
 		if profile.Model == "incompatible" {
 			return nil, buildErr
@@ -116,7 +116,7 @@ func TestModelRefRunsProviderCommandOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("QG_PROVIDER_COMMAND", command)
+	t.Setenv("SAKURA_PROVIDER_COMMAND", command)
 	for _, args := range [][]string{{"exec", "--list-tools", "--auto", "medium", "--model", "gamma/gpt-5"}, {"-m", "gamma/gpt-5"}} {
 		if err := os.WriteFile(log, nil, 0600); err != nil {
 			t.Fatal(err)

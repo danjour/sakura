@@ -9,11 +9,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/peermsg"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func TestPeerMessagePreservesUserDraftStateAndPersistsProvenance(t *testing.T) {
@@ -167,7 +167,7 @@ func TestPermissionMismatchHoldsPeerMessageForExplicitDecision(t *testing.T) {
 		"Corpo da mensagem (é isso que será entregue):",
 		"«Run the blocked command.»",
 		"Negar — descartar esta mensagem",
-		"Entregar esta mensagem ao QG",
+		"Entregar esta mensagem ao Sakura",
 	} {
 		if !strings.Contains(plain, want) {
 			t.Fatalf("held message panel missing %q:\n%s", want, plain)
@@ -279,7 +279,7 @@ func TestResumedPeerMessageRendersAsPeerNotUser(t *testing.T) {
 }
 
 func TestPeerDisplayNameUsesNeutralBoundedFallback(t *testing.T) {
-	if got := peerDisplayName(peermsg.Peer{Ref: "abcd1234"}); got != "Sessão QG [abcd1234]" {
+	if got := peerDisplayName(peermsg.Peer{Ref: "abcd1234"}); got != "Sessão Sakura [abcd1234]" {
 		t.Fatalf("fallback = %q", got)
 	}
 	long := strings.Repeat("界", peerDisplayNameLimit+10)
@@ -318,9 +318,9 @@ func TestPeerTurnPromptExplainsExplicitReplyProtocol(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "done"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "done"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	peerService, err := peermsg.New(peermsg.Options{RootDir: t.TempDir()})
 	if err != nil {
@@ -436,7 +436,7 @@ func TestResumedPeerProvenanceKeepsPeerSafetyGuidanceEnabled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{{Type: qgruntime.StreamEventDone}}}
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{{Type: sakuraruntime.StreamEventDone}}}
 	m := newModel(context.Background(), Options{
 		Provider: provider, ProviderName: "test", ModelName: "test-model", Registry: tools.NewRegistry(),
 	})

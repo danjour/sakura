@@ -13,11 +13,11 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/config"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
 )
 
 const (
@@ -30,20 +30,20 @@ func acceptCacheTUIModel(t *testing.T, cachedInputPrice string) model {
 	t.Helper()
 	acceptCacheHermeticTUI(t)
 	m := newModel(context.Background(), Options{
-		Cwd:             "/workspace/qg",
-		ProviderName:    "qg",
+		Cwd:             "/workspace/sakura",
+		ProviderName:    "sakura",
 		ModelName:       acceptCacheModelID,
-		ProviderProfile: config.ProviderProfile{Name: "qg", CatalogID: "qg", Model: acceptCacheModelID},
+		ProviderProfile: config.ProviderProfile{Name: "sakura", CatalogID: "sakura", Model: acceptCacheModelID},
 		Provider:        &fakeProvider{},
-		NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return &fakeProvider{}, nil
 		},
 	})
 	window := int64(1_000_000)
-	pricing := qgaccount.ModelPricing{Currency: "BRL", Input: "1.648", Output: "4.9955", CachedInput: cachedInputPrice}
-	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"qg": {
-		{ID: acceptCacheModelID, Source: "live", APIModel: &qgaccount.ModelInfo{ID: acceptCacheModelID, ContextLength: &window, PricingBRL: pricing}},
-		{ID: acceptCacheOtherID, Source: "live", APIModel: &qgaccount.ModelInfo{ID: acceptCacheOtherID, ContextLength: &window, PricingBRL: pricing}},
+	pricing := sakuraaccount.ModelPricing{Currency: "BRL", Input: "1.648", Output: "4.9955", CachedInput: cachedInputPrice}
+	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"sakura": {
+		{ID: acceptCacheModelID, Source: "live", APIModel: &sakuraaccount.ModelInfo{ID: acceptCacheModelID, ContextLength: &window, PricingBRL: pricing}},
+		{ID: acceptCacheOtherID, Source: "live", APIModel: &sakuraaccount.ModelInfo{ID: acceptCacheOtherID, ContextLength: &window, PricingBRL: pricing}},
 	}}
 	m.gitBranch = acceptCacheBranch
 	return m
@@ -51,7 +51,7 @@ func acceptCacheTUIModel(t *testing.T, cachedInputPrice string) model {
 
 func acceptCacheCall(m model, at time.Time, modelID string, input, cached, output int) model {
 	m.now = func() time.Time { return at }
-	updated, _ := m.Update(agentUsageMsg{runID: m.activeRunID, modelID: modelID, usage: qgruntime.Usage{
+	updated, _ := m.Update(agentUsageMsg{runID: m.activeRunID, modelID: modelID, usage: sakuraruntime.Usage{
 		ModelID: modelID, InputTokens: input, CachedInputTokens: cached, OutputTokens: output, Elapsed: time.Second,
 	}})
 	return updated.(model)
@@ -97,10 +97,14 @@ func acceptRGB(c color.Color) string {
 	return fmt.Sprintf("%d;%d;%d", r>>8, g>>8, b>>8)
 }
 
-func acceptGreen() []string { return []string{"123;216;143", acceptRGB(qgTheme.green.GetForeground())} }
-func acceptAmber() []string { return []string{"242;193;78", acceptRGB(qgTheme.amber.GetForeground())} }
+func acceptGreen() []string {
+	return []string{"123;216;143", acceptRGB(sakuraTheme.green.GetForeground())}
+}
+func acceptAmber() []string {
+	return []string{"242;193;78", acceptRGB(sakuraTheme.amber.GetForeground())}
+}
 func acceptGray() []string {
-	return []string{"139;142;149", acceptRGB(qgTheme.muted.GetForeground()), acceptRGB(qgTheme.faint.GetForeground()), acceptRGB(qgTheme.faintest.GetForeground())}
+	return []string{"139;142;149", acceptRGB(sakuraTheme.muted.GetForeground()), acceptRGB(sakuraTheme.faint.GetForeground()), acceptRGB(sakuraTheme.faintest.GetForeground())}
 }
 
 func acceptIn(value string, set []string) bool {
@@ -125,15 +129,10 @@ func acceptAnyReason(status string) string {
 
 var acceptT0 = time.Date(2026, 11, 11, 14, 0, 0, 0, time.Local)
 
-func TestAcceptCacheStatusDashBeforeFirstUsage(t *testing.T) {
+func TestAcceptCacheStatusHiddenBeforeFirstUsage(t *testing.T) {
 	m := acceptCacheTUIModel(t, "0.16995")
-	acceptCacheTrueColor(t)
-	raw := m.statusLine(160)
-	if !strings.Contains(plainRender(t, raw), "cache —") {
-		t.Fatalf("antes da 1ª chamada a statusline deve mostrar `cache —`; veio %q", plainRender(t, raw))
-	}
-	if fg := acceptFG(raw, "—"); !acceptIn(fg, acceptGray()) {
-		t.Fatalf("`cache —` deve ser cinza (#8B8E95 ou cinza do tema); cor = %q", fg)
+	if status := plainRender(t, m.statusLine(160)); strings.Contains(status, "cache ") {
+		t.Fatalf("antes da 1ª chamada a statusline não mostra cache; veio %q", status)
 	}
 }
 
@@ -307,8 +306,8 @@ func TestAcceptCacheClearResetsSessionHitWithoutReason(t *testing.T) {
 	m.input.SetValue("/clear")
 	updated, _ := m.Update(testKey(tea.KeyEnter))
 	m = updated.(model)
-	if status := plainRender(t, m.statusLine(200)); !strings.Contains(status, "cache —") {
-		t.Fatalf("depois do /clear a taxa volta a `cache —` até a 1ª chamada; statusline = %q", status)
+	if status := plainRender(t, m.statusLine(200)); strings.Contains(status, "cache ") {
+		t.Fatalf("depois do /clear a taxa some até a 1ª chamada; statusline = %q", status)
 	}
 	m = acceptCacheCall(m, acceptT0.Add(time.Minute), acceptCacheModelID, 100_000, 40_000, 10)
 	status := plainRender(t, m.statusLine(200))
@@ -416,7 +415,7 @@ func TestAcceptCacheUsageKeepsTodaysPanel(t *testing.T) {
 	m := acceptCacheTUIModel(t, "0.16995")
 	m = acceptCacheCall(m, acceptT0, acceptCacheModelID, 181_000, 176_000, 2_100)
 	panel := acceptOpenUsage(t, m)
-	for _, want := range []string{"[Sessão]", "Conta", "Última chamada", "Modelo ativo: " + acceptCacheModelID, "Janela: 1.000.000 tokens", "Uso da janela:", "Esc fechar"} {
+	for _, want := range []string{"[Sessão]", "Provedores", "Última chamada", "Modelo ativo: " + acceptCacheModelID, "Janela: 1.000.000 tokens", "Uso da janela:", "Esc fechar"} {
 		if !strings.Contains(panel, want) {
 			t.Fatalf("o painel perdeu %q:\n%s", want, panel)
 		}
@@ -450,7 +449,7 @@ func TestAcceptCacheResumeRecomposesSessionHit(t *testing.T) {
 	if notice != "" {
 		t.Fatal(notice)
 	}
-	if status := plainRender(t, fresh.statusLine(200)); !strings.Contains(status, "cache —") {
-		t.Fatalf("sessão retomada sem eventos de uso começa do zero (`cache —`); statusline = %q", status)
+	if status := plainRender(t, fresh.statusLine(200)); strings.Contains(status, "cache ") {
+		t.Fatalf("sessão retomada sem eventos de uso começa do zero; statusline = %q", status)
 	}
 }

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/repoinfo"
+	"sakura/internal/i18n"
+	"sakura/internal/repoinfo"
 )
 
 type repoInfoOptions struct {

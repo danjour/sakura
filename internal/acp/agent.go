@@ -16,29 +16,29 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/accountswitch"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
+	"sakura/internal/accountswitch"
+	"sakura/internal/agent"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providercatalog"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/providers"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/redaction"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 type Deps struct {
 	ResolveConfig        func(workspaceRoot string, overrides config.Overrides) (config.ResolvedConfig, error)
 	DiscoverModels       func(context.Context, config.ProviderProfile) ([]providermodeldiscovery.Model, error)
-	NewProvider          func(profile config.ProviderProfile) (qgruntime.Provider, error)
-	RunAgent             func(ctx context.Context, prompt string, provider qgruntime.Provider, opts agent.Options) (agent.Result, error)
+	NewProvider          func(profile config.ProviderProfile) (sakuraruntime.Provider, error)
+	RunAgent             func(ctx context.Context, prompt string, provider sakuraruntime.Provider, opts agent.Options) (agent.Result, error)
 	BuildWorkspace       func(ctx context.Context, workspaceRoot string, resolved config.ResolvedConfig, mode agent.PermissionMode) (*Workspace, error)
 	ResolveTrust         func(trustRoot string) (bool, bool)
 	ResolveWorkspaceRoot func(cwd string) (string, error)
@@ -94,7 +94,7 @@ type acpSession struct {
 	workspace    *Workspace
 	workspaceKey string
 
-	provider    qgruntime.Provider
+	provider    sakuraruntime.Provider
 	providerKey string
 
 	mu               sync.Mutex
@@ -169,7 +169,7 @@ func NewAgent(conn *Conn, deps Deps) *Agent {
 	conn.Handle(MethodSessionPrompt, a.handleSessionPrompt)
 	conn.Handle(MethodSessionSetMode, a.handleSetMode)
 	conn.Handle(MethodSessionSetConfigOption, a.handleSetConfigOption)
-	conn.Handle(MethodQGSetModel, a.handleQGSetModel)
+	conn.Handle(MethodSakuraSetModel, a.handleSakuraSetModel)
 	conn.HandleNotify(MethodSessionCancel, a.handleCancel)
 	return a
 }
@@ -451,7 +451,7 @@ func (a *Agent) handleSessionPrompt(ctx context.Context, params json.RawMessage)
 	return PromptResult{StopReason: reason}, nil
 }
 
-func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, images []qgruntime.ImageBlock) (string, error) {
+func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, images []sakuraruntime.ImageBlock) (string, error) {
 	model, preferred := sess.turnSettings()
 	account, _ := sess.accountState()
 	overrides := config.Overrides{}
@@ -506,7 +506,7 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 					reset = earliest
 				}
 				text := acpAutoNoAccountText(accountswitch.DisplayName(autoCatalogID, resolved.Provider.Account), reset)
-				(&notifier{conn: a.conn, sessionID: sess.id}).text("\n\n[qg warning] " + text + "\n")
+				(&notifier{conn: a.conn, sessionID: sess.id}).text("\n\n[sakura warning] " + text + "\n")
 				return "", RPCError(codeInternalError, text)
 			}
 			if found {
@@ -561,7 +561,7 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 	}
 	for _, notice := range notices {
 		if text := strings.TrimSpace(redaction.RedactString(notice, redaction.Options{})); text != "" {
-			note.text("\n\n[qg warning] " + text + "\n")
+			note.text("\n\n[sakura warning] " + text + "\n")
 		}
 	}
 	pendingEvents := make([]sessions.AppendEventInput, 0, 4)
@@ -645,7 +645,7 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 
 	agentPrompt, baseSeq, snapshotAtEnd := a.prepareContinuation(sess, userText, &opts)
 	if autoProbe != nil {
-		opts.OnStepMessages = func([]qgruntime.Message, []string) {
+		opts.OnStepMessages = func([]sakuraruntime.Message, []string) {
 			autoAttemptTextCurrent.Reset()
 			autoAttemptToolText.Reset()
 		}
@@ -654,7 +654,7 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 	var runErr error
 	autoMergedPartial := ""
 	autoHadProgress := false
-	var autoContinuation []qgruntime.Message
+	var autoContinuation []sakuraruntime.Message
 	var autoContinuationLoaded []string
 	attemptPrompt := agentPrompt
 	attemptOpts := opts
@@ -705,7 +705,7 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 				}
 				nextProvider, switchErr := a.providerForTurn(sess, prevProfile)
 				if switchErr != nil {
-					note.text("\n\n[qg warning] " + i18n.T(i18n.FinalAccountCandidateFailedBack, autoProbationCandidateName, autoProbationPrevName) + "\n")
+					note.text("\n\n[sakura warning] " + i18n.T(i18n.FinalAccountCandidateFailedBack, autoProbationCandidateName, autoProbationPrevName) + "\n")
 					runErr = fmt.Errorf("trocar de conta para %s: %w", autoProbationPrevName, switchErr)
 					break
 				}
@@ -713,12 +713,12 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 				provider = nextProvider
 				opts.Summarizer = providers.CompactionSummarizerFactory(resolved.Provider, resolved.Preferences.EffectiveCompactionModel(), resolved.Providers, a.deps.NewProvider)
 				attemptOpts.Summarizer = opts.Summarizer
-				note.text("\n\n[qg warning] " + i18n.T(i18n.FinalAccountCandidateFailedBack, autoProbationCandidateName, autoProbationPrevName) + "\n")
+				note.text("\n\n[sakura warning] " + i18n.T(i18n.FinalAccountCandidateFailedBack, autoProbationCandidateName, autoProbationPrevName) + "\n")
 				continue
 			}
 			chosen, found, _ := accountswitch.NextExcluding(ctx, autoCatalogID, resolved.Provider.Account, autoThreshold, autoProbe, accountswitch.MarkTried(autoTried, resolved.Provider.Account, autoProbationPrev))
 			if !found {
-				note.text("\n\n[qg warning] " + i18n.T(i18n.FinalAccountCandidateFailed, autoProbationCandidateName) + "\n")
+				note.text("\n\n[sakura warning] " + i18n.T(i18n.FinalAccountCandidateFailed, autoProbationCandidateName) + "\n")
 				if autoProbationLimit != "" {
 					runErr = fmt.Errorf("%s", autoProbationLimit)
 				}
@@ -743,7 +743,7 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 			opts.Summarizer = providers.CompactionSummarizerFactory(resolved.Provider, resolved.Preferences.EffectiveCompactionModel(), resolved.Providers, a.deps.NewProvider)
 			attemptOpts.Summarizer = opts.Summarizer
 			autoTried = accountswitch.MarkTried(autoTried, chosen.ID, chosen.Name)
-			note.text("\n\n[qg warning] " + i18n.T(i18n.FinalAccountCandidateSkipped, autoProbationCandidateName, chosenName) + "\n")
+			note.text("\n\n[sakura warning] " + i18n.T(i18n.FinalAccountCandidateSkipped, autoProbationCandidateName, chosenName) + "\n")
 			continue
 		}
 		if partialTotal != "" || attemptTools > 0 || attemptToolText != "" || acpagent.IsUsageLimitText(runErr.Error()) {
@@ -757,11 +757,11 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 			reset := earliest
 			hit, reached, probeErr := a.acpCurrentHit(ctx, provider, resolved.Provider, autoCatalogID, autoThreshold, autoProbe)
 			if probeErr != nil {
-				note.text("\n\n[qg warning] " + i18n.T(i18n.FinalAccountPrecheckFailed, probeErr) + "\n")
+				note.text("\n\n[sakura warning] " + i18n.T(i18n.FinalAccountPrecheckFailed, probeErr) + "\n")
 			} else if reached && !hit.ResetsAt.IsZero() && (reset.IsZero() || hit.ResetsAt.Before(reset)) {
 				reset = hit.ResetsAt
 			}
-			note.text("\n\n[qg warning] " + acpAutoNoAccountText(accountswitch.DisplayName(autoCatalogID, resolved.Provider.Account), reset) + "\n")
+			note.text("\n\n[sakura warning] " + acpAutoNoAccountText(accountswitch.DisplayName(autoCatalogID, resolved.Provider.Account), reset) + "\n")
 			break
 		}
 		oldName := accountswitch.DisplayName(autoCatalogID, resolved.Provider.Account)
@@ -791,31 +791,31 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 		autoPendingAccount = acpAutoAccountValue(chosen.ID)
 		opts.Summarizer = providers.CompactionSummarizerFactory(resolved.Provider, resolved.Preferences.EffectiveCompactionModel(), resolved.Providers, a.deps.NewProvider)
 		autoTried = accountswitch.MarkTried(autoTried, chosen.ID, chosen.Name)
-		note.text("\n\n[qg warning] " + i18n.T(i18n.FinalAccountSwitched, oldName, chosenName) + "\n")
+		note.text("\n\n[sakura warning] " + i18n.T(i18n.FinalAccountSwitched, oldName, chosenName) + "\n")
 		if partialTotal != "" {
 			autoMergedPartial = accountswitch.ConcatVisible(autoMergedPartial, partialTotal)
 		}
 		if partialTotal != "" || attemptTools > 0 {
 			autoHadProgress = true
-			continuation := append([]qgruntime.Message(nil), result.Messages...)
+			continuation := append([]sakuraruntime.Message(nil), result.Messages...)
 			if len(continuation) == 0 {
 				continuation = append(continuation, autoContinuation...)
 				if len(autoContinuation) == 0 {
 					continuation = append(continuation, opts.Continuation...)
-					continuation = append(continuation, qgruntime.Message{Role: qgruntime.MessageRoleUser, Content: agentPrompt})
+					continuation = append(continuation, sakuraruntime.Message{Role: sakuraruntime.MessageRoleUser, Content: agentPrompt})
 				}
 				fallbackText := partial
 				if fallbackText == "" {
 					fallbackText = partialTotal
 				}
 				if fallbackText != "" {
-					continuation = append(continuation, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: fallbackText})
+					continuation = append(continuation, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: fallbackText})
 				}
 			} else if partial != "" {
-				continuation = append(continuation, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: partial})
+				continuation = append(continuation, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: partial})
 			}
 			if toolText := strings.TrimSpace(autoAttemptToolText.String()); toolText != "" {
-				continuation = append(continuation, qgruntime.Message{Role: qgruntime.MessageRoleAssistant, Content: toolText})
+				continuation = append(continuation, sakuraruntime.Message{Role: sakuraruntime.MessageRoleAssistant, Content: toolText})
 			}
 			autoContinuation = continuation
 			autoContinuationLoaded = append([]string(nil), result.LoadedDeferredTools...)
@@ -838,7 +838,7 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 		return "", RPCError(codeInternalError, stopErr.Error())
 	}
 	if reason == StopMaxTurnRequests && result.IncompleteReason != "" {
-		note.text("\n\n[qg] " + result.IncompleteReason + "\n")
+		note.text("\n\n[sakura] " + result.IncompleteReason + "\n")
 	}
 	events, persistenceErr := a.persistTurn(sess.id, pendingEvents)
 	if persistenceErr == nil && snapshotAtEnd && len(events) > 0 && events[0].Sequence == baseSeq+1 {
@@ -855,7 +855,7 @@ func (a *Agent) runTurn(ctx context.Context, sess *acpSession, userText string, 
 	return reason, nil
 }
 
-func (a *Agent) acpCurrentHit(ctx context.Context, provider qgruntime.Provider, profile config.ProviderProfile, catalogID string, threshold int, probe accountswitch.Probe) (accountswitch.Hit, bool, error) {
+func (a *Agent) acpCurrentHit(ctx context.Context, provider sakuraruntime.Provider, profile config.ProviderProfile, catalogID string, threshold int, probe accountswitch.Probe) (accountswitch.Hit, bool, error) {
 	if p, ok := provider.(*acpagent.Provider); ok {
 		if snapshot, has := p.LatestQuota(ctx); has {
 			hit, reached := accountswitch.Reached(snapshot, threshold)
@@ -870,7 +870,7 @@ func (a *Agent) acpCurrentHit(ctx context.Context, provider qgruntime.Provider, 
 	return accountswitch.CurrentReached(ctx, catalogID, profile.Account, threshold, probe)
 }
 
-func acpClientToolEvents(provider qgruntime.Provider) int {
+func acpClientToolEvents(provider sakuraruntime.Provider) int {
 	if p, ok := provider.(*acpagent.Provider); ok {
 		return p.ClientToolEvents()
 	}
@@ -1017,10 +1017,10 @@ func (a *Agent) handleSetConfigOption(ctx context.Context, params json.RawMessag
 	return SetSessionConfigOptionResult{ConfigOptions: a.configOptions(sess)}, nil
 }
 
-func (a *Agent) handleQGSetModel(ctx context.Context, params json.RawMessage) (any, error) {
-	var p QGSetModelParams
+func (a *Agent) handleSakuraSetModel(ctx context.Context, params json.RawMessage) (any, error) {
+	var p SakuraSetModelParams
 	if err := json.Unmarshal(params, &p); err != nil {
-		return nil, RPCError(codeInvalidParams, "invalid _qg/set_model params")
+		return nil, RPCError(codeInvalidParams, "invalid _sakura/set_model params")
 	}
 	sess := a.session(p.SessionID)
 	if sess == nil {
@@ -1030,7 +1030,7 @@ func (a *Agent) handleQGSetModel(ctx context.Context, params json.RawMessage) (a
 	if err := a.updateModel(ctx, sess, model, false); err != nil {
 		return nil, err
 	}
-	return QGSetModelResult{Model: model}, nil
+	return SakuraSetModelResult{Model: model}, nil
 }
 
 func (a *Agent) updateModel(ctx context.Context, sess *acpSession, model string, restrictModels bool) error {
@@ -1155,7 +1155,7 @@ func (a *Agent) resolveModelChoices(ctx context.Context, cwd string) (string, []
 	}
 	add(selected, "")
 	descriptor, knownProvider := providercatalog.Get(resolved.Provider.CatalogID)
-	restrictModels := knownProvider && descriptor.ID == providercatalog.QGID
+	restrictModels := knownProvider && descriptor.ID == providercatalog.SakuraID
 	if a.deps.DiscoverModels != nil {
 		discovered, discoverErr := a.deps.DiscoverModels(ctx, resolved.Provider)
 		if ctx.Err() != nil {
@@ -1314,7 +1314,7 @@ func (a *Agent) loadHistory(sessionID string, requireHistoryLog bool) ([]turnRec
 		}
 	}
 	if requireHistoryLog && !eventLogPresent {
-		return nil, nil, nil, fmt.Errorf("qg session %s event log is missing", sessionID)
+		return nil, nil, nil, fmt.Errorf("sakura session %s event log is missing", sessionID)
 	}
 	var records []turnRecord
 	var messages []persistedMessage
@@ -1458,7 +1458,7 @@ func replayToolCallID(eventID string) string {
 }
 
 func replayOpaqueID(kind, eventID string) string {
-	sum := sha256.Sum256([]byte("qg-acp-" + kind + ":" + eventID))
+	sum := sha256.Sum256([]byte("sakura-acp-" + kind + ":" + eventID))
 	b := sum[:16]
 	b[6] = (b[6] & 0x0f) | 0x50
 	b[8] = (b[8] & 0x3f) | 0x80
@@ -1473,9 +1473,9 @@ func (a *Agent) warnPersistence(note *notifier, action string, message string, e
 	if note != nil {
 		sessionID = note.sessionID
 	}
-	log.Printf("qg acp: failed to %s for session %s: %v", action, sessionID, err)
+	log.Printf("sakura acp: failed to %s for session %s: %v", action, sessionID, err)
 	if note != nil && notify {
-		note.text("\n\n[qg warning] " + message + "\n")
+		note.text("\n\n[sakura warning] " + message + "\n")
 	}
 }
 
@@ -1500,8 +1500,8 @@ func buildPrompt(history []turnRecord, userText string) string {
 	return b.String()
 }
 
-func promptImages(blocks []ContentBlock) []qgruntime.ImageBlock {
-	var images []qgruntime.ImageBlock
+func promptImages(blocks []ContentBlock) []sakuraruntime.ImageBlock {
+	var images []sakuraruntime.ImageBlock
 	for _, blk := range blocks {
 		if blk.Type != "image" || blk.Data == "" {
 			continue
@@ -1510,7 +1510,7 @@ func promptImages(blocks []ContentBlock) []qgruntime.ImageBlock {
 		if err != nil {
 			continue
 		}
-		images = append(images, qgruntime.ImageBlock{MediaType: blk.MimeType, Data: data})
+		images = append(images, sakuraruntime.ImageBlock{MediaType: blk.MimeType, Data: data})
 	}
 	return images
 }
@@ -1546,7 +1546,7 @@ func (a *Agent) refreshSessionHistory(sess *acpSession, requireHistoryLog bool) 
 	return history, messages, warning, err
 }
 
-func (a *Agent) providerForTurn(sess *acpSession, profile config.ProviderProfile) (qgruntime.Provider, error) {
+func (a *Agent) providerForTurn(sess *acpSession, profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 	data, err := json.Marshal(profile)
 	if err != nil {
 		return nil, err

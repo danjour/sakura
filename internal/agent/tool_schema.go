@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func toolSchemaJSON(registry *tools.Registry, name string) string {
@@ -21,9 +21,9 @@ func toolSchemaJSON(registry *tools.Registry, name string) string {
 	return string(data)
 }
 
-type schemaRenderMemo = map[string]qgruntime.ToolDefinition
+type schemaRenderMemo = map[string]sakuraruntime.ToolDefinition
 
-func partitionToolsCached(registry *tools.Registry, permissionMode PermissionMode, options Options, loaded map[string]bool, defCache schemaRenderMemo) ([]qgruntime.ToolDefinition, string) {
+func partitionToolsCached(registry *tools.Registry, permissionMode PermissionMode, options Options, loaded map[string]bool, defCache schemaRenderMemo) ([]sakuraruntime.ToolDefinition, string) {
 	registeredTools := registry.All()
 
 	visible := make([]tools.Tool, 0, len(registeredTools))
@@ -47,7 +47,7 @@ func partitionToolsCached(registry *tools.Registry, permissionMode PermissionMod
 	active := options.DeferThreshold > 0 && eligible >= options.DeferThreshold && loaderUsable
 
 	if !active {
-		definitions := make([]qgruntime.ToolDefinition, 0, len(visible))
+		definitions := make([]sakuraruntime.ToolDefinition, 0, len(visible))
 		for _, tool := range visible {
 			if tool.Name() == tools.ToolSearchToolName {
 				continue
@@ -60,8 +60,8 @@ func partitionToolsCached(registry *tools.Registry, permissionMode PermissionMod
 		return definitions, ""
 	}
 
-	eager := make([]qgruntime.ToolDefinition, 0, len(visible))
-	loadedTail := make([]qgruntime.ToolDefinition, 0)
+	eager := make([]sakuraruntime.ToolDefinition, 0, len(visible))
+	loadedTail := make([]sakuraruntime.ToolDefinition, 0)
 	var deferredCatalog []tools.Tool
 	for _, tool := range visible {
 		name := tool.Name()
@@ -90,9 +90,9 @@ func partitionToolsCached(registry *tools.Registry, permissionMode PermissionMod
 	if discovery != "" {
 		description = discovery
 	}
-	definitions := make([]qgruntime.ToolDefinition, 0, len(eager)+1+len(loadedTail))
+	definitions := make([]sakuraruntime.ToolDefinition, 0, len(eager)+1+len(loadedTail))
 	definitions = append(definitions, eager...)
-	definitions = append(definitions, qgruntime.ToolDefinition{
+	definitions = append(definitions, sakuraruntime.ToolDefinition{
 		Name:        loader.Name(),
 		Description: description,
 		Parameters:  schemaToRuntimeMap(loader.Parameters()),
@@ -102,7 +102,7 @@ func partitionToolsCached(registry *tools.Registry, permissionMode PermissionMod
 	return definitions, discovery
 }
 
-func memoizedSchemaRenderByName(defCache schemaRenderMemo, tool tools.Tool) qgruntime.ToolDefinition {
+func memoizedSchemaRenderByName(defCache schemaRenderMemo, tool tools.Tool) sakuraruntime.ToolDefinition {
 	if defCache == nil {
 		return runtimeToolDefinition(tool)
 	}
@@ -114,14 +114,14 @@ func memoizedSchemaRenderByName(defCache schemaRenderMemo, tool tools.Tool) qgru
 	return def
 }
 
-func runtimeToolDefinition(tool tools.Tool) qgruntime.ToolDefinition {
-	definition := qgruntime.ToolDefinition{
+func runtimeToolDefinition(tool tools.Tool) sakuraruntime.ToolDefinition {
+	definition := sakuraruntime.ToolDefinition{
 		Name:        tool.Name(),
 		Description: tool.Description(),
 		Parameters:  schemaToRuntimeMap(tool.Parameters()),
 	}
 	if tools.IsBuiltInApplyPatch(tool) {
-		definition.Type = qgruntime.ToolDefinitionFreeform
+		definition.Type = sakuraruntime.ToolDefinitionFreeform
 	}
 	return definition
 }

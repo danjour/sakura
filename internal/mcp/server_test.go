@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func TestServeListsAndCallsRegistryTools(t *testing.T) {
@@ -38,12 +38,12 @@ func TestServeListsAndCallsRegistryTools(t *testing.T) {
 		Method: "tools/call",
 		Params: mustRaw(map[string]any{
 			"name":      "lookup",
-			"arguments": map[string]any{"query": "qg"},
+			"arguments": map[string]any{"query": "sakura"},
 		}),
 	})
 
 	var output bytes.Buffer
-	if err := Serve(context.Background(), &input, &output, registry, ServeOptions{Name: "qg-test", Version: "1.2.3"}); err != nil {
+	if err := Serve(context.Background(), &input, &output, registry, ServeOptions{Name: "sakura-test", Version: "1.2.3"}); err != nil {
 		t.Fatalf("Serve() error = %v", err)
 	}
 
@@ -58,7 +58,7 @@ func TestServeListsAndCallsRegistryTools(t *testing.T) {
 		} `json:"serverInfo"`
 	}
 	decodeServerTestResult(t, initialize, &initResult)
-	if initResult.ProtocolVersion != "2025-03-26" || initResult.ServerInfo.Name != "qg-test" || initResult.ServerInfo.Version != "1.2.3" {
+	if initResult.ProtocolVersion != "2025-03-26" || initResult.ServerInfo.Name != "sakura-test" || initResult.ServerInfo.Version != "1.2.3" {
 		t.Fatalf("initialize result = %#v, want the requested supported version echoed", initResult)
 	}
 	if _, ok := initResult.Capabilities["tools"]; !ok {
@@ -87,8 +87,8 @@ func TestServeListsAndCallsRegistryTools(t *testing.T) {
 	if callResult.IsError {
 		t.Fatalf("call result IsError = true: %#v", callResult)
 	}
-	if got := TextContent(callResult.Content); got != "lookup: qg" {
-		t.Fatalf("call result text = %q, want lookup: qg", got)
+	if got := TextContent(callResult.Content); got != "lookup: sakura" {
+		t.Fatalf("call result text = %q, want lookup: sakura", got)
 	}
 }
 
@@ -139,7 +139,7 @@ func TestSchemaToMCPInputSchema(t *testing.T) {
 			"query": {
 				Type:        "string",
 				Description: "Search query",
-				Enum:        []string{"qg", "docs"},
+				Enum:        []string{"sakura", "docs"},
 			},
 			"limit": {
 				Type:    "integer",
@@ -252,7 +252,7 @@ func TestServeFallsBackToNewestForUnknownVersion(t *testing.T) {
 	writeServerTestMessage(t, &input, rpcMessage{ID: 1, Method: "initialize", Params: mustRaw(map[string]any{"protocolVersion": "2099-01-01"})})
 
 	var output bytes.Buffer
-	if err := Serve(context.Background(), &input, &output, registry, ServeOptions{Name: "qg-test", Version: "1.2.3"}); err != nil {
+	if err := Serve(context.Background(), &input, &output, registry, ServeOptions{Name: "sakura-test", Version: "1.2.3"}); err != nil {
 		t.Fatalf("Serve() error = %v", err)
 	}
 	reader := newMessageReader(&output)

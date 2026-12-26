@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestRunProvidersUseSetsActiveProvider(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	configPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 	writeProviderOnboardingConfig(t, configPath, config.FileConfig{
 		ActiveProvider: "work",
 		Providers: []config.ProviderProfile{
@@ -33,7 +33,7 @@ func TestRunProvidersUseSetsActiveProvider(t *testing.T) {
 		t.Fatalf("ActiveProvider = %q, want fast", cfg.ActiveProvider)
 	}
 	output := stdout.String()
-	for _, want := range []string{"Provedor ativo: fast", "qg providers check fast"} {
+	for _, want := range []string{"Provedor ativo: fast", "sakura providers check fast"} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("expected providers use output to contain %q, got %q", want, output)
 		}
@@ -117,7 +117,7 @@ func TestRunProvidersUseWarnsWhenEnvOverrides(t *testing.T) {
 		if key == config.ActiveProviderEnv {
 			return "work"
 		}
-		if key == "QG_LANG" {
+		if key == "SAKURA_LANG" {
 			return "pt"
 		}
 		return ""
@@ -147,7 +147,7 @@ func TestRunProvidersUseJSONFlagsEnvOverride(t *testing.T) {
 		if key == config.ActiveProviderEnv {
 			return "work"
 		}
-		if key == "QG_LANG" {
+		if key == "SAKURA_LANG" {
 			return "pt"
 		}
 		return ""
@@ -172,7 +172,7 @@ func TestRunProvidersUseJSONFlagsEnvOverride(t *testing.T) {
 func TestRunProvidersUseNoWarnWithoutEnvOverride(t *testing.T) {
 	cases := map[string]func(string) string{
 		"env unset": func(key string) string {
-			if key == "QG_LANG" {
+			if key == "SAKURA_LANG" {
 				return "pt"
 			}
 			return ""
@@ -181,7 +181,7 @@ func TestRunProvidersUseNoWarnWithoutEnvOverride(t *testing.T) {
 			if key == config.ActiveProviderEnv {
 				return "fast"
 			}
-			if key == "QG_LANG" {
+			if key == "SAKURA_LANG" {
 				return "pt"
 			}
 			return ""
@@ -345,10 +345,10 @@ func TestRunProvidersUseRejectsUsageErrors(t *testing.T) {
 func TestRunProvidersSetupPrintsCommandPlan(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	configPath := filepath.Join(t.TempDir(), "qg", "config.json")
+	configPath := filepath.Join(t.TempDir(), "sakura", "config.json")
 
 	exitCode := runWithDeps([]string{
-		"providers", "setup", "qg",
+		"providers", "setup", "sakura",
 		"--name", "fast",
 		"--model", "muse-spark-1.3-contributor",
 		"--base-url", "https://gateway.example/v1",
@@ -361,9 +361,9 @@ func TestRunProvidersSetupPrintsCommandPlan(t *testing.T) {
 	output := stdout.String()
 	for _, want := range []string{
 		"Defina FAST_API_KEY com sua chave de API",
-		"qg providers add qg --name fast --model muse-spark-1.3-contributor --base-url https://gateway.example/v1 --api-key-env FAST_API_KEY",
-		"qg providers check fast --connectivity",
-		"qg providers use fast",
+		"sakura providers add sakura --name fast --model muse-spark-1.3-contributor --base-url https://gateway.example/v1 --api-key-env FAST_API_KEY",
+		"sakura providers check fast --connectivity",
+		"sakura providers use fast",
 	} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("expected setup output to contain %q, got %q", want, output)
@@ -385,13 +385,13 @@ func TestRunProvidersSetupOmitsAddCommandForUnsafeModel(t *testing.T) {
 	var stderr bytes.Buffer
 	configPath := filepath.Join(t.TempDir(), "config.json")
 
-	exitCode := runWithDeps([]string{"providers", "setup", "qg", "--name", "fast", "--model", "$(touch pwned)"}, &stdout, &stderr, providerSetupDeps(configPath))
+	exitCode := runWithDeps([]string{"providers", "setup", "sakura", "--name", "fast", "--model", "$(touch pwned)"}, &stdout, &stderr, providerSetupDeps(configPath))
 
 	if exitCode != exitSuccess {
 		t.Fatalf("exit = %d, want %d: %s", exitCode, exitSuccess, stderr.String())
 	}
 	output := stdout.String()
-	if strings.Contains(output, "$(touch pwned)") || strings.Contains(output, "qg providers add") {
+	if strings.Contains(output, "$(touch pwned)") || strings.Contains(output, "sakura providers add") {
 		t.Fatalf("unsafe model rendered in the suggested add command: %q", output)
 	}
 }
@@ -401,7 +401,7 @@ func TestRunProvidersSetupJSONIncludesCommands(t *testing.T) {
 	var stderr bytes.Buffer
 	configPath := filepath.Join(t.TempDir(), "config.json")
 
-	exitCode := runWithDeps([]string{"providers", "setup", "qg", "--name", "fast", "--set-active", "--json"}, &stdout, &stderr, providerSetupDeps(configPath))
+	exitCode := runWithDeps([]string{"providers", "setup", "sakura", "--name", "fast", "--set-active", "--json"}, &stdout, &stderr, providerSetupDeps(configPath))
 
 	if exitCode != exitSuccess {
 		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
@@ -417,12 +417,12 @@ func TestRunProvidersSetupJSONIncludesCommands(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
 		t.Fatalf("providers setup JSON did not decode: %v\n%s", err, stdout.String())
 	}
-	if payload.CatalogID != "qg" ||
+	if payload.CatalogID != "sakura" ||
 		payload.Name != "fast" ||
-		payload.AddCommand != "qg providers add qg --name fast --api-key-env QUEBRAGALHO_API_KEY --set-active" ||
-		payload.CheckCommand != "qg providers check fast --connectivity" ||
+		payload.AddCommand != "sakura providers add sakura --name fast --api-key-env SAKURA_API_KEY --set-active" ||
+		payload.CheckCommand != "sakura providers check fast --connectivity" ||
 		payload.UseCommand != "" ||
-		payload.EnvVar != "QUEBRAGALHO_API_KEY" {
+		payload.EnvVar != "SAKURA_API_KEY" {
 		t.Fatalf("unexpected setup JSON payload: %#v", payload)
 	}
 	if _, err := os.Stat(configPath); !os.IsNotExist(err) {
@@ -443,7 +443,7 @@ func TestRunProvidersSetupHelpListsOnboardingCommands(t *testing.T) {
 		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
 	}
 	output := stdout.String()
-	for _, want := range []string{"qg providers use <name>", "qg providers setup <catalog-id>"} {
+	for _, want := range []string{"sakura providers use <name>", "sakura providers setup <catalog-id>"} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("expected providers help to contain %q, got %q", want, output)
 		}
@@ -468,7 +468,7 @@ func writeProviderOnboardingConfig(t *testing.T, path string, cfg config.FileCon
 
 func TestRunProvidersRemoveDeletesKeyBesideConfig(t *testing.T) {
 	withAuthStore(t)
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.json")
 	seed := `{"activeProvider":"gw","providers":[{"name":"gw","provider_kind":"openai-compatible","baseURL":"https://gw.example.com/v1","apiKeyStored":true,"model":"m1"},{"name":"other","provider_kind":"openai-compatible","baseURL":"https://o.example.com/v1","model":"m2"}]}`

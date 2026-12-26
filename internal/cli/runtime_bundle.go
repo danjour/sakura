@@ -8,17 +8,17 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specmode"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/worktrees"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/execution"
+	"sakura/internal/mcp"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/specmode"
+	"sakura/internal/tools"
+	"sakura/internal/worktrees"
 )
 
 type runtimeBundle struct {
@@ -42,7 +42,7 @@ type runtimeBundle struct {
 	optionalMCPRun *optionalMCPStartup
 	plugins        pluginActivation
 	runMCP         mcpToolRuntime
-	provider       qgruntime.Provider
+	provider       sakuraruntime.Provider
 }
 
 func newRuntimeBundle(deps appDeps, stderr io.Writer) *runtimeBundle {
@@ -183,7 +183,7 @@ func (b *runtimeBundle) buildSandbox(options *execOptions) error {
 		return fmt.Errorf("migrate sandbox grants: %s", err.Error())
 	}
 	if notice != "" {
-		_, _ = fmt.Fprintln(b.stderr, "[qg] "+notice)
+		_, _ = fmt.Fprintln(b.stderr, "[sakura] "+notice)
 	}
 	b.runner.SetPreparer(engine)
 	return nil
@@ -303,7 +303,7 @@ func (b *runtimeBundle) shutdown() {
 	if b.worktreeLock {
 		worktree := b.deps.worktreeView()
 		if releaseErr := worktree.releaseWorktree(context.Background(), worktrees.Options{Cwd: b.trustRoot}, b.worktreePath); releaseErr != nil {
-			_, _ = fmt.Fprintf(b.stderr, "qg: failed to release worktree lock on %s: %s\n", redactCLIString(b.worktreePath), redactCLIString(releaseErr.Error()))
+			_, _ = fmt.Fprintf(b.stderr, "sakura: failed to release worktree lock on %s: %s\n", redactCLIString(b.worktreePath), redactCLIString(releaseErr.Error()))
 		}
 	}
 }

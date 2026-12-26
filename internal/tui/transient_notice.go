@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func (m model) modelAppliedNotice() string {
@@ -102,12 +102,12 @@ func (m model) transientNoticeLine(width int) string {
 	if strings.TrimSpace(notice.text) == "" {
 		return ""
 	}
-	style := qgTheme.muted
+	style := sakuraTheme.muted
 	switch notice.tone {
 	case transientNoticeSuccess:
-		style = qgTheme.ink
+		style = sakuraTheme.ink
 	case transientNoticeWarning:
-		style = qgTheme.amber
+		style = sakuraTheme.amber
 	}
 	return fitStyledLine("  "+style.Render(notice.text), width)
 }

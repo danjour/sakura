@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 func cacheGoldenFixture(t *testing.T, branch, guidelines string) string {
@@ -31,7 +31,7 @@ func cacheGoldenFixture(t *testing.T, branch, guidelines string) string {
 	return dir
 }
 
-func marshalTools(t *testing.T, defs []qgruntime.ToolDefinition) string {
+func marshalTools(t *testing.T, defs []sakuraruntime.ToolDefinition) string {
 	t.Helper()
 	data, err := json.Marshal(defs)
 	if err != nil {
@@ -79,7 +79,7 @@ func TestCachePrefixStableAcrossWorkspaceDrift(t *testing.T) {
 		t.Fatalf("turno 2: requests = %d, want 1", len(second.requests))
 	}
 	got := second.requests[0]
-	if got.Messages[0].Role != qgruntime.MessageRoleSystem {
+	if got.Messages[0].Role != sakuraruntime.MessageRoleSystem {
 		t.Fatalf("turno 2: primeira mensagem = %q, want system", got.Messages[0].Role)
 	}
 	if got.Messages[0].Content != firstSystem {
@@ -92,7 +92,7 @@ func TestCachePrefixStableAcrossWorkspaceDrift(t *testing.T) {
 		t.Fatal("turno 2: tools bytes mudaram apos drift no meio da conversa")
 	}
 	last := got.Messages[len(got.Messages)-1]
-	if last.Role != qgruntime.MessageRoleUser {
+	if last.Role != sakuraruntime.MessageRoleUser {
 		t.Fatalf("ultima mensagem = %q, want user", last.Role)
 	}
 	for _, want := range []string{"[context update]", "feature-y", "segunda tarefa"} {
@@ -150,17 +150,17 @@ func TestCachePrefixSuffixNotesFused(t *testing.T) {
 	dir := t.TempDir()
 	registry := tools.NewRegistry()
 	registry.Register(changedFilesTool{})
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "fake_edit"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-			{Type: qgruntime.StreamEventToolCallDropped},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "fake_edit"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+			{Type: sakuraruntime.StreamEventToolCallDropped},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "pronto"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "pronto"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	_, err := Run(context.Background(), "vai", provider, Options{
@@ -178,7 +178,7 @@ func TestCachePrefixSuffixNotesFused(t *testing.T) {
 	}
 	second := provider.requests[1].Messages
 	trail := 0
-	for i := len(second) - 1; i >= 0 && second[i].Role == qgruntime.MessageRoleUser; i-- {
+	for i := len(second) - 1; i >= 0 && second[i].Role == sakuraruntime.MessageRoleUser; i-- {
 		trail++
 	}
 	if trail != 1 {
@@ -211,20 +211,20 @@ func TestCachePrefixRemovedGuidelineAnnounced(t *testing.T) {
 	if err := os.MkdirAll(sub, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(sub, "QG.md"), []byte("SEMPRE rode make lint.\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(sub, "SAKURA.md"), []byte("SEMPRE rode make lint.\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	base := Options{Cwd: sub}
 	frozen := buildSystemPromptParts(base).prompt
-	if !strings.Contains(frozen, "## Project guidelines (sub/QG.md)") {
-		t.Fatalf("fixture deve congelar o bloco sub/QG.md")
+	if !strings.Contains(frozen, "## Project guidelines (sub/SAKURA.md)") {
+		t.Fatalf("fixture deve congelar o bloco sub/SAKURA.md")
 	}
 	first := textAnswerProvider("ok um")
 	result, err := Run(context.Background(), "tarefa um", first, base)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Remove(filepath.Join(sub, "QG.md")); err != nil {
+	if err := os.Remove(filepath.Join(sub, "SAKURA.md")); err != nil {
 		t.Fatal(err)
 	}
 	second := textAnswerProvider("ok dois")
@@ -242,7 +242,7 @@ func TestCachePrefixRemovedGuidelineAnnounced(t *testing.T) {
 		t.Fatal("system deve continuar congelado quando a guideline some")
 	}
 	last := got.Messages[len(got.Messages)-1].Content
-	if !strings.Contains(last, "Project guidelines removed: sub/QG.md (no longer applies)") {
+	if !strings.Contains(last, "Project guidelines removed: sub/SAKURA.md (no longer applies)") {
 		t.Fatalf("nota deve anunciar a remocao da guideline: %q", last)
 	}
 }

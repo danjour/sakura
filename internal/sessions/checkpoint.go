@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envbool"
+	"sakura/internal/envbool"
 )
 
 const CheckpointsDir = "checkpoints"
@@ -109,11 +109,11 @@ type CheckpointPayload struct {
 }
 
 func CheckpointsEnabled() bool {
-	return envbool.Parse(os.Getenv("QG_CHECKPOINTS"), true)
+	return envbool.Parse(os.Getenv("SAKURA_CHECKPOINTS"), true)
 }
 
 func maxCheckpointBytes() int {
-	if raw := os.Getenv("QG_CHECKPOINT_MAX_BYTES"); raw != "" {
+	if raw := os.Getenv("SAKURA_CHECKPOINT_MAX_BYTES"); raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
 			return n
 		}
@@ -131,7 +131,7 @@ func (store *Store) blobPath(sessionID, hash string) string {
 
 func (store *Store) CaptureToolCheckpoint(sessionID, workspaceRoot, tool string, paths []string) (Event, error) {
 	if !ValidSessionID(sessionID) {
-		return Event{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Event{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	if !CheckpointsEnabled() || len(paths) == 0 {
 		return Event{}, nil

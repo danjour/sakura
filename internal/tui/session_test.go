@@ -13,27 +13,27 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 type scriptedProvider struct {
-	scripts    [][]qgruntime.StreamEvent
-	requests   []qgruntime.CompletionRequest
+	scripts    [][]sakuraruntime.StreamEvent
+	requests   []sakuraruntime.CompletionRequest
 	beforeCall func(int)
 	calls      int
 }
 
 func (provider *scriptedProvider) StreamCompletion(
 	ctx context.Context,
-	request qgruntime.CompletionRequest,
-) (<-chan qgruntime.StreamEvent, error) {
+	request sakuraruntime.CompletionRequest,
+) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.requests = append(provider.requests, request)
 	if len(provider.scripts) == 0 {
-		ch := make(chan qgruntime.StreamEvent)
+		ch := make(chan sakuraruntime.StreamEvent)
 		close(ch)
 		return ch, nil
 	}
@@ -45,7 +45,7 @@ func (provider *scriptedProvider) StreamCompletion(
 	if provider.beforeCall != nil {
 		provider.beforeCall(index)
 	}
-	ch := make(chan qgruntime.StreamEvent, len(provider.scripts[index]))
+	ch := make(chan sakuraruntime.StreamEvent, len(provider.scripts[index]))
 	for _, event := range provider.scripts[index] {
 		ch <- event
 	}
@@ -55,10 +55,10 @@ func (provider *scriptedProvider) StreamCompletion(
 
 func TestPromptSubmitPersistsTUISessionEvents(t *testing.T) {
 	store := testSessionStore(t)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "saved"},
-		{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 10, OutputTokens: 4}},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "saved"},
+		{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 10, OutputTokens: 4}},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		Cwd:          "repo",
@@ -181,16 +181,16 @@ func TestPromptSubmitPersistsToolSessionEvents(t *testing.T) {
 	store := testSessionStore(t)
 	root := t.TempDir()
 	writeTestFile(t, root, "notes.txt", "file contents")
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_1", ToolName: "read_file"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_1", ArgumentsFragment: `{"path":"notes.txt"}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_1", ToolName: "read_file"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_1", ArgumentsFragment: `{"path":"notes.txt"}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "read complete"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "read complete"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	registry := tools.NewRegistry()
@@ -244,16 +244,16 @@ func TestPromptSubmitPersistsToolSessionEvents(t *testing.T) {
 func TestPromptSubmitPersistsPermissionSessionEvents(t *testing.T) {
 	store := testSessionStore(t)
 	root := t.TempDir()
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_write", ToolName: "write_file"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_write", ArgumentsFragment: `{"path":"notes.txt","content":"hello"}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_write"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_write", ToolName: "write_file"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_write", ArgumentsFragment: `{"path":"notes.txt","content":"hello"}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_write"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "write blocked"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "write blocked"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	registry := tools.NewRegistry()
@@ -367,7 +367,7 @@ func TestPermissionWaitDoesNotCountTowardTurnElapsed(t *testing.T) {
 	base := time.Date(2026, 7, 29, 12, 0, 0, 0, time.UTC)
 	var clockNanos atomic.Int64
 	clockNanos.Store(base.UnixNano())
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		writeFileToolScript("call_write", "notes.txt", "hello"),
 		textScript("write blocked"),
 	}}
@@ -450,7 +450,7 @@ func TestPermissionWaitDoesNotCountTowardTurnElapsed(t *testing.T) {
 func TestPermissionPromptAllowWritesFileAndRecordsDecision(t *testing.T) {
 	store := testSessionStore(t)
 	root := t.TempDir()
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		writeFileToolScript("call_write", "notes.txt", "hello"),
 		textScript("write allowed"),
 	}}
@@ -496,7 +496,7 @@ func TestPermissionPromptAlwaysPersistsGrantAndSkipsLaterPrompt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		writeFileToolScript("call_first", "notes.txt", "first"),
 		textScript("first write"),
 		writeFileToolScript("call_second", "notes.txt", "second"),
@@ -612,7 +612,7 @@ func submitAndDrivePermissionRun(t *testing.T, m model, prompt string, key strin
 	return next
 }
 
-func newPermissionTestModel(root string, provider qgruntime.Provider, registry *tools.Registry, store *sessions.Store, grantStore *sandbox.GrantStore, runtimeMessages chan<- tea.Msg) model {
+func newPermissionTestModel(root string, provider sakuraruntime.Provider, registry *tools.Registry, store *sessions.Store, grantStore *sandbox.GrantStore, runtimeMessages chan<- tea.Msg) model {
 	engineOptions := sandbox.EngineOptions{
 		WorkspaceRoot: root,
 		Policy:        promptWritePolicy(),
@@ -645,19 +645,19 @@ func promptWritePolicy() sandbox.Policy {
 	return policy
 }
 
-func writeFileToolScript(callID string, path string, content string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: "write_file"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: `{"path":` + jsonString(path) + `,"content":` + jsonString(content) + `,"overwrite":true}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: callID},
-		{Type: qgruntime.StreamEventDone},
+func writeFileToolScript(callID string, path string, content string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: callID, ToolName: "write_file"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: callID, ArgumentsFragment: `{"path":` + jsonString(path) + `,"content":` + jsonString(content) + `,"overwrite":true}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: callID},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
-func textScript(text string) []qgruntime.StreamEvent {
-	return []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: text},
-		{Type: qgruntime.StreamEventDone},
+func textScript(text string) []sakuraruntime.StreamEvent {
+	return []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: text},
+		{Type: sakuraruntime.StreamEventDone},
 	}
 }
 
@@ -715,7 +715,7 @@ func TestResumeCommandHydratesSessionTranscript(t *testing.T) {
 		t.Fatalf("Create returned error: %v", err)
 	}
 	appendTestEvent(t, store, session.SessionID, sessions.EventMessage, map[string]any{"role": "user", "content": "previous request"})
-	appendTestEvent(t, store, session.SessionID, sessions.EventToolCall, map[string]any{"id": "call_1", "name": "grep", "arguments": `{"pattern":"QG"}`})
+	appendTestEvent(t, store, session.SessionID, sessions.EventToolCall, map[string]any{"id": "call_1", "name": "grep", "arguments": `{"pattern":"Sakura"}`})
 	appendTestEvent(t, store, session.SessionID, sessions.EventPermissionDecision, map[string]any{
 		"toolCallId":     "call_1",
 		"name":           "grep",
@@ -740,13 +740,13 @@ func TestResumeCommandHydratesSessionTranscript(t *testing.T) {
 	if cmd != nil {
 		t.Fatal("expected /resume to hydrate synchronously")
 	}
-	for _, want := range []string{"Sessão do QG retomada", session.SessionID, "previous request", "tool call: grep", "permission: grep allow", "tool result: grep error matches", "previous answer", "old error"} {
+	for _, want := range []string{"Sessão do Sakura retomada", session.SessionID, "previous request", "tool call: grep", "permission: grep allow", "tool result: grep error matches", "previous answer", "old error"} {
 		if !transcriptContains(next.transcript, want) {
 			t.Fatalf("expected resumed transcript to contain %q, got %#v", want, next.transcript)
 		}
 	}
 	toolCall, ok := findTranscriptRow(next.transcript, rowToolCall)
-	if !ok || toolCall.tool != "grep" || toolCall.detail != "QG" {
+	if !ok || toolCall.tool != "grep" || toolCall.detail != "Sakura" {
 		t.Fatalf("expected hydrated tool call metadata, got ok=%v row=%#v", ok, toolCall)
 	}
 	permissionRow, ok := findTranscriptRow(next.transcript, rowPermission)
@@ -760,7 +760,7 @@ func TestResumeCommandHydratesSessionTranscript(t *testing.T) {
 	if !ok || toolResult.tool != "grep" || toolResult.status != tools.StatusError || toolResult.detail != "matches" {
 		t.Fatalf("expected hydrated tool result metadata, got ok=%v row=%#v", ok, toolResult)
 	}
-	if transcriptContains(next.transcript, "qg exec --resume") {
+	if transcriptContains(next.transcript, "sakura exec --resume") {
 		t.Fatalf("resume should not show headless-only guidance after hydration, got %#v", next.transcript)
 	}
 }
@@ -885,9 +885,9 @@ func TestResumeLatestHydratesNewestSession(t *testing.T) {
 
 func TestEscCancelRecordsSessionError(t *testing.T) {
 	store := testSessionStore(t)
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "ignored"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "ignored"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	m := newModel(context.Background(), Options{
 		Provider:     provider,
@@ -934,7 +934,7 @@ func TestCancelledRunFlushesCheckpointSessionEvents(t *testing.T) {
 	store := testSessionStore(t)
 	root := t.TempDir()
 	writeTestFile(t, root, "notes.txt", "before")
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		writeFileToolScript("call_write", "notes.txt", "after"),
 		textScript("never reached"),
 	}}
@@ -1000,7 +1000,7 @@ func TestCtrlCCancelsAndFlushesCheckpointSessionEvents(t *testing.T) {
 	store := testSessionStore(t)
 	root := t.TempDir()
 	writeTestFile(t, root, "notes.txt", "before")
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		writeFileToolScript("call_write", "notes.txt", "after"),
 		textScript("never reached"),
 	}}
@@ -1084,9 +1084,9 @@ func TestResumedPromptIncludesSessionContext(t *testing.T) {
 	}
 	appendTestEvent(t, store, session.SessionID, sessions.EventMessage, map[string]any{"role": "user", "content": "previous request"})
 	appendTestEvent(t, store, session.SessionID, sessions.EventMessage, map[string]any{"role": "assistant", "content": "previous answer"})
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "continued"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "continued"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}}
 	m := newModel(context.Background(), Options{
 		Provider:     provider,
@@ -1116,7 +1116,7 @@ func TestResumedPromptIncludesSessionContext(t *testing.T) {
 	if last.Content != "continue" {
 		t.Fatalf("expected clean resumed prompt %q, got %q", "continue", last.Content)
 	}
-	for _, banned := range []string{"Continuing QG session", "Previous session context"} {
+	for _, banned := range []string{"Continuing Sakura session", "Previous session context"} {
 		for _, message := range messages {
 			if strings.Contains(message.Content, banned) {
 				t.Fatalf("reconstructed turn must not use the textual summary, found %q", banned)
@@ -1173,7 +1173,7 @@ func TestResumeCommandReportsMissingSession(t *testing.T) {
 	updated, _ := m.Update(testKey(tea.KeyEnter))
 	next := updated.(model)
 
-	if !transcriptContains(next.transcript, "sessão do qg não encontrada: missing_session") {
+	if !transcriptContains(next.transcript, "sessão do sakura não encontrada: missing_session") {
 		t.Fatalf("expected missing session error, got %#v", next.transcript)
 	}
 }

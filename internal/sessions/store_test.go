@@ -19,7 +19,7 @@ func TestStoreCreatesAppendsListsAndReadsEvents(t *testing.T) {
 	store := NewStore(StoreOptions{RootDir: t.TempDir(), Now: now})
 
 	session, err := store.Create(CreateInput{
-		SessionID: "qg_test_1",
+		SessionID: "sakura_test_1",
 		Title:     "First run",
 		Cwd:       "/repo",
 		ModelID:   "gpt-4.1",
@@ -47,7 +47,7 @@ func TestStoreCreatesAppendsListsAndReadsEvents(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AppendEvent returned error: %v", err)
 	}
-	if event.ID != "qg_test_1:1" || event.Sequence != 1 {
+	if event.ID != "sakura_test_1:1" || event.Sequence != 1 {
 		t.Fatalf("unexpected event identity: %#v", event)
 	}
 
@@ -88,7 +88,7 @@ func TestStoreCreatesAppendsListsAndReadsEvents(t *testing.T) {
 
 func TestReadEventsToleratesTornTail(t *testing.T) {
 	store := NewStore(StoreOptions{RootDir: t.TempDir(), Now: fixedClock("2026-06-04T10:00:00Z")})
-	session, err := store.Create(CreateInput{SessionID: "qg_torn_1", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	session, err := store.Create(CreateInput{SessionID: "sakura_torn_1", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestReadEventsToleratesTornTail(t *testing.T) {
 
 func TestReadEventsFailsOnMidFileCorruption(t *testing.T) {
 	store := NewStore(StoreOptions{RootDir: t.TempDir(), Now: fixedClock("2026-06-04T10:00:00Z")})
-	session, err := store.Create(CreateInput{SessionID: "qg_corrupt_1", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
+	session, err := store.Create(CreateInput{SessionID: "sakura_corrupt_1", Title: "t", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -315,7 +315,7 @@ func TestStoreRejectsNegativeSessionDepth(t *testing.T) {
 
 	_, err := store.Create(CreateInput{SessionID: "bad_depth", Depth: -1})
 
-	if err == nil || !strings.Contains(err.Error(), "invalid qg session depth") {
+	if err == nil || !strings.Contains(err.Error(), "invalid sakura session depth") {
 		t.Fatalf("expected invalid depth error, got %v", err)
 	}
 }
@@ -430,10 +430,10 @@ func TestListAndLatestResumableExcludeSubRuns(t *testing.T) {
 
 func TestDefaultRootHonorsXDGDataHome(t *testing.T) {
 	got := DefaultRoot(map[string]string{
-		"XDG_DATA_HOME": "/tmp/qg-data",
+		"XDG_DATA_HOME": "/tmp/sakura-data",
 		"HOME":          "/tmp/home",
 	})
-	want := filepath.Join("/tmp/qg-data", "qg", "sessions")
+	want := filepath.Join("/tmp/sakura-data", "sakura", "sessions")
 	if got != want {
 		t.Fatalf("DefaultRoot = %q, want %q", got, want)
 	}
@@ -569,7 +569,7 @@ func TestPrepareExecSessionResolvesResumeAndFork(t *testing.T) {
 	if got := FormatExecPrompt("continue", prepared); got == "continue" || !strings.Contains(got, "previous answer") {
 		t.Fatalf("expected session context in prompt, got %q", got)
 	}
-	if _, err := PrepareExec(PrepareExecOptions{Store: store, Resume: "newer-side"}); err == nil || !strings.Contains(err.Error(), "QG session is not resumable: newer-side") {
+	if _, err := PrepareExec(PrepareExecOptions{Store: store, Resume: "newer-side"}); err == nil || !strings.Contains(err.Error(), "Sakura session is not resumable: newer-side") {
 		t.Fatalf("explicit side-session resume error = %v, want non-resumable rejection", err)
 	}
 
@@ -783,7 +783,7 @@ func TestRecordSpecUpdatesMetadataAndAppendsEvents(t *testing.T) {
 
 	updated, event, err := store.RecordSpec(session.SessionID, RecordSpecInput{
 		SpecID:       "2026-06-08-spec-mode",
-		SpecFilePath: "/repo/.qg/specs/2026-06-08-spec-mode.md",
+		SpecFilePath: "/repo/.sakura/specs/2026-06-08-spec-mode.md",
 		SpecStatus:   SpecStatusDraft,
 	})
 
@@ -846,7 +846,7 @@ func TestEnsureSpecImplementationReusesExistingPromptSession(t *testing.T) {
 		ModelID:             draft.ModelID,
 		Provider:            draft.Provider,
 		SpecID:              draft.SpecID,
-		SpecFilePath:        "/repo/.qg/specs/2026-06-08-spec.md",
+		SpecFilePath:        "/repo/.sakura/specs/2026-06-08-spec.md",
 		SpecDraftModelID:    "gpt-5",
 		SpecDraftReasoning:  "high",
 		SpecUserComment:     "ship it",

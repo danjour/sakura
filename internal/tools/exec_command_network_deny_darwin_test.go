@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/execution"
+	"sakura/internal/sandbox"
 )
 
 func TestExecCommandNetworkDenialPromptsRetry(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/i18n"
+	"sakura/internal/sandbox"
 )
 
 func TestMain(m *testing.M) {
@@ -17,10 +17,10 @@ func TestMain(m *testing.M) {
 			os.Exit(sandbox.RunWindowsSandboxSetup(os.Args[2:], os.Stderr))
 		}
 	}
-	if err := os.Setenv("QG_CRED_STORAGE", "file"); err != nil {
+	if err := os.Setenv("SAKURA_CRED_STORAGE", "file"); err != nil {
 		panic(err)
 	}
-	if err := os.Setenv("QG_LANG", "pt"); err != nil {
+	if err := os.Setenv("SAKURA_LANG", "pt"); err != nil {
 		panic(err)
 	}
 	i18n.SetLanguage(i18n.PTBR)

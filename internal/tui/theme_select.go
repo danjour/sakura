@@ -3,8 +3,8 @@ package tui
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
 )
 
 type themeMode string
@@ -65,16 +65,9 @@ func ValidThemeArg(s string) bool {
 	return validThemeMode(s)
 }
 
-func ApplyUpdatePromptTheme(flagTheme, savedTheme, qgThemeEnv string) themeMode {
-	mode := resolveThemeMode(flagTheme, strings.TrimSpace(qgThemeEnv), savedTheme)
-	applyTheme(mode, true)
-	updatePromptThemeMode = mode
-	return mode
-}
-
 func applyTheme(mode themeMode, terminalDark bool) themeMode {
 	resolved, theme := themeForMode(mode, terminalDark)
-	qgTheme = theme
+	sakuraTheme = theme
 	themeRevision++
 	rebuildStreamingFadePalette()
 	clearWorkingLabelCache()

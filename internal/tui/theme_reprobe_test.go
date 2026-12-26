@@ -27,22 +27,22 @@ func TestThemeAutoAliasUsesSystemWithoutBackgroundProbe(t *testing.T) {
 }
 
 func TestSystemThemeReprobesAccentWithoutPaintingCanvas(t *testing.T) {
-	previous := qgTheme
-	t.Cleanup(func() { qgTheme = previous })
+	previous := sakuraTheme
+	t.Cleanup(func() { sakuraTheme = previous })
 	m := newModel(context.Background(), Options{Theme: "system"})
 	for _, tc := range []struct {
 		background color.Color
 		accent     string
 	}{
-		{color.White, "#54700a"},
-		{color.Black, "#b7fe60"},
+		{color.White, "#a0365a"},
+		{color.Black, "#e8a0b4"},
 	} {
 		updated, _ := m.Update(tea.BackgroundColorMsg{Color: tc.background})
 		m = updated.(model)
-		if got := colorHex(t, qgTheme.accentColor); got != tc.accent {
+		if got := colorHex(t, sakuraTheme.accentColor); got != tc.accent {
 			t.Fatalf("system accent after background update = %q, want %q", got, tc.accent)
 		}
-		if _, ok := qgTheme.bgPanel.(lipgloss.NoColor); !ok {
+		if _, ok := sakuraTheme.bgPanel.(lipgloss.NoColor); !ok {
 			t.Fatal("system background update must not paint panel")
 		}
 		if view := m.View(); view.BackgroundColor != nil || view.ForegroundColor != nil {

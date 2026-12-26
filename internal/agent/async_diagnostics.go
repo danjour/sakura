@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lsp"
+	"sakura/internal/lsp"
 )
 
 var asyncDiagnosticsDrainTimeout = 3 * time.Second

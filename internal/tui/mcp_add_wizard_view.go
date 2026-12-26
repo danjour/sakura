@@ -5,8 +5,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
 )
 
 func (m model) mcpAddWizardOverlay(width int) string {
@@ -23,11 +23,11 @@ func (wizard *mcpAddWizardState) render(width int) string {
 	overlayWidth := mcpAddWizardOverlayWidth(width)
 	innerWidth := maxInt(20, overlayWidth-4)
 	lines := []string{
-		qgTheme.faint.Render(mcpAddWizardStepLine(wizard.step)),
-		qgTheme.line.Render(strings.Repeat("-", innerWidth)),
+		sakuraTheme.faint.Render(mcpAddWizardStepLine(wizard.step)),
+		sakuraTheme.line.Render(strings.Repeat("-", innerWidth)),
 	}
 	if wizard.err != "" {
-		lines = append(lines, qgTheme.red.Render(i18n.T("tui.mcp.wizard.error", wizard.err)), "")
+		lines = append(lines, sakuraTheme.red.Render(i18n.T("tui.mcp.wizard.error", wizard.err)), "")
 	}
 	switch wizard.step {
 	case mcpAddWizardStepName:
@@ -44,37 +44,37 @@ func (wizard *mcpAddWizardState) render(width int) string {
 		lines = append(lines, wizard.renderResultStep(innerWidth)...)
 	}
 	lines = append(lines,
-		qgTheme.line.Render(strings.Repeat("-", innerWidth)),
-		qgTheme.faint.Render(wizard.footer()),
+		sakuraTheme.line.Render(strings.Repeat("-", innerWidth)),
+		sakuraTheme.faint.Render(wizard.footer()),
 	)
-	block := styledBlockFillTitle(overlayWidth, i18n.T("tui.mcp.wizard.title"), lines, qgTheme.lineStrong, lipgloss.NewStyle())
+	block := styledBlockFillTitle(overlayWidth, i18n.T("tui.mcp.wizard.title"), lines, sakuraTheme.lineStrong, lipgloss.NewStyle())
 	return centerRenderedBlock(block, width)
 }
 
 func (wizard *mcpAddWizardState) renderNameStep(width int) []string {
 	value := displayValue(strings.TrimSpace(wizard.serverName), i18n.T("tui.mcp.wizard.step.name.prompt"))
 	return []string{
-		qgTheme.accent.Render(i18n.T("tui.mcp.wizard.step.name.label")),
-		fitStyledLine(qgTheme.ink.Render("> "+value), width),
-		qgTheme.faint.Render(i18n.T("tui.mcp.wizard.step.name.default", mcpAddWizardTypeLabel(mcpAddWizardTypes[clampInt(wizard.selectedType, 0, len(mcpAddWizardTypes)-1)].ID))),
-		qgTheme.faint.Render(i18n.T("tui.mcp.wizard.step.name.hint")),
+		sakuraTheme.accent.Render(i18n.T("tui.mcp.wizard.step.name.label")),
+		fitStyledLine(sakuraTheme.ink.Render("> "+value), width),
+		sakuraTheme.faint.Render(i18n.T("tui.mcp.wizard.step.name.default", mcpAddWizardTypeLabel(mcpAddWizardTypes[clampInt(wizard.selectedType, 0, len(mcpAddWizardTypes)-1)].ID))),
+		sakuraTheme.faint.Render(i18n.T("tui.mcp.wizard.step.name.hint")),
 	}
 }
 
 func (wizard *mcpAddWizardState) renderTypeStep(width int) []string {
-	lines := []string{qgTheme.accent.Render(i18n.T("tui.mcp.wizard.step.type.label"))}
+	lines := []string{sakuraTheme.accent.Render(i18n.T("tui.mcp.wizard.step.type.label"))}
 	for index, item := range mcpAddWizardTypes {
 		marker := "  "
 		surface := transparentSurface
 		if index == wizard.selectedType {
 			marker = "> "
-			surface = qgTheme.onSel
+			surface = sakuraTheme.onSel
 		}
 		line := marker + mcpAddWizardTypeLabel(item.ID)
 		if meta := mcpAddWizardTypeMeta(item.ID); meta != "" {
 			line += "  " + meta
 		}
-		lines = append(lines, fillPaletteLine(surface(qgTheme.ink).Render(line), width, surface))
+		lines = append(lines, fillPaletteLine(surface(sakuraTheme.ink).Render(line), width, surface))
 	}
 	return lines
 }
@@ -88,47 +88,47 @@ func (wizard *mcpAddWizardState) renderEndpointStep(width int) []string {
 	}
 	value := displayValue(strings.TrimSpace(wizard.endpoint), placeholder)
 	return []string{
-		qgTheme.accent.Render(title),
-		fitStyledLine(qgTheme.ink.Render("> "+value), width),
+		sakuraTheme.accent.Render(title),
+		fitStyledLine(sakuraTheme.ink.Render("> "+value), width),
 	}
 }
 
 func (wizard *mcpAddWizardState) renderHeaderStep(width int) []string {
 	value := displayValue(strings.TrimSpace(wizard.headerInput), i18n.T("tui.mcp.wizard.step.header.prompt"))
 	return []string{
-		qgTheme.accent.Render(i18n.T("tui.mcp.wizard.step.header.label")),
-		fitStyledLine(qgTheme.ink.Render("> "+redaction.RedactString(value, redaction.Options{})), width),
-		qgTheme.faint.Render(i18n.T("tui.mcp.wizard.step.header.hint")),
+		sakuraTheme.accent.Render(i18n.T("tui.mcp.wizard.step.header.label")),
+		fitStyledLine(sakuraTheme.ink.Render("> "+redaction.RedactString(value, redaction.Options{})), width),
+		sakuraTheme.faint.Render(i18n.T("tui.mcp.wizard.step.header.hint")),
 	}
 }
 
 func (wizard *mcpAddWizardState) renderConfirmStep(width int) []string {
 	lines := []string{
-		qgTheme.accent.Render(i18n.T("tui.mcp.wizard.step.confirm.label")),
-		i18n.T("tui.mcp.wizard.step.confirm.server", qgTheme.ink.Render(wizard.serverName)),
-		i18n.T("tui.mcp.wizard.step.confirm.type", qgTheme.ink.Render(strings.ToUpper(wizard.serverType))),
+		sakuraTheme.accent.Render(i18n.T("tui.mcp.wizard.step.confirm.label")),
+		i18n.T("tui.mcp.wizard.step.confirm.server", sakuraTheme.ink.Render(wizard.serverName)),
+		i18n.T("tui.mcp.wizard.step.confirm.type", sakuraTheme.ink.Render(strings.ToUpper(wizard.serverType))),
 	}
 	if source := strings.TrimSpace(wizard.sourceLabel); source != "" {
-		lines = append(lines, i18n.T("tui.mcp.wizard.step.confirm.source", qgTheme.ink.Render(source)))
+		lines = append(lines, i18n.T("tui.mcp.wizard.step.confirm.source", sakuraTheme.ink.Render(source)))
 	}
 	if sourceURL := strings.TrimSpace(wizard.sourceURL); sourceURL != "" {
-		lines = append(lines, "docs: "+qgTheme.ink.Render(redactMCPWizardDisplayValue(sourceURL)))
+		lines = append(lines, "docs: "+sakuraTheme.ink.Render(redactMCPWizardDisplayValue(sourceURL)))
 	}
 	if wizard.isRemote() {
-		lines = append(lines, "url: "+qgTheme.ink.Render(redactMCPWizardDisplayValue(wizard.endpoint)))
+		lines = append(lines, "url: "+sakuraTheme.ink.Render(redactMCPWizardDisplayValue(wizard.endpoint)))
 		if wizard.headerKey != "" {
-			lines = append(lines, i18n.T("tui.mcp.wizard.step.confirm.header", qgTheme.ink.Render(wizard.headerKey+"=[REDACTED]")))
+			lines = append(lines, i18n.T("tui.mcp.wizard.step.confirm.header", sakuraTheme.ink.Render(wizard.headerKey+"=[REDACTED]")))
 		}
 	} else {
-		lines = append(lines, i18n.T("tui.mcp.wizard.step.confirm.command", qgTheme.ink.Render(redactMCPWizardCommand(wizard.endpoint))))
+		lines = append(lines, i18n.T("tui.mcp.wizard.step.confirm.command", sakuraTheme.ink.Render(redactMCPWizardCommand(wizard.endpoint))))
 	}
 	if len(wizard.prerequisites) > 0 {
-		lines = append(lines, "", qgTheme.accent.Render(i18n.T("tui.mcp.wizard.step.confirm.prereqs")))
+		lines = append(lines, "", sakuraTheme.accent.Render(i18n.T("tui.mcp.wizard.step.confirm.prereqs")))
 		for _, item := range wizard.prerequisites {
-			lines = append(lines, "  - "+qgTheme.ink.Render(item))
+			lines = append(lines, "  - "+sakuraTheme.ink.Render(item))
 		}
 	}
-	lines = append(lines, "", qgTheme.faint.Render(i18n.T("tui.mcp.wizard.step.confirm.footer")))
+	lines = append(lines, "", sakuraTheme.faint.Render(i18n.T("tui.mcp.wizard.step.confirm.footer")))
 	for index, line := range lines {
 		lines[index] = fitStyledLine(line, width)
 	}
@@ -149,15 +149,15 @@ func (wizard *mcpAddWizardState) renderResultStep(width int) []string {
 		transport = mcpAddWizardTypeLabel("sse")
 	}
 	lines := []string{
-		qgTheme.accent.Render(title),
-		qgTheme.ink.Bold(true).Render(displayValue(wizard.serverName, i18n.T("tui.mcp.noName"))) + "  " + qgTheme.faint.Render(state),
-		qgTheme.faint.Render(transport),
+		sakuraTheme.accent.Render(title),
+		sakuraTheme.ink.Bold(true).Render(displayValue(wizard.serverName, i18n.T("tui.mcp.noName"))) + "  " + sakuraTheme.faint.Render(state),
+		sakuraTheme.faint.Render(transport),
 	}
 	if result.Message != "" {
-		lines = append(lines, fitStyledLine(qgTheme.red.Render(result.Message), width))
+		lines = append(lines, fitStyledLine(sakuraTheme.red.Render(result.Message), width))
 	}
 	if !result.Saved {
-		lines = append(lines, qgTheme.faint.Render(i18n.T("tui.mcp.wizard.result.noneSaved")))
+		lines = append(lines, sakuraTheme.faint.Render(i18n.T("tui.mcp.wizard.result.noneSaved")))
 	} else {
 		lines = append(lines, i18n.T("tui.mcp.wizard.result.toolsFound", maxInt(0, result.ToolCount)))
 	}

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lsp"
+	"sakura/internal/lsp"
 )
 
 const fileDiagnosticsTimeout = 10 * time.Second

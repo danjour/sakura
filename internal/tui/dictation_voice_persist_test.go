@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
+	"sakura/internal/config"
+	"sakura/internal/dictation"
 )
 
 func voicePersistFactory(config.STTConfig, bool) (Transcriber, bool, error) {

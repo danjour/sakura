@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/repoinfo"
+	"sakura/internal/repoinfo"
 )
 
 func TestParseRepoInfoArgs(t *testing.T) {

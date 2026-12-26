@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testrunner"
+	"sakura/internal/redaction"
+	"sakura/internal/testrunner"
 )
 
 type Status string

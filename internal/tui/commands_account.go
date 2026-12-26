@@ -13,15 +13,15 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/accountswitch"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agentaccounts"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/accountswitch"
+	"sakura/internal/agentaccounts"
+	"sakura/internal/config"
+	"sakura/internal/execution"
+	"sakura/internal/i18n"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providers"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/redaction"
 )
 
 const accountAddValue = "__add__"
@@ -889,30 +889,30 @@ func (m model) accountLoginPanelView(width int) string {
 	}
 	innerWidth := maxInt(1, overlayWidth-4)
 	lines := []string{}
-	lines = append(lines, qgTheme.accent.Render(m.spinnerGlyph())+" "+qgTheme.ink.Render(i18n.T("tui.final.account.browserOpened")))
+	lines = append(lines, sakuraTheme.accent.Render(m.spinnerGlyph())+" "+sakuraTheme.ink.Render(i18n.T("tui.final.account.browserOpened")))
 	if pending.url != "" {
-		lines = append(lines, "", qgTheme.muted.Render(i18n.T("tui.final.account.linkFallback")))
+		lines = append(lines, "", sakuraTheme.muted.Render(i18n.T("tui.final.account.linkFallback")))
 		for _, line := range wrapPlainText(pending.url, innerWidth) {
-			lines = append(lines, qgTheme.accent.Render(line))
+			lines = append(lines, sakuraTheme.accent.Render(line))
 		}
 	}
 	if pending.lastLine != "" {
 		lines = append(lines, "")
 		for _, line := range wrapPlainText(pending.lastLine, innerWidth) {
-			lines = append(lines, qgTheme.muted.Render(line))
+			lines = append(lines, sakuraTheme.muted.Render(line))
 		}
 	}
 	if pending.hasCode {
-		lines = append(lines, "", qgTheme.muted.Render(i18n.T("tui.final.account.codeHint")))
+		lines = append(lines, "", sakuraTheme.muted.Render(i18n.T("tui.final.account.codeHint")))
 		code := pending.code
 		if code == "" {
 			code = " "
 		}
-		lines = append(lines, qgTheme.ink.Render("> "+code))
+		lines = append(lines, sakuraTheme.ink.Render("> "+code))
 	}
-	lines = append(lines, qgTheme.line.Render(strings.Repeat("─", innerWidth)), qgTheme.faint.Render(i18n.T("tui.final.account.loginFooter")))
+	lines = append(lines, sakuraTheme.line.Render(strings.Repeat("─", innerWidth)), sakuraTheme.faint.Render(i18n.T("tui.final.account.loginFooter")))
 	title := i18n.T("tui.final.account.connectingTitle", displayValue(pending.account.Name, pending.account.ID), pending.providerName)
-	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, title, lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 }
 
 func (m model) openAccountNamePromptFor(catalogID string) model {
@@ -1040,10 +1040,10 @@ func (m model) accountNamePromptView(width int) string {
 		footer = i18n.T("tui.final.account.renameFooter")
 	}
 	lines := append(strings.Split(line, "\n"),
-		qgTheme.line.Render(strings.Repeat("─", innerWidth)),
-		qgTheme.faint.Render(footer),
+		sakuraTheme.line.Render(strings.Repeat("─", innerWidth)),
+		sakuraTheme.faint.Render(footer),
 	)
-	return styledBlockFillTitle(width, title, lines, qgTheme.lineStrong, lipgloss.NewStyle())
+	return styledBlockFillTitle(width, title, lines, sakuraTheme.lineStrong, lipgloss.NewStyle())
 }
 
 func (m model) handleAccountPickerKey(msg tea.KeyMsg) (model, tea.Cmd, bool) {

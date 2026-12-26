@@ -13,8 +13,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/config"
+	"sakura/internal/workspacetrust"
 )
 
 func isolateAPIKeyUserEnv(t *testing.T) {
@@ -39,7 +39,7 @@ func isolateAPIKeyUserEnv(t *testing.T) {
 
 func requireAPIKeyDeprecationWarning(t *testing.T, output string) {
 	t.Helper()
-	for _, want := range []string{"--api-key", "histórico", "lista de processos", "QG_API_KEY", "--api-key-stdin"} {
+	for _, want := range []string{"--api-key", "histórico", "lista de processos", "--api-key-stdin"} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("output = %q, want deprecation warning containing %q", output, want)
 		}
@@ -65,12 +65,12 @@ func requireNoSecretInOutput(t *testing.T, secret string, outputs ...string) {
 func setupAPIKeyTestDeps(t *testing.T, stdin io.Reader) (appDeps, string) {
 	t.Helper()
 	isolateAPIKeyUserEnv(t)
-	t.Setenv("QG_CRED_STORAGE", "encrypted-file")
+	t.Setenv("SAKURA_CRED_STORAGE", "encrypted-file")
 	configPath := filepath.Join(t.TempDir(), "config.json")
 	deps := appDeps{
 		stdin:          stdin,
 		userConfigPath: func() (string, error) { return configPath, nil },
-		validateLoginKey: func(context.Context, string) error {
+		validateEndpointKey: func(context.Context, string, string) error {
 			return nil
 		},
 	}
@@ -82,8 +82,8 @@ func TestLoginAPIKeyFlagWarnsAboutArgvExposure(t *testing.T) {
 		name string
 		args []string
 	}{
-		{"separate value", []string{"login", "--api-key", "sk-login-argv-secret"}},
-		{"inline value", []string{"login", "--api-key=sk-login-argv-secret"}},
+		{"separate value", []string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw", "--api-key", "sk-login-argv-secret"}},
+		{"inline value", []string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw", "--api-key=sk-login-argv-secret"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			deps, _ := setupAPIKeyTestDeps(t, strings.NewReader(""))
@@ -111,12 +111,12 @@ func TestLoginAPIKeyStdin(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			deps, _ := setupAPIKeyTestDeps(t, strings.NewReader(test.input))
 			validated := ""
-			deps.validateLoginKey = func(_ context.Context, key string) error {
+			deps.validateEndpointKey = func(_ context.Context, _, key string) error {
 				validated = key
 				return nil
 			}
 			var stdout, stderr bytes.Buffer
-			exitCode := runWithDeps([]string{"login", "--api-key-stdin"}, &stdout, &stderr, deps)
+			exitCode := runWithDeps([]string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw", "--api-key-stdin"}, &stdout, &stderr, deps)
 			if exitCode != exitSuccess {
 				t.Fatalf("exit = %d, want success: %s", exitCode, stderr.String())
 			}
@@ -132,12 +132,12 @@ func TestLoginAPIKeyStdin(t *testing.T) {
 func TestLoginAPIKeyStdinEmptyIsClearUsageError(t *testing.T) {
 	deps, _ := setupAPIKeyTestDeps(t, strings.NewReader(" \r\n"))
 	called := false
-	deps.validateLoginKey = func(context.Context, string) error {
+	deps.validateEndpointKey = func(context.Context, string, string) error {
 		called = true
 		return nil
 	}
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"login", "--api-key-stdin"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw", "--api-key-stdin"}, &stdout, &stderr, deps)
 	if exitCode != exitUsage {
 		t.Fatalf("exit = %d, want usage: %s", exitCode, stderr.String())
 	}
@@ -152,11 +152,11 @@ func TestLoginAPIKeyStdinEmptyIsClearUsageError(t *testing.T) {
 func TestLoginAPIKeyStdinValidationErrorDoesNotLeakKey(t *testing.T) {
 	secret := "sk-login-stdin-redacted"
 	deps, _ := setupAPIKeyTestDeps(t, strings.NewReader(secret+"\n"))
-	deps.validateLoginKey = func(_ context.Context, key string) error {
+	deps.validateEndpointKey = func(_ context.Context, _, key string) error {
 		return errors.New("gateway rejected Bearer " + key)
 	}
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"login", "--api-key-stdin"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw", "--api-key-stdin"}, &stdout, &stderr, deps)
 	if exitCode != exitProvider {
 		t.Fatalf("exit = %d, want provider error: %s", exitCode, stderr.String())
 	}
@@ -167,7 +167,7 @@ func TestSetupAPIKeyFlagWarnsAboutArgvExposure(t *testing.T) {
 	deps, _ := setupAPIKeyTestDeps(t, strings.NewReader(""))
 	secret := "sk-setup-argv-secret"
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"setup", "qg", "--api-key", secret}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"setup", "openai", "--api-key", secret}, &stdout, &stderr, deps)
 	if exitCode != exitSuccess {
 		t.Fatalf("exit = %d, want success: %s", exitCode, stderr.String())
 	}
@@ -184,19 +184,18 @@ func TestSetupAPIKeyStdin(t *testing.T) {
 		{"without newline", "sk-setup-stdin-secret"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			deps, _ := setupAPIKeyTestDeps(t, strings.NewReader(test.input))
-			validated := ""
-			deps.validateLoginKey = func(_ context.Context, key string) error {
-				validated = key
-				return nil
-			}
+			deps, configPath := setupAPIKeyTestDeps(t, strings.NewReader(test.input))
 			var stdout, stderr bytes.Buffer
-			exitCode := runWithDeps([]string{"setup", "qg", "--api-key-stdin"}, &stdout, &stderr, deps)
+			exitCode := runWithDeps([]string{"setup", "openai", "--api-key-stdin"}, &stdout, &stderr, deps)
 			if exitCode != exitSuccess {
 				t.Fatalf("exit = %d, want success: %s", exitCode, stderr.String())
 			}
-			if validated != "sk-setup-stdin-secret" {
-				t.Fatalf("validator received %q, want stdin key", validated)
+			store, err := config.ProviderKeyStoreAt(filepath.Dir(configPath))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if key, _, _ := store.Get("openai"); key != "sk-setup-stdin-secret" {
+				t.Fatalf("stored key = %q, want stdin key", key)
 			}
 			requireNoAPIKeyDeprecationWarning(t, stderr.String())
 			requireNoSecretInOutput(t, "sk-setup-stdin-secret", stdout.String(), stderr.String())
@@ -207,12 +206,12 @@ func TestSetupAPIKeyStdin(t *testing.T) {
 func TestSetupAPIKeyStdinEmptyIsClearUsageError(t *testing.T) {
 	deps, configPath := setupAPIKeyTestDeps(t, strings.NewReader(""))
 	called := false
-	deps.validateLoginKey = func(context.Context, string) error {
+	deps.validateEndpointKey = func(context.Context, string, string) error {
 		called = true
 		return nil
 	}
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"setup", "qg", "--api-key-stdin"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"setup", "openai", "--api-key-stdin"}, &stdout, &stderr, deps)
 	if exitCode != exitUsage {
 		t.Fatalf("exit = %d, want usage: %s", exitCode, stderr.String())
 	}
@@ -230,7 +229,7 @@ func TestSetupAPIKeyStdinEmptyIsClearUsageError(t *testing.T) {
 func TestSetupAPIKeyEnvDoesNotWarn(t *testing.T) {
 	deps, _ := setupAPIKeyTestDeps(t, strings.NewReader(""))
 	var stdout, stderr bytes.Buffer
-	exitCode := runWithDeps([]string{"setup", "qg", "--api-key-env", "QG_API_KEY"}, &stdout, &stderr, deps)
+	exitCode := runWithDeps([]string{"setup", "openai", "--api-key-env", "SAKURA_API_KEY"}, &stdout, &stderr, deps)
 	if exitCode != exitSuccess {
 		t.Fatalf("exit = %d, want success: %s", exitCode, stderr.String())
 	}
@@ -268,7 +267,7 @@ func startExecAPIKeyServer(t *testing.T) (string, *execAPIKeyAuthCapture) {
 
 func writeExecAPIKeyProjectConfig(t *testing.T, root, baseURL string) {
 	t.Helper()
-	configDir := filepath.Join(root, ".qg")
+	configDir := filepath.Join(root, ".sakura")
 	if err := os.MkdirAll(configDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -360,8 +359,8 @@ func TestExecAPIKeyFromEnvironmentDoesNotWarn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	qgDir := filepath.Join(userConfigDir, "qg")
-	if err := os.MkdirAll(qgDir, 0o700); err != nil {
+	sakuraDir := filepath.Join(userConfigDir, "sakura")
+	if err := os.MkdirAll(sakuraDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	userConfig := `{
@@ -370,22 +369,22 @@ func TestExecAPIKeyFromEnvironmentDoesNotWarn(t *testing.T) {
 			"name": "local",
 			"provider_kind": "openai-compatible",
 			"base_url": "` + baseURL + `",
-			"api_key_env": "QG_API_KEY",
+			"api_key_env": "SAKURA_API_KEY",
 			"model": "local-model"
 		}]
 	}`
-	if err := os.WriteFile(filepath.Join(qgDir, "config.json"), []byte(userConfig), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(sakuraDir, "config.json"), []byte(userConfig), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
-	t.Setenv("QG_API_KEY", "sk-exec-env-secret")
+	t.Setenv("SAKURA_API_KEY", "sk-exec-env-secret")
 	var stdout, stderr bytes.Buffer
 	exitCode := runWithDeps([]string{"exec", "--cwd", root, "hello"}, &stdout, &stderr, appDeps{stdin: strings.NewReader("")})
 	if exitCode != exitSuccess {
 		t.Fatalf("exit = %d, want success: %s", exitCode, stderr.String())
 	}
 	if gotAuth.get() != "Bearer sk-exec-env-secret" {
-		t.Fatalf("Authorization = %q, want QG_API_KEY", gotAuth.get())
+		t.Fatalf("Authorization = %q, want SAKURA_API_KEY", gotAuth.get())
 	}
 	requireNoAPIKeyDeprecationWarning(t, stderr.String())
 	requireNoSecretInOutput(t, "sk-exec-env-secret", stdout.String(), stderr.String())
@@ -396,10 +395,9 @@ func TestAPIKeyStdinRejectsConflictingFlags(t *testing.T) {
 		name string
 		args []string
 	}{
-		{"login argv key", []string{"login", "--api-key", "sk-login-argv-secret", "--api-key-stdin"}},
-		{"login device", []string{"login", "--device", "--api-key-stdin"}},
+		{"login argv key", []string{"login", "--base-url", "https://gw.example.com/v1", "--name", "meu-gw", "--api-key", "sk-login-argv-secret", "--api-key-stdin"}},
 		{"login oauth", []string{"login", "--oauth", "custom", "--base-url", "https://provider.example/v1", "--api-key-stdin"}},
-		{"setup argv key", []string{"setup", "qg", "--api-key", "sk-setup-argv-secret", "--api-key-stdin"}},
+		{"setup argv key", []string{"setup", "openai", "--api-key", "sk-setup-argv-secret", "--api-key-stdin"}},
 		{"exec argv key", []string{"exec", "--api-key", "sk-exec-argv-secret", "--api-key-stdin", "hello"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -429,12 +427,12 @@ func TestAPIKeyHelpPrefersEnvironmentAndStdin(t *testing.T) {
 			t.Fatalf("%v exit = %d, want success: %s", args, exitCode, stderr.String())
 		}
 		out := stdout.String()
-		for _, want := range []string{"QG_API_KEY", "--api-key-stdin"} {
+		for _, want := range []string{"--api-key-stdin"} {
 			if !strings.Contains(out, want) {
 				t.Fatalf("%v help missing %q:\n%s", args, want, out)
 			}
 		}
-		if strings.Contains(out, "qg login [--api-key <key>]") || strings.Contains(out, "qg setup qg --api-key sk-...") {
+		if strings.Contains(out, "sakura login [--api-key <key>]") || strings.Contains(out, "sakura setup sakura --api-key sk-...") {
 			t.Fatalf("%v help still recommends an inline API key:\n%s", args, out)
 		}
 	}

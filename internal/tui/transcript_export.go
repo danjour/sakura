@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func (m model) lastAssistantAnswer() string {
@@ -34,7 +34,7 @@ func (m model) plainTranscriptText() string {
 		case rowUser:
 			prefix = "you: "
 		case rowAssistant:
-			prefix = "qg: "
+			prefix = "sakura: "
 		case rowSystem:
 			prefix = "· "
 		case rowError:
@@ -62,7 +62,7 @@ func (m model) handleExportCommand(args string) string {
 	path := strings.TrimSpace(args)
 	if path == "" {
 		stamp := m.now().Format("20060102-150405")
-		path = fmt.Sprintf("qg-transcript-%s.txt", stamp)
+		path = fmt.Sprintf("sakura-transcript-%s.txt", stamp)
 	}
 	if !filepath.IsAbs(path) && m.cwd != "" {
 		path = filepath.Join(m.cwd, path)

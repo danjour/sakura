@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 type commandKind int
@@ -31,7 +31,6 @@ const (
 	commandConfig
 	commandDebug
 	commandDoctor
-	commandLogout
 	commandPlan
 	commandSearch
 	commandResume
@@ -66,7 +65,6 @@ const (
 	commandAgora
 	commandVoice
 	commandSTTModel
-	commandGatos
 	commandUnknown
 	commandAutoCompact
 	commandGitHub
@@ -454,13 +452,6 @@ var commandDefinitions = []commandDefinition{
 		kind:           commandDoctor,
 	},
 	{
-		name:           "/logout",
-		usage:          "/logout",
-		group:          commandGroupRuntime,
-		descriptionKey: i18n.Key("tui.commands.logout.description"),
-		kind:           commandLogout,
-	},
-	{
 		name:           "/config",
 		usage:          "/config [recaps on|off]",
 		group:          commandGroupRuntime,
@@ -511,11 +502,6 @@ func parseCommand(input string) parsedCommand {
 
 	if strings.HasPrefix(trimmed, "/") {
 		name, args := splitCommand(trimmed)
-		if name == "/gatos" {
-			// Hidden easter egg: parsed here, never registered, so it stays
-			// out of /help and autocomplete.
-			return parsedCommand{kind: commandGatos, name: name, text: args}
-		}
 		command, ok := resolveCommand(name)
 		if ok {
 			return parsedCommand{kind: command.kind, name: command.name, text: args}

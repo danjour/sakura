@@ -10,7 +10,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envbool"
+	"sakura/internal/envbool"
 )
 
 func defaultReducedMotion() bool {
@@ -18,7 +18,7 @@ func defaultReducedMotion() bool {
 }
 
 func reducedMotionEnabled(env func(string) string, profile colorprofile.Profile) bool {
-	if envbool.Loose(env("QG_REDUCED_MOTION")) {
+	if envbool.Loose(env("SAKURA_REDUCED_MOTION")) {
 		return true
 	}
 	return profile == colorprofile.NoTTY
@@ -43,8 +43,8 @@ func init() {
 func rebuildStreamingFadePalette() {
 	streamingFadePalette = buildStreamingFadePalette(
 		streamingFadeSteps,
-		qgTheme.accentColor,
-		qgTheme.inkColor,
+		sakuraTheme.accentColor,
+		sakuraTheme.inkColor,
 	)
 }
 
@@ -137,7 +137,7 @@ func (m *model) resetStreamingFade() {
 func (m model) styleStreamingLine(line string, visualIndex, visualCount int) string {
 	if hasMarkdownDisplayControls(line) {
 		return streamMemoLine(true, line, func() string {
-			return styleAssistantMarkdownLine(line, qgTheme.ink)
+			return styleAssistantMarkdownLine(line, sakuraTheme.ink)
 		})
 	}
 	if strings.Contains(line, "\x1b") {
@@ -145,15 +145,15 @@ func (m model) styleStreamingLine(line string, visualIndex, visualCount int) str
 	}
 	if !m.fadeActive || m.lineAges == nil {
 		return streamMemoLine(false, line, func() string {
-			return qgTheme.ink.Render(line)
+			return sakuraTheme.ink.Render(line)
 		})
 	}
 	bornAt := streamingLineBornAt(visualIndex, visualCount, m.lineAges, m.lastStreamActivity)
 	now := m.now()
 	if bornAt.IsZero() || now.Sub(bornAt) >= streamingFadeDuration {
 		return streamMemoLine(false, line, func() string {
-			return qgTheme.ink.Render(line)
+			return sakuraTheme.ink.Render(line)
 		})
 	}
-	return ageDimLine(line, bornAt, now, qgTheme.ink)
+	return ageDimLine(line, bornAt, now, sakuraTheme.ink)
 }

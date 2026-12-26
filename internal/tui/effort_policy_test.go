@@ -5,26 +5,27 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"sakura/internal/gateway"
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/providers"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/testutil"
+	"sakura/internal/tools"
 )
 
 func effortPolicyProfile(modelID string) config.ProviderProfile {
-	return config.ProviderProfile{Name: "qg", CatalogID: "qg", ProviderKind: config.ProviderKindOpenAICompatible, BaseURL: "https://api.quebragalho.dev/v1", APIKey: "sk-test", Model: modelID}
+	return config.ProviderProfile{Name: "sakura", CatalogID: "sakura", ProviderKind: config.ProviderKindOpenAICompatible, BaseURL: gateway.BaseURL, APIKey: "sk-test", Model: modelID}
 }
 
 func TestPanelEffortsUseTheRegistryWhenDiscoveryIsSilent(t *testing.T) {
 	m := newModel(context.Background(), Options{ModelName: "deepseek-v4-pro", ProviderProfile: effortPolicyProfile("deepseek-v4-pro")})
-	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"qg": {{ID: "deepseek-v4-pro", Reasoning: true, Source: "live"}}}
+	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{"sakura": {{ID: "deepseek-v4-pro", Reasoning: true, Source: "live"}}}
 	want := []modelregistry.ReasoningEffort{modelregistry.ReasoningEffortLow, modelregistry.ReasoningEffortHigh, modelregistry.ReasoningEffortMax}
 	if got := m.panelReasoningEfforts(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("panel efforts = %#v, want %#v", got, want)
@@ -52,11 +53,11 @@ func TestInitialEffortHonorsAutoAndTheOfferedLevels(t *testing.T) {
 func TestModelSwitchKeepsALevelTheTargetOffers(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
 	m := newModel(context.Background(), Options{
-		ProviderName:    "qg",
+		ProviderName:    "sakura",
 		ModelName:       "muse-spark-1.3-contributor",
 		ProviderProfile: effortPolicyProfile("muse-spark-1.3-contributor"),
 		Provider:        &fakeProvider{},
-		NewProvider:     func(config.ProviderProfile) (qgruntime.Provider, error) { return &fakeProvider{}, nil },
+		NewProvider:     func(config.ProviderProfile) (sakuraruntime.Provider, error) { return &fakeProvider{}, nil },
 	})
 	m.reasoningEffort = modelregistry.ReasoningEffortMax
 	next, text, ok, err := m.handleModelCommandScope("kimi-k3", false)
@@ -70,7 +71,7 @@ func TestModelSwitchKeepsALevelTheTargetOffers(t *testing.T) {
 
 func effortHTTPModel(t *testing.T, store *sessions.Store, transport *testutil.ChatTransport, profile config.ProviderProfile, effort modelregistry.ReasoningEffort, keepFlagModel bool) model {
 	t.Helper()
-	build := func(p config.ProviderProfile) (qgruntime.Provider, error) {
+	build := func(p config.ProviderProfile) (sakuraruntime.Provider, error) {
 		return providers.New(p, providers.Options{HTTPClient: &http.Client{Transport: transport}})
 	}
 	provider, err := build(profile)
@@ -137,7 +138,7 @@ func (h *effortHarness) resume(savedModel string, saved modelregistry.ReasoningE
 }
 
 func discoverEfforts(m model, models ...providermodeldiscovery.Model) model {
-	updated, _ := m.Update(modelPickerModelsDiscoveredMsg{profile: "qg", models: models})
+	updated, _ := m.Update(modelPickerModelsDiscoveredMsg{profile: "sakura", models: models})
 	return updated.(model)
 }
 
@@ -282,8 +283,8 @@ func TestTUISendsTheReasoningEffortItShowsAndOffers(t *testing.T) {
 		{"resume with flag restores a model with fewer levels", func(h *effortHarness) {
 			h.turn(h.resume("glm-5.2", "low", "kimi-k3", "max", false), "minimal")
 		}},
-		{"non-qg profile with flag", func(h *effortHarness) { h.turn(h.boot(localProfile, "max"), "") }},
-		{"non-qg profile with a chosen level", func(h *effortHarness) {
+		{"non-sakura profile with flag", func(h *effortHarness) { h.turn(h.boot(localProfile, "max"), "") }},
+		{"non-sakura profile with a chosen level", func(h *effortHarness) {
 			m, _ := h.boot(localProfile, "").handleEffortCommand("max")
 			h.turn(m, "")
 		}},
@@ -370,7 +371,7 @@ func TestEffortSubstitutionIsAnnouncedOncePerChange(t *testing.T) {
 func TestAnExplicitEffortChoiceOutlivesTheRequestedOne(t *testing.T) {
 	m := newModel(context.Background(), Options{ModelName: "kimi-k3", ProviderProfile: effortPolicyProfile("kimi-k3"), ReasoningEffort: "max"})
 	m, _ = m.handleEffortCommand("low")
-	updated, _ := m.Update(modelPickerModelsDiscoveredMsg{profile: "qg", models: []providermodeldiscovery.Model{{ID: "kimi-k3", Reasoning: true, Source: "live"}}})
+	updated, _ := m.Update(modelPickerModelsDiscoveredMsg{profile: "sakura", models: []providermodeldiscovery.Model{{ID: "kimi-k3", Reasoning: true, Source: "live"}}})
 	if got := updated.(model).reasoningEffort; got != modelregistry.ReasoningEffortLow {
 		t.Fatalf("effort after discovery = %q, want the chosen low", got)
 	}
@@ -407,7 +408,7 @@ func TestControllerFreezesEffort(t *testing.T) {
 	h := effortHarness{t: t, transport: &testutil.ChatTransport{}}
 	m := discoverEfforts(h.boot(effortPolicyProfile("kimi-k3"), "max"), liveEffortModel("kimi-k3", "low", "max"))
 	c := newRunController(m, 1, t.Context(), "freeze", nil, tuiAgentRunOptions{})
-	m.modelPickerLiveByProvider["qg"] = []providermodeldiscovery.Model{liveEffortModel("kimi-k3", "low")}
+	m.modelPickerLiveByProvider["sakura"] = []providermodeldiscovery.Model{liveEffortModel("kimi-k3", "low")}
 	c.execute()
 	got, present := sentReasoningEffort(t, h.transport, "freeze")
 	t.Logf("reasoning_effort=%v present=%v", got, present)
@@ -416,7 +417,7 @@ func TestControllerFreezesEffort(t *testing.T) {
 	}
 }
 
-func TestGatewayWithoutCatalogOffersQGLevels(t *testing.T) {
+func TestGatewayWithoutCatalogOffersSakuraLevels(t *testing.T) {
 	h := effortHarness{t: t, transport: &testutil.ChatTransport{}}
 	p := effortPolicyProfile("live-only")
 	p.Name, p.CatalogID = "custom", ""
@@ -433,10 +434,10 @@ func TestPickerRestoresOnlyOnSwitch(t *testing.T) {
 			h := effortHarness{t: t, transport: &testutil.ChatTransport{}}
 			m := discoverEfforts(h.boot(effortPolicyProfile("kimi-k3"), "high"), liveEffortModel("kimi-k3", "high", "max"), liveEffortModel("glm-5.2", "low"))
 			m.userConfigPath = t.TempDir() + "/config.json"
-			if _, err := config.SetReasoningEffort(m.userConfigPath, "qg/"+target, "max"); err != nil {
+			if _, err := config.SetReasoningEffort(m.userConfigPath, "sakura/"+target, "max"); err != nil {
 				t.Fatal(err)
 			}
-			m, detail, switched, err := m.applyModelEffortSwitch("qg", target, "", false)
+			m, detail, switched, err := m.applyModelEffortSwitch("sakura", target, "", false)
 			if err != nil || !switched {
 				t.Fatalf("switch: %s %v", detail, err)
 			}
@@ -455,7 +456,7 @@ func TestChoosePickerAnnouncesEffortSubstitution(t *testing.T) {
 		h := effortHarness{t: t, transport: &testutil.ChatTransport{}}
 		m := discoverEfforts(h.boot(effortPolicyProfile("kimi-k3"), "high"), liveEffortModel("kimi-k3", "high", "max"), liveEffortModel("glm-5.2", "low"))
 		m.userConfigPath = t.TempDir() + "/config.json"
-		if _, err := config.SetReasoningEffort(m.userConfigPath, "qg/glm-5.2", "max"); err != nil {
+		if _, err := config.SetReasoningEffort(m.userConfigPath, "sakura/glm-5.2", "max"); err != nil {
 			t.Fatal(err)
 		}
 		m.picker = &commandPicker{kind: pickerModel, panel: panel, items: []pickerItem{{Value: "glm-5.2"}}}

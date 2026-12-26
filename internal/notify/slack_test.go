@@ -46,7 +46,7 @@ func TestWebhookSinkPostsExpectedJSON(t *testing.T) {
 	defer server.Close()
 
 	sink := NewWebhookSink(WebhookConfig{URL: server.URL})
-	sink.Emit(Completion, "QG: ready")
+	sink.Emit(Completion, "Sakura: ready")
 
 	select {
 	case r := <-got:
@@ -59,8 +59,8 @@ func TestWebhookSinkPostsExpectedJSON(t *testing.T) {
 		if r.body.Type != "completion" {
 			t.Fatalf("payload type = %q, want completion", r.body.Type)
 		}
-		if r.body.Message != "QG: ready" {
-			t.Fatalf("payload message = %q, want %q", r.body.Message, "QG: ready")
+		if r.body.Message != "Sakura: ready" {
+			t.Fatalf("payload message = %q, want %q", r.body.Message, "Sakura: ready")
 		}
 		if strings.TrimSpace(r.body.Text) == "" {
 			t.Fatalf("payload text was empty; raw=%s", r.raw)
@@ -85,7 +85,7 @@ func TestWebhookSinkIncludesSummaryAndLinks(t *testing.T) {
 		Summary: "verify failed after 3 retries",
 		Links:   []WebhookLink{{Label: "Run", URL: "https://example.test/run/1"}},
 	})
-	sink.Emit(AwaitingInput, "QG: needs input")
+	sink.Emit(AwaitingInput, "Sakura: needs input")
 
 	select {
 	case payload := <-got:

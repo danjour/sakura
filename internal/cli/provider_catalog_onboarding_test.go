@@ -16,7 +16,7 @@ func TestProviderCatalogRuntimeProvidersShowOnboardingSetupHints(t *testing.T) {
 		transport    string
 		defaultModel string
 	}{
-		{id: "qg", name: "Quebra Galho", transport: "openai-compatible", defaultModel: "muse-ember-1.1"},
+		{id: "anthropic", name: "Anthropic", transport: "anthropic", defaultModel: "claude-sonnet-4-5"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.id, func(t *testing.T) {
@@ -30,7 +30,7 @@ func TestProviderCatalogRuntimeProvidersShowOnboardingSetupHints(t *testing.T) {
 				nameLine,
 				"transport=" + tt.transport,
 				"defaultModel=" + tt.defaultModel,
-				"setup: qg providers setup " + tt.id + " --set-active",
+				"setup: sakura providers setup " + tt.id + " --set-active",
 			} {
 				if !strings.Contains(block, want) {
 					t.Fatalf("expected %s catalog block to contain %q, got:\n%s", tt.id, want, block)
@@ -40,21 +40,6 @@ func TestProviderCatalogRuntimeProvidersShowOnboardingSetupHints(t *testing.T) {
 				t.Fatalf("runtime-supported provider %s should not show unsupported reason, got:\n%s", tt.id, block)
 			}
 		})
-	}
-}
-
-func TestProviderCatalogQGRequiresAPIKey(t *testing.T) {
-	output := runProviderCatalogOnboarding(t)
-	block := providerCatalogOnboardingBlock(t, output, "qg")
-
-	for _, want := range []string{
-		"requiresAuth=true",
-		"authEnvVars=QUEBRAGALHO_API_KEY",
-		"setup: qg providers setup qg --set-active",
-	} {
-		if !strings.Contains(block, want) {
-			t.Fatalf("expected qg catalog block to contain %q, got:\n%s", want, block)
-		}
 	}
 }
 

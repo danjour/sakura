@@ -1,12 +1,10 @@
 package tui
 
 import (
-	"fmt"
 	"strings"
 	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
 )
 
 const (
@@ -15,29 +13,8 @@ const (
 	minStartupWidth      = 58
 )
 
-const emptyStateTagline = "democratizando a ia."
-
-const emptyStateHeart = "♥"
-
-type brandTier int
-
-const (
-	brandTierText brandTier = iota
-	brandTierCompact
-	brandTierCard
-)
-
-const (
-	brandCompactGap      = 3
-	brandMargin          = 2
-	brandCardPad         = 2
-	brandCardGap         = 4
-	brandCardMinText     = 24
-	brandDomain          = ".dev"
-	emptyStateChromeRows = 6
-)
-
-var brandCompactWidth = brandMascotWidth + brandCompactGap + lipgloss.Width(emptyStateTagline+" "+emptyStateHeart)
+// emptyStateChromeRows is the idle footer below the empty body: the composer box.
+const emptyStateChromeRows = 3
 
 func (m model) startupNoticeRows() []transcriptRow {
 	rows := make([]transcriptRow, 0, 4)
@@ -64,59 +41,16 @@ func (m model) startupNoticeLines(width int) []string {
 	return lines
 }
 
-func (m model) emptyStateReservedLines(width int) int {
-	notices := m.startupNoticeLines(width)
-	if len(notices) == 0 {
-		return 0
-	}
-	return len(notices) + 1
-}
-
-func (m model) emptyState(width int) string {
-	brand := m.emptyStateLines(width)
-	notices := m.startupNoticeLines(width)
-	if len(notices) == 0 {
-		gap := clamp((m.emptyStateRows()-len(brand))/2, 0, 12)
-		return strings.Repeat("\n", gap) + strings.Join(brand, "\n") + strings.Repeat("\n", gap)
-	}
-	rows := m.emptyStateRows()
-	if rows <= len(notices) {
-		return strings.Join(notices, "\n")
-	}
-	if len(brand)+1+len(notices) > rows {
-		keep := rows - len(notices) - 1
-		if keep < 0 {
-			keep = 0
-		}
-		if keep < len(brand) {
-			brand = brand[:keep]
-		}
-	}
-	if len(brand) == 0 {
-		return strings.Join(notices, "\n")
-	}
-	space := rows - len(brand) - len(notices)
-	top := clamp(space/2, 0, 12)
-	middle := space - top
-	lines := make([]string, 0, rows)
-	for i := 0; i < top; i++ {
-		lines = append(lines, "")
-	}
-	lines = append(lines, brand...)
-	for i := 0; i < middle; i++ {
-		lines = append(lines, "")
-	}
-	lines = append(lines, notices...)
-	return strings.Join(lines, "\n")
-}
-
 func (m model) emptyStateRows() int {
 	height := m.height
 	if height <= 0 {
 		height = defaultStartupHeight
 	}
-	rows := height - emptyStateChromeRows - m.titleBarExtraRows(chatWidth(m.width))
+	rows := height - emptyStateChromeRows
 	if m.composerIdleHint() != "" {
+		rows--
+	}
+	if m.statuslineCfg.IsCustom() {
 		rows--
 	}
 	return rows
@@ -130,7 +64,7 @@ func (m model) emptyStateWithOverlay(width int, overlay string) string {
 	notices := m.startupNoticeLines(width)
 	available := normalizedStartupHeight(m.height) - 5
 	if m.titleBarInTranscriptBody() {
-		available -= m.titleBarRows(width)
+		available -= titleBarRows
 	}
 	gap := maxInt(0, (available-len(lines))/2)
 	if body := m.overlayBodyHeight(width); 2*gap+len(lines) > body {
@@ -160,167 +94,50 @@ func (m model) emptyStateWithOverlay(width int, overlay string) string {
 	return strings.Join(out, "\n")
 }
 
-func (m model) emptyStateTier(width int) brandTier {
-	rows := m.emptyStateRows() - m.emptyStateReservedLines(width)
-	fits := func(art int) bool { return width >= art+2*brandMargin }
-	if fits(2+2*brandCardPad+m.brandCardSide()+brandCardMinText) && rows >= m.brandCardRows() {
-		return brandTierCard
-	}
-	if m.canDrawMascot() && fits(brandCompactWidth) && rows >= brandMascotCellRows+2 {
-		return brandTierCompact
-	}
-	return brandTierText
-}
-
-func (m model) canDrawMascot() bool {
-	return !m.noColor
-}
-
-func (m model) emptyStateLines(width int) []string {
+// emptyState is the opening screen: the cherry tree and the name, then startup
+// notices at the bottom. The tree needs room and colour; without them only the
+// name stays. The status bar on the composer shows model, folder and branch.
+func (m model) emptyState(width int) string {
+	rows := maxInt(1, m.emptyStateRows())
+	notices := m.startupNoticeLines(width)
 	var lines []string
-	switch m.emptyStateTier(width) {
-	case brandTierCard:
-		lines = m.brandCard(width)
-	case brandTierCompact:
-		column := []string{brandWordmarkText(), brandTagline()}
-		if orient := m.emptyStateOrientation(); orient != "" {
-			column = append(column, orient)
+	if spare := rows - len(notices) - sakuraTreeRows - 2; spare >= 0 && width >= sakuraTreeWidth+2 && !m.workingWordAscii() {
+		indent := strings.Repeat(" ", (width-sakuraTreeWidth)/2)
+		lines = make([]string, spare/2, rows)
+		for _, line := range m.sakuraTree() {
+			lines = append(lines, indent+line)
 		}
-		lines = brandBesideMascot(width, brandCompactWidth, brandCompactGap, column)
-	default:
-		lines = append(lines, centerLine(brandWordmarkText(), width), centerLine(brandTagline(), width))
-		if orient := m.emptyStateOrientation(); orient != "" {
-			lines = append(lines, "", centerLine(orient, width))
+		lines = append(lines, "", centerLine(m.brandLine(), width))
+		for len(lines) < rows-len(notices) {
+			lines = append(lines, "")
 		}
-		if rows := m.emptyStateRows() - m.emptyStateReservedLines(width); rows > 0 && len(lines) > rows {
-			lines = lines[:rows]
-		}
+	} else {
+		lines = []string{"", "  " + m.brandLine(), ""}
+	}
+	lines = append(lines, notices...)
+	if len(lines) > rows {
+		// Notices carry actionable text; the name is what gives way.
+		lines = lines[len(lines)-rows:]
+	}
+	for len(lines) < rows {
+		lines = append(lines, "")
 	}
 	for index := range lines {
 		lines[index] = fitStyledLine(lines[index], width)
 	}
-	return lines
+	return strings.Join(lines, "\n")
 }
 
-func (m model) brandCardMascot() []string {
-	if !m.canDrawMascot() {
-		return nil
-	}
-	return brandMascotLines()
-}
-
-func (m model) brandCardSide() int {
-	if !m.canDrawMascot() {
-		return 0
-	}
-	return brandMascotWidth + brandCardGap
-}
-
-func (m model) brandCardRows() int {
-	return maxInt(len(m.brandCardMascot()), len(m.brandCardColumn())) + 4
-}
-
-func (m model) brandCardColumn() []string {
-	label := qgTheme.faint.Bold(true)
-	value := qgTheme.ink.Bold(false)
-	detail := func(name, text string) string {
-		return label.Render(fmt.Sprintf("%-10s", name)) + " " + value.Render(text)
-	}
-	column := []string{
-		qgTheme.ink.Bold(true).Render("quebra") + qgTheme.accent.Bold(true).Render("galho") + qgTheme.faint.Render(brandDomain),
-		brandTagline(),
-		"",
-		detail(i18n.T("tui.final.startup.directory"), shortenPath(m.cwd)),
-	}
-	if branch := strings.TrimSpace(m.gitBranch); branch != "" {
-		column = append(column, detail("branch", branch))
-	}
-	column = append(column, detail(i18n.T("tui.final.startup.model"), displayValue(m.displayModelID(strings.TrimSpace(m.modelName)), i18n.T("tui.final.startup.noModel"))))
+func (m model) brandLine() string {
+	line := sakuraTheme.accent.Render(brandTitleGlyph + " " + brandTitleName)
 	if version := displayVersion(m.appVersion); version != "" {
-		column = append(column, detail(i18n.T("tui.final.startup.version"), version))
+		line += " " + sakuraTheme.faint.Render(version)
 	}
-	return column
+	return line
 }
 
-func (m model) brandCard(width int) []string {
-	mascot := m.brandCardMascot()
-	column := m.brandCardColumn()
-	side := m.brandCardSide()
-	text := 0
-	for _, line := range column {
-		text = maxInt(text, lipgloss.Width(line))
-	}
-	inner := minInt(2*brandCardPad+side+text, width-2*brandMargin-2)
-	textWidth := inner - 2*brandCardPad - side
-	border := qgTheme.accent.Bold(false)
-	edge := border.Render("│")
-	indent := strings.Repeat(" ", maxInt(0, (width-inner-2)/2))
-	blank := indent + edge + strings.Repeat(" ", inner) + edge
-	rows := maxInt(len(mascot), len(column))
-	mascotTop := (rows - len(mascot)) / 2
-	columnTop := (rows - len(column)) / 2
-	lines := []string{indent + border.Render("╭"+strings.Repeat("─", inner)+"╮"), blank}
-	for row := 0; row < rows; row++ {
-		content := strings.Repeat(" ", brandCardPad)
-		if side > 0 {
-			art := strings.Repeat(" ", brandMascotWidth)
-			if index := row - mascotTop; index >= 0 && index < len(mascot) {
-				art = mascot[index]
-			}
-			content += art + strings.Repeat(" ", brandCardGap)
-		}
-		if index := row - columnTop; index >= 0 && index < len(column) {
-			content += fitStyledLine(column[index], textWidth)
-		}
-		content += strings.Repeat(" ", maxInt(0, inner-lipgloss.Width(content)))
-		lines = append(lines, indent+edge+content+edge)
-	}
-	return append(lines, blank, indent+border.Render("╰"+strings.Repeat("─", inner)+"╯"))
-}
-
-func brandBesideMascot(width, blockWidth, gapWidth int, column []string) []string {
-	mascot := brandMascotLines()
-	rows := maxInt(len(mascot), len(column))
-	mascotTop := (rows - len(mascot)) / 2
-	columnTop := (rows - len(column) + 1) / 2
-	indent := strings.Repeat(" ", maxInt(0, (width-blockWidth)/2))
-	gap := strings.Repeat(" ", gapWidth)
-	lines := make([]string, 0, rows)
-	for row := 0; row < rows; row++ {
-		art := strings.Repeat(" ", brandMascotWidth)
-		if index := row - mascotTop; index >= 0 && index < len(mascot) {
-			art = mascot[index]
-		}
-		text := ""
-		if index := row - columnTop; index >= 0 && index < len(column) {
-			text = column[index]
-		}
-		lines = append(lines, indent+art+gap+text)
-	}
-	return lines
-}
-
-func brandWordmarkText() string {
-	return qgTheme.ink.Bold(true).Render("quebra") + " " + qgTheme.accent.Render("galho")
-}
-
-func brandTagline() string {
-	return qgTheme.muted.Render(i18n.T("tui.final.startup.tagline")) + " " + qgTheme.red.Render(emptyStateHeart)
-}
-
-func (m model) emptyStateOrientation() string {
-	parts := make([]string, 0, 2)
-	if version := displayVersion(m.appVersion); version != "" {
-		parts = append(parts, version)
-	}
-	if branch := strings.TrimSpace(m.gitBranch); branch != "" {
-		parts = append(parts, branch)
-	}
-	if len(parts) == 0 {
-		return ""
-	}
-	return qgTheme.faint.Render(strings.Join(parts, "  ·  "))
-}
+// Wordmark is the unstyled name printed by `sakura --version`.
+func Wordmark() string { return brandTitleGlyph + " " + brandTitleName }
 
 func displayVersion(version string) string {
 	version = strings.TrimSpace(version)
@@ -331,23 +148,6 @@ func displayVersion(version string) string {
 		return "v" + version
 	}
 	return version
-}
-
-func Wordmark() string {
-	rows := brandWordmarkSmall.rows()
-	lines := make([]string, 0, len(rows)+2)
-	for _, row := range rows {
-		lines = append(lines, strings.TrimRight(row, " "))
-	}
-	lines = append(lines, "", i18n.T("tui.final.startup.tagline")+" "+emptyStateHeart)
-	return strings.Join(lines, "\n")
-}
-
-func WordmarkForWidth(width int) string {
-	if width > 0 && width < brandWordmarkSmall.width {
-		return "quebragalho\n" + i18n.T("tui.final.startup.tagline") + " " + emptyStateHeart
-	}
-	return Wordmark()
 }
 
 func styledBlock(width int, lines []string, borderStyle lipgloss.Style) string {
@@ -417,31 +217,8 @@ func joinHeaderLine(left string, right string, width int) string {
 	return left + strings.Repeat(" ", gap) + right
 }
 
-type headerCandidate struct {
-	left  string
-	right string
-}
-
-func startupHeaderLine(width int, candidates []headerCandidate) string {
-	for _, candidate := range candidates {
-		line := joinHeaderLine(candidate.left, candidate.right, width)
-		if lipgloss.Width(line) <= width {
-			return line
-		}
-	}
-	if len(candidates) == 0 {
-		return ""
-	}
-	last := candidates[len(candidates)-1]
-	return fitStyledLine(joinHeaderLine(last.left, last.right, width), width)
-}
-
 func centerLine(line string, width int) string {
-	padding := (width - lipgloss.Width(line)) / 2
-	if padding < 0 {
-		padding = 0
-	}
-	return strings.Repeat(" ", padding) + line
+	return strings.Repeat(" ", maxInt(0, (width-lipgloss.Width(line))/2)) + line
 }
 
 func rightAlignedLine(line string, width int) string {

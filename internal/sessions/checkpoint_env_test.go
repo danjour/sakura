@@ -21,9 +21,9 @@ func TestCheckpointsEnabledUnifiesBooleanParsing(t *testing.T) {
 		{"banana", true},
 	}
 	for _, tc := range cases {
-		t.Setenv("QG_CHECKPOINTS", tc.value)
+		t.Setenv("SAKURA_CHECKPOINTS", tc.value)
 		if got := CheckpointsEnabled(); got != tc.want {
-			t.Errorf("QG_CHECKPOINTS=%q: CheckpointsEnabled() = %v, want %v", tc.value, got, tc.want)
+			t.Errorf("SAKURA_CHECKPOINTS=%q: CheckpointsEnabled() = %v, want %v", tc.value, got, tc.want)
 		}
 	}
 }

@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/execution"
+	"sakura/internal/hooks"
+	"sakura/internal/skills"
+	"sakura/internal/tools"
 )
 
 type pluginExecutionPreparer struct {
@@ -50,8 +50,8 @@ func (tool *fakeRegisteredTool) Run(context.Context, map[string]any) tools.Resul
 func toolPlugin(pluginDir string, tool ToolExtension) LoadedPlugin {
 	return LoadedPlugin{
 		SchemaVersion: 1,
-		ID:            "qg.demo",
-		Name:          "QG Demo",
+		ID:            "sakura.demo",
+		Name:          "Sakura Demo",
 		Version:       "0.1.0",
 		Enabled:       true,
 		Source:        SourceProject,
@@ -110,7 +110,7 @@ func TestActivateRegistersToolThatInvokesCommand(t *testing.T) {
 	if !envContains(call.Env, "AGENT_PLUGIN_ROOT="+pluginDir) {
 		t.Fatalf("env missing AGENT_PLUGIN_ROOT=%s: %#v", pluginDir, call.Env)
 	}
-	if result.Tools[0].ToolName != "lookup" || result.Tools[0].PluginID != "qg.demo" {
+	if result.Tools[0].ToolName != "lookup" || result.Tools[0].PluginID != "sakura.demo" {
 		t.Fatalf("provenance = %#v", result.Tools)
 	}
 }
@@ -222,7 +222,7 @@ func TestActivateSkipsToolWhoseNameCollidesWithRegisteredTool(t *testing.T) {
 func TestActivateBuildsHookDefinitionsForMappedEvent(t *testing.T) {
 	registry := tools.NewRegistry()
 	plugin := LoadedPlugin{
-		ID:        "qg.guard",
+		ID:        "sakura.guard",
 		Name:      "Guard",
 		Enabled:   true,
 		Source:    SourceProject,
@@ -279,7 +279,7 @@ func TestActivateExposesSkillDirInLoaderRoots(t *testing.T) {
 
 	registry := tools.NewRegistry()
 	plugin := LoadedPlugin{
-		ID:        "qg.review",
+		ID:        "sakura.review",
 		Name:      "Review",
 		Enabled:   true,
 		Source:    SourceProject,
@@ -314,7 +314,7 @@ func TestActivateResolvesManifestRelativeSkillRoot(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			pluginDir := t.TempDir()
 			plugin := LoadedPlugin{
-				ID:        "qg.review",
+				ID:        "sakura.review",
 				Name:      "Review",
 				Enabled:   true,
 				Source:    SourceProject,
@@ -524,7 +524,7 @@ func TestNewSkillToolLoadsAgentsSkillWithoutPluginRoots(t *testing.T) {
 	tool := NewSkillTool(t.TempDir(), nil)
 	got := tool.Run(context.Background(), map[string]any{"name": "agents-skill"})
 	if got.Status != tools.StatusOK || !strings.Contains(got.Output, "agents body") {
-		t.Fatalf("expected agents skill body with qg plugin roots, got %q (%s)", got.Status, got.Output)
+		t.Fatalf("expected agents skill body with sakura plugin roots, got %q (%s)", got.Status, got.Output)
 	}
 }
 
@@ -532,7 +532,7 @@ func TestActivateSkipsMalformedPluginAndContinues(t *testing.T) {
 	registry := tools.NewRegistry()
 	good := toolPlugin(t.TempDir(), ToolExtension{Name: "good", Command: "good", Permission: PermissionPrompt})
 	bad := toolPlugin(t.TempDir(), ToolExtension{Name: "bad", Command: "   ", Permission: PermissionPrompt})
-	bad.ID = "qg.bad"
+	bad.ID = "sakura.bad"
 
 	result := Activate(registry, []LoadedPlugin{bad, good}, ActivateOptions{runTool: (&fakeToolRunner{}).run})
 
@@ -545,7 +545,7 @@ func TestActivateSkipsMalformedPluginAndContinues(t *testing.T) {
 	if len(result.Warnings) == 0 {
 		t.Fatalf("expected a warning for the malformed plugin")
 	}
-	if !containsSubstring(result.Warnings, "bad") && !containsSubstring(result.Warnings, "qg.bad") {
+	if !containsSubstring(result.Warnings, "bad") && !containsSubstring(result.Warnings, "sakura.bad") {
 		t.Fatalf("warning should identify the offending plugin/tool: %#v", result.Warnings)
 	}
 }
@@ -584,8 +584,8 @@ func TestActivateIsDeterministic(t *testing.T) {
 	dirA := t.TempDir()
 	dirB := t.TempDir()
 	plugins := []LoadedPlugin{
-		{ID: "qg.b", Name: "B", Enabled: true, PluginDir: dirB, Hooks: []HookExtension{{Name: "hb", Event: HookSessionStart, Command: "b.sh"}}},
-		{ID: "qg.a", Name: "A", Enabled: true, PluginDir: dirA, Hooks: []HookExtension{{Name: "ha", Event: HookSessionStart, Command: "a.sh"}}},
+		{ID: "sakura.b", Name: "B", Enabled: true, PluginDir: dirB, Hooks: []HookExtension{{Name: "hb", Event: HookSessionStart, Command: "b.sh"}}},
+		{ID: "sakura.a", Name: "A", Enabled: true, PluginDir: dirA, Hooks: []HookExtension{{Name: "ha", Event: HookSessionStart, Command: "a.sh"}}},
 	}
 
 	first := Activate(tools.NewRegistry(), plugins, ActivateOptions{})
@@ -598,8 +598,8 @@ func TestActivateIsDeterministic(t *testing.T) {
 			t.Fatalf("hook order not deterministic at %d: %q vs %q", i, first.Hooks[i].ID, second.Hooks[i].ID)
 		}
 	}
-	if first.Hooks[0].ID != "qg.a.ha" {
-		t.Fatalf("first hook id = %q, want qg.a.ha (deterministic by plugin then name)", first.Hooks[0].ID)
+	if first.Hooks[0].ID != "sakura.a.ha" {
+		t.Fatalf("first hook id = %q, want sakura.a.ha (deterministic by plugin then name)", first.Hooks[0].ID)
 	}
 }
 
@@ -673,7 +673,7 @@ func containsSubstring(values []string, want string) bool {
 }
 
 func TestExpandPluginRootPathRelative(t *testing.T) {
-	pluginDir := "/etc/qg/plugin"
+	pluginDir := "/etc/sakura/plugin"
 	cases := []struct {
 		input string
 		want  string

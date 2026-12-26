@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
+	"sakura/internal/config"
+	"sakura/internal/dictation"
 )
 
 func setupErrController(downloadRoot string) dictationController {
@@ -28,7 +28,7 @@ func TestF9PointsToSTTModelWhenLocalMissing(t *testing.T) {
 	if !dictation.AutoDownloadSupported() {
 		t.Skip("no prebuilt engine for this platform")
 	}
-	m := model{dictation: setupErrController("/tmp/qg-stt")}
+	m := model{dictation: setupErrController("/tmp/sakura-stt")}
 	next, _ := m.toggleDictation()
 	if !transcriptHasText(next, "/stt-model") {
 		t.Error("F9 with a missing local engine should point at /stt-model to download")

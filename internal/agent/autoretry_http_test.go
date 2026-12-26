@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/openai"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/providers/openai"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/trace"
 )
 
 func testOpenAIProvider(t *testing.T, server *httptest.Server) *openai.Provider {
@@ -264,12 +264,12 @@ func TestAutoRetryStampsTraceCounters(t *testing.T) {
 		t.Fatalf("reconnect_count = %d, want 9 scheduled retries", got)
 	}
 
-	recovered := &mockProvider{turns: [][]qgruntime.StreamEvent{
-		{{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"}},
-		{{Type: qgruntime.StreamEventError, Error: "500 Internal Server Error"}},
+	recovered := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
+		{{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"}},
+		{{Type: sakuraruntime.StreamEventError, Error: "500 Internal Server Error"}},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	rec2 := trace.NewRecorder("s", "r", "t")

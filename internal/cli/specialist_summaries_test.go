@@ -3,7 +3,7 @@ package cli
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specialist"
+	"sakura/internal/specialist"
 )
 
 func TestSpecialistSummariesIncludesBuiltins(t *testing.T) {

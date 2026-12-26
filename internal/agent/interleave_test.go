@@ -5,32 +5,32 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 func TestRunInjectsInterleavedMessagesBeforeNextRequest(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(stepEchoTool{})
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "step_echo"},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "step_echo"},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventText, Content: "done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventText, Content: "done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	called := 0
 	result, err := Run(context.Background(), "start", provider, Options{
 		Registry: registry,
 		Cwd:      t.TempDir(),
-		InterleaveMessages: func() []qgruntime.Message {
+		InterleaveMessages: func() []sakuraruntime.Message {
 			called++
 			if called == 1 {
-				return []qgruntime.Message{{Role: qgruntime.MessageRoleUser, Content: "operator interleaves now"}}
+				return []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleUser, Content: "operator interleaves now"}}
 			}
 			return nil
 		},
@@ -43,18 +43,18 @@ func TestRunInjectsInterleavedMessagesBeforeNextRequest(t *testing.T) {
 	}
 	found := false
 	for _, message := range result.Messages {
-		if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "operator interleaves now") {
+		if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "operator interleaves now") {
 			found = true
 		}
 	}
 	if !found {
 		t.Fatalf("interleaved message must ride the run's wire: %#v", result.Messages)
 	}
-	var withInterleave *qgruntime.CompletionRequest
+	var withInterleave *sakuraruntime.CompletionRequest
 	for index := range provider.requests {
 		req := &provider.requests[index]
 		for _, message := range req.Messages {
-			if message.Role == qgruntime.MessageRoleUser && strings.Contains(message.Content, "operator interleaves now") {
+			if message.Role == sakuraruntime.MessageRoleUser && strings.Contains(message.Content, "operator interleaves now") {
 				withInterleave = req
 				break
 			}
@@ -70,9 +70,9 @@ func TestRunInjectsInterleavedMessagesBeforeNextRequest(t *testing.T) {
 	interleaveIndex := -1
 	for index, message := range result.Messages {
 		switch message.Role {
-		case qgruntime.MessageRoleTool:
+		case sakuraruntime.MessageRoleTool:
 			lastTool = index
-		case qgruntime.MessageRoleUser:
+		case sakuraruntime.MessageRoleUser:
 			if strings.Contains(message.Content, "operator interleaves now") {
 				interleaveIndex = index
 			}
@@ -84,28 +84,28 @@ func TestRunInjectsInterleavedMessagesBeforeNextRequest(t *testing.T) {
 }
 
 func TestRunDropsNonUserAndBlankInterleavedMessages(t *testing.T) {
-	for _, interleaved := range []qgruntime.Message{
-		{Role: qgruntime.MessageRoleAssistant, Content: "not an operator message"},
-		{Role: qgruntime.MessageRoleUser, Content: "   "},
+	for _, interleaved := range []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleAssistant, Content: "not an operator message"},
+		{Role: sakuraruntime.MessageRoleUser, Content: "   "},
 	} {
 		registry := tools.NewRegistry()
 		registry.Register(stepEchoTool{})
-		provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+		provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 			{
-				{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "step_echo"},
-				{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: "step_echo"},
+				{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 			{
-				{Type: qgruntime.StreamEventText, Content: "done"},
-				{Type: qgruntime.StreamEventDone},
+				{Type: sakuraruntime.StreamEventText, Content: "done"},
+				{Type: sakuraruntime.StreamEventDone},
 			},
 		}}
 		result, err := Run(context.Background(), "start", provider, Options{
 			Registry: registry,
 			Cwd:      t.TempDir(),
-			InterleaveMessages: func() []qgruntime.Message {
-				return []qgruntime.Message{interleaved}
+			InterleaveMessages: func() []sakuraruntime.Message {
+				return []sakuraruntime.Message{interleaved}
 			},
 		})
 		if err != nil {

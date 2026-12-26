@@ -5,7 +5,7 @@ package tui
 import (
 	"os/exec"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 type statuslineProcessHandle struct {

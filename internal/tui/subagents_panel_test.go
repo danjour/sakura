@@ -8,12 +8,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/background"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sessions"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
 
 func panelTestModel(at time.Time) model {
@@ -398,13 +398,13 @@ func TestSubagentsRefreshUsageFromStore(t *testing.T) {
 	m.activeSession = sessions.Metadata{SessionID: "parent-1"}
 	m.sessionStore = subagentsStoreWithRollup(t, "parent-1", "child-1", 8000, 100, "modelo-teste", base.Add(-90*time.Second).Format(time.RFC3339Nano))
 	m.modelName = "modelo-teste"
-	m.providerName = "qg"
+	m.providerName = "sakura"
 	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{
-		"qg": {{
+		"sakura": {{
 			ID: "modelo-teste", Source: "live",
-			APIModel: &qgaccount.ModelInfo{
+			APIModel: &sakuraaccount.ModelInfo{
 				ID:         "modelo-teste",
-				PricingBRL: qgaccount.ModelPricing{Currency: "BRL", Input: "0.5", Output: "1"},
+				PricingBRL: sakuraaccount.ModelPricing{Currency: "BRL", Input: "0.5", Output: "1"},
 			},
 		}},
 	}
@@ -571,13 +571,13 @@ func TestSubagentsCompletionReadsStoreRollup(t *testing.T) {
 	m.activeSession = sessions.Metadata{SessionID: "parent-1"}
 	m.sessionStore = subagentsStoreWithRollup(t, "parent-1", "child-1", 8000, 100, "modelo-teste", base.Add(-90*time.Second).Format(time.RFC3339Nano))
 	m.modelName = "modelo-teste"
-	m.providerName = "qg"
+	m.providerName = "sakura"
 	m.modelPickerLiveByProvider = map[string][]providermodeldiscovery.Model{
-		"qg": {{
+		"sakura": {{
 			ID: "modelo-teste", Source: "live",
-			APIModel: &qgaccount.ModelInfo{
+			APIModel: &sakuraaccount.ModelInfo{
 				ID:         "modelo-teste",
-				PricingBRL: qgaccount.ModelPricing{Currency: "BRL", Input: "0.5", Output: "1"},
+				PricingBRL: sakuraaccount.ModelPricing{Currency: "BRL", Input: "0.5", Output: "1"},
 			},
 		}},
 	}

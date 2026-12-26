@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
+	"sakura/internal/peermsg"
 )
 
 type fakePeerSessionService struct {

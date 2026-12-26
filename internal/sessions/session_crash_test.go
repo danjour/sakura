@@ -17,13 +17,13 @@ import (
 )
 
 func TestSessionCrashChild(t *testing.T) {
-	if os.Getenv("QG_SESSION_CRASH_CHILD") != "1" {
+	if os.Getenv("SAKURA_SESSION_CRASH_CHILD") != "1" {
 		t.Skip("processo auxiliar do teste de queda")
 	}
-	root := os.Getenv("QG_SESSION_CRASH_ROOT")
-	sessionID := os.Getenv("QG_SESSION_CRASH_SID")
+	root := os.Getenv("SAKURA_SESSION_CRASH_ROOT")
+	sessionID := os.Getenv("SAKURA_SESSION_CRASH_SID")
 	if root == "" || sessionID == "" {
-		fmt.Fprintln(os.Stderr, "QG_SESSION_CRASH_ROOT/SID ausentes")
+		fmt.Fprintln(os.Stderr, "SAKURA_SESSION_CRASH_ROOT/SID ausentes")
 		os.Exit(2)
 	}
 	store := NewStore(StoreOptions{RootDir: root})
@@ -73,7 +73,7 @@ func (l *ackLog) snapshot() []int {
 func surviveOneSigkillRound(t *testing.T, rng *rand.Rand) {
 	t.Helper()
 	root := t.TempDir()
-	const sessionID = "qg_crash"
+	const sessionID = "sakura_crash"
 	parent := NewStore(StoreOptions{RootDir: root})
 	session, err := parent.Create(CreateInput{SessionID: sessionID, Title: "queda", Cwd: "/repo", ModelID: "m", Provider: "p"})
 	if err != nil {
@@ -86,9 +86,9 @@ func surviveOneSigkillRound(t *testing.T, rng *rand.Rand) {
 	}
 	child := exec.Command(childBinary, "-test.run=TestSessionCrashChild")
 	child.Env = append(os.Environ(),
-		"QG_SESSION_CRASH_CHILD=1",
-		"QG_SESSION_CRASH_ROOT="+root,
-		"QG_SESSION_CRASH_SID="+session.SessionID,
+		"SAKURA_SESSION_CRASH_CHILD=1",
+		"SAKURA_SESSION_CRASH_ROOT="+root,
+		"SAKURA_SESSION_CRASH_SID="+session.SessionID,
 	)
 	stdout, err := child.StdoutPipe()
 	if err != nil {

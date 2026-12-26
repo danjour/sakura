@@ -25,7 +25,7 @@ func validateGoalObjective(objective string) (string, error) {
 
 func (store *Store) CreateGoal(sessionID, objective string, tokenBudget int) (Metadata, Event, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, Event{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, Event{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	var err error
 	objective, err = validateGoalObjective(objective)
@@ -77,7 +77,7 @@ func (store *Store) CreateGoal(sessionID, objective string, tokenBudget int) (Me
 
 func (store *Store) UpdateGoal(sessionID string, status GoalStatus, reason string) (Metadata, Event, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, Event{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, Event{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	if !validGoalStatus(status) {
 		return Metadata{}, Event{}, fmt.Errorf("invalid goal status %q", status)
@@ -124,7 +124,7 @@ func (store *Store) UpdateGoal(sessionID string, status GoalStatus, reason strin
 
 func (store *Store) EditGoal(sessionID, objective string, tokenBudget int) (Metadata, Event, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, Event{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, Event{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	var err error
 	objective, err = validateGoalObjective(objective)
@@ -179,7 +179,7 @@ func (store *Store) EditGoal(sessionID, objective string, tokenBudget int) (Meta
 
 func (store *Store) ResetGoalContinuations(sessionID string) (Metadata, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -215,7 +215,7 @@ func (store *Store) ResetGoalContinuations(sessionID string) (Metadata, error) {
 
 func (store *Store) ReserveGoalContinuation(sessionID string) (Metadata, *Event, bool, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, nil, false, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, nil, false, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -266,7 +266,7 @@ func (store *Store) ReserveGoalContinuation(sessionID string) (Metadata, *Event,
 
 func (store *Store) AddGoalUsage(sessionID string, tokens int) (Metadata, *Event, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, nil, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, nil, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	if tokens < 0 {
 		return Metadata{}, nil, fmt.Errorf("goal token usage cannot be negative")
@@ -316,7 +316,7 @@ func (store *Store) AddGoalUsage(sessionID string, tokens int) (Metadata, *Event
 
 func (store *Store) PauseGoalIfActive(sessionID, reason string) (Metadata, *Event, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, nil, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, nil, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -353,7 +353,7 @@ func (store *Store) PauseGoalIfActive(sessionID, reason string) (Metadata, *Even
 
 func (store *Store) ClearGoal(sessionID string) (Metadata, Event, error) {
 	if !ValidSessionID(sessionID) {
-		return Metadata{}, Event{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Metadata{}, Event{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {

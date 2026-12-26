@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/trace"
 )
 
 type streamRecovery struct {
@@ -17,8 +17,8 @@ type streamRecovery struct {
 	planner   *contextPlanner
 }
 
-func (r *streamRecovery) forwardingOptions() qgruntime.CollectOptions {
-	opts := qgruntime.CollectOptions{OnUsage: r.options.OnUsage, OnUsageProgress: r.options.OnUsageProgress}
+func (r *streamRecovery) forwardingOptions() sakuraruntime.CollectOptions {
+	opts := sakuraruntime.CollectOptions{OnUsage: r.options.OnUsage, OnUsageProgress: r.options.OnUsageProgress}
 	rec := r.options.Trace
 	onText := r.options.OnText
 	if onText != nil || rec != nil {
@@ -54,7 +54,7 @@ func (r *streamRecovery) forwardingOptions() qgruntime.CollectOptions {
 	return opts
 }
 
-func (r *streamRecovery) openStream(ctx context.Context, provider Provider, callRetry *modelCallRetrier, request *qgruntime.CompletionRequest, exposed []qgruntime.ToolDefinition) (<-chan qgruntime.StreamEvent, error) {
+func (r *streamRecovery) openStream(ctx context.Context, provider Provider, callRetry *modelCallRetrier, request *sakuraruntime.CompletionRequest, exposed []sakuraruntime.ToolDefinition) (<-chan sakuraruntime.StreamEvent, error) {
 	stream, err := callRetry.openStream(ctx, provider, *request)
 	if err != nil {
 		if isImageRejectionError(err) {
@@ -78,7 +78,7 @@ func (r *streamRecovery) openStream(ctx context.Context, provider Provider, call
 	return stream, nil
 }
 
-func (r *streamRecovery) recoverCollected(ctx context.Context, provider Provider, collected qgruntime.CollectedStream, request qgruntime.CompletionRequest, exposed []qgruntime.ToolDefinition, callRetry *modelCallRetrier) (qgruntime.CollectedStream, error) {
+func (r *streamRecovery) recoverCollected(ctx context.Context, provider Provider, collected sakuraruntime.CollectedStream, request sakuraruntime.CompletionRequest, exposed []sakuraruntime.ToolDefinition, callRetry *modelCallRetrier) (sakuraruntime.CollectedStream, error) {
 	if isImageRejectionError(errors.New(collected.Error)) {
 		return collected, fmt.Errorf("model %s rejected the image: %s. The model may not support image input — try switching to a vision-capable model (claude, gpt-4o, gemini)", r.options.Model, collected.Error)
 	}
@@ -96,7 +96,7 @@ func (r *streamRecovery) recoverCollected(ctx context.Context, provider Provider
 			return collected, retryStreamErr
 		}
 		genSpan := r.options.Trace.Span(trace.SpanGeneration)
-		collected = qgruntime.CollectStreamWithOptions(ctx, retryStream, qgruntime.CollectOptions{
+		collected = sakuraruntime.CollectStreamWithOptions(ctx, retryStream, sakuraruntime.CollectOptions{
 			OnUsage:         r.options.OnUsage,
 			OnUsageProgress: r.options.OnUsageProgress,
 		})
@@ -105,9 +105,9 @@ func (r *streamRecovery) recoverCollected(ctx context.Context, provider Provider
 	return collected, nil
 }
 
-func (r *streamRecovery) collect(ctx context.Context, provider Provider, stream <-chan qgruntime.StreamEvent, request qgruntime.CompletionRequest, exposed []qgruntime.ToolDefinition, callRetry *modelCallRetrier, forwardingOpts qgruntime.CollectOptions) (qgruntime.CollectedStream, error) {
+func (r *streamRecovery) collect(ctx context.Context, provider Provider, stream <-chan sakuraruntime.StreamEvent, request sakuraruntime.CompletionRequest, exposed []sakuraruntime.ToolDefinition, callRetry *modelCallRetrier, forwardingOpts sakuraruntime.CollectOptions) (sakuraruntime.CollectedStream, error) {
 	generationSpan := r.options.Trace.Span(trace.SpanGeneration)
-	collected := qgruntime.CollectStreamWithOptions(ctx, stream, forwardingOpts)
+	collected := sakuraruntime.CollectStreamWithOptions(ctx, stream, forwardingOpts)
 	generationSpan.End()
 	if collected.Error != "" {
 		updated, stop := r.recoverCollected(ctx, provider, collected, request, exposed, callRetry)
@@ -140,7 +140,7 @@ func (r *streamRecovery) collect(ctx context.Context, provider Provider, stream 
 			return collected, retryErr
 		}
 		retryGenSpan := r.options.Trace.Span(trace.SpanGeneration)
-		collected = qgruntime.CollectStreamWithOptions(ctx, retryStream, forwardingOpts)
+		collected = sakuraruntime.CollectStreamWithOptions(ctx, retryStream, forwardingOpts)
 		retryGenSpan.End()
 		if collected.Error != "" {
 			updated, stop := r.recoverCollected(ctx, provider, collected, request, exposed, callRetry)

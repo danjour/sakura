@@ -4,22 +4,22 @@ import (
 	"context"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/sakuraruntime"
 )
 
 func titleEffort(t *testing.T, modelID string) string {
 	t.Helper()
-	provider := &fakeProvider{events: []qgruntime.StreamEvent{
-		{Type: qgruntime.StreamEventText, Content: "Some Title"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &fakeProvider{events: []sakuraruntime.StreamEvent{
+		{Type: sakuraruntime.StreamEventText, Content: "Some Title"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}
 	registry, err := modelregistry.DefaultRegistry()
 	if err != nil {
 		t.Fatal(err)
 	}
-	offer, _ := registry.EffortModel(modelID, modelregistry.ProviderQG)
+	offer, _ := registry.EffortModel(modelID, modelregistry.ProviderSakura)
 	if _, err := generateSessionTitle(context.Background(), provider, offer.Offered(), "User: fix login bug"); err != nil {
 		t.Fatal(err)
 	}
@@ -95,8 +95,8 @@ func TestSessionTitleEffortFollowsTheProfileOffer(t *testing.T) {
 		profile config.ProviderProfile
 		want    string
 	}{
-		{"qg profile sends the cheapest offered level", config.ProviderProfile{Name: "qg", CatalogID: "qg", ProviderKind: config.ProviderKindOpenAICompatible, Model: "kimi-k3"}, "low"},
-		{"local profile with a qg id sends no level", config.ProviderProfile{Name: "local", ProviderKind: config.ProviderKindOpenAICompatible, Model: "kimi-k3"}, ""},
+		{"sakura profile sends the cheapest offered level", config.ProviderProfile{Name: "sakura", CatalogID: "sakura", ProviderKind: config.ProviderKindOpenAICompatible, Model: "kimi-k3"}, "low"},
+		{"local profile with a sakura id sends no level", config.ProviderProfile{Name: "local", ProviderKind: config.ProviderKindOpenAICompatible, Model: "kimi-k3"}, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

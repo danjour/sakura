@@ -18,8 +18,8 @@ func TestWriteExecProviderErrorAppendsHint(t *testing.T) {
 		if !strings.Contains(out, "auth error:") {
 			t.Fatalf("expected raw message, got %q", out)
 		}
-		if !strings.Contains(out, "qg setup") || !strings.Contains(out, "QG_API_KEY") || !strings.Contains(out, "QUEBRAGALHO_API_KEY") {
-			t.Fatalf("expected an actionable setup/API-key hint, got %q", out)
+		if !strings.Contains(out, "/connect") || !strings.Contains(out, "sakura providers connect") {
+			t.Fatalf("expected an actionable reconnect hint, got %q", out)
 		}
 		if strings.Contains(out, "auth openrouter") {
 			t.Fatalf("hint must not point at the removed auth subcommands, got %q", out)
@@ -31,8 +31,8 @@ func TestWriteExecProviderErrorAppendsHint(t *testing.T) {
 		writeExecProviderError(&stdout, &stderr, execOutputText, "sandbox_error",
 			"sandbox setup failed: permission denied")
 		out := stderr.String()
-		if n := strings.Count(out, "[qg]"); n != 1 {
-			t.Fatalf("expected exactly one [qg] line for a non-provider error, got %d:\n%s", n, out)
+		if n := strings.Count(out, "[sakura]"); n != 1 {
+			t.Fatalf("expected exactly one [sakura] line for a non-provider error, got %d:\n%s", n, out)
 		}
 	})
 
@@ -43,7 +43,7 @@ func TestWriteExecProviderErrorAppendsHint(t *testing.T) {
 		if stderr.Len() != 0 {
 			t.Fatalf("json mode must not write to stderr, got %q", stderr.String())
 		}
-		if strings.Contains(stdout.String(), "qg setup") {
+		if strings.Contains(stdout.String(), "sakura setup") {
 			t.Fatalf("json mode must not inject a hint into the structured payload, got %q", stdout.String())
 		}
 	})

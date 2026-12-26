@@ -642,7 +642,7 @@ func TestRedirectStripsCredentialsAndCustomHeadersCrossSite(t *testing.T) {
 		request.Header.Set("x-goog-api-key", "google-secret")
 		request.Header.Set("x-tenant-secret", "custom-secret")
 		request.Header.Set("Authorization", "Bearer secret")
-		request.Header.Set("User-Agent", "qg-test")
+		request.Header.Set("User-Agent", "sakura-test")
 	}, 1)
 	if err != nil {
 		t.Fatalf("SendWithRetry: %v", err)
@@ -653,7 +653,7 @@ func TestRedirectStripsCredentialsAndCustomHeadersCrossSite(t *testing.T) {
 	if got.apiKey != "" || got.googKey != "" || got.custom != "" {
 		t.Fatalf("cross-site redirect leaked credentials: %+v", got)
 	}
-	if got.agent != "qg-test" {
-		t.Fatalf("safe header user-agent = %q, want qg-test", got.agent)
+	if got.agent != "sakura-test" {
+		t.Fatalf("safe header user-agent = %q, want sakura-test", got.agent)
 	}
 }

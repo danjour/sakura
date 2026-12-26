@@ -7,17 +7,17 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/notify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specmode"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/execution"
+	"sakura/internal/modelregistry"
+	"sakura/internal/notify"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/specmode"
+	"sakura/internal/streamjson"
+	"sakura/internal/tools"
 )
 
 type execSpecDraftRun struct {
@@ -34,13 +34,13 @@ type execSpecDraftRun struct {
 	modelDiscovery     *execModelDiscovery
 	resolved           config.ResolvedConfig
 	runMetadata        execRunMetadata
-	provider           qgruntime.Provider
+	provider           sakuraruntime.Provider
 	sandboxEngine      *sandbox.Engine
 	prompt             string
 	systemPrompt       string
 	appendSystemPrompt string
 	sessionTitle       string
-	images             []qgruntime.ImageBlock
+	images             []sakuraruntime.ImageBlock
 	reasoningEffort    string
 	specPermissionMode agent.PermissionMode
 	notifier           *notify.Notifier
@@ -308,7 +308,7 @@ func formatExecSpecDraftSummary(info execSpecDraftInfo) string {
 		"  spec: " + redact(info.SpecID),
 		"  path: " + redact(path),
 		"  draft session: " + redact(info.DraftSessionID),
-		"Next: qg spec show " + redact(info.SpecID) + "; qg spec approve " + redact(info.SpecID),
+		"Next: sakura spec show " + redact(info.SpecID) + "; sakura spec approve " + redact(info.SpecID),
 	}
 	return strings.Join(lines, "\n")
 }

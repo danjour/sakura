@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/dictation"
+	"sakura/internal/config"
+	"sakura/internal/dictation"
 )
 
 func namedModelDir(t *testing.T, base string, files ...string) string {

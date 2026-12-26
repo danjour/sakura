@@ -31,7 +31,7 @@ func TestWindowsEnsureSandboxSetupHealsAnotherWorkspace(t *testing.T) {
 		PermissionProfile: PermissionProfile{
 			FileSystem: FileSystemPolicy{
 				Kind:       FileSystemRestricted,
-				WriteRoots: []WritableRoot{{Root: workspaceB, ProtectedMetadataNames: []string{".qg"}}},
+				WriteRoots: []WritableRoot{{Root: workspaceB, ProtectedMetadataNames: []string{".sakura"}}},
 			},
 			Network: NetworkPolicy{Mode: NetworkDeny},
 		},
@@ -47,9 +47,9 @@ func TestWindowsEnsureSandboxSetupHealsAnotherWorkspace(t *testing.T) {
 	if err := ValidateWindowsSandboxSetupMarker(setupB); err != nil {
 		t.Fatalf("ValidateWindowsSandboxSetupMarker B after ensure: %v", err)
 	}
-	qgDir := filepath.Join(workspaceB, ".qg")
-	if info, err := os.Stat(qgDir); err != nil || !info.IsDir() {
-		t.Fatalf("on-demand apply did not materialize %s: %v", qgDir, err)
+	sakuraDir := filepath.Join(workspaceB, ".sakura")
+	if info, err := os.Stat(sakuraDir); err != nil || !info.IsDir() {
+		t.Fatalf("on-demand apply did not materialize %s: %v", sakuraDir, err)
 	}
 }
 

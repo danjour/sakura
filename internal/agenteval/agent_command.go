@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/streamjson"
+	"sakura/internal/streamjson"
 )
 
 type AgentRunInput struct {
@@ -82,7 +82,7 @@ func (runner CommandAgentRunner) Run(ctx context.Context, input AgentRunInput) A
 	if errors.As(err, &exitErr) {
 		result.ExitCode = exitErr.ExitCode()
 		if result.ExitCode == streamjson.IncompleteExitCode {
-			result.Incomplete = isQGExec(command) || reportsIncompleteRun(result.Stdout)
+			result.Incomplete = isSakuraExec(command) || reportsIncompleteRun(result.Stdout)
 		}
 		return result
 	}
@@ -90,12 +90,12 @@ func (runner CommandAgentRunner) Run(ctx context.Context, input AgentRunInput) A
 	return result
 }
 
-func isQGExec(command []string) bool {
+func isSakuraExec(command []string) bool {
 	if len(command) < 2 || command[1] != "exec" {
 		return false
 	}
 	name := strings.TrimSuffix(strings.ToLower(filepath.Base(command[0])), ".exe")
-	return name == "qg" || name == "quebragalho"
+	return name == "sakura"
 }
 
 func reportsIncompleteRun(stdout string) bool {

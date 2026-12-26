@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
 )
 
 type stallProvider struct {
@@ -19,29 +19,29 @@ type stallProvider struct {
 	partialToolCall string
 }
 
-func (p *stallProvider) StreamCompletion(_ context.Context, _ qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (p *stallProvider) StreamCompletion(_ context.Context, _ sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	n := atomic.AddInt32(&p.calls, 1)
-	ch := make(chan qgruntime.StreamEvent, 5)
+	ch := make(chan sakuraruntime.StreamEvent, 5)
 	if n <= p.stallBefore {
 		if p.partialText != "" {
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: p.partialText}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: p.partialText}
 		}
 		if p.reasoningText != "" {
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventReasoning, Content: p.reasoningText}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventReasoning, Content: p.reasoningText}
 		}
 		if p.partialToolCall != "" {
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "tc_1", ToolName: p.partialToolCall}
-			ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "tc_1", ArgumentsFragment: `{"path":"x.html","content":"<!doctype`}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "tc_1", ToolName: p.partialToolCall}
+			ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "tc_1", ArgumentsFragment: `{"path":"x.html","content":"<!doctype`}
 		}
-		ch <- qgruntime.StreamEvent{
-			Type:  qgruntime.StreamEventError,
+		ch <- sakuraruntime.StreamEvent{
+			Type:  sakuraruntime.StreamEventError,
 			Error: "provider stream error: no output for 6m (the model produced nothing)",
 		}
 		close(ch)
 		return ch, nil
 	}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-	ch <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+	ch <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	close(ch)
 	return ch, nil
 }

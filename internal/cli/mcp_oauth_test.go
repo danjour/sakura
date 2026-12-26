@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/config"
+	"sakura/internal/mcp"
+	"sakura/internal/workspacetrust"
 )
 
 type syncBuffer struct {
@@ -227,11 +227,11 @@ func TestRunMCPOAuthLoginGatedInUntrustedWorkspace(t *testing.T) {
 	defer oauthSrv.Close()
 
 	cwd := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cwd, ".qg"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(cwd, ".sakura"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	body := `{"mcp":{"servers":{"remote":{"type":"http","url":"` + oauthSrv.URL + `","auth":"oauth"}}}}`
-	if err := os.WriteFile(filepath.Join(cwd, ".qg", "config.json"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, ".sakura", "config.json"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	store, err := mcp.NewTokenStore(mcp.TokenStoreOptions{
@@ -282,7 +282,7 @@ func TestRunMCPOAuthLoginGatedInUntrustedWorkspace(t *testing.T) {
 	if !strings.Contains(stderr.String(), "não está configurado") {
 		t.Fatalf("stderr must report the server as not configured, got %q", stderr.String())
 	}
-	if !strings.Contains(stderr.String(), "MCP servers") || !strings.Contains(stderr.String(), "qg trust") {
+	if !strings.Contains(stderr.String(), "MCP servers") || !strings.Contains(stderr.String(), "sakura trust") {
 		t.Fatalf("stderr must surface the workspace-trust notice, got %q", stderr.String())
 	}
 	if _, ok, _ := store.Load("remote"); ok {
@@ -330,11 +330,11 @@ func TestResolveOAuthServerTrustedWorkspaceReturnsServer(t *testing.T) {
 func TestResolveOAuthServerGatedInUntrustedWorkspace(t *testing.T) {
 	setTrustConfigRoot(t)
 	cwd := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cwd, ".qg"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(cwd, ".sakura"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	body := `{"mcp":{"servers":{"remote":{"type":"http","url":"https://remote.invalid/mcp","auth":"oauth"}}}}`
-	if err := os.WriteFile(filepath.Join(cwd, ".qg", "config.json"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, ".sakura", "config.json"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	deps := appDeps{

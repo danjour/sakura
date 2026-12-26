@@ -10,15 +10,15 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/usage"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/sakuraaccount"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/usage"
 )
 
 var responseStyles = []string{"balanced", "concise", "explanatory", "review"}
@@ -56,7 +56,7 @@ type compactResultMsg struct {
 	sessionEvents      []sessions.Event
 	transcript         []transcriptRow
 	hasSessionSnapshot bool
-	compactionUsage    qgruntime.Usage
+	compactionUsage    sakuraruntime.Usage
 	compactionModel    string
 	hasCompactionUsage bool
 }
@@ -914,9 +914,9 @@ func (m model) hasSessionBackedCompactor() bool {
 	return m.sessionStore != nil && strings.TrimSpace(m.activeSession.SessionID) != ""
 }
 
-func (m model) compactActiveSession() (model, CompactResult, qgruntime.Usage, error) {
+func (m model) compactActiveSession() (model, CompactResult, sakuraruntime.Usage, error) {
 	if m.sessionStore == nil || strings.TrimSpace(m.activeSession.SessionID) == "" {
-		return m, CompactResult{}, qgruntime.Usage{}, fmt.Errorf("%s", i18n.T("tui.notice.compact.noActiveSession"))
+		return m, CompactResult{}, sakuraruntime.Usage{}, fmt.Errorf("%s", i18n.T("tui.notice.compact.noActiveSession"))
 	}
 	beforeEvents := append([]sessions.Event{}, m.sessionEvents...)
 	beforeTokens := estimateTranscriptTokens(m.transcript)
@@ -925,7 +925,7 @@ func (m model) compactActiveSession() (model, CompactResult, qgruntime.Usage, er
 		SkipPrompt:   true,
 	})
 	if err != nil {
-		return m, CompactResult{}, qgruntime.Usage{}, err
+		return m, CompactResult{}, sakuraruntime.Usage{}, err
 	}
 	if plan.CompactableCount == 0 {
 		return m, CompactResult{
@@ -933,20 +933,20 @@ func (m model) compactActiveSession() (model, CompactResult, qgruntime.Usage, er
 			BeforeTokens: beforeTokens,
 			AfterTokens:  beforeTokens,
 			Summary:      i18n.T("tui.notice.compact.notEnoughHistory"),
-		}, qgruntime.Usage{}, nil
+		}, sakuraruntime.Usage{}, nil
 	}
 
 	rawEvents, err := m.sessionStore.ReadEvents(m.activeSession.SessionID)
 	if err != nil {
-		return m, CompactResult{}, qgruntime.Usage{}, fmt.Errorf("read session events for compaction: %w", err)
+		return m, CompactResult{}, sakuraruntime.Usage{}, fmt.Errorf("read session events for compaction: %w", err)
 	}
 	compactableEvents, err := sessionEventsForRefs(rawEvents, plan.CompactableEvents)
 	if err != nil {
-		return m, CompactResult{}, qgruntime.Usage{}, err
+		return m, CompactResult{}, sakuraruntime.Usage{}, err
 	}
 	summaryResult, summaryUsage, err := m.summarizeCompactionPlan(plan, sessions.CompactionMessages(compactableEvents))
 	if err != nil {
-		return m, CompactResult{}, qgruntime.Usage{}, err
+		return m, CompactResult{}, sakuraruntime.Usage{}, err
 	}
 	plan.PromptChars = len(agent.CompactionSummaryInstructions) + summaryResult.ProjectedChars
 	plan.Truncated = summaryResult.Truncated
@@ -954,7 +954,7 @@ func (m model) compactActiveSession() (model, CompactResult, qgruntime.Usage, er
 		Plan:    plan,
 		Summary: summaryResult.SummaryText,
 	}); err != nil {
-		return m, CompactResult{}, qgruntime.Usage{}, err
+		return m, CompactResult{}, sakuraruntime.Usage{}, err
 	}
 	if meta, err := m.sessionStore.Get(m.activeSession.SessionID); err == nil && meta != nil {
 		m.activeSession = *meta
@@ -962,7 +962,7 @@ func (m model) compactActiveSession() (model, CompactResult, qgruntime.Usage, er
 	events, err := m.sessionStore.ReadRehydratedEvents(m.activeSession.SessionID)
 	if err != nil {
 		m.sessionEvents = nil
-		return m, CompactResult{}, qgruntime.Usage{}, fmt.Errorf("reload compacted session: %w", err)
+		return m, CompactResult{}, sakuraruntime.Usage{}, fmt.Errorf("reload compacted session: %w", err)
 	}
 	m.sessionEvents = append([]sessions.Event{}, events...)
 	rows := initialTranscript()
@@ -995,22 +995,22 @@ func sessionEventsForRefs(events []sessions.Event, refs []sessions.EventRef) ([]
 	return selected, nil
 }
 
-func (m model) summarizeCompactionPlan(plan sessions.CompactionPlan, messages []qgruntime.Message) (agent.CompactionSummaryResult, qgruntime.Usage, error) {
+func (m model) summarizeCompactionPlan(plan sessions.CompactionPlan, messages []sakuraruntime.Message) (agent.CompactionSummaryResult, sakuraruntime.Usage, error) {
 	var promptChars int
-	var summaryUsage qgruntime.Usage
-	result, err := agent.SummarizeCompactionMessages(messages, func(projected []qgruntime.Message) (string, error) {
+	var summaryUsage sakuraruntime.Usage
+	result, err := agent.SummarizeCompactionMessages(messages, func(projected []sakuraruntime.Message) (string, error) {
 		if m.provider == nil {
 			return deterministicCompactionSummary(plan), nil
 		}
 		requestMessages := agent.CompactionSummaryRequestMessages(projected)
 		promptChars = compactionRequestChars(requestMessages)
-		stream, streamErr := m.provider.StreamCompletion(m.ctx, qgruntime.CompletionRequest{
+		stream, streamErr := m.provider.StreamCompletion(m.ctx, sakuraruntime.CompletionRequest{
 			Messages: requestMessages,
 		})
 		if streamErr != nil {
 			return "", fmt.Errorf("summarize compacted session: %w", streamErr)
 		}
-		collected := qgruntime.CollectStream(m.ctx, stream)
+		collected := sakuraruntime.CollectStream(m.ctx, stream)
 		if collected.Error != "" {
 			return "", fmt.Errorf("summarize compacted session: %s", collected.Error)
 		}
@@ -1023,7 +1023,7 @@ func (m model) summarizeCompactionPlan(plan sessions.CompactionPlan, messages []
 		return result, nil
 	})
 	if err != nil {
-		return result, qgruntime.Usage{}, err
+		return result, sakuraruntime.Usage{}, err
 	}
 	if promptChars > 0 {
 		result.ProjectedChars = promptChars - len(agent.CompactionSummaryInstructions)
@@ -1031,7 +1031,7 @@ func (m model) summarizeCompactionPlan(plan sessions.CompactionPlan, messages []
 	return result, summaryUsage, nil
 }
 
-func compactionRequestChars(messages []qgruntime.Message) int {
+func compactionRequestChars(messages []sakuraruntime.Message) int {
 	total := 0
 	for _, message := range messages {
 		total += len(message.Content)
@@ -1115,7 +1115,7 @@ func (m model) setCompactStatusRow(text string, cardState string) model {
 	return m
 }
 
-func (m model) recordCompactionUsage(modelID string, event qgruntime.Usage) (model, bool) {
+func (m model) recordCompactionUsage(modelID string, event sakuraruntime.Usage) (model, bool) {
 	callModelID := strings.TrimSpace(event.ModelID)
 	if callModelID == "" {
 		callModelID = strings.TrimSpace(modelID)
@@ -1127,7 +1127,7 @@ func (m model) recordCompactionUsage(modelID string, event qgruntime.Usage) (mod
 		return m, false
 	}
 	event.Summarizer = true
-	var info qgaccount.ModelInfo
+	var info sakuraaccount.ModelInfo
 	if found := m.apiModel(callModelID); found != nil {
 		info = *found
 	}
@@ -1158,7 +1158,7 @@ func (m model) recordCompactionUsage(modelID string, event qgruntime.Usage) (mod
 	return m, goalChanged
 }
 
-func (m model) recordUsageEvent(modelID string, event qgruntime.Usage, receipt transcriptRow) (model, []transcriptRow) {
+func (m model) recordUsageEvent(modelID string, event sakuraruntime.Usage, receipt transcriptRow) (model, []transcriptRow) {
 	if m.usageTracker == nil || strings.TrimSpace(modelID) == "" {
 		return m, nil
 	}
@@ -1210,7 +1210,7 @@ func (m model) recordUsageEvent(modelID string, event qgruntime.Usage, receipt t
 	return m, nil
 }
 
-func compactedContextTokens(messages []qgruntime.Message, events []sessions.Event, fallback int) int {
+func compactedContextTokens(messages []sakuraruntime.Message, events []sessions.Event, fallback int) int {
 	if len(messages) > 0 {
 		if n := agent.MeasureContext(messages, nil, 0).MessageTokens; n > 0 {
 			return n
@@ -1260,7 +1260,7 @@ func isUnpricedUsageError(err error) bool {
 	}
 	message := strings.ToLower(err.Error())
 	for _, marker := range []string{
-		"unknown qg model",
+		"unknown sakura model",
 		"missing model input pricing rate",
 		"missing model output pricing rate",
 		"invalid model cached input pricing rate",

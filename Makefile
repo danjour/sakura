@@ -1,32 +1,30 @@
-# QG build/test/lint targets. AGENTS.md says to build and run quality checks
+# Sakura build/test/lint targets. AGENTS.md says to build and run quality checks
 # with `make` — these targets back those instructions.
 .DEFAULT_GOAL := build
 GO_VERSION = $(word 2,$(shell git grep -G -h "^go[[:space:]]" -- go.mod))
 GO_TOOLCHAIN = go$(GO_VERSION)
 DEADCODE_VERSION := v0.46.0
-GOLANGCI_LINT_VERSION := v2.12.2
+GOLANGCI_LINT_VERSION := v2.16.0
 GOVULNCHECK_VERSION := v1.3.0
 
 .PHONY: build release test vet fmt fmt-check lint lint-static deadcode vulncheck vulncheck-windows diff-check help
 
-# Build the main CLI binary into ./qg plus its real on-disk alias ./quebragalho
-# (same bytes; the CLI is argv0-agnostic, so the alias needs no wrapper).
+# Build the stripped CLI binary into the repo root.
 build:
-	go build -o qg ./cmd/qg
-	cp qg quebragalho
+	go build -trimpath -ldflags "-s -w" -o sakura$(shell go env GOEXE) ./cmd/sakura
 
 # Package release archives for every supported desktop/server target with
 # SHA-256 checksums, then verify them all. Cross targets skip the executable
-# smoke (they cannot run here); `qg-release verify` checks every archive digest.
+# smoke (they cannot run here); `sakura-release verify` checks every archive digest.
 release:
 	rm -rf dist/release
-	go run ./cmd/qg-release package --goos darwin --goarch arm64 --allow-cross
-	go run ./cmd/qg-release package --goos darwin --goarch amd64 --allow-cross
-	go run ./cmd/qg-release package --goos linux  --goarch amd64 --allow-cross
-	go run ./cmd/qg-release package --goos linux  --goarch arm64 --allow-cross
-	go run ./cmd/qg-release package --goos windows --goarch amd64 --allow-cross
-	go run ./cmd/qg-release package --goos windows --goarch arm64 --allow-cross
-	go run ./cmd/qg-release verify
+	go run ./cmd/sakura-release package --goos darwin --goarch arm64 --allow-cross
+	go run ./cmd/sakura-release package --goos darwin --goarch amd64 --allow-cross
+	go run ./cmd/sakura-release package --goos linux  --goarch amd64 --allow-cross
+	go run ./cmd/sakura-release package --goos linux  --goarch arm64 --allow-cross
+	go run ./cmd/sakura-release package --goos windows --goarch amd64 --allow-cross
+	go run ./cmd/sakura-release package --goos windows --goarch arm64 --allow-cross
+	go run ./cmd/sakura-release verify
 
 # Run the full test suite with the race detector (matches CI expectations).
 # The tui package is wall-clock-bound: hundreds of acceptance scenarios drive
@@ -91,4 +89,4 @@ vulncheck-windows:
 	GOOS=windows "$(CURDIR)/.cache/gobin/govulncheck" ./...
 
 help:
-	@echo "Targets: build (default; qg + quebragalho), release (cross archives + checksums), test, vet, fmt, fmt-check, lint, lint-static, deadcode, vulncheck, vulncheck-windows, diff-check"
+	@echo "Targets: build (default), release (cross archives + checksums), test, vet, fmt, fmt-check, lint, lint-static, deadcode, vulncheck, vulncheck-windows, diff-check"

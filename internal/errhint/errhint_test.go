@@ -4,8 +4,6 @@ import (
 	"errors"
 	"strings"
 	"testing"
-
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
 )
 
 func TestClassify(t *testing.T) {
@@ -15,7 +13,7 @@ func TestClassify(t *testing.T) {
 		want Category
 	}{
 		{"nil-ish empty", "", Unknown},
-		{"providerio auth prefix", "auth error: your API key is missing or invalid — run `qg auth`", Auth},
+		{"providerio auth prefix", "auth error: your API key is missing or invalid — run `sakura auth`", Auth},
 		{"raw 401", "provider request error: 401 Unauthorized", Auth},
 		{"invalid api key", "provider request error: invalid_api_key: incorrect key provided", Auth},
 		{"rate limit prefix", "rate limit error: 429 too many requests", RateLimit},
@@ -109,18 +107,5 @@ func TestHintsPresentForKnownCategories(t *testing.T) {
 	}
 	if h := CLIHint(unknown); h != "" {
 		t.Fatalf("CLIHint(unknown) = %q, want empty", h)
-	}
-}
-
-func TestCLIHintAuthRendersTranslatedEnvConjunction(t *testing.T) {
-	if got := providercatalog.KeyEnvHint; got != "QG_API_KEY (or QUEBRAGALHO_API_KEY)" {
-		t.Fatalf("KeyEnvHint = %q, want canonical English", got)
-	}
-	hint := CLIHint(errors.New("auth error: bad key"))
-	if !strings.Contains(hint, "(ou QUEBRAGALHO_API_KEY)") {
-		t.Fatalf("CLIHint auth = %q, want translated conjunction", hint)
-	}
-	if strings.Contains(hint, "(or QUEBRAGALHO_API_KEY)") {
-		t.Fatalf("CLIHint auth leaked canonical conjunction: %q", hint)
 	}
 }

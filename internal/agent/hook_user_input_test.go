@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/hooks"
+	"sakura/internal/sandbox"
 )
 
 const hookCaptureEnv = "HOOKCAPTURE_DIR"

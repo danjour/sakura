@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestProbeConfigOnlyValidProviderPassesWithoutNetwork(t *testing.T) {

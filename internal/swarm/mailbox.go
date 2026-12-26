@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/fsutil"
+	"sakura/internal/lockutil"
 )
 
 type Mailbox struct {

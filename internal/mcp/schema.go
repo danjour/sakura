@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/tools"
 )
 
 func SchemaFromMCP(input map[string]any) tools.Schema {

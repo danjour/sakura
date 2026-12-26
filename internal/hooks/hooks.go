@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/userdirs"
+	"sakura/internal/fsutil"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
+	"sakura/internal/userdirs"
 )
 
 type Event string
@@ -210,9 +210,9 @@ func ResolvePaths(options ResolvePathOptions) (Paths, error) {
 		return Paths{}, err
 	}
 	return Paths{
-		UserConfigPath:    filepath.Join(configHome, "qg", "hooks.json"),
-		ProjectConfigPath: filepath.Join(cwd, ".qg", "hooks.json"),
-		AuditPath:         filepath.Join(dataHome, "qg", "hooks", "audit.jsonl"),
+		UserConfigPath:    filepath.Join(configHome, "sakura", "hooks.json"),
+		ProjectConfigPath: filepath.Join(cwd, ".sakura", "hooks.json"),
+		AuditPath:         filepath.Join(dataHome, "sakura", "hooks", "audit.jsonl"),
 	}, nil
 }
 
@@ -657,7 +657,7 @@ func readSingleConfig(path string) (Config, error) {
 	layer, ok := readLayer(SourceProject, path, &diagnostics)
 	if len(diagnostics) > 0 {
 		diagnostic := diagnostics[0]
-		return Config{}, fmt.Errorf("invalid QG hook config at %s: %s", diagnostic.Path, diagnostic.Message)
+		return Config{}, fmt.Errorf("invalid Sakura hook config at %s: %s", diagnostic.Path, diagnostic.Message)
 	}
 	if !ok {
 		return Config{Enabled: true, Hooks: []Definition{}}, nil

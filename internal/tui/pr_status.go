@@ -566,13 +566,13 @@ func renderPRSegment(segment PrSegment) string {
 	style := lipgloss.NewStyle()
 	switch segment.Color {
 	case ColorAccent:
-		style = qgTheme.accent
+		style = sakuraTheme.accent
 	case ColorGreen:
-		style = qgTheme.gitAdd
+		style = sakuraTheme.gitAdd
 	case ColorRed:
-		style = qgTheme.gitDel
+		style = sakuraTheme.gitDel
 	case ColorDefault:
-		style = qgTheme.muted
+		style = sakuraTheme.muted
 	}
 	if segment.Bold {
 		style = style.Bold(true)

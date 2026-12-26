@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
+	"sakura/internal/fsutil"
 )
 
 type RestoreReport struct {
@@ -26,7 +26,7 @@ type RewindMarker struct {
 func (store *Store) RestoreToSequence(sessionID, workspaceRoot string, targetSeq int) (RestoreReport, error) {
 	report := RestoreReport{TargetSequence: targetSeq}
 	if !ValidSessionID(sessionID) {
-		return report, fmt.Errorf("invalid qg session id %q", sessionID)
+		return report, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -140,7 +140,7 @@ func resolveWithinWorkspace(root, rel string) (string, bool) {
 
 func (store *Store) TruncateEvents(sessionID string, keepThroughSequence int) error {
 	if !ValidSessionID(sessionID) {
-		return fmt.Errorf("invalid qg session id %q", sessionID)
+		return fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -152,7 +152,7 @@ func (store *Store) TruncateEvents(sessionID string, keepThroughSequence int) er
 
 func (store *Store) ReplaceTailEvents(sessionID string, keepThroughSequence int, inputs []AppendEventInput) ([]Event, error) {
 	if !ValidSessionID(sessionID) {
-		return nil, fmt.Errorf("invalid qg session id %q", sessionID)
+		return nil, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	prepared, err := prepareAppendEventInputs(inputs)
 	if err != nil {
@@ -200,7 +200,7 @@ func (store *Store) replaceTailEventsLocked(sessionID string, keepThroughSequenc
 		}
 		data, err := json.Marshal(ev)
 		if err != nil {
-			return nil, fmt.Errorf("encode qg session event: %w", err)
+			return nil, fmt.Errorf("encode sakura session event: %w", err)
 		}
 		lines = append(lines, data)
 		appended = append(appended, ev)
@@ -300,7 +300,7 @@ func (store *Store) truncateEventsLocked(sessionID string, keepThroughSequence i
 
 func (store *Store) ApplyRewind(sessionID, workspaceRoot string, targetSeq int) (RestoreReport, error) {
 	if !ValidSessionID(sessionID) {
-		return RestoreReport{TargetSequence: targetSeq}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return RestoreReport{TargetSequence: targetSeq}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	unlock, err := store.lockSession(sessionID)
 	if err != nil {
@@ -335,7 +335,7 @@ func (store *Store) writeFileAtomic(path string, content []byte, mode uint32) er
 	} else if info, err := os.Stat(path); err == nil {
 		perm = info.Mode().Perm()
 	}
-	tmp := fmt.Sprintf("%s.qg-restore-tmp-%d", path, store.idCounter.Add(1))
+	tmp := fmt.Sprintf("%s.sakura-restore-tmp-%d", path, store.idCounter.Add(1))
 	if err := writeFileSync(tmp, content, perm); err != nil {
 		return err
 	}

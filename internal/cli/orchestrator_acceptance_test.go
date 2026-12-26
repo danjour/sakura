@@ -68,7 +68,7 @@ func newOrqHarness(t *testing.T, skills []orqSkill) *orqHarness {
 	dataHome := filepath.Join(base, "xdg-data")
 	skillsDir := filepath.Join(base, "skills")
 	workdir := filepath.Join(base, "work")
-	for _, dir := range []string{home, configHome, dataHome, skillsDir, workdir, filepath.Join(configHome, "qg")} {
+	for _, dir := range []string{home, configHome, dataHome, skillsDir, workdir, filepath.Join(configHome, "sakura")} {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}
@@ -83,9 +83,9 @@ func newOrqHarness(t *testing.T, skills []orqSkill) *orqHarness {
 	t.Setenv("XDG_DATA_HOME", dataHome)
 	t.Setenv("XDG_STATE_HOME", filepath.Join(base, "xdg-state"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(base, "xdg-cache"))
-	t.Setenv("QG_CRED_STORAGE", "file")
-	t.Setenv("QG_NO_UPDATE_CHECK", "1")
-	t.Setenv("QG_SKILLS_DIR", skillsDir)
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_NO_UPDATE_CHECK", "1")
+	t.Setenv("SAKURA_SKILLS_DIR", skillsDir)
 	writeOrqSkills(t, skillsDir, skills)
 
 	h := &orqHarness{t: t, workdir: workdir}
@@ -108,7 +108,7 @@ func newOrqHarness(t *testing.T, skills []orqSkill) *orqHarness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(configHome, "qg", "config.json"), data, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(configHome, "sakura", "config.json"), data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return h
@@ -260,11 +260,11 @@ func (h *orqHarness) exec(extraArgs ...string) string {
 	args = append(args, "Reply with READY only.")
 	var stdout, stderr bytes.Buffer
 	if code := Run(args, &stdout, &stderr); code != 0 {
-		h.t.Fatalf("qg exec exit=%d\nstdout=%s\nstderr=%s", code, stdout.String(), stderr.String())
+		h.t.Fatalf("sakura exec exit=%d\nstdout=%s\nstderr=%s", code, stdout.String(), stderr.String())
 	}
 	requests := h.snapshot()
 	if len(requests) <= before {
-		h.t.Fatalf("qg exec sent no provider request; stderr=%s", stderr.String())
+		h.t.Fatalf("sakura exec sent no provider request; stderr=%s", stderr.String())
 	}
 	return requests[before].system
 }
@@ -589,7 +589,7 @@ func TestOrchestratorDeclarationIgnoresUbiquitousVariables(t *testing.T) {
 	system := h.exec()
 	assertOrqDetected(t, system, "zebra-hub", "ZEBRA_SOCKET")
 
-	writeOrqSkills(t, os.Getenv("QG_SKILLS_DIR"), append(absent, zebra))
+	writeOrqSkills(t, os.Getenv("SAKURA_SKILLS_DIR"), append(absent, zebra))
 	if absentSystem := h.exec(); absentSystem != system {
 		t.Errorf("declaring only ubiquitous variables changed the system prompt; want byte-identical to the same skills declaring an absent variable of their own.\n%s", orqDiff(absentSystem, system))
 	}
@@ -880,10 +880,10 @@ func TestDoctorReportsTheSameOrchestratorsAsExec(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newOrqHarness(t, orqFillers(3))
-			userPlugins := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "qg", "plugins")
+			userPlugins := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "sakura", "plugins")
 			writeOrqPlugin(t, filepath.Join(userPlugins, "pack-live"), "pack-live", "liveorq", true)
 			writeOrqPlugin(t, filepath.Join(userPlugins, "pack-off"), "pack-off", "offorq", false)
-			writeOrqPlugin(t, filepath.Join(h.workdir, ".qg", "plugins", "pack-proj"), "pack-proj", "projorq", true)
+			writeOrqPlugin(t, filepath.Join(h.workdir, ".sakura", "plugins", "pack-proj"), "pack-proj", "projorq", true)
 			values := []string{"orq-secret-live-1d", "orq-secret-off-2d", "orq-secret-proj-3d"}
 			t.Setenv("LIVEORQ_SOCKET", values[0])
 			t.Setenv("OFFORQ_SOCKET", values[1])
@@ -892,7 +892,7 @@ func TestDoctorReportsTheSameOrchestratorsAsExec(t *testing.T) {
 			if tc.trust {
 				var stderr bytes.Buffer
 				if code := Run([]string{"trust"}, io.Discard, &stderr); code != 0 {
-					t.Fatalf("qg trust exit=%d stderr=%s", code, stderr.String())
+					t.Fatalf("sakura trust exit=%d stderr=%s", code, stderr.String())
 				}
 			}
 

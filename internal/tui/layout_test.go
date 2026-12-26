@@ -34,9 +34,6 @@ func TestTranscriptFrameLayoutPinsMainRegions(t *testing.T) {
 		!frame.footerRect.contains(frame.composerRect.x+frame.composerRect.width-1, frame.composerRect.y+frame.composerRect.height-1) {
 		t.Fatalf("composer rect should be visible inside footer, frame=%#v", frame)
 	}
-	if frame.statusRect.height != 1 || frame.statusRect.y != frame.footerRect.y+frame.footerRect.height-1 {
-		t.Fatalf("status rect = %#v, want final visible footer line", frame.statusRect)
-	}
 }
 
 func TestTranscriptFrameLayoutClipsFooterInTinyTerminal(t *testing.T) {
@@ -72,7 +69,7 @@ func TestTranscriptFrameLayoutHandlesDegenerateDimensions(t *testing.T) {
 		width  int
 		height int
 	}{
-		{name: "qg", width: 0, height: 0},
+		{name: "sakura", width: 0, height: 0},
 		{name: "negative", width: -10, height: -4},
 	} {
 		t.Run(size.name, func(t *testing.T) {
@@ -109,8 +106,8 @@ func TestFrameComposerRegionDrivesMouseHit(t *testing.T) {
 	if !m.mouseOverComposer(testMouseWheel(tea.MouseWheelUp, 0, frame.composerRect.y)) {
 		t.Fatalf("mouse over composer y=%d should hit composer rect %#v", frame.composerRect.y, frame.composerRect)
 	}
-	if m.mouseOverComposer(testMouseWheel(tea.MouseWheelUp, 0, frame.statusRect.y)) {
-		t.Fatalf("mouse over status y=%d should not hit composer rect %#v", frame.statusRect.y, frame.composerRect)
+	if m.mouseOverComposer(testMouseWheel(tea.MouseWheelUp, 0, frame.composerRect.y-1)) {
+		t.Fatalf("mouse above the composer y=%d should not hit composer rect %#v", frame.composerRect.y-1, frame.composerRect)
 	}
 }
 

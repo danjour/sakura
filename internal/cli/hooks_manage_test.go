@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
+	"sakura/internal/hooks"
 )
 
 func hooksManageDeps(cwd string) appDeps {
@@ -32,7 +32,7 @@ func projectHooks(t *testing.T, cwd string) hooks.Config {
 func TestRunHooksAddPersistsToProjectConfig(t *testing.T) {
 	cwd := t.TempDir()
 	var stdout, stderr bytes.Buffer
-	code := runHooksAdd([]string{"qg.preflight", "--event", "beforeTool", "--matcher", "bash", "--command", "sh", "--arg", "-c", "--arg", "echo hi"}, &stdout, &stderr, hooksManageDeps(cwd))
+	code := runHooksAdd([]string{"sakura.preflight", "--event", "beforeTool", "--matcher", "bash", "--command", "sh", "--arg", "-c", "--arg", "echo hi"}, &stdout, &stderr, hooksManageDeps(cwd))
 	if code != exitSuccess {
 		t.Fatalf("exit = %d, want %d; stderr=%q", code, exitSuccess, stderr.String())
 	}
@@ -41,7 +41,7 @@ func TestRunHooksAddPersistsToProjectConfig(t *testing.T) {
 		t.Fatalf("hooks = %d, want 1", len(config.Hooks))
 	}
 	hook := config.Hooks[0]
-	if hook.ID != "qg.preflight" || hook.Event != hooks.EventBeforeTool || hook.Command != "sh" {
+	if hook.ID != "sakura.preflight" || hook.Event != hooks.EventBeforeTool || hook.Command != "sh" {
 		t.Fatalf("unexpected hook: %+v", hook)
 	}
 	if !hook.Enabled {
@@ -58,7 +58,7 @@ func TestRunHooksAddRequiresCommandMessage(t *testing.T) {
 	if code := runHooksAdd([]string{"h1", "--event", "beforeTool"}, &stdout, &stderr, hooksManageDeps(cwd)); code == exitSuccess {
 		t.Fatalf("expected non-success exit without --command")
 	}
-	if !strings.Contains(stderr.String(), "qg hooks add exige --command") {
+	if !strings.Contains(stderr.String(), "sakura hooks add exige --command") {
 		t.Fatalf("expected exact --command message, got %q", stderr.String())
 	}
 	if len(projectHooks(t, cwd).Hooks) != 0 {

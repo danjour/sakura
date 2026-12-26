@@ -6,9 +6,9 @@ import (
 )
 
 func TestToolCardGlyphLeadsHeadRow(t *testing.T) {
-	head := qgTheme.toolName.Render("bash")
-	glyph := qgTheme.green.Render("•")
-	out := toolCard(head, glyph, nil, "", qgTheme.line, 60)
+	head := sakuraTheme.toolName.Render("bash")
+	glyph := sakuraTheme.green.Render("•")
+	out := toolCard(head, glyph, nil, "", sakuraTheme.line, 60)
 	first := strings.SplitN(out, "\n", 2)[0]
 
 	glyphIdx := strings.Index(first, "•")

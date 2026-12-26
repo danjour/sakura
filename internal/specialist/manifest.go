@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/modelregistry"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodelref"
+	"sakura/internal/config"
+	"sakura/internal/modelregistry"
+	"sakura/internal/providermodelref"
 )
 
 type Location string
@@ -130,10 +130,10 @@ func DefaultPaths(workspaceRoot string) (Paths, error) {
 		return Paths{}, fmt.Errorf("resolve user config directory: %w", err)
 	}
 	paths := Paths{
-		UserDir: filepath.Join(userConfigDir, "qg", "specialists"),
+		UserDir: filepath.Join(userConfigDir, "sakura", "specialists"),
 	}
 	if strings.TrimSpace(workspaceRoot) != "" {
-		paths.ProjectDir = filepath.Join(filepath.Clean(workspaceRoot), ".qg", "specialists")
+		paths.ProjectDir = filepath.Join(filepath.Clean(workspaceRoot), ".sakura", "specialists")
 	}
 	return paths, nil
 }

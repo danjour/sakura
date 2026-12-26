@@ -3,7 +3,7 @@ package sessions
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestCheckContinuationFreshnessUsesPreloadedEvents(t *testing.T) {
@@ -13,7 +13,7 @@ func TestCheckContinuationFreshnessUsesPreloadedEvents(t *testing.T) {
 	}
 	snap := &ContinuationSnapshot{
 		EventSeq: 1,
-		Messages: []qgruntime.Message{{Role: qgruntime.MessageRoleSystem, Content: "system"}},
+		Messages: []sakuraruntime.Message{{Role: sakuraruntime.MessageRoleSystem, Content: "system"}},
 	}
 	fresh, delta := CheckContinuationFreshness(events, snap)
 	if !fresh || len(delta) != 1 || delta[0].Sequence != 2 {

@@ -4,13 +4,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func customConfirmHintTestModel() model {
 	m := limeTestModel()
 	m.gitBranch = "main"
-	m.cwd = "/workspace/qg"
+	m.cwd = "/workspace/sakura"
 	m.modelName = "test-model"
 	m.statuslineCfg = config.StatusLineConfig{
 		Lines: []config.StatusLineLine{

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
+	"sakura/internal/fsutil"
 )
 
 var benchPreexistingCounts = []int{0, 1000, 5000}
@@ -48,7 +48,7 @@ func BenchmarkReadEventsSessionLog(b *testing.B) {
 			b.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
 			b.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
 			store := NewStore(StoreOptions{RootDir: filepath.Join(root, "sessions")})
-			session, err := store.Create(CreateInput{SessionID: fmt.Sprintf("qg_read_bench_%d", eventCount), Title: "read benchmark", Cwd: "/home/user/workspace/project", ModelID: "claude-sonnet-4-6", Provider: "anthropic"})
+			session, err := store.Create(CreateInput{SessionID: fmt.Sprintf("sakura_read_bench_%d", eventCount), Title: "read benchmark", Cwd: "/home/user/workspace/project", ModelID: "claude-sonnet-4-6", Provider: "anthropic"})
 			if err != nil {
 				b.Fatalf("Create session: %v", err)
 			}
@@ -93,7 +93,7 @@ func runAppendEventBenchmark(
 	store := NewStore(StoreOptions{RootDir: storeDir})
 
 	session, err := store.Create(CreateInput{
-		SessionID: fmt.Sprintf("qg_bench_%d", initialEvents),
+		SessionID: fmt.Sprintf("sakura_bench_%d", initialEvents),
 		Title:     "Investigar latência de fsync na gravação da sessão",
 		Cwd:       "/home/user/workspace/project",
 		ModelID:   "claude-sonnet-4-6",
@@ -181,7 +181,7 @@ func appendEventWithSyncForBench(
 	syncFn func(*os.File) error,
 ) (Event, error) {
 	if !ValidSessionID(sessionID) {
-		return Event{}, fmt.Errorf("invalid qg session id %q", sessionID)
+		return Event{}, fmt.Errorf("invalid sakura session id %q", sessionID)
 	}
 	prepared, err := prepareAppendEventInputs([]AppendEventInput{input})
 	if err != nil {
@@ -214,25 +214,25 @@ func appendEventWithSyncForBench(
 	}
 	data, err := json.Marshal(event)
 	if err != nil {
-		return Event{}, fmt.Errorf("encode qg session event: %w", err)
+		return Event{}, fmt.Errorf("encode sakura session event: %w", err)
 	}
 	batch.Write(data)
 	batch.WriteByte('\n')
 
 	file, err := os.OpenFile(store.eventsPath(sessionID), os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600)
 	if err != nil {
-		return Event{}, fmt.Errorf("append qg session event: %w", err)
+		return Event{}, fmt.Errorf("append sakura session event: %w", err)
 	}
 	if _, err := file.Write(batch.Bytes()); err != nil {
 		_ = file.Close()
-		return Event{}, fmt.Errorf("append qg session event: %w", err)
+		return Event{}, fmt.Errorf("append sakura session event: %w", err)
 	}
 	if err := syncFn(file); err != nil {
 		_ = file.Close()
-		return Event{}, fmt.Errorf("sync qg session event: %w", err)
+		return Event{}, fmt.Errorf("sync sakura session event: %w", err)
 	}
 	if err := file.Close(); err != nil {
-		return Event{}, fmt.Errorf("close qg session event file: %w", err)
+		return Event{}, fmt.Errorf("close sakura session event file: %w", err)
 	}
 	if session.EventCount == 0 {
 		session.UpdatedAt = event.CreatedAt
@@ -248,41 +248,41 @@ func appendEventWithSyncForBench(
 func writeMetadataWithSyncForBench(store *Store, session Metadata, syncFn func(*os.File) error) error {
 	data, err := json.MarshalIndent(session, "", "  ")
 	if err != nil {
-		return fmt.Errorf("encode qg session metadata: %w", err)
+		return fmt.Errorf("encode sakura session metadata: %w", err)
 	}
 	path := store.metadataPath(session.SessionID)
 	tmp := fmt.Sprintf("%s.tmp-%d", path, store.idCounter.Add(1))
 
 	file, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {
-		return fmt.Errorf("write qg session metadata: %w", err)
+		return fmt.Errorf("write sakura session metadata: %w", err)
 	}
 	if _, err := file.Write(append(data, '\n')); err != nil {
 		_ = file.Close()
 		_ = os.Remove(tmp)
-		return fmt.Errorf("write qg session metadata: %w", err)
+		return fmt.Errorf("write sakura session metadata: %w", err)
 	}
 	if err := syncFn(file); err != nil {
 		_ = file.Close()
 		_ = os.Remove(tmp)
-		return fmt.Errorf("write qg session metadata: %w", err)
+		return fmt.Errorf("write sakura session metadata: %w", err)
 	}
 	if err := file.Close(); err != nil {
 		_ = os.Remove(tmp)
-		return fmt.Errorf("write qg session metadata: %w", err)
+		return fmt.Errorf("write sakura session metadata: %w", err)
 	}
 	if err := fsutil.RenameWithRetry(tmp, path, nil); err != nil {
 		_ = os.Remove(tmp)
-		return fmt.Errorf("replace qg session metadata: %w", err)
+		return fmt.Errorf("replace sakura session metadata: %w", err)
 	}
 	if d, openErr := os.Open(filepath.Dir(path)); openErr == nil {
 		syncErr := syncFn(d)
 		closeErr := d.Close()
 		if syncErr != nil {
-			return fmt.Errorf("sync qg session dir: %w", syncErr)
+			return fmt.Errorf("sync sakura session dir: %w", syncErr)
 		}
 		if closeErr != nil {
-			return fmt.Errorf("sync qg session dir: %w", closeErr)
+			return fmt.Errorf("sync sakura session dir: %w", closeErr)
 		}
 	}
 	return nil
@@ -291,10 +291,10 @@ func writeMetadataWithSyncForBench(store *Store, session Metadata, syncFn func(*
 func realDiskBenchDir(b *testing.B) string {
 	b.Helper()
 
-	if override := strings.TrimSpace(os.Getenv("QG_BENCH_SESSION_DIR")); override != "" {
-		dir, err := os.MkdirTemp(override, "qg-session-bench-*")
+	if override := strings.TrimSpace(os.Getenv("SAKURA_BENCH_SESSION_DIR")); override != "" {
+		dir, err := os.MkdirTemp(override, "sakura-session-bench-*")
 		if err != nil {
-			b.Fatalf("create temp dir in QG_BENCH_SESSION_DIR=%q: %v", override, err)
+			b.Fatalf("create temp dir in SAKURA_BENCH_SESSION_DIR=%q: %v", override, err)
 		}
 		b.Cleanup(func() { _ = os.RemoveAll(dir) })
 		return verifyNonTmpfsBenchDir(b, dir, true)
@@ -310,7 +310,7 @@ func realDiskBenchDir(b *testing.B) string {
 		candidates = append(candidates, wd)
 	}
 	for _, base := range candidates {
-		alt, err := os.MkdirTemp(base, "qg-session-bench-*")
+		alt, err := os.MkdirTemp(base, "sakura-session-bench-*")
 		if err != nil {
 			continue
 		}

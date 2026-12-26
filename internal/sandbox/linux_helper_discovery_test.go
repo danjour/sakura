@@ -95,7 +95,7 @@ func TestSelectLinuxBackendResolvesHelper(t *testing.T) {
 					t.Fatalf("write plain helper: %v", err)
 				}
 			}
-			osExecutable = func() (string, error) { return filepath.Join(dir, "qg"), nil }
+			osExecutable = func() (string, error) { return filepath.Join(dir, "sakura"), nil }
 			backend := SelectBackend(BackendOptions{
 				GOOS:             "linux",
 				LookupExecutable: tc.lookup,

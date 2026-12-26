@@ -3,7 +3,7 @@ package tui
 import (
 	"charm.land/lipgloss/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 const runDetailsMaxItems = 5
@@ -15,7 +15,7 @@ func (m model) runDetailsAvailable() bool {
 
 func (m model) runDetailsAllowed() bool {
 	return m.altScreen && m.height > 0 && m.width >= runDetailsMinWidth && !m.subchat.active && !m.transcriptEmpty() &&
-		!m.setup.visible && m.mcpAddWizard == nil &&
+		m.mcpAddWizard == nil &&
 		m.mcpManager == nil && m.picker == nil && m.providerPanel == nil && m.renamePrompt == nil && !m.suggestionsActive()
 }
 
@@ -27,7 +27,7 @@ func (m model) runDetailsOverlay(width int) string {
 	overlayWidth = minInt(overlayWidth, width)
 	inner := maxInt(12, overlayWidth-4)
 	lines := m.runDetailsLines(inner)
-	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, i18n.T("tui.runDetails.title"), lines, qgTheme.lineStrong, lipgloss.NewStyle()), width)
+	return centerRenderedBlock(styledBlockFillTitle(overlayWidth, i18n.T("tui.runDetails.title"), lines, sakuraTheme.lineStrong, lipgloss.NewStyle()), width)
 }
 
 func (m model) runDetailsLines(width int) []string {
@@ -41,7 +41,7 @@ func (m model) runDetailsLines(width int) []string {
 		}
 		lines = append(lines, header)
 		if len(rows) > runDetailsMaxItems {
-			rows = append(append([]string(nil), rows[:runDetailsMaxItems-1]...), "  "+qgTheme.faint.Render(i18n.T("tui.runDetails.more")))
+			rows = append(append([]string(nil), rows[:runDetailsMaxItems-1]...), "  "+sakuraTheme.faint.Render(i18n.T("tui.runDetails.more")))
 		}
 		lines = append(lines, rows...)
 	}
@@ -55,11 +55,11 @@ func (m model) runDetailsLines(width int) []string {
 		if len(lines) > 0 {
 			lines = append(lines, "")
 		}
-		lines = append(lines, qgTheme.faint.Render(tokens))
+		lines = append(lines, sakuraTheme.faint.Render(tokens))
 	}
 	if len(lines) == 0 {
-		return []string{qgTheme.faint.Render(i18n.T("tui.runDetails.empty"))}
+		return []string{sakuraTheme.faint.Render(i18n.T("tui.runDetails.empty"))}
 	}
-	lines = append(lines, "", qgTheme.faint.Render(i18n.T("tui.runDetails.footer")))
+	lines = append(lines, "", sakuraTheme.faint.Render(i18n.T("tui.runDetails.footer")))
 	return lines
 }

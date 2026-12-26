@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
+	"sakura/internal/config"
 )
 
 func TestRunContextHelp(t *testing.T) {
@@ -18,7 +18,7 @@ func TestRunContextHelp(t *testing.T) {
 	if exitCode != exitSuccess {
 		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
 	}
-	for _, want := range []string{"Uso:", "qg context [flags]", "--json", "-h, --help"} {
+	for _, want := range []string{"Uso:", "sakura context [flags]", "--json", "-h, --help"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Fatalf("expected context help to contain %q, got %q", want, stdout.String())
 		}
@@ -54,12 +54,12 @@ func TestRunContextTextReport(t *testing.T) {
 	if exitCode != exitSuccess {
 		t.Fatalf("expected exit code %d, got %d: %s", exitSuccess, exitCode, stderr.String())
 	}
-	for _, want := range []string{"Relatório de contexto do QG", "pasta: " + cwd, "modelo: gpt-4.1"} {
+	for _, want := range []string{"Relatório de contexto do Sakura", "pasta: " + cwd, "modelo: gpt-4.1"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Fatalf("expected context output to contain %q, got %q", want, stdout.String())
 		}
 	}
-	for _, banned := range []string{"QG context report", "root: " + cwd, "provider: ", "api_model:", "modelo_api:"} {
+	for _, banned := range []string{"Sakura context report", "root: " + cwd, "provider: ", "api_model:", "modelo_api:"} {
 		if strings.Contains(stdout.String(), banned) {
 			t.Fatalf("context output kept English %q, got %q", banned, stdout.String())
 		}

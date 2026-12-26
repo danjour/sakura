@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
+	"sakura/internal/config"
+	"sakura/internal/providers/acpagent"
 )
 
 func agentConnectDeps(t *testing.T, probe func(acpagent.Options, string) (acpagent.ProbeResult, error)) (appDeps, *connectValidation) {
@@ -50,7 +50,7 @@ func TestProvidersConnectAnOfficialClientNeedsNoKeyAndStoresNone(t *testing.T) {
 		t.Fatalf("exit = %d: %s", code, stderr.String())
 	}
 	out := stdout.String()
-	for _, want := range []string{"Cliente oficial verificado", "gemini-agent", "cliente oficial", "fora do isolamento do qg"} {
+	for _, want := range []string{"Cliente oficial verificado", "gemini-agent", "cliente oficial", "fora do isolamento do sakura"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout lacks %q: %s", want, out)
 		}

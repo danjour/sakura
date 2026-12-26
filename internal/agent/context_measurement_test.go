@@ -3,16 +3,16 @@ package agent
 import (
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 func TestMeasureContextSplitsByCategory(t *testing.T) {
-	messages := []qgruntime.Message{
-		{Role: qgruntime.MessageRoleSystem, Content: filler(2000)},
-		{Role: qgruntime.MessageRoleUser, Content: filler(400)},
-		{Role: qgruntime.MessageRoleAssistant, Content: filler(400)},
+	messages := []sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleSystem, Content: filler(2000)},
+		{Role: sakuraruntime.MessageRoleUser, Content: filler(400)},
+		{Role: sakuraruntime.MessageRoleAssistant, Content: filler(400)},
 	}
-	tools := []qgruntime.ToolDefinition{
+	tools := []sakuraruntime.ToolDefinition{
 		{Name: "read_file", Description: filler(200), Parameters: map[string]any{"type": "object"}},
 	}
 
@@ -37,8 +37,8 @@ func TestMeasureContextSplitsByCategory(t *testing.T) {
 }
 
 func TestMeasureContextUnknownWindowHasZeroFraction(t *testing.T) {
-	breakdown := MeasureContext([]qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: "hi"},
+	breakdown := MeasureContext([]sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: "hi"},
 	}, nil, 0)
 	if breakdown.UsedFraction != 0 {
 		t.Fatalf("UsedFraction = %v, want 0 when context window unknown", breakdown.UsedFraction)
@@ -49,8 +49,8 @@ func TestMeasureContextUnknownWindowHasZeroFraction(t *testing.T) {
 }
 
 func TestMeasureContextNoSystemMessage(t *testing.T) {
-	breakdown := MeasureContext([]qgruntime.Message{
-		{Role: qgruntime.MessageRoleUser, Content: filler(400)},
+	breakdown := MeasureContext([]sakuraruntime.Message{
+		{Role: sakuraruntime.MessageRoleUser, Content: filler(400)},
 	}, nil, 1000)
 	if breakdown.SystemTokens != 0 {
 		t.Fatalf("SystemTokens = %d, want 0 when there is no system message", breakdown.SystemTokens)

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
+	"sakura/internal/agent"
+	"sakura/internal/skills"
 )
 
 func TestPickerNonSlashableSkillPendingQueueStaysLiteralOnDrain(t *testing.T) {

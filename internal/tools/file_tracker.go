@@ -452,7 +452,7 @@ func HashContent(content []byte) string {
 
 func fileConflictMessage(relativePath string) string {
 	return "Error writing " + relativePath + ": " + ErrFileChangedOnDisk.Error() +
-		" (it may have been edited outside QG). Re-read it with read_file, then re-apply your change so you do not overwrite the newer content."
+		" (it may have been edited outside Sakura). Re-read it with read_file, then re-apply your change so you do not overwrite the newer content."
 }
 
 func fileUnseenMessage(relativePath string) string {

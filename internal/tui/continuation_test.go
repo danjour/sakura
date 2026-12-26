@@ -10,11 +10,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/config"
+	"sakura/internal/peermsg"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 type continuationEchoTool struct{}
@@ -33,12 +33,12 @@ func (continuationEchoTool) Run(_ context.Context, _ map[string]any) tools.Resul
 	return tools.Result{Status: tools.StatusOK, Output: "file contents here"}
 }
 
-func textScripts(answers ...string) [][]qgruntime.StreamEvent {
-	scripts := make([][]qgruntime.StreamEvent, 0, len(answers))
+func textScripts(answers ...string) [][]sakuraruntime.StreamEvent {
+	scripts := make([][]sakuraruntime.StreamEvent, 0, len(answers))
 	for _, answer := range answers {
-		scripts = append(scripts, []qgruntime.StreamEvent{
-			{Type: qgruntime.StreamEventText, Content: answer},
-			{Type: qgruntime.StreamEventDone},
+		scripts = append(scripts, []sakuraruntime.StreamEvent{
+			{Type: sakuraruntime.StreamEventText, Content: answer},
+			{Type: sakuraruntime.StreamEventDone},
 		})
 	}
 	return scripts
@@ -96,11 +96,11 @@ func settleModel(t *testing.T, m model) {
 	}
 }
 
-func lastUserMessage(req qgruntime.CompletionRequest) qgruntime.Message {
+func lastUserMessage(req sakuraruntime.CompletionRequest) sakuraruntime.Message {
 	return req.Messages[len(req.Messages)-1]
 }
 
-func requestContains(req qgruntime.CompletionRequest, substr string) bool {
+func requestContains(req sakuraruntime.CompletionRequest, substr string) bool {
 	for _, message := range req.Messages {
 		if strings.Contains(message.Content, substr) {
 			return true
@@ -134,11 +134,11 @@ func TestTUISecondTurnSendsRealHistory(t *testing.T) {
 	store := testSessionStore(t)
 	registry := tools.NewRegistry()
 	registry.Register(continuationEchoTool{})
-	provider := &scriptedProvider{scripts: append([][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_it"},
-		{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
-		{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
-		{Type: qgruntime.StreamEventDone},
+	provider := &scriptedProvider{scripts: append([][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call-1", ToolName: "read_it"},
+		{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call-1", ArgumentsFragment: `{}`},
+		{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call-1"},
+		{Type: sakuraruntime.StreamEventDone},
 	}}, textScripts("Should I continue?", "Yes, go on.")...)}
 	m := continuationHarness(t, store, provider, registry)
 
@@ -152,13 +152,13 @@ func TestTUISecondTurnSendsRealHistory(t *testing.T) {
 	if len(req.Messages) != 6 {
 		t.Fatalf("second-turn messages = %d, want 6 (history + prompt)", len(req.Messages))
 	}
-	roles := []qgruntime.MessageRole{
-		qgruntime.MessageRoleSystem,
-		qgruntime.MessageRoleUser,
-		qgruntime.MessageRoleAssistant,
-		qgruntime.MessageRoleTool,
-		qgruntime.MessageRoleAssistant,
-		qgruntime.MessageRoleUser,
+	roles := []sakuraruntime.MessageRole{
+		sakuraruntime.MessageRoleSystem,
+		sakuraruntime.MessageRoleUser,
+		sakuraruntime.MessageRoleAssistant,
+		sakuraruntime.MessageRoleTool,
+		sakuraruntime.MessageRoleAssistant,
+		sakuraruntime.MessageRoleUser,
 	}
 	for i, role := range roles {
 		if req.Messages[i].Role != role {
@@ -258,9 +258,9 @@ func assertSnapshotFileClean(t *testing.T, store *sessions.Store, sessionID stri
 func TestModelSwitchDropsForeignReasoning(t *testing.T) {
 	t.Setenv(config.ActiveProviderEnv, "")
 	store := testSessionStore(t)
-	provider := &scriptedProvider{scripts: append([][]qgruntime.StreamEvent{{
-		{Type: qgruntime.StreamEventText, Content: "first answer"},
-		{Type: qgruntime.StreamEventDone, ReasoningBlocks: []qgruntime.ReasoningBlock{
+	provider := &scriptedProvider{scripts: append([][]sakuraruntime.StreamEvent{{
+		{Type: sakuraruntime.StreamEventText, Content: "first answer"},
+		{Type: sakuraruntime.StreamEventDone, ReasoningBlocks: []sakuraruntime.ReasoningBlock{
 			{Provider: "anthropic", Type: "thinking", Text: "family A thinks", Signature: "sig-a"},
 		}},
 	}}, textScripts("second answer")...)}
@@ -272,7 +272,7 @@ func TestModelSwitchDropsForeignReasoning(t *testing.T) {
 		Registry:        tools.NewRegistry(),
 		SessionStore:    store,
 		ProviderProfile: config.ProviderProfile{Name: "test", APIKey: "test-key"},
-		NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+		NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return provider, nil
 		},
 	})
@@ -422,7 +422,7 @@ func TestTUIContinuationSurvivesTriggers(t *testing.T) {
 			Registry:        tools.NewRegistry(),
 			SessionStore:    store,
 			ProviderProfile: config.ProviderProfile{Name: "test", APIKey: "test-key"},
-			NewProvider: func(config.ProviderProfile) (qgruntime.Provider, error) {
+			NewProvider: func(config.ProviderProfile) (sakuraruntime.Provider, error) {
 				return provider, nil
 			},
 		})
@@ -606,7 +606,7 @@ type failOnceProvider struct {
 	calls  int
 }
 
-func (provider *failOnceProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (provider *failOnceProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	provider.calls++
 	if provider.calls >= provider.failAt {
 		return nil, errors.New("provider explosion")
@@ -707,9 +707,9 @@ func TestTUILateResponseForeignSessionDropped(t *testing.T) {
 		continuation: &turnContinuation{
 			sessionID: "foreign-session",
 			modelID:   m.modelName,
-			messages: []qgruntime.Message{
-				{Role: qgruntime.MessageRoleSystem, Content: "foreign system"},
-				{Role: qgruntime.MessageRoleUser, Content: "FOREIGN MARKER"},
+			messages: []sakuraruntime.Message{
+				{Role: sakuraruntime.MessageRoleSystem, Content: "foreign system"},
+				{Role: sakuraruntime.MessageRoleUser, Content: "FOREIGN MARKER"},
 			},
 		},
 	}
@@ -740,7 +740,7 @@ func TestTUIRealHistoryEnvIgnored(t *testing.T) {
 	m = runTextTurn(t, m, "again")
 	assertSecondTurnUsedHistory(t, provider)
 
-	t.Setenv("QG_TUI_REAL_HISTORY", "0")
+	t.Setenv("SAKURA_TUI_REAL_HISTORY", "0")
 	_ = runTextTurn(t, m, "third")
 	if len(provider.requests) != 3 {
 		t.Fatalf("provider requests = %d, want 3", len(provider.requests))
@@ -778,7 +778,7 @@ func TestTUISystemPromptStableAcrossTurns(t *testing.T) {
 	}
 	first := provider.requests[0].Messages[0].Content
 	for i, req := range provider.requests {
-		if len(req.Messages) == 0 || req.Messages[0].Role != qgruntime.MessageRoleSystem {
+		if len(req.Messages) == 0 || req.Messages[0].Role != sakuraruntime.MessageRoleSystem {
 			t.Fatalf("request %d must start with the system message", i)
 		}
 		if req.Messages[0].Content != first {

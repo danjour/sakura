@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/workspacetrust"
 )
 
 func trustDeps(cwd string) appDeps {

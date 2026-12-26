@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sessions"
 )
 
 func TestRunSessionsListsLineageAndTree(t *testing.T) {
@@ -45,7 +45,7 @@ func TestRunSessionsListsLineageAndTree(t *testing.T) {
 		t.Fatalf("sessions list exit = %d, stderr = %q", exitCode, stderr.String())
 	}
 	output := stdout.String()
-	if !strings.Contains(output, "Sessões QG") || !strings.Contains(output, root.SessionID) || !strings.Contains(output, child.SessionID) || !strings.Contains(output, "code-review") || !strings.Contains(output, "tag=specialist") || !strings.Contains(output, "depth=1") {
+	if !strings.Contains(output, "Sessões Sakura") || !strings.Contains(output, root.SessionID) || !strings.Contains(output, child.SessionID) || !strings.Contains(output, "code-review") || !strings.Contains(output, "tag=specialist") || !strings.Contains(output, "depth=1") {
 		t.Fatalf("sessions list output = %q, want root, child, and agent", output)
 	}
 
@@ -181,7 +181,7 @@ func TestRunSessionsValidatesArgs(t *testing.T) {
 	if exitCode != exitUsage {
 		t.Fatalf("sessions children exit = %d, want usage", exitCode)
 	}
-	if !strings.Contains(stderr.String(), "Sessão QG não encontrada: missing") {
+	if !strings.Contains(stderr.String(), "Sessão Sakura não encontrada: missing") {
 		t.Fatalf("sessions children stderr = %q, want missing-session error", stderr.String())
 	}
 
@@ -275,11 +275,11 @@ func TestRunSessionsListFiltersByKind(t *testing.T) {
 
 func TestRunSessionsRmDeletesByID(t *testing.T) {
 	store := sessions.NewStore(sessions.StoreOptions{RootDir: t.TempDir(), Now: fixedCLITime("2026-06-04T19:30:00Z")})
-	first, err := store.Create(sessions.CreateInput{SessionID: "qg_rm_1", Title: "First"})
+	first, err := store.Create(sessions.CreateInput{SessionID: "sakura_rm_1", Title: "First"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := store.Create(sessions.CreateInput{SessionID: "qg_rm_2", Title: "Second"})
+	second, err := store.Create(sessions.CreateInput{SessionID: "sakura_rm_2", Title: "Second"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +302,7 @@ func TestRunSessionsRmDeletesByID(t *testing.T) {
 		}
 	}
 
-	third, err := store.Create(sessions.CreateInput{SessionID: "qg_rm_3", Title: "Third"})
+	third, err := store.Create(sessions.CreateInput{SessionID: "sakura_rm_3", Title: "Third"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -321,11 +321,11 @@ func TestRunSessionsRmDeletesByID(t *testing.T) {
 
 func TestRunSessionsRmReportsMissingLockedAndJSON(t *testing.T) {
 	store := sessions.NewStore(sessions.StoreOptions{RootDir: t.TempDir(), Now: fixedCLITime("2026-06-04T19:30:00Z")})
-	victim, err := store.Create(sessions.CreateInput{SessionID: "qg_rm_ok", Title: "OK"})
+	victim, err := store.Create(sessions.CreateInput{SessionID: "sakura_rm_ok", Title: "OK"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	locked, err := store.Create(sessions.CreateInput{SessionID: "qg_rm_locked", Title: "Locked"})
+	locked, err := store.Create(sessions.CreateInput{SessionID: "sakura_rm_locked", Title: "Locked"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +350,7 @@ func TestRunSessionsRmReportsMissingLockedAndJSON(t *testing.T) {
 		t.Fatal("locked session was deleted")
 	}
 	errText := stderr.String()
-	if !strings.Contains(errText, "Sessão QG não encontrada: ghost") {
+	if !strings.Contains(errText, "Sessão Sakura não encontrada: ghost") {
 		t.Fatalf("missing-session error missing from stderr: %q", errText)
 	}
 	if !strings.Contains(errText, "em uso por outro processo") {
@@ -384,11 +384,11 @@ func TestRunSessionsPruneDeletesByAgeAndKeep(t *testing.T) {
 	now := time.Now()
 	mutable := now.Add(-200 * time.Hour)
 	store := sessions.NewStore(sessions.StoreOptions{RootDir: t.TempDir(), Now: func() time.Time { return mutable }})
-	if _, err := store.Create(sessions.CreateInput{SessionID: "qg_prune_old", Title: "Old"}); err != nil {
+	if _, err := store.Create(sessions.CreateInput{SessionID: "sakura_prune_old", Title: "Old"}); err != nil {
 		t.Fatal(err)
 	}
 	mutable = now
-	if _, err := store.Create(sessions.CreateInput{SessionID: "qg_prune_new", Title: "New"}); err != nil {
+	if _, err := store.Create(sessions.CreateInput{SessionID: "sakura_prune_new", Title: "New"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -400,10 +400,10 @@ func TestRunSessionsPruneDeletesByAgeAndKeep(t *testing.T) {
 	if exitCode != exitSuccess {
 		t.Fatalf("sessions prune exit = %d, stderr = %q", exitCode, stderr.String())
 	}
-	if loaded, _ := store.Get("qg_prune_old"); loaded != nil {
+	if loaded, _ := store.Get("sakura_prune_old"); loaded != nil {
 		t.Fatal("old session survived prune --older-than 7d")
 	}
-	if loaded, _ := store.Get("qg_prune_new"); loaded == nil {
+	if loaded, _ := store.Get("sakura_prune_new"); loaded == nil {
 		t.Fatal("new session was pruned")
 	}
 	if !strings.Contains(stdout.String(), "1") {
@@ -417,7 +417,7 @@ func TestRunSessionsPruneKeepDryRunJSONAndValidation(t *testing.T) {
 		time.Date(2026, 6, 8, 12, 0, 1, 0, time.UTC),
 		time.Date(2026, 6, 8, 12, 0, 2, 0, time.UTC),
 	})})
-	for _, id := range []string{"qg_pk_1", "qg_pk_2", "qg_pk_3"} {
+	for _, id := range []string{"sakura_pk_1", "sakura_pk_2", "sakura_pk_3"} {
 		if _, err := store.Create(sessions.CreateInput{SessionID: id, Title: id}); err != nil {
 			t.Fatal(err)
 		}
@@ -438,7 +438,7 @@ func TestRunSessionsPruneKeepDryRunJSONAndValidation(t *testing.T) {
 	if !result.DryRun || len(result.Deleted) != 2 || result.Kept != 1 {
 		t.Fatalf("prune dry-run result = %#v", result)
 	}
-	for _, id := range []string{"qg_pk_1", "qg_pk_2", "qg_pk_3"} {
+	for _, id := range []string{"sakura_pk_1", "sakura_pk_2", "sakura_pk_3"} {
 		if loaded, _ := store.Get(id); loaded == nil {
 			t.Fatalf("dry-run removed %s", id)
 		}
@@ -452,10 +452,10 @@ func TestRunSessionsPruneKeepDryRunJSONAndValidation(t *testing.T) {
 	if exitCode != exitSuccess {
 		t.Fatalf("sessions prune --keep exit = %d, stderr = %q", exitCode, stderr.String())
 	}
-	if loaded, _ := store.Get("qg_pk_3"); loaded == nil {
+	if loaded, _ := store.Get("sakura_pk_3"); loaded == nil {
 		t.Fatal("newest session was pruned by --keep 1")
 	}
-	for _, id := range []string{"qg_pk_1", "qg_pk_2"} {
+	for _, id := range []string{"sakura_pk_1", "sakura_pk_2"} {
 		if loaded, _ := store.Get(id); loaded != nil {
 			t.Fatalf("%s survived prune --keep 1", id)
 		}
@@ -470,7 +470,7 @@ func TestRunSessionsPruneKeepDryRunJSONAndValidation(t *testing.T) {
 		{name: "bad duration", args: []string{"sessions", "prune", "--older-than", "banana"}, wantStderr: "valor inválido para --older-than"},
 		{name: "positional arg", args: []string{"sessions", "prune", "extra"}, wantStderr: "sessions prune não aceita argumentos posicionais"},
 		{name: "prune flag on list", args: []string{"sessions", "list", "--keep", "2"}, wantStderr: "só valem para sessions prune"},
-		{name: "dry-run on rm", args: []string{"sessions", "rm", "qg_pk_3", "--dry-run"}, wantStderr: "só valem para sessions prune"},
+		{name: "dry-run on rm", args: []string{"sessions", "rm", "sakura_pk_3", "--dry-run"}, wantStderr: "só valem para sessions prune"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			stdout.Reset()

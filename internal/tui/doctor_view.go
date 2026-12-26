@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/doctor"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
+	"sakura/internal/doctor"
+	"sakura/internal/i18n"
+	"sakura/internal/sakuracommands"
 )
 
-func doctorCommandOutput(report doctor.Report, backend *qgcommands.BackendLifecycleSnapshot) commandOutput {
+func doctorCommandOutput(report doctor.Report, backend *sakuracommands.BackendLifecycleSnapshot) commandOutput {
 	sections := []commandSection{{
 		Title: i18n.T("tui.doctor.summary.title"),
 		Lines: doctorSummaryLines(report.Checks),
@@ -145,7 +145,7 @@ func appendNonEmptyDoctorSection(sections []commandSection, title string, rows [
 	})
 }
 
-func doctorBackendSection(backend qgcommands.BackendLifecycleSnapshot) commandSection {
+func doctorBackendSection(backend sakuracommands.BackendLifecycleSnapshot) commandSection {
 	return commandSection{
 		Title: "Backend",
 		Fields: []commandField{
@@ -156,7 +156,7 @@ func doctorBackendSection(backend qgcommands.BackendLifecycleSnapshot) commandSe
 	}
 }
 
-func doctorActions(checks []doctor.Check, backend *qgcommands.BackendLifecycleSnapshot) []string {
+func doctorActions(checks []doctor.Check, backend *sakuracommands.BackendLifecycleSnapshot) []string {
 	seen := map[string]bool{}
 	actions := []string{}
 	add := func(action string) {

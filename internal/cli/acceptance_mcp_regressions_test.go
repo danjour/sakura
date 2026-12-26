@@ -28,7 +28,7 @@ func TestAcceptanceMCPApproveWithoutTerminalOrYesIsRefused(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	deps := appDeps{getwd: func() (string, error) { return repo, nil }, stdin: strings.NewReader("s\n")}
 	if code := runWithDeps([]string{"mcp", "approve", "proj"}, &stdout, &stderr, deps); code == exitSuccess {
-		t.Fatalf("qg mcp approve proj with no terminal and no --yes succeeded:\n%s%s", stdout.String(), stderr.String())
+		t.Fatalf("sakura mcp approve proj with no terminal and no --yes succeeded:\n%s%s", stdout.String(), stderr.String())
 	}
 	if _, visible := acceptanceRegisterWorkspace(t, repo).Get("mcp_proj_lookup"); visible {
 		t.Fatal("the refused approval still let the project server's tools into the workspace")

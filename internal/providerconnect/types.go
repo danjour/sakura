@@ -3,8 +3,8 @@ package providerconnect
 import (
 	"context"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
 )
 
 var (
@@ -20,7 +20,7 @@ type Method string
 const (
 	MethodAPIKey Method = "api-key"
 	MethodOAuth  Method = "oauth"
-	// MethodAgent is a login held by an official client that qg drives over ACP.
+	// MethodAgent is a login held by an official client that sakura drives over ACP.
 	MethodAgent Method = "agent"
 )
 

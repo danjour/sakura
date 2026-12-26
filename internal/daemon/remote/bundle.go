@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/daemon"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/daemon"
+	"sakura/internal/i18n"
 )
 
 const gitTimeout = 2 * time.Minute
@@ -102,7 +102,7 @@ func (b *Bridge) receiveBundle(conn net.Conn) bundleResult {
 		return bundleResult{Message: fmt.Sprintf("invalid bundle size %d (max %d)", hdr.Size, b.maxBundleBytes)}
 	}
 
-	tmp, err := os.CreateTemp("", "qg-remote-*.bundle")
+	tmp, err := os.CreateTemp("", "sakura-remote-*.bundle")
 	if err != nil {
 		return bundleResult{Message: "stage bundle: " + err.Error()}
 	}
@@ -185,7 +185,7 @@ func UploadRepoBundle(cfg RemoteConfig, repoDir, linkID string) (*SessionLink, e
 		return nil, fmt.Errorf("%s", i18n.T(i18n.RemoteBundleNotGitRepo, repoDir))
 	}
 
-	tmp, err := os.CreateTemp("", "qg-bundle-*.bundle")
+	tmp, err := os.CreateTemp("", "sakura-bundle-*.bundle")
 	if err != nil {
 		return nil, fmt.Errorf("remote: preparar bundle: %w", err)
 	}

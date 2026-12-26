@@ -16,7 +16,7 @@ func runWindowsSandboxSetup(config WindowsSandboxSetupConfig, stderr io.Writer) 
 		return 1
 	}
 	if !windowsProcessIsElevated() {
-		fmt.Fprintln(stderr, WindowsSandboxSetupName+": Administrator rights are required. Re-run `qg sandbox setup` from an elevated (Run as administrator) terminal.")
+		fmt.Fprintln(stderr, WindowsSandboxSetupName+": Administrator rights are required. Re-run `sakura sandbox setup` from an elevated (Run as administrator) terminal.")
 		return 1
 	}
 	plan, err := BuildWindowsACLPlan(config.commandConfig())
@@ -74,7 +74,7 @@ func ensureWindowsSandboxSetup(config WindowsSandboxCommandConfig) error {
 		return err
 	}
 	if _, err := applyWindowsACLPlan(plan); err != nil {
-		return fmt.Errorf("apply windows sandbox workspace ACLs: %w — run `qg sandbox setup` from an elevated (Administrator) terminal, or re-run with `--sandbox forbid` to skip OS sandboxing", err)
+		return fmt.Errorf("apply windows sandbox workspace ACLs: %w — run `sakura sandbox setup` from an elevated (Administrator) terminal, or re-run with `--sandbox forbid` to skip OS sandboxing", err)
 	}
 	return recordWindowsSandboxSetupAppliedPlan(setup.SandboxHome, applied)
 }

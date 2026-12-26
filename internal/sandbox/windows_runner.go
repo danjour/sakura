@@ -11,12 +11,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/fsutil"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/envstr"
+	"sakura/internal/fsutil"
+	"sakura/internal/lockutil"
 )
 
-const WindowsSandboxCommandRunnerName = "qg-windows-command-runner.exe"
+const WindowsSandboxCommandRunnerName = "sakura-windows-command-runner.exe"
 
 const windowsCapabilitySIDSchemaVersion = 2
 
@@ -385,7 +385,7 @@ type WindowsCapabilitySIDs struct {
 }
 
 func ResolveWindowsSandboxHome(env map[string]string) (string, error) {
-	if override := strings.TrimSpace(envstr.Value(env, "QG_WINDOWS_SANDBOX_HOME")); override != "" {
+	if override := strings.TrimSpace(envstr.Value(env, "SAKURA_WINDOWS_SANDBOX_HOME")); override != "" {
 		if filepath.IsAbs(override) {
 			return filepath.Clean(override), nil
 		}

@@ -1,13 +1,13 @@
 package acp
 
-// Cases where QG and a desktop ACP client disagreed about the wire; session/load history restore is fixed by #914, not here.
+// Cases where Sakura and a desktop ACP client disagreed about the wire; session/load history restore is fixed by #914, not here.
 
 import (
 	"errors"
 	"fmt"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
+	"sakura/internal/agent"
 )
 
 func TestAnOfferedOptionIsAccepted(t *testing.T) {

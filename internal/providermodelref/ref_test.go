@@ -43,7 +43,7 @@ func TestFormatNeverInventsAProvider(t *testing.T) {
 }
 
 func TestValidProviderNameAcceptsOnlyProviderShapedPrefixes(t *testing.T) {
-	for _, name := range []string{"work", "qg", "openrouter", "a", "my-provider_1.x", "A1"} {
+	for _, name := range []string{"work", "sakura", "openrouter", "a", "my-provider_1.x", "A1"} {
 		if !ValidProviderName(name) {
 			t.Errorf("ValidProviderName(%q) = false, want true", name)
 		}

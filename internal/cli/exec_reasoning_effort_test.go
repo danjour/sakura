@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/config"
+	"sakura/internal/providers"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/testutil"
 )
 
 const effortTestModels = `{"data":[
@@ -19,7 +19,7 @@ const effortTestModels = `{"data":[
 ]}`
 
 func TestRunExecSendsTheReasoningEffortThePolicyOffers(t *testing.T) {
-	qg := config.ProviderProfile{Name: "qg", CatalogID: "qg", ProviderKind: config.ProviderKindOpenAICompatible, BaseURL: "http://qg.test/v1", APIKey: "sk-test"}
+	sakura := config.ProviderProfile{Name: "sakura", CatalogID: "sakura", ProviderKind: config.ProviderKindOpenAICompatible, BaseURL: "http://sakura.test/v1", APIKey: "sk-test"}
 	custom := config.ProviderProfile{Name: "local", ProviderKind: config.ProviderKindOpenAICompatible, BaseURL: "http://local.test/v1", APIKey: "sk-test"}
 	cases := []struct {
 		name       string
@@ -30,22 +30,22 @@ func TestRunExecSendsTheReasoningEffortThePolicyOffers(t *testing.T) {
 		want       string
 		wantNotice string
 	}{
-		{"alias empty live offer", qg, "muse-ember", `{"data":[{"id":"muse-ember-1.1","reasoning_efforts":[]}]}`, []string{"-r", "high"}, "", "does not support reasoning effort"},
-		{"low", qg, "kimi-k3", effortTestModels, []string{"-r", "low"}, "low", ""},
-		{"max with -r", qg, "kimi-k3", effortTestModels, []string{"-r", "max"}, "max", ""},
-		{"max with --reasoning-effort value", qg, "kimi-k3", effortTestModels, []string{"--reasoning-effort", "max"}, "max", ""},
-		{"max with --reasoning-effort=value", qg, "kimi-k3", effortTestModels, []string{"--reasoning-effort=max"}, "max", ""},
-		{"auto omits the field", qg, "glm-5.2", effortTestModels, []string{"-r", "auto"}, "", ""},
-		{"none omits the field", qg, "kimi-k3", effortTestModels, []string{"-r", "none"}, "", ""},
-		{"none with --reasoning-effort omits the field", qg, "glm-5.2", effortTestModels, []string{"--reasoning-effort", "NONE"}, "", ""},
-		{"registry entry without reasoning", qg, "jev-1.13", effortTestModels, []string{"-r", "high"}, "", "does not support reasoning effort"},
-		{"live-only id", qg, "claude-opus-5.5", effortTestModels, []string{"-r", "max"}, "max", ""},
-		{"levels from the api", qg, "kimi-k3", `{"data":[{"id":"kimi-k3","capabilities":{"reasoning":true},"reasoning_efforts":["low","high"]}]}`, []string{"-r", "max"}, "low", `reasoning effort "max" is not supported by kimi-k3; using low instead`},
-		{"api default replaces a level it does not offer", qg, "live-default", `{"data":[{"id":"live-default","reasoning":true,"reasoning_efforts":["low","high"],"default_reasoning_level":"high"}]}`, []string{"-r", "max"}, "high", `reasoning effort "max" is not supported by live-default; using high instead`},
-		{"api default outside the offer falls back to the first level", qg, "live-default", `{"data":[{"id":"live-default","reasoning":true,"reasoning_efforts":["low","high"],"default_reasoning_level":"max"}]}`, []string{"-r", "medium"}, "low", "using low instead"},
-		{"api says the model takes no level", qg, "kimi-k3", `{"data":[{"id":"kimi-k3","capabilities":{"reasoning":true},"reasoning_efforts":[]}]}`, []string{"-r", "max"}, "", "does not support reasoning effort"},
-		{"api level the registry lacks", qg, "glm-5.2", `{"data":[{"id":"glm-5.2","capabilities":{"reasoning":true},"reasoning_efforts":["max"]}]}`, []string{"-r", "max"}, "max", ""},
-		{"unlisted qg id with a name rule", qg, "deepseek-v4.1-flash-1214", effortTestModels, []string{"-r", "medium"}, "low", "using low instead"},
+		{"alias empty live offer", sakura, "muse-ember", `{"data":[{"id":"muse-ember-1.1","reasoning_efforts":[]}]}`, []string{"-r", "high"}, "", "does not support reasoning effort"},
+		{"low", sakura, "kimi-k3", effortTestModels, []string{"-r", "low"}, "low", ""},
+		{"max with -r", sakura, "kimi-k3", effortTestModels, []string{"-r", "max"}, "max", ""},
+		{"max with --reasoning-effort value", sakura, "kimi-k3", effortTestModels, []string{"--reasoning-effort", "max"}, "max", ""},
+		{"max with --reasoning-effort=value", sakura, "kimi-k3", effortTestModels, []string{"--reasoning-effort=max"}, "max", ""},
+		{"auto omits the field", sakura, "glm-5.2", effortTestModels, []string{"-r", "auto"}, "", ""},
+		{"none omits the field", sakura, "kimi-k3", effortTestModels, []string{"-r", "none"}, "", ""},
+		{"none with --reasoning-effort omits the field", sakura, "glm-5.2", effortTestModels, []string{"--reasoning-effort", "NONE"}, "", ""},
+		{"registry entry without reasoning", sakura, "jev-1.13", effortTestModels, []string{"-r", "high"}, "", "does not support reasoning effort"},
+		{"live-only id", sakura, "claude-opus-5.5", effortTestModels, []string{"-r", "max"}, "max", ""},
+		{"levels from the api", sakura, "kimi-k3", `{"data":[{"id":"kimi-k3","capabilities":{"reasoning":true},"reasoning_efforts":["low","high"]}]}`, []string{"-r", "max"}, "low", `reasoning effort "max" is not supported by kimi-k3; using low instead`},
+		{"api default replaces a level it does not offer", sakura, "live-default", `{"data":[{"id":"live-default","reasoning":true,"reasoning_efforts":["low","high"],"default_reasoning_level":"high"}]}`, []string{"-r", "max"}, "high", `reasoning effort "max" is not supported by live-default; using high instead`},
+		{"api default outside the offer falls back to the first level", sakura, "live-default", `{"data":[{"id":"live-default","reasoning":true,"reasoning_efforts":["low","high"],"default_reasoning_level":"max"}]}`, []string{"-r", "medium"}, "low", "using low instead"},
+		{"api says the model takes no level", sakura, "kimi-k3", `{"data":[{"id":"kimi-k3","capabilities":{"reasoning":true},"reasoning_efforts":[]}]}`, []string{"-r", "max"}, "", "does not support reasoning effort"},
+		{"api level the registry lacks", sakura, "glm-5.2", `{"data":[{"id":"glm-5.2","capabilities":{"reasoning":true},"reasoning_efforts":["max"]}]}`, []string{"-r", "max"}, "max", ""},
+		{"unlisted sakura id with a name rule", sakura, "deepseek-v4.1-flash-1214", effortTestModels, []string{"-r", "medium"}, "low", "using low instead"},
 		{"other provider forwards an unknown model as-is", custom, "deepseek-local", "", []string{"-r", "medium"}, "medium", ""},
 	}
 	for _, tc := range cases {
@@ -114,7 +114,7 @@ func runExecThroughTransport(t *testing.T, profile config.ProviderProfile, model
 		resolveConfig: func(string, config.Overrides) (config.ResolvedConfig, error) {
 			return config.ResolvedConfig{ActiveProvider: profile.Name, Provider: profile, MaxTurns: 1}, nil
 		},
-		newProvider: func(profile config.ProviderProfile) (qgruntime.Provider, error) {
+		newProvider: func(profile config.ProviderProfile) (sakuraruntime.Provider, error) {
 			return providers.New(profile, providers.Options{HTTPClient: &http.Client{Transport: transport}})
 		},
 		selectSandboxBackend: availableSandboxBackendStub,

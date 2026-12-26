@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgaccount"
+	"sakura/internal/sakuraaccount"
 )
 
 const (
@@ -27,14 +27,14 @@ const (
 )
 
 type Client struct {
-	account  *qgaccount.Client
+	account  *sakuraaccount.Client
 	gateway  *http.Client
 	download *http.Client
 }
 
 var errUnsafeRedirect = errors.New("mediagen: redirecionamento do gateway recusado")
 
-func NewClient(account *qgaccount.Client) *Client {
+func NewClient(account *sakuraaccount.Client) *Client {
 	gateway := &http.Client{Timeout: gatewayTimeout}
 	gateway.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return errUnsafeRedirect
@@ -62,7 +62,7 @@ type ImageFile struct {
 
 func (c *Client) GenerateImage(ctx context.Context, model, prompt, resolution string) (ImageFile, error) {
 	if c.account == nil {
-		return ImageFile{}, fmt.Errorf("geração de imagem indisponível: sem conta do QG")
+		return ImageFile{}, fmt.Errorf("geração de imagem indisponível: sem conta do Sakura")
 	}
 	if strings.TrimSpace(model) == "" {
 		return ImageFile{}, fmt.Errorf("geração de imagem: informe o modelo (ex.: nano-banana-2)")

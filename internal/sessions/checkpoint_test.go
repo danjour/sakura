@@ -101,7 +101,7 @@ func TestCaptureRejectsTraversalTargets(t *testing.T) {
 }
 
 func TestCaptureSkipsOversizeFiles(t *testing.T) {
-	t.Setenv("QG_CHECKPOINT_MAX_BYTES", "4")
+	t.Setenv("SAKURA_CHECKPOINT_MAX_BYTES", "4")
 	store, ws := newCkStore(t)
 	mustWriteFile(t, filepath.Join(ws, "big.txt"), "123456")
 	ev, err := store.CaptureToolCheckpoint("s", ws, "write_file", []string{"big.txt"})
@@ -118,7 +118,7 @@ func TestCaptureSkipsOversizeFiles(t *testing.T) {
 }
 
 func TestCaptureDisabled(t *testing.T) {
-	t.Setenv("QG_CHECKPOINTS", "off")
+	t.Setenv("SAKURA_CHECKPOINTS", "off")
 	store, ws := newCkStore(t)
 	mustWriteFile(t, filepath.Join(ws, "a.txt"), "v1")
 	ev, err := store.CaptureToolCheckpoint("s", ws, "write_file", []string{"a.txt"})

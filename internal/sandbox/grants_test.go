@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 func TestGrantStorePersistsListsRevokesAndClears(t *testing.T) {
@@ -579,7 +579,7 @@ func TestGrantStoreInvalidatesMalformedLegacyToolKeys(t *testing.T) {
 
 func TestResolveGrantPathUsesOverrideAndConfigHome(t *testing.T) {
 	override := filepath.Join(t.TempDir(), "custom.json")
-	path, err := ResolveGrantPath(map[string]string{"QG_SANDBOX_GRANTS_PATH": override})
+	path, err := ResolveGrantPath(map[string]string{"SAKURA_SANDBOX_GRANTS_PATH": override})
 	if err != nil {
 		t.Fatalf("ResolveGrantPath override returned error: %v", err)
 	}
@@ -592,7 +592,7 @@ func TestResolveGrantPathUsesOverrideAndConfigHome(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveGrantPath config home returned error: %v", err)
 	}
-	want := filepath.Join(configHome, "qg", "sandbox-grants.json")
+	want := filepath.Join(configHome, "sakura", "sandbox-grants.json")
 	if path != want {
 		t.Fatalf("config path = %q, want %q", path, want)
 	}

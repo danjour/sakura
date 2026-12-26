@@ -7,14 +7,14 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func TestMediaCaptionFromMeta(t *testing.T) {
 	full := map[string]string{
-		tools.MediaPathMetaKey:    "qg-media/20261204-120000-gpt-image.png",
+		tools.MediaPathMetaKey:    "sakura-media/20261204-120000-gpt-image.png",
 		tools.MediaModelMetaKey:   "GPT Image 2.6",
 		tools.MediaCostBRLMetaKey: "0.42",
 	}
@@ -23,7 +23,7 @@ func TestMediaCaptionFromMeta(t *testing.T) {
 		t.Fatal("mediaCaptionFromMeta = false, want caption for full meta")
 	}
 	for _, want := range []string{
-		"Imagem salva em qg-media/20261204-120000-gpt-image.png",
+		"Imagem salva em sakura-media/20261204-120000-gpt-image.png",
 		"modelo GPT Image 2.6",
 		"R$ 0,42",
 	} {
@@ -39,10 +39,10 @@ func TestMediaCaptionFromMeta(t *testing.T) {
 	}
 
 	withoutCost, ok := mediaCaptionFromMeta(map[string]string{
-		tools.MediaPathMetaKey:  "qg-media/a.png",
+		tools.MediaPathMetaKey:  "sakura-media/a.png",
 		tools.MediaModelMetaKey: "Nano Banana",
 	})
-	if !ok || !strings.Contains(withoutCost, "Imagem salva em qg-media/a.png") || !strings.Contains(withoutCost, "modelo Nano Banana") {
+	if !ok || !strings.Contains(withoutCost, "Imagem salva em sakura-media/a.png") || !strings.Contains(withoutCost, "modelo Nano Banana") {
 		t.Fatalf("caption without cost = %q, %v; want path and model only", withoutCost, ok)
 	}
 	if strings.Contains(withoutCost, "custo") {
@@ -50,7 +50,7 @@ func TestMediaCaptionFromMeta(t *testing.T) {
 	}
 
 	foreign, ok := mediaCaptionFromMeta(map[string]string{
-		tools.MediaPathMetaKey: "qg-media/b.png",
+		tools.MediaPathMetaKey: "sakura-media/b.png",
 		"media_cost_usd":       "0.08",
 	})
 	if !ok || strings.Contains(foreign, "US$") || strings.Contains(foreign, "custo") {
@@ -58,7 +58,7 @@ func TestMediaCaptionFromMeta(t *testing.T) {
 	}
 
 	broken, ok := mediaCaptionFromMeta(map[string]string{
-		tools.MediaPathMetaKey:    "qg-media/c.png",
+		tools.MediaPathMetaKey:    "sakura-media/c.png",
 		tools.MediaCostBRLMetaKey: "not-a-decimal",
 	})
 	if !ok || strings.Contains(broken, "custo") {
@@ -79,15 +79,15 @@ func TestMediaCaptionFromMeta(t *testing.T) {
 
 func TestWithMediaCaption(t *testing.T) {
 	meta := map[string]string{
-		tools.MediaPathMetaKey:    "qg-media/20261204-120000-gpt-image.png",
+		tools.MediaPathMetaKey:    "sakura-media/20261204-120000-gpt-image.png",
 		tools.MediaModelMetaKey:   "GPT Image 2.6",
 		tools.MediaCostBRLMetaKey: "0.42",
 	}
-	detail := withMediaCaption(tools.GenerateImageToolName, "Saved qg-media/20261204-120000-gpt-image.png.", meta)
-	if !strings.HasPrefix(detail, "Imagem salva em qg-media/20261204-120000-gpt-image.png") {
+	detail := withMediaCaption(tools.GenerateImageToolName, "Saved sakura-media/20261204-120000-gpt-image.png.", meta)
+	if !strings.HasPrefix(detail, "Imagem salva em sakura-media/20261204-120000-gpt-image.png") {
 		t.Fatalf("detail = %q, want Portuguese caption first", detail)
 	}
-	if !strings.Contains(detail, "Saved qg-media/20261204-120000-gpt-image.png.") {
+	if !strings.Contains(detail, "Saved sakura-media/20261204-120000-gpt-image.png.") {
 		t.Fatalf("detail = %q, want original tool output preserved after the caption", detail)
 	}
 
@@ -96,7 +96,7 @@ func TestWithMediaCaption(t *testing.T) {
 	}
 
 	for _, other := range []string{"view_image", "bash", "read_file", ""} {
-		if got := withMediaCaption(other, "Viewing qg-media/a.png.", map[string]string{tools.MediaPathMetaKey: "qg-media/a.png"}); got != "Viewing qg-media/a.png." {
+		if got := withMediaCaption(other, "Viewing sakura-media/a.png.", map[string]string{tools.MediaPathMetaKey: "sakura-media/a.png"}); got != "Viewing sakura-media/a.png." {
 			t.Fatalf("tool %q: detail changed to %q, want untouched", other, got)
 		}
 	}
@@ -115,15 +115,15 @@ func TestGenerateImageResultRowShowsMediaCaption(t *testing.T) {
 		ToolCallID: "call_media",
 		Name:       "generate_image",
 		Status:     tools.StatusOK,
-		Output:     "Saved qg-media/20261204-120000-gpt-image.png (GPT Image 2.6).",
+		Output:     "Saved sakura-media/20261204-120000-gpt-image.png (GPT Image 2.6).",
 		Meta: map[string]string{
-			tools.MediaPathMetaKey:    "qg-media/20261204-120000-gpt-image.png",
+			tools.MediaPathMetaKey:    "sakura-media/20261204-120000-gpt-image.png",
 			tools.MediaModelMetaKey:   "GPT Image 2.6",
 			tools.MediaCostBRLMetaKey: "0.42",
 		},
 	}
 	detail := withMediaCaption(result.Name, toolResultDetail(result), result.Meta)
-	want := "Imagem salva em qg-media/20261204-120000-gpt-image.png · modelo GPT Image 2.6 · custo R$ 0,42"
+	want := "Imagem salva em sakura-media/20261204-120000-gpt-image.png · modelo GPT Image 2.6 · custo R$ 0,42"
 	if !strings.HasPrefix(detail, want) {
 		t.Fatalf("result card detail = %q, want caption prefix %q", detail, want)
 	}
@@ -139,9 +139,9 @@ func TestGenerateImageResumeShowsMediaCaption(t *testing.T) {
 		"toolCallId": "call_media",
 		"name":       "generate_image",
 		"status":     "ok",
-		"output":     "Saved qg-media/20261204-120000-gpt-image.png (GPT Image 2.6).",
+		"output":     "Saved sakura-media/20261204-120000-gpt-image.png (GPT Image 2.6).",
 		"meta": map[string]any{
-			tools.MediaPathMetaKey:    "qg-media/20261204-120000-gpt-image.png",
+			tools.MediaPathMetaKey:    "sakura-media/20261204-120000-gpt-image.png",
 			tools.MediaModelMetaKey:   "GPT Image 2.6",
 			tools.MediaCostBRLMetaKey: "0.42",
 		},
@@ -158,11 +158,11 @@ func TestGenerateImageResumeShowsMediaCaption(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected resumed tool result row, got %#v", next.transcript)
 	}
-	want := "Imagem salva em qg-media/20261204-120000-gpt-image.png · modelo GPT Image 2.6 · custo R$ 0,42"
+	want := "Imagem salva em sakura-media/20261204-120000-gpt-image.png · modelo GPT Image 2.6 · custo R$ 0,42"
 	if !strings.HasPrefix(row.detail, want) {
 		t.Fatalf("resumed detail = %q, want caption prefix %q", row.detail, want)
 	}
-	if row.meta[tools.MediaPathMetaKey] != "qg-media/20261204-120000-gpt-image.png" {
+	if row.meta[tools.MediaPathMetaKey] != "sakura-media/20261204-120000-gpt-image.png" {
 		t.Fatalf("resumed meta lost media_path: %#v", row.meta)
 	}
 }

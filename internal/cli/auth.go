@@ -10,24 +10,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/oauth"
+	"sakura/internal/redaction"
 )
 
 func authLoginRemovedText() string {
-	hint := humanKeyEnvHint()
-	if i18n.Resolve(helpUserLanguage(), os.Getenv) != i18n.PTBR {
-		hint = providercatalog.KeyEnvHint
-	}
-	return helpText(i18n.CLIErrorAuthLoginRemoved, hint)
+	return helpText(i18n.CLIErrorAuthLoginRemoved)
 }
 
 func runAuth(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) int {
 	if len(args) == 0 {
-		return writeExecUsageError(stderr, "auth subcommand required. Use `qg auth status`.")
+		return writeExecUsageError(stderr, "auth subcommand required. Use `sakura auth status`.")
 	}
 	if args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
 		if err := writeAuthHelp(stdout); err != nil {
@@ -123,7 +118,7 @@ func validateAuthFlags(sub string, a authArgs) error {
 		"refresh": {"watch": true},
 		"reset":   {"json": true, "confirm": true},
 	}[sub]
-	bad := func(name string) error { return fmt.Errorf("qg auth %s does not accept %s", sub, name) }
+	bad := func(name string) error { return fmt.Errorf("sakura auth %s does not accept %s", sub, name) }
 	if a.json && !allowed["json"] {
 		return bad("--json")
 	}
@@ -140,7 +135,7 @@ func validateAuthFlags(sub string, a authArgs) error {
 }
 
 func oauthStorageSetting() (string, error) {
-	storage := strings.ToLower(strings.TrimSpace(os.Getenv("QG_OAUTH_STORAGE")))
+	storage := strings.ToLower(strings.TrimSpace(os.Getenv("SAKURA_OAUTH_STORAGE")))
 	switch storage {
 	case "", "file", "encrypted-file", "keyring":
 		return storage, nil
@@ -186,15 +181,9 @@ func runAuthLogout(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 		return exitSuccess
 	}
 	if len(parsed.positional) != 1 {
-		return writeExecUsageError(stderr, "usage: qg auth logout <provider>")
+		return writeExecUsageError(stderr, "usage: sakura auth logout <provider>")
 	}
 	provider := parsed.positional[0]
-	if descriptor, ok := providercatalog.Get(provider); ok && descriptor.ID == providercatalog.QGID {
-		if parsed.json {
-			return runLogout([]string{"--json"}, stdout, stderr, deps)
-		}
-		return runLogout(nil, stdout, stderr, deps)
-	}
 	manager, err := newAuthManager(deps)
 	if err != nil {
 		return writeAppError(stderr, redaction.ErrorMessage(err, redaction.Options{}), exitCrash)
@@ -243,7 +232,7 @@ func runAuthStatus(args []string, stdout io.Writer, stderr io.Writer, deps appDe
 		return exitSuccess
 	}
 	if len(parsed.positional) > 1 {
-		return writeExecUsageError(stderr, "usage: qg auth status [provider]")
+		return writeExecUsageError(stderr, "usage: sakura auth status [provider]")
 	}
 	manager, err := newAuthManager(deps)
 	if err != nil {
@@ -281,7 +270,7 @@ func runAuthRefresh(args []string, stdout io.Writer, stderr io.Writer, deps appD
 		return exitSuccess
 	}
 	if len(parsed.positional) != 1 {
-		return writeExecUsageError(stderr, "usage: qg auth refresh <provider>")
+		return writeExecUsageError(stderr, "usage: sakura auth refresh <provider>")
 	}
 	provider := parsed.positional[0]
 	manager, err := newAuthManager(deps)
@@ -327,7 +316,7 @@ func runAuthReset(args []string, stdout io.Writer, stderr io.Writer, deps appDep
 		return exitSuccess
 	}
 	if len(parsed.positional) > 0 {
-		return writeExecUsageError(stderr, fmt.Sprintf("qg auth reset takes no arguments (got %q)", parsed.positional[0]))
+		return writeExecUsageError(stderr, fmt.Sprintf("sakura auth reset takes no arguments (got %q)", parsed.positional[0]))
 	}
 	if !parsed.confirm {
 		return writeExecUsageError(stderr, helpText(i18n.CLIErrorAuthResetConfirm))

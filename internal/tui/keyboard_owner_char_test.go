@@ -7,13 +7,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/peermsg"
+	"sakura/internal/agent"
+	"sakura/internal/peermsg"
 )
 
 func charTestModel(t *testing.T, now time.Time) model {
 	t.Helper()
-	t.Setenv("QG_CRED_STORAGE", "file")
+	t.Setenv("SAKURA_CRED_STORAGE", "file")
 	m := newModel(context.Background(), Options{})
 	m.now = func() time.Time { return now }
 	return m
@@ -236,14 +236,6 @@ func TestOverlayKeyPrioritySingles(t *testing.T) {
 	noopAnswer := func(_ []string, _ bool) {}
 	cases := []singleCase{
 		{
-			name:       "setup_synthetic",
-			mount:      func(t *testing.T) model { m := charTestModel(t, time.Now()); m.setup.visible = true; return m },
-			present:    func(m model) bool { return m.setup.visible },
-			escGone:    true,
-			zPresent:   true,
-			wantZInput: "",
-		},
-		{
 			name: "stt_key_synthetic",
 			mount: func(t *testing.T) model {
 				m := charTestModel(t, time.Now())
@@ -417,6 +409,7 @@ func TestOverlayKeyPrioritySingles(t *testing.T) {
 			name: "picker",
 			mount: func(t *testing.T) model {
 				m := charTestModel(t, time.Now())
+				m.modelName = "gpt-4.1"
 				updated, _ := m.Update(testKeyCtrl('x'))
 				m = updated.(model)
 				updated, _ = m.Update(testKeyText("m"))

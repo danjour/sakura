@@ -1,7 +1,7 @@
 // The protocol shapes (method names, message fields) are derived solely from the
 // public, Apache-licensed ACP specification at agentclientprotocol.com and the
 // agentclientprotocol/agent-client-protocol repository (schema/v1). All logic
-// here is written originally against QG's own interfaces.
+// here is written originally against Sakura's own interfaces.
 package acp
 
 import (

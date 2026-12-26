@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
+	"sakura/internal/sessions"
 )
 
 func presenceHeldExecChild(t *testing.T, root, sessionID string) (cancel func(), pid int) {
@@ -17,10 +17,10 @@ func presenceHeldExecChild(t *testing.T, root, sessionID string) (cancel func(),
 	ready := filepath.Join(t.TempDir(), "child-ready")
 	cmd := exec.Command(os.Args[0], "-test.run=TestExecResumePresenceChildHelper")
 	cmd.Env = append(os.Environ(),
-		"QG_TEST_EXEC_LOCK_CHILD=1",
-		"QG_TEST_EXEC_LOCK_ROOT="+root,
-		"QG_TEST_EXEC_LOCK_SESSION="+sessionID,
-		"QG_TEST_EXEC_LOCK_READY="+ready,
+		"SAKURA_TEST_EXEC_LOCK_CHILD=1",
+		"SAKURA_TEST_EXEC_LOCK_ROOT="+root,
+		"SAKURA_TEST_EXEC_LOCK_SESSION="+sessionID,
+		"SAKURA_TEST_EXEC_LOCK_READY="+ready,
 	)
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start child: %v", err)
@@ -50,12 +50,12 @@ func presenceHeldExecChild(t *testing.T, root, sessionID string) (cancel func(),
 }
 
 func TestExecResumePresenceChildHelper(t *testing.T) {
-	if os.Getenv("QG_TEST_EXEC_LOCK_CHILD") != "1" {
+	if os.Getenv("SAKURA_TEST_EXEC_LOCK_CHILD") != "1" {
 		t.Skip("child helper")
 	}
-	root := os.Getenv("QG_TEST_EXEC_LOCK_ROOT")
-	sessionID := os.Getenv("QG_TEST_EXEC_LOCK_SESSION")
-	ready := os.Getenv("QG_TEST_EXEC_LOCK_READY")
+	root := os.Getenv("SAKURA_TEST_EXEC_LOCK_ROOT")
+	sessionID := os.Getenv("SAKURA_TEST_EXEC_LOCK_SESSION")
+	ready := os.Getenv("SAKURA_TEST_EXEC_LOCK_READY")
 	store := sessions.NewStore(sessions.StoreOptions{RootDir: root})
 	lock, err := store.TryAcquireSessionLock(sessionID)
 	if err != nil {
@@ -89,7 +89,7 @@ func TestExecResumePresenceHeldRefuses(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			exitCode, _, stderr := runExecWithEcho(t, tc.args)
 			if exitCode == 0 {
-				t.Fatal("exec --resume must refuse a session another live qg process holds")
+				t.Fatal("exec --resume must refuse a session another live sakura process holds")
 			}
 			if !strings.Contains(stderr, "outro terminal") {
 				t.Fatalf("refusal must be pt-BR and name the contention, got: %q", stderr)

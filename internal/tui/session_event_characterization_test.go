@@ -7,11 +7,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/agent"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/sessions"
+	"sakura/internal/tools"
 )
 
 func canonicalSessionPayload(t *testing.T, value any) string {
@@ -50,17 +50,17 @@ func TestTUISessionEventPayloadCharacterization(t *testing.T) {
 	}
 	store := testSessionStore(t)
 	root := t.TempDir()
-	provider := &scriptedProvider{scripts: [][]qgruntime.StreamEvent{
+	provider := &scriptedProvider{scripts: [][]sakuraruntime.StreamEvent{
 		{
-			{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "call_write", ToolName: "write_file"},
-			{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "call_write", ArgumentsFragment: `{"path":"notes.txt","content":"hello"}`},
-			{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "call_write"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "call_write", ToolName: "write_file"},
+			{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "call_write", ArgumentsFragment: `{"path":"notes.txt","content":"hello"}`},
+			{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "call_write"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 		{
-			{Type: qgruntime.StreamEventUsage, Usage: qgruntime.Usage{InputTokens: 11, OutputTokens: 5, CachedInputTokens: 3, CacheWriteTokens: 2, ReasoningTokens: 1}},
-			{Type: qgruntime.StreamEventText, Content: "tui done"},
-			{Type: qgruntime.StreamEventDone},
+			{Type: sakuraruntime.StreamEventUsage, Usage: sakuraruntime.Usage{InputTokens: 11, OutputTokens: 5, CachedInputTokens: 3, CacheWriteTokens: 2, ReasoningTokens: 1}},
+			{Type: sakuraruntime.StreamEventText, Content: "tui done"},
+			{Type: sakuraruntime.StreamEventDone},
 		},
 	}}
 	registry := tools.NewRegistry()

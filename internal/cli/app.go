@@ -15,35 +15,33 @@ import (
 	"time"
 
 	"github.com/charmbracelet/x/term"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envbool"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/hooks"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/memory"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/observability"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/plugins"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerconnect"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providermodeldiscovery"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/provideronboarding"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/acpagent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qggit"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/selfverify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/skills"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specialist"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/swarm"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/update"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/verify"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/worktrees"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/hooks"
+	"sakura/internal/i18n"
+	"sakura/internal/localcontrol"
+	"sakura/internal/mcp"
+	"sakura/internal/memory"
+	"sakura/internal/observability"
+	"sakura/internal/plugins"
+	"sakura/internal/providerconnect"
+	"sakura/internal/providerhealth"
+	"sakura/internal/providermodeldiscovery"
+	"sakura/internal/provideronboarding"
+	"sakura/internal/providers"
+	"sakura/internal/providers/acpagent"
+	"sakura/internal/sakuragit"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/sandbox"
+	"sakura/internal/selfverify"
+	"sakura/internal/sessions"
+	"sakura/internal/skills"
+	"sakura/internal/specialist"
+	"sakura/internal/swarm"
+	"sakura/internal/tools"
+	"sakura/internal/tui"
+	"sakura/internal/verify"
+	"sakura/internal/worktrees"
 )
 
 var version = "dev"
@@ -54,18 +52,16 @@ type appDeps struct {
 	userConfigPath               func() (string, error)
 	resolveConfig                func(workspaceRoot string, overrides config.Overrides) (config.ResolvedConfig, error)
 	resolveMCPConfig             func(workspaceRoot string, excludeProject bool) (config.MCPConfig, error)
-	newProvider                  func(config.ProviderProfile) (qgruntime.Provider, error)
-	newProviderWithOptions       func(config.ProviderProfile, providers.Options) (qgruntime.Provider, error)
+	newProvider                  func(config.ProviderProfile) (sakuraruntime.Provider, error)
+	newProviderWithOptions       func(config.ProviderProfile, providers.Options) (sakuraruntime.Provider, error)
 	getenv                       func(string) string
 	probeProviderHealth          func(context.Context, providerhealth.Options) providerhealth.Result
-	validateLoginKey             func(context.Context, string) error
 	validateEndpointKey          func(ctx context.Context, baseURL, key string) error
 	validateProviderKey          providerconnect.KeyValidator
 	probeAgent                   func(context.Context, acpagent.Options, string) (acpagent.ProbeResult, error)
 	agentLookPath                func(string) (string, error)
 	discoverProviderModels       func(context.Context, config.ProviderProfile) ([]providermodeldiscovery.Model, error)
-	newQGAccountClient           func() (qgAccountAPI, error)
-	newQGDeviceClient            func() (qgDeviceAPI, error)
+	newSakuraAccountClient       func() (sakuraAccountAPI, error)
 	openBrowser                  func(ctx context.Context, url string) error
 	detectLocalRuntimes          func(context.Context, provideronboarding.LocalDetectOptions) []provideronboarding.DetectedLocalRuntime
 	newSessionStore              func() *sessions.Store
@@ -88,12 +84,12 @@ type appDeps struct {
 	runVerify                    func(context.Context, verify.Plan, verify.RunOptions) verify.Report
 	runSelfVerify                func(context.Context, verify.Plan, selfverify.Options) selfverify.Report
 	runAgentEval                 func(context.Context, agentEvalOptions) (agentEvalReport, error)
-	inspectChanges               func(context.Context, qggit.InspectOptions) (qggit.ChangeSummary, error)
-	commitChanges                func(context.Context, qggit.CommitOptions) (qggit.CommitResult, error)
-	pushChanges                  func(context.Context, qggit.PushOptions) (qggit.PushResult, error)
-	createPR                     func(context.Context, qggit.PROptions) (qggit.PRResult, error)
-	createBranch                 func(context.Context, qggit.BranchOptions) (qggit.BranchResult, error)
-	isDefaultBranch              func(context.Context, qggit.DefaultBranchOptions) (bool, string, string, error)
+	inspectChanges               func(context.Context, sakuragit.InspectOptions) (sakuragit.ChangeSummary, error)
+	commitChanges                func(context.Context, sakuragit.CommitOptions) (sakuragit.CommitResult, error)
+	pushChanges                  func(context.Context, sakuragit.PushOptions) (sakuragit.PushResult, error)
+	createPR                     func(context.Context, sakuragit.PROptions) (sakuragit.PRResult, error)
+	createBranch                 func(context.Context, sakuragit.BranchOptions) (sakuragit.BranchResult, error)
+	isDefaultBranch              func(context.Context, sakuragit.DefaultBranchOptions) (bool, string, string, error)
 	currentGitUser               func(context.Context, string) string
 	headCommitSubject            func(context.Context, string) string
 	commitsAhead                 func(context.Context, string, string, string) (int, error)
@@ -109,8 +105,6 @@ type appDeps struct {
 	resetBranchRef               func(context.Context, string, string, string, string) error
 	runTUI                       func(context.Context, tui.Options) int
 	runEditor                    func(string) error
-	checkUpdate                  func(context.Context, update.Options) (update.Result, error)
-	applyUpdate                  func(context.Context, update.Options) (update.ApplyResult, error)
 	now                          func() time.Time
 }
 
@@ -161,12 +155,11 @@ func defaultAppDeps() appDeps {
 			options.ExcludeProject = excludeProject
 			return config.ResolveMCP(options)
 		},
-		newProviderWithOptions: func(profile config.ProviderProfile, options providers.Options) (qgruntime.Provider, error) {
+		newProviderWithOptions: func(profile config.ProviderProfile, options providers.Options) (sakuraruntime.Provider, error) {
 			options.UserAgent = userAgent()
 			return providers.New(profile, options)
 		},
 		probeProviderHealth: providerhealth.Probe,
-		validateLoginKey:    defaultValidateLoginKey,
 		validateEndpointKey: defaultValidateEndpointKey,
 		validateProviderKey: providerconnect.DiscoveryValidator(userAgent()),
 		detectLocalRuntimes: provideronboarding.DetectLocalRuntimes,
@@ -208,56 +201,54 @@ func defaultAppDeps() appDeps {
 		runVerify:        verify.Run,
 		runSelfVerify:    selfverify.Run,
 		runAgentEval:     defaultRunAgentEval,
-		inspectChanges:   qggit.Inspect,
-		commitChanges:    qggit.Commit,
-		pushChanges:      qggit.Push,
-		createPR:         qggit.CreatePR,
-		createBranch:     qggit.CreateBranch,
-		isDefaultBranch:  qggit.IsDefaultBranch,
+		inspectChanges:   sakuragit.Inspect,
+		commitChanges:    sakuragit.Commit,
+		pushChanges:      sakuragit.Push,
+		createPR:         sakuragit.CreatePR,
+		createBranch:     sakuragit.CreateBranch,
+		isDefaultBranch:  sakuragit.IsDefaultBranch,
 		currentGitUser: func(ctx context.Context, cwd string) string {
-			return qggit.CurrentGitUser(ctx, cwd, nil)
+			return sakuragit.CurrentGitUser(ctx, cwd, nil)
 		},
 		headCommitSubject: func(ctx context.Context, cwd string) string {
-			return qggit.HeadCommitSubject(ctx, cwd, nil)
+			return sakuragit.HeadCommitSubject(ctx, cwd, nil)
 		},
 		commitsAhead: func(ctx context.Context, cwd, remote, branch string) (int, error) {
-			return qggit.CommitsAhead(ctx, cwd, remote, branch, nil)
+			return sakuragit.CommitsAhead(ctx, cwd, remote, branch, nil)
 		},
 		isUnbornRemote: func(ctx context.Context, cwd, remote string) (bool, error) {
-			return qggit.IsUnbornRemote(ctx, cwd, remote, nil)
+			return sakuragit.IsUnbornRemote(ctx, cwd, remote, nil)
 		},
 		refreshTrackingRef: func(ctx context.Context, cwd, remote, branch string) error {
-			return qggit.RefreshTrackingRef(ctx, cwd, remote, branch, nil)
+			return sakuragit.RefreshTrackingRef(ctx, cwd, remote, branch, nil)
 		},
 		branchUpstreamRemote: func(ctx context.Context, cwd, branch string) string {
-			return qggit.UpstreamRemote(ctx, cwd, branch, nil)
+			return sakuragit.UpstreamRemote(ctx, cwd, branch, nil)
 		},
 		branchUpstreamRemoteAndMerge: func(ctx context.Context, cwd, branch string) (string, string) {
-			return qggit.UpstreamRemoteAndMergeBranch(ctx, cwd, branch, nil)
+			return sakuragit.UpstreamRemoteAndMergeBranch(ctx, cwd, branch, nil)
 		},
 		resolveRemoteBranchTip: func(ctx context.Context, cwd, remote, branch string) (string, error) {
-			return qggit.ResolveRemoteBranchTip(ctx, cwd, remote, branch, nil)
+			return sakuragit.ResolveRemoteBranchTip(ctx, cwd, remote, branch, nil)
 		},
 		remoteHasBranch: func(ctx context.Context, cwd, remote, branch string) (bool, error) {
-			return qggit.RemoteHasBranch(ctx, cwd, remote, branch, nil)
+			return sakuragit.RemoteHasBranch(ctx, cwd, remote, branch, nil)
 		},
 		currentGitBranch: func(ctx context.Context, cwd string) string {
-			return qggit.CurrentBranch(ctx, cwd, nil)
+			return sakuragit.CurrentBranch(ctx, cwd, nil)
 		},
 		currentBranchTip: func(ctx context.Context, cwd string) string {
-			return qggit.CurrentBranchTip(ctx, cwd, nil)
+			return sakuragit.CurrentBranchTip(ctx, cwd, nil)
 		},
 		deleteBranch: func(ctx context.Context, cwd, fallbackBranch, branchToDelete string) error {
-			return qggit.DeleteBranch(ctx, cwd, fallbackBranch, branchToDelete, nil)
+			return sakuragit.DeleteBranch(ctx, cwd, fallbackBranch, branchToDelete, nil)
 		},
 		resetBranchRef: func(ctx context.Context, cwd, branch, newTip, expectedOld string) error {
-			return qggit.ResetBranchRef(ctx, cwd, branch, newTip, nil, expectedOld)
+			return sakuragit.ResetBranchRef(ctx, cwd, branch, newTip, nil, expectedOld)
 		},
-		runTUI:      tui.Run,
-		runEditor:   openEditor,
-		checkUpdate: update.Check,
-		applyUpdate: update.Apply,
-		now:         time.Now,
+		runTUI:    tui.Run,
+		runEditor: openEditor,
+		now:       time.Now,
 	}
 }
 
@@ -293,7 +284,7 @@ func helpUserLanguage() string {
 }
 
 func userAgent() string {
-	return "qg/" + version
+	return "sakura/" + version
 }
 
 func defaultUserPluginsDir() string {
@@ -334,13 +325,9 @@ func runWithDeps(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 	}
 	addDirs, theme, allowEscalation, modelFlag := root.addDirs, root.theme, root.allowEscalation, root.model
 
-	noBrowser := root.noBrowser || envbool.Parse(os.Getenv("QG_NO_BROWSER"), false)
 	if len(args) == 0 {
 		if root.worktreeDir != "" && !root.worktree {
 			return writeUsageError(stderr, helpText(i18n.CLIErrorWorktreeDirRequiresWorktree))
-		}
-		if noBrowser {
-			deps.openBrowser = nil
 		}
 		if root.continueSet || root.resumeSet {
 			sessionID, picker, err := resolveRootResume(root, deps)
@@ -359,9 +346,6 @@ func runWithDeps(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 	}
 	if allowEscalation && !forwardsRootFlags {
 		return writeAppError(stderr, "--allow-escalation is only supported for the interactive TUI and exec", 1)
-	}
-	if root.noBrowser && !unsafeTUI {
-		return writeAppError(stderr, helpText(i18n.CLIErrorNoBrowserInteractiveOnly), 1)
 	}
 	if root.model != "" && !acceptsRootModelFlag(args[0]) {
 		return writeAppError(stderr, helpText(i18n.CLIErrorModelRootInteractiveOnly), 1)
@@ -407,9 +391,6 @@ func runWithDeps(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 		if skipWorktreeDir != "" && !skipWorktree {
 			return writeUsageError(stderr, helpText(i18n.CLIErrorWorktreeDirRequiresWorktree))
 		}
-		if noBrowser || more.noBrowser {
-			deps.openBrowser = nil
-		}
 		mergedResume := root
 		if more.continueSet || more.resumeSet {
 			if (mergedResume.continueSet || mergedResume.resumeSet) && (more.continueSet || more.resumeSet) {
@@ -441,7 +422,7 @@ func runWithDeps(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 		}
 		for _, arg := range rest {
 			if strings.TrimSpace(arg) != "" {
-				return writeAppError(stderr, fmt.Sprintf("%[1]s launches the interactive TUI and takes no prompt or subcommand; for a one-shot unsafe run use `qg exec %[1]s -p \"...\"`", args[0]), 1)
+				return writeAppError(stderr, fmt.Sprintf("%[1]s launches the interactive TUI and takes no prompt or subcommand; for a one-shot unsafe run use `sakura exec %[1]s -p \"...\"`", args[0]), 1)
 			}
 		}
 		if mergedResume.continueSet || mergedResume.resumeSet {
@@ -470,12 +451,12 @@ func runWithDeps(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 			}
 		}
 		if !stdoutIsTerminal(stdout) {
-			if _, err := fmt.Fprintf(stdout, "qg %s\n", version); err != nil {
+			if _, err := fmt.Fprintf(stdout, "sakura %s\n", version); err != nil {
 				return 1
 			}
 			return 0
 		}
-		if _, err := fmt.Fprintf(stdout, "%s\n\nqg %s\n", tui.WordmarkForWidth(stdoutTerminalWidth(stdout)), version); err != nil {
+		if _, err := fmt.Fprintf(stdout, "%s %s\n", tui.Wordmark(), version); err != nil {
 			return 1
 		}
 		return 0
@@ -498,10 +479,6 @@ func runWithDeps(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 		return runModels(args[1:], stdout, stderr, deps)
 	case "roles", "role":
 		return runRoles(args[1:], stdout, stderr, deps)
-	case "balance":
-		return runBalance(args[1:], stdout, stderr, deps)
-	case "key", "whoami":
-		return runKey(args[1:], stdout, stderr, deps)
 	case "providers":
 		return runProviders(args[1:], stdout, stderr, deps)
 	case "doctor":
@@ -542,12 +519,8 @@ func runWithDeps(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 		return runAuth(args[1:], stdout, stderr, deps)
 	case "sandbox":
 		return runSandbox(args[1:], stdout, stderr, deps)
-	case "update":
-		return runUpdate(args[1:], stdout, stderr, deps)
 	case "ffmpeg":
 		return runFFmpegCommand(args[1:], stdout, stderr)
-	case "upgrade":
-		return runUpgrade(args[1:], stdout, stderr, deps)
 	case "worktrees", "worktree":
 		return runWorktrees(args[1:], stdout, stderr, deps)
 	case "verify":
@@ -564,8 +537,6 @@ func runWithDeps(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 		return runCron(args[1:], stdout, stderr, deps)
 	case "repo-info", "repoinfo":
 		return runRepoInfo(args[1:], stdout, stderr, deps)
-	case "logout":
-		return runLogout(args[1:], stdout, stderr, deps)
 	case "serve":
 		return runServe(args[1:], stdout, stderr, deps)
 	case "acp":
@@ -648,7 +619,7 @@ func runInteractiveTUIWithSetup(stderr io.Writer, deps appDeps, permissionMode a
 	if err := bundle.loadConfig(); err != nil {
 		return writeAppError(stderr, err.Error(), 1)
 	}
-	if code, proceed := bundle.prepareUpdateAndPaths(); !proceed {
+	if code, proceed := bundle.preparePaths(); !proceed {
 		return code
 	}
 	bundle.resolveSetup()
@@ -690,36 +661,31 @@ func tuiSandboxSetupCommand(backend sandbox.Backend, deps appDeps) func(context.
 	}
 }
 
-func resolveInteractiveSetup(resolved config.ResolvedConfig) (config.ResolvedConfig, bool) {
+// resolveUsableProvider falls back to another configured provider when
+// the active one has no credential.
+func resolveUsableProvider(resolved config.ResolvedConfig) config.ResolvedConfig {
 	if resolved.ActiveProvider == "" && resolved.Provider.Name != "" {
 		resolved.ActiveProvider = resolved.Provider.Name
 	}
 	if setupRequired(resolved) {
-		if qg, ok := qgCredentialProfile(resolved); ok {
-			resolved.Provider = qg
-			resolved.ActiveProvider = qg.Name
-		} else if connected, ok := connectedProfile(resolved); ok {
+		if connected, ok := connectedProfile(resolved); ok {
 			resolved.Provider = connected
 			resolved.ActiveProvider = connected.Name
 		}
 	}
-	if qgCredentialPresent(resolved) {
-		return resolved, false
-	}
-	_, connected := connectedProfile(resolved)
-	return resolved, !connected
+	return resolved
 }
 
 func connectedProfile(resolved config.ResolvedConfig) (config.ProviderProfile, bool) {
 	for _, profile := range append([]config.ProviderProfile{resolved.Provider}, resolved.Providers...) {
-		if strings.TrimSpace(profile.AuthMethod) != "" && !setupRequired(config.ResolvedConfig{Provider: profile}) {
+		if !setupRequired(config.ResolvedConfig{Provider: profile}) {
 			return profile, true
 		}
 	}
 	return config.ProviderProfile{}, false
 }
 
-func buildProvider(resolved config.ResolvedConfig, deps appDeps) (qgruntime.Provider, error) {
+func buildProvider(resolved config.ResolvedConfig, deps appDeps) (sakuraruntime.Provider, error) {
 	return buildProviderWithView(resolved, deps.providerView())
 }
 
@@ -814,7 +780,7 @@ func registerSpecialistTools(registry *tools.Registry, workspaceRoot string, max
 		return nil, err
 	}
 	sw, err := swarm.New(swarm.Options{
-		BaseDir:       filepath.Join(workspaceRoot, ".qg", "swarm"),
+		BaseDir:       filepath.Join(workspaceRoot, ".sakura", "swarm"),
 		Launcher:      swarm.NewSpecialistLauncher(executor),
 		MaxTeamSize:   maxTeamSize,
 		ValidateModel: deps.validateHandoffModel,
@@ -862,13 +828,13 @@ func closeMCPRuntime(stderr io.Writer, runtime mcpToolRuntime) {
 		return
 	}
 	if err := runtime.Close(); err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] mcp_close_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] mcp_close_error: %s\n", err)
 	}
 }
 
 // closeProvider ends a provider that owns a process (an ACP official client).
 // Providers without a Close are left alone; errors are reported, never fatal.
-func closeProvider(stderr io.Writer, provider qgruntime.Provider) {
+func closeProvider(stderr io.Writer, provider sakuraruntime.Provider) {
 	if provider == nil {
 		return
 	}
@@ -877,7 +843,7 @@ func closeProvider(stderr io.Writer, provider qgruntime.Provider) {
 		return
 	}
 	if err := closer.Close(); err != nil {
-		_, _ = fmt.Fprintf(stderr, "[qg] provider_close_error: %s\n", err)
+		_, _ = fmt.Fprintf(stderr, "[sakura] provider_close_error: %s\n", err)
 	}
 }
 
@@ -890,7 +856,7 @@ func closeSpecialistRuntime(stderr io.Writer, runtime *agentToolRuntime) {
 	}
 	if runtime.specialist != nil {
 		if err := runtime.specialist.Close(); err != nil {
-			_, _ = fmt.Fprintf(stderr, "[qg] specialist_cleanup_error: %s\n", err)
+			_, _ = fmt.Fprintf(stderr, "[sakura] specialist_cleanup_error: %s\n", err)
 		}
 	}
 }
@@ -903,20 +869,8 @@ func stdoutIsTerminal(w io.Writer) bool {
 	return term.IsTerminal(f.Fd())
 }
 
-func stdoutTerminalWidth(w io.Writer) int {
-	f, ok := w.(*os.File)
-	if !ok {
-		return 0
-	}
-	width, _, err := term.GetSize(f.Fd())
-	if err != nil || width <= 0 {
-		return 0
-	}
-	return width
-}
-
 func writeAppError(stderr io.Writer, message string, exitCode int) int {
-	if _, err := fmt.Fprintf(stderr, "[qg] %s\n", message); err != nil {
+	if _, err := fmt.Fprintf(stderr, "[sakura] %s\n", message); err != nil {
 		return 1
 	}
 	return exitCode
@@ -987,7 +941,6 @@ type rootFlags struct {
 	model           string
 	reasoningEffort string
 	allowEscalation bool
-	noBrowser       bool
 	continueSet     bool
 	continueID      string
 	resumeSet       bool
@@ -1086,10 +1039,6 @@ func splitLeadingRootFlags(args []string) (rootFlags, []string, error) {
 				}
 				rest = rest[1:]
 			}
-		}
-		for len(rest) > 0 && rest[0] == "--no-browser" {
-			flags.noBrowser = true
-			rest = rest[1:]
 		}
 		args = rest
 		if len(args) == before {
@@ -1363,7 +1312,7 @@ func profileHasCredential(profile config.ProviderProfile) bool {
 }
 
 func writePromptRequired(stderr io.Writer) int {
-	if _, err := fmt.Fprintln(stderr, "[qg] Prompt required. Use `qg exec \"prompt\"` or `qg exec --file prompt.txt`."); err != nil {
+	if _, err := fmt.Fprintln(stderr, "[sakura] Prompt required. Use `sakura exec \"prompt\"` or `sakura exec --file prompt.txt`."); err != nil {
 		return 1
 	}
 	return 2

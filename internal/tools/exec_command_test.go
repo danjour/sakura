@@ -13,9 +13,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/execution"
+	"sakura/internal/sandbox"
+	"sakura/internal/testutil"
 )
 
 func TestIndependentExecCommandConstructorsShareDefaultManager(t *testing.T) {
@@ -149,7 +149,7 @@ func TestExecCommandRequireEscalatedBypassesNativeSandboxAfterApproval(t *testin
 		Backend: sandbox.Backend{
 			Name:            sandbox.BackendLinuxBwrap,
 			Available:       true,
-			Executable:      "/nonexistent/qg-linux-sandbox-stub",
+			Executable:      "/nonexistent/sakura-linux-sandbox-stub",
 			CommandWrapping: true,
 			NativeIsolation: true,
 		},
@@ -288,9 +288,9 @@ func TestExecCommandApplicationFailureHasTypedOutcome(t *testing.T) {
 }
 
 func TestExecCommandUsesStructuredAdapterDenial(t *testing.T) {
-	scope := filepath.Join(t.TempDir(), ".qg")
+	scope := filepath.Join(t.TempDir(), ".sakura")
 	result := execToolResult(execToolResultInput{
-		commandText: "mkdir .qg",
+		commandText: "mkdir .sakura",
 		exited:      true,
 		exitCode:    1,
 		enforcement: execution.Enforcement{Backend: string(sandbox.BackendLinuxBwrap), Level: string(sandbox.EnforcementNative)},
@@ -391,7 +391,7 @@ func TestExecCommandForegroundServerReturnsSessionAndServesHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(bytes) != "qg-server-ok" {
+	if string(bytes) != "sakura-server-ok" {
 		t.Fatalf("server response = %q", string(bytes))
 	}
 }
@@ -456,7 +456,7 @@ func TestExecToolResultSurfacesBufferTruncationOutsideByteBudget(t *testing.T) {
 
 func resilientTempDir(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("", "qg-exec-interrupt-")
+	dir, err := os.MkdirTemp("", "sakura-exec-interrupt-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -548,7 +548,7 @@ func TestWriteStdinRejectsInputForNonTTYSession(t *testing.T) {
 func execTestRoot(t *testing.T) string {
 	t.Helper()
 
-	root, err := os.MkdirTemp("", "qg-exec-test-")
+	root, err := os.MkdirTemp("", "sakura-exec-test-")
 	if err != nil {
 		t.Fatalf("create test root: %v", err)
 	}
@@ -789,7 +789,7 @@ func TestWriteStdinRequiresPositiveSessionID(t *testing.T) {
 	for name, args := range map[string]map[string]any{
 		"missing":     {},
 		"nil":         {"session_id": nil},
-		"qg":          {"session_id": 0},
+		"sakura":      {"session_id": 0},
 		"negative":    {"session_id": -3},
 		"non-integer": {"session_id": "abc"},
 	} {
@@ -814,7 +814,7 @@ func TestTruncateExecOutputPreservesUTF8(t *testing.T) {
 	if !ok {
 		t.Fatal("expected output to truncate")
 	}
-	if !strings.Contains(truncated, "[qg] output truncated") {
+	if !strings.Contains(truncated, "[sakura] output truncated") {
 		t.Fatalf("missing truncation marker: %q", truncated)
 	}
 	if !utf8.ValidString(truncated) {

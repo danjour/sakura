@@ -4,7 +4,7 @@ import (
 	"runtime"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/i18n"
 )
 
 func programEventFilter(goos string) func(tea.Model, tea.Msg) tea.Msg {
@@ -23,7 +23,7 @@ func programEventFilter(goos string) func(tea.Model, tea.Msg) tea.Msg {
 // reads that NUL as ctrl+space. Left alone it types a space into the composer,
 // cancels the armed Ctrl+C exit and, in voice mode, starts a recording on
 // every Shift. A real Ctrl+Space arrives the same way and cannot be told
-// apart, so on Windows Ctrl+Space is not a key QG uses: voice mode records
+// apart, so on Windows Ctrl+Space is not a key Sakura uses: voice mode records
 // with the Space hold only (see voiceCaptureUsageFor).
 func loneModifierNUL(msg tea.Msg) bool {
 	press, ok := msg.(tea.KeyPressMsg)

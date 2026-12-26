@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+	"sakura/internal/sandbox"
 )
 
 func TestCoreReadOnlyToolsExposeSafeMetadata(t *testing.T) {
@@ -154,7 +154,7 @@ func toolNames(toolset []Tool) []string {
 }
 
 func TestCoreNetworkToolsExposeSafetyMetadata(t *testing.T) {
-	t.Setenv("QG_WEBSEARCH_BASE_URL", "https://search.example/api")
+	t.Setenv("SAKURA_WEBSEARCH_BASE_URL", "https://search.example/api")
 	byName := map[string]Tool{}
 	for _, tool := range CoreNetworkTools() {
 		byName[tool.Name()] = tool
@@ -188,7 +188,7 @@ func TestCoreNetworkToolsExposeSafetyMetadata(t *testing.T) {
 }
 
 func TestCoreNetworkToolsOmitWebSearchWhenUnconfigured(t *testing.T) {
-	t.Setenv("QG_WEBSEARCH_BASE_URL", "")
+	t.Setenv("SAKURA_WEBSEARCH_BASE_URL", "")
 	names := map[string]bool{}
 	for _, tool := range CoreNetworkTools() {
 		names[tool.Name()] = true

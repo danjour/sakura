@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providers/providerio"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/providers/providerio"
+	"sakura/internal/sakuraruntime"
 )
 
 const DefaultBaseURL = "https://generativelanguage.googleapis.com"
@@ -70,7 +70,7 @@ func New(options Options) (*Provider, error) {
 		return nil, errors.New("gemini provider requires a model")
 	}
 	if options.MaxTokens < 0 {
-		return nil, errors.New("qg Gemini provider maxTokens must be a positive integer")
+		return nil, errors.New("sakura Gemini provider maxTokens must be a positive integer")
 	}
 	baseURL, err := providerio.NormalizeBaseURL(options.BaseURL, DefaultBaseURL, "Gemini")
 	if err != nil {
@@ -95,8 +95,8 @@ func New(options Options) (*Provider, error) {
 
 func (provider *Provider) StreamCompletion(
 	ctx context.Context,
-	request qgruntime.CompletionRequest,
-) (<-chan qgruntime.StreamEvent, error) {
+	request sakuraruntime.CompletionRequest,
+) (<-chan sakuraruntime.StreamEvent, error) {
 	mapped, err := NewRequest(request, provider.maxTokens)
 	if err != nil {
 		return nil, err
@@ -106,7 +106,7 @@ func (provider *Provider) StreamCompletion(
 		return nil, fmt.Errorf("encode Gemini request: %w", err)
 	}
 
-	events := make(chan qgruntime.StreamEvent, 16)
+	events := make(chan sakuraruntime.StreamEvent, 16)
 	go func() {
 		defer close(events)
 		provider.streamer().Run(ctx, body, events)
@@ -146,13 +146,13 @@ type Request struct {
 	Tools             []geminiToolGroup `json:"tools,omitempty"`
 }
 
-func NewRequest(request qgruntime.CompletionRequest, maxTokens int) (Request, error) {
+func NewRequest(request sakuraruntime.CompletionRequest, maxTokens int) (Request, error) {
 	systemInstruction, contents, err := mapMessages(request.Messages)
 	if err != nil {
 		return Request{}, err
 	}
 	if len(contents) == 0 {
-		return Request{}, errors.New("qg Gemini provider requires at least one non-system message")
+		return Request{}, errors.New("sakura Gemini provider requires at least one non-system message")
 	}
 
 	mapped := Request{
@@ -230,7 +230,7 @@ func sanitizeGeminiSchema(schema map[string]any) map[string]any {
 	return out
 }
 
-func mapMessages(messages []qgruntime.Message) (*geminiContent, []geminiContent, error) {
+func mapMessages(messages []sakuraruntime.Message) (*geminiContent, []geminiContent, error) {
 	systemParts := []geminiPart{}
 	contents := []geminiContent{}
 	toolNamesByID := make(map[string]string)
@@ -239,13 +239,13 @@ func mapMessages(messages []qgruntime.Message) (*geminiContent, []geminiContent,
 		content := message.Content
 		hasContent := strings.TrimSpace(content) != ""
 		switch message.Role {
-		case qgruntime.MessageRoleSystem:
+		case sakuraruntime.MessageRoleSystem:
 			if hasContent {
 				systemParts = append(systemParts, geminiPart{Text: content})
 			}
-		case qgruntime.MessageRoleTool:
+		case sakuraruntime.MessageRoleTool:
 			if message.ToolCallID == "" {
-				return nil, nil, errors.New("qg Gemini provider requires toolCallId on tool result messages")
+				return nil, nil, errors.New("sakura Gemini provider requires toolCallId on tool result messages")
 			}
 			name := toolNamesByID[message.ToolCallID]
 			if name == "" {
@@ -258,7 +258,7 @@ func mapMessages(messages []qgruntime.Message) (*geminiContent, []geminiContent,
 					Response: map[string]any{"result": content},
 				},
 			}})
-		case qgruntime.MessageRoleAssistant:
+		case sakuraruntime.MessageRoleAssistant:
 			parts := []geminiPart{}
 			if hasContent {
 				parts = append(parts, geminiPart{Text: content})
@@ -318,11 +318,11 @@ func parseToolArguments(argumentsJSON string, toolName string) (map[string]any, 
 	}
 	var parsed any
 	if err := json.Unmarshal([]byte(argumentsJSON), &parsed); err != nil {
-		return nil, fmt.Errorf("qg Gemini provider could not parse tool arguments for %s as JSON", toolName)
+		return nil, fmt.Errorf("sakura Gemini provider could not parse tool arguments for %s as JSON", toolName)
 	}
 	object, ok := parsed.(map[string]any)
 	if !ok || object == nil {
-		return nil, fmt.Errorf("qg Gemini provider requires tool arguments for %s to be a JSON object", toolName)
+		return nil, fmt.Errorf("sakura Gemini provider requires tool arguments for %s to be a JSON object", toolName)
 	}
 	return object, nil
 }

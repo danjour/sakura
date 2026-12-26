@@ -14,7 +14,7 @@ import (
 
 	xdraw "golang.org/x/image/draw"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/installtxn"
+	"sakura/internal/installtxn"
 )
 
 const kittyChunkSize = 4096

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/lockutil"
 )
 
 func (s *Store) acquireFileLock(exclusive bool) (func() error, error) {

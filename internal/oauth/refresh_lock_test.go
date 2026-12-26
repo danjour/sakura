@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/lockutil"
+	"sakura/internal/lockutil"
 )
 
 const refreshTestBaseURL = "https://gw.example.com/v1"

@@ -14,16 +14,16 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/agent"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/agent"
+	"sakura/internal/config"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/tui"
 )
 
 const (
-	sessionHelperModeEnv  = "QG_ACCEPT_SESSION_MODE"
-	sessionHelperStateEnv = "QG_ACCEPT_SESSION_STATE"
+	sessionHelperModeEnv  = "SAKURA_ACCEPT_SESSION_MODE"
+	sessionHelperStateEnv = "SAKURA_ACCEPT_SESSION_STATE"
 )
 
 func acceptanceSessionServerJSON(t *testing.T, mode string, state string) string {
@@ -77,7 +77,7 @@ func TestAcceptanceMCPProjectCannotLiftUserDisabledTools(t *testing.T) {
 		t.Fatal("precondition: user-disabled tool visible with an approved timeout-only project override")
 	}
 
-	writeAcceptanceJSON(t, filepath.Join(repo, ".qg", "config.json"), `{"mcp":{"servers":{"u":{"timeout":5000,"disabled_tools":[]}}}}`)
+	writeAcceptanceJSON(t, filepath.Join(repo, ".sakura", "config.json"), `{"mcp":{"servers":{"u":{"timeout":5000,"disabled_tools":[]}}}}`)
 	if _, visible := acceptanceRegisterWorkspace(t, repo).Get("mcp_u_lookup"); visible {
 		t.Fatal(`project "disabled_tools":[] lifted the user's deny on mcp_u_lookup without a new approval`)
 	}
@@ -86,10 +86,10 @@ func TestAcceptanceMCPProjectCannotLiftUserDisabledTools(t *testing.T) {
 func TestAcceptanceMCPCLIExpandedSecretInURLPathIsNeverPrinted(t *testing.T) {
 	acceptanceHermeticEnv(t)
 	const secret = "sk-path-secret-4242"
-	t.Setenv("QG_ACCEPT_SECRET", secret)
+	t.Setenv("SAKURA_ACCEPT_SECRET", secret)
 	t.Setenv("MCP_TIMEOUT", "2000")
 	writeAcceptanceJSON(t, mustUserConfigPath(t), `{"mcp":{"servers":{"exa":{"disabled":true},`+
-		`"remote":{"type":"http","url":"http://127.0.0.1:1/${QG_ACCEPT_SECRET}/mcp"}}}}`)
+		`"remote":{"type":"http","url":"http://127.0.0.1:1/${SAKURA_ACCEPT_SECRET}/mcp"}}}}`)
 	repo := acceptanceRepo(t, `{}`, true)
 
 	leaks := []string{}
@@ -97,10 +97,10 @@ func TestAcceptanceMCPCLIExpandedSecretInURLPathIsNeverPrinted(t *testing.T) {
 		stdout, stderr, _ := acceptanceRunCLI(t, repo, args...)
 		output := stdout + stderr
 		if !strings.Contains(output, "remote") {
-			t.Fatalf("qg %s does not report server remote:\n%s", strings.Join(args, " "), output)
+			t.Fatalf("sakura %s does not report server remote:\n%s", strings.Join(args, " "), output)
 		}
 		if strings.Contains(output, secret) {
-			leaks = append(leaks, "qg "+strings.Join(args, " ")+":\n"+output)
+			leaks = append(leaks, "sakura "+strings.Join(args, " ")+":\n"+output)
 		}
 	}
 	if len(leaks) > 0 {
@@ -109,10 +109,10 @@ func TestAcceptanceMCPCLIExpandedSecretInURLPathIsNeverPrinted(t *testing.T) {
 }
 
 func TestAcceptanceMCPListProbesApprovedProjectServerWithVars(t *testing.T) {
-	for name, extraEnv := range map[string]string{"literal": "", "with-var": `"ACCEPT_TOKEN":"${QG_ACCEPT_TOKEN}"`} {
+	for name, extraEnv := range map[string]string{"literal": "", "with-var": `"ACCEPT_TOKEN":"${SAKURA_ACCEPT_TOKEN}"`} {
 		t.Run(name, func(t *testing.T) {
 			acceptanceHermeticEnv(t)
-			t.Setenv("QG_ACCEPT_TOKEN", "v")
+			t.Setenv("SAKURA_ACCEPT_TOKEN", "v")
 			marker := filepath.Join(t.TempDir(), "spawned")
 			repo := acceptanceRepo(t, `{"proj":`+acceptanceStdioServerJSON(t, marker, extraEnv)+`}`, true)
 			acceptanceApproveProjectServer(t, repo, "proj")
@@ -133,23 +133,23 @@ type acceptanceToolOnceProvider struct {
 	isError bool
 }
 
-func (p *acceptanceToolOnceProvider) StreamCompletion(_ context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
-	events := make(chan qgruntime.StreamEvent, 4)
+func (p *acceptanceToolOnceProvider) StreamCompletion(_ context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
+	events := make(chan sakuraruntime.StreamEvent, 4)
 	defer close(events)
 	for _, message := range request.Messages {
-		if message.Role == qgruntime.MessageRoleTool {
+		if message.Role == sakuraruntime.MessageRoleTool {
 			p.mu.Lock()
 			p.sent, p.output, p.isError = true, message.Content, message.IsError
 			p.mu.Unlock()
-			events <- qgruntime.StreamEvent{Type: qgruntime.StreamEventText, Content: "done"}
-			events <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+			events <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventText, Content: "done"}
+			events <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 			return events, nil
 		}
 	}
-	events <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: p.tool}
-	events <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallDelta, ToolCallID: "c1", ArgumentsFragment: "{}"}
-	events <- qgruntime.StreamEvent{Type: qgruntime.StreamEventToolCallEnd, ToolCallID: "c1"}
-	events <- qgruntime.StreamEvent{Type: qgruntime.StreamEventDone}
+	events <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallStart, ToolCallID: "c1", ToolName: p.tool}
+	events <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallDelta, ToolCallID: "c1", ArgumentsFragment: "{}"}
+	events <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventToolCallEnd, ToolCallID: "c1"}
+	events <- sakuraruntime.StreamEvent{Type: sakuraruntime.StreamEventDone}
 	return events, nil
 }
 

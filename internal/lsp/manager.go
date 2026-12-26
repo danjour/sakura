@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/workspacetrust"
+	"sakura/internal/workspacetrust"
 )
 
 const (
@@ -46,7 +46,7 @@ func defaultStarter(ctx context.Context, command []string, root string) (lspServ
 	return StartServer(ctx, command, root)
 }
 
-var ErrWorkspaceUntrusted = errors.New("language servers are disabled until this workspace is trusted (run `qg trust`)")
+var ErrWorkspaceUntrusted = errors.New("language servers are disabled until this workspace is trusted (run `sakura trust`)")
 
 var isWorkspaceTrusted = workspacetrust.IsTrusted
 

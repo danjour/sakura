@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/testutil"
+	"sakura/internal/testutil"
 )
 
 func TestBuildCommandPlanWrapsLinuxHelper(t *testing.T) {
@@ -26,7 +26,7 @@ func TestBuildCommandPlanWrapsLinuxHelper(t *testing.T) {
 		Backend: Backend{
 			Name:       BackendLinuxBwrap,
 			Available:  true,
-			Executable: "/usr/bin/qg-linux-sandbox",
+			Executable: "/usr/bin/sakura-linux-sandbox",
 			Platform:   "linux",
 			Message:    "Linux sandbox helper available",
 		},
@@ -41,7 +41,7 @@ func TestBuildCommandPlanWrapsLinuxHelper(t *testing.T) {
 		t.Fatalf("BuildCommandPlan: %v", err)
 	}
 
-	if !plan.Wrapped || plan.Name != "/usr/bin/qg-linux-sandbox" || plan.Backend.Name != BackendLinuxBwrap {
+	if !plan.Wrapped || plan.Name != "/usr/bin/sakura-linux-sandbox" || plan.Backend.Name != BackendLinuxBwrap {
 		t.Fatalf("plan backend = %#v, want wrapped Linux helper", plan)
 	}
 	assertArgsContainSequence(t, plan.Args, "--sandbox-policy-cwd", resolvedRoot)
@@ -126,7 +126,7 @@ func TestBuildCommandPlanDegradesUnavailableFallback(t *testing.T) {
 
 func TestBuildCommandPlanDegradedFallbackScrubsInheritedEnv(t *testing.T) {
 	t.Setenv("COMPANY_LLM_SECRET", "custom-secret")
-	t.Setenv("QG_OAUTH_ACME_CLIENT_SECRET", "oauth-secret")
+	t.Setenv("SAKURA_OAUTH_ACME_CLIENT_SECRET", "oauth-secret")
 	t.Setenv("SAFE_VAR", "hello")
 
 	root := t.TempDir()
@@ -150,7 +150,7 @@ func TestBuildCommandPlanDegradedFallbackScrubsInheritedEnv(t *testing.T) {
 	}
 	for _, entry := range plan.Env {
 		key, _, _ := strings.Cut(entry, "=")
-		if strings.EqualFold(key, "COMPANY_LLM_SECRET") || strings.EqualFold(key, "QG_OAUTH_ACME_CLIENT_SECRET") {
+		if strings.EqualFold(key, "COMPANY_LLM_SECRET") || strings.EqualFold(key, "SAKURA_OAUTH_ACME_CLIENT_SECRET") {
 			t.Fatalf("degraded plan.Env retained sensitive key %q: %v", key, plan.Env)
 		}
 	}
@@ -231,7 +231,7 @@ func TestSandboxExecProfileAllowsDevNullAndTemp(t *testing.T) {
 		t.Fatalf("sandboxed self-kill failed (signal allowance missing?): %v\noutput: %s", err, out)
 	}
 
-	if out, err := run("echo leak > /etc/qg_sandbox_should_fail 2>/dev/null"); err == nil {
+	if out, err := run("echo leak > /etc/sakura_sandbox_should_fail 2>/dev/null"); err == nil {
 		t.Fatalf("write outside workspace unexpectedly succeeded: output: %s", out)
 	}
 }
@@ -436,7 +436,7 @@ func TestSeatbeltProfileProtectsMetadataAndDenyOrdering(t *testing.T) {
 			WriteRoots: []WritableRoot{{
 				Root:                   "/repo",
 				ReadOnlySubpaths:       []string{"/repo/vendor"},
-				ProtectedMetadataNames: []string{".git", ".qg"},
+				ProtectedMetadataNames: []string{".git", ".sakura"},
 			}},
 			DenyRead:  []string{"/repo/secret-read"},
 			DenyWrite: []string{"/repo/secret-write"},
@@ -454,7 +454,7 @@ func TestSeatbeltProfileProtectsMetadataAndDenyOrdering(t *testing.T) {
 		`(deny file-write* (literal "/repo/vendor"))`,
 		`(deny file-write* (subpath "/repo/vendor"))`,
 		`(deny file-write* (regex #"^/repo/\.git(/.*)?$"))`,
-		`(deny file-write* (regex #"^/repo/\.qg(/.*)?$"))`,
+		`(deny file-write* (regex #"^/repo/\.sakura(/.*)?$"))`,
 		denySecretReadRule,
 		denySecretReadUnlinkRule,
 		denySecretWriteRule,
@@ -473,7 +473,7 @@ func TestSeatbeltProfileProtectsMetadataAndDenyOrdering(t *testing.T) {
 }
 
 func TestSeatbeltProfileRendersCredentialBaselineAndCarveouts(t *testing.T) {
-	credentialDir := filepath.Join(t.TempDir(), "qg")
+	credentialDir := filepath.Join(t.TempDir(), "sakura")
 	pluginRoot := filepath.Join(credentialDir, "plugins")
 	if err := os.MkdirAll(pluginRoot, 0o700); err != nil {
 		t.Fatal(err)
@@ -506,7 +506,7 @@ func TestSeatbeltProfileRendersCredentialBaselineAndCarveouts(t *testing.T) {
 }
 
 func TestSeatbeltProfileReappliesCredentialDeniesInsideCarveouts(t *testing.T) {
-	credentialDir := filepath.Join(t.TempDir(), "qg")
+	credentialDir := filepath.Join(t.TempDir(), "sakura")
 	var carveouts []string
 	var denied []string
 	for _, name := range []string{"plugins", "specialists", "commands"} {
@@ -557,7 +557,7 @@ func TestSeatbeltProfileDoesNotRenderSymlinkCarveout(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("symlink creation is not reliably available on Windows CI")
 	}
-	credentialDir := filepath.Join(t.TempDir(), "qg")
+	credentialDir := filepath.Join(t.TempDir(), "sakura")
 	if err := os.MkdirAll(credentialDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -674,7 +674,7 @@ func TestSeatbeltCompatibilityProfileUsesCredentialEnvironment(t *testing.T) {
 		t.Skip("Windows credential deny-read is tracked separately")
 	}
 	override := filepath.Join(t.TempDir(), "mcp-tokens.json")
-	t.Setenv("QG_MCP_OAUTH_TOKENS_PATH", override)
+	t.Setenv("SAKURA_MCP_OAUTH_TOKENS_PATH", override)
 
 	profile := seatbeltCompatibilityPermissionProfile([]string{"/ws"}, DefaultPolicy())
 	for _, want := range []string{
@@ -721,7 +721,7 @@ func TestLinuxHelperPlanCarriesExtraWriteRoots(t *testing.T) {
 		WorkspaceRoot: workspace,
 		Policy:        DefaultPolicy(),
 		Scope:         scope,
-		Backend:       Backend{Name: BackendLinuxBwrap, Available: true, Executable: "/usr/bin/qg-linux-sandbox"},
+		Backend:       Backend{Name: BackendLinuxBwrap, Available: true, Executable: "/usr/bin/sakura-linux-sandbox"},
 	})
 	plan, err := engine.BuildCommandPlan(CommandSpec{Name: "true"})
 	if err != nil {
@@ -758,7 +758,7 @@ func TestLinuxHelperPlanPreservesRealExtraRootCwd(t *testing.T) {
 	extra := testutil.TempDirOutsideDefaultTemp(t)
 	credentialHome := filepath.Join(workspace, "credential-home")
 	configHome := filepath.Join(credentialHome, "config")
-	if err := os.MkdirAll(filepath.Join(configHome, "qg"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(configHome, "sakura"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	scope, err := NewScope(workspace, []string{extra})
@@ -769,7 +769,7 @@ func TestLinuxHelperPlanPreservesRealExtraRootCwd(t *testing.T) {
 		WorkspaceRoot: workspace,
 		Policy:        DefaultPolicy(),
 		Scope:         scope,
-		Backend:       Backend{Name: BackendLinuxBwrap, Available: true, Executable: "/usr/bin/qg-linux-sandbox"},
+		Backend:       Backend{Name: BackendLinuxBwrap, Available: true, Executable: "/usr/bin/sakura-linux-sandbox"},
 	})
 	resolvedExtra := scope.Roots()[1]
 	plan, err := engine.BuildCommandPlan(CommandSpec{Name: "true", Dir: extra, Env: []string{"HOME=" + credentialHome, "XDG_CONFIG_HOME=" + configHome}})
@@ -784,7 +784,7 @@ func TestLinuxHelperPlanPreservesRealExtraRootCwd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseLinuxSandboxHelperArgs: %v", err)
 	}
-	bwrapPlan, err := buildLinuxSandboxBwrapPlan(LinuxSandboxBwrapOptions{Config: config, HelperPath: "/usr/bin/qg-linux-sandbox"})
+	bwrapPlan, err := buildLinuxSandboxBwrapPlan(LinuxSandboxBwrapOptions{Config: config, HelperPath: "/usr/bin/sakura-linux-sandbox"})
 	if err != nil {
 		t.Fatalf("buildLinuxSandboxBwrapPlan: %v", err)
 	}
@@ -807,24 +807,24 @@ func TestScrubSensitiveEnv(t *testing.T) {
 		"HUGGINGFACE_API_KEY=hf_12345",
 		"GOOGLE_APPLICATION_CREDENTIALS=/home/user/sa-key.json",
 		// See #677.
-		"QG_DAEMON_REMOTE_TOKEN=bridge-token-inline",
-		"QG_DAEMON_REMOTE_TOKEN_FILE=/home/user/.qg/remote-token",
-		"QG_API_KEY=qg-sk-primary",
-		"QUEBRAGALHO_API_KEY=qg-sk-catalog",
+		"SAKURA_DAEMON_REMOTE_TOKEN=bridge-token-inline",
+		"SAKURA_DAEMON_REMOTE_TOKEN_FILE=/home/user/.sakura/remote-token",
+		"SAKURA_API_KEY=sakura-sk-primary",
+		"SAKURA_API_KEY=sakura-sk-catalog",
 		"COMPANY_LLM_SECRET=custom-secret",
-		"QG_OAUTH_MY_SVC_CLIENT_SECRET=oauth-secret",
-		"qg_oauth_second_client_secret=case-insensitive-secret",
-		"QG_OAUTH_CLIENT_SECRET=redacted-by-heuristic",
-		"QG_OAUTH_STORAGE=file",
+		"SAKURA_OAUTH_MY_SVC_CLIENT_SECRET=oauth-secret",
+		"sakura_oauth_second_client_secret=case-insensitive-secret",
+		"SAKURA_OAUTH_CLIENT_SECRET=redacted-by-heuristic",
+		"SAKURA_OAUTH_STORAGE=file",
 		"AWS_PROFILE=staging",
 		"SAFE_VAR=hello",
 	}
 	scrubbed := scrubSensitiveEnvWithHeuristic(inputEnv, true, " COMPANY_LLM_SECRET ", "company_llm_secret", "GITHUB_TOKEN=ghp_pasted-assignment", "=", "")
 	expected := map[string]string{
-		"PATH":             "/usr/bin",
-		"SAFE_VAR":         "hello",
-		"AWS_PROFILE":      "staging",
-		"QG_OAUTH_STORAGE": "file",
+		"PATH":                 "/usr/bin",
+		"SAFE_VAR":             "hello",
+		"AWS_PROFILE":          "staging",
+		"SAKURA_OAUTH_STORAGE": "file",
 	}
 	actual := make(map[string]string, len(scrubbed))
 	for _, entry := range scrubbed {
@@ -847,7 +847,7 @@ func TestEngineScrubsConfiguredSensitiveEnvKeys(t *testing.T) {
 	engine := NewEngine(EngineOptions{
 		WorkspaceRoot:    workspace,
 		Policy:           DefaultPolicy(),
-		Backend:          Backend{Name: BackendLinuxBwrap, Available: true, Executable: "/usr/bin/qg-linux-sandbox"},
+		Backend:          Backend{Name: BackendLinuxBwrap, Available: true, Executable: "/usr/bin/sakura-linux-sandbox"},
 		SensitiveEnvKeys: []string{"COMPANY_LLM_SECRET"},
 	})
 	plan, err := engine.BuildCommandPlan(CommandSpec{
@@ -855,7 +855,7 @@ func TestEngineScrubsConfiguredSensitiveEnvKeys(t *testing.T) {
 		Env: []string{
 			"PATH=/usr/bin",
 			"COMPANY_LLM_SECRET=custom-secret",
-			"QG_OAUTH_CUSTOM_CLIENT_SECRET=oauth-secret",
+			"SAKURA_OAUTH_CUSTOM_CLIENT_SECRET=oauth-secret",
 			"SAFE_VAR=hello",
 		},
 	})
@@ -864,7 +864,7 @@ func TestEngineScrubsConfiguredSensitiveEnvKeys(t *testing.T) {
 	}
 	for _, entry := range plan.Env {
 		key, _, _ := strings.Cut(entry, "=")
-		if strings.EqualFold(key, "COMPANY_LLM_SECRET") || strings.EqualFold(key, "QG_OAUTH_CUSTOM_CLIENT_SECRET") {
+		if strings.EqualFold(key, "COMPANY_LLM_SECRET") || strings.EqualFold(key, "SAKURA_OAUTH_CUSTOM_CLIENT_SECRET") {
 			t.Fatalf("plan.Env retained sensitive key %q: %v", key, plan.Env)
 		}
 	}

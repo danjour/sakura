@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 const (
@@ -361,7 +361,7 @@ func (state *guardState) observeToolResult(name string, failed bool, output stri
 	return outcome
 }
 
-func (state *guardState) observeTurn(collected qgruntime.CollectedStream) (stop bool) {
+func (state *guardState) observeTurn(collected sakuraruntime.CollectedStream) (stop bool) {
 	hasToolCalls := len(collected.ToolCalls) > 0
 	hasVisibleText := strings.TrimSpace(collected.Text) != ""
 	hasReasoning := collected.HasReasoning || len(collected.ReasoningBlocks) > 0

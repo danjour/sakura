@@ -13,11 +13,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/imageinput"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/termimage"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/i18n"
+	"sakura/internal/imageinput"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/termimage"
+	"sakura/internal/tools"
 )
 
 const (
@@ -105,7 +105,7 @@ func mediaThumbnailFileBytes(workspaceRoot, relPath string) ([]byte, error) {
 	return data, nil
 }
 
-func mediaImageRow(mediaID string, runID int, toolName string, status tools.Status, meta map[string]string, images []qgruntime.ImageBlock, workspaceRoot string) (transcriptRow, bool) {
+func mediaImageRow(mediaID string, runID int, toolName string, status tools.Status, meta map[string]string, images []sakuraruntime.ImageBlock, workspaceRoot string) (transcriptRow, bool) {
 	if toolName != tools.GenerateImageToolName || status != tools.StatusOK {
 		return transcriptRow{}, false
 	}

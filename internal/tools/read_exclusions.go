@@ -1,6 +1,6 @@
 package tools
 
-import "github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
+import "sakura/internal/sandbox"
 
 type readExcluder struct {
 	file func(string) bool

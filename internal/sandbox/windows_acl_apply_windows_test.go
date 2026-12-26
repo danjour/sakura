@@ -574,7 +574,7 @@ func TestWindowsApplyDeniesWriteToMissingProtectedMetadataDirs(t *testing.T) {
 				Kind: FileSystemRestricted,
 				WriteRoots: []WritableRoot{{
 					Root:                   workspace,
-					ProtectedMetadataNames: []string{".qg", ".agents"},
+					ProtectedMetadataNames: []string{".sakura", ".agents"},
 				}},
 			},
 			Network: NetworkPolicy{Mode: NetworkDeny},
@@ -592,7 +592,7 @@ func TestWindowsApplyDeniesWriteToMissingProtectedMetadataDirs(t *testing.T) {
 		t.Fatalf("applyWindowsACLPlan: %v", err)
 	}
 	t.Cleanup(func() { _ = rollback() })
-	for _, name := range []string{".qg", ".agents"} {
+	for _, name := range []string{".sakura", ".agents"} {
 		dir := filepath.Join(workspace, name)
 		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 			t.Fatalf("protected metadata dir %s was not materialized: %v", dir, err)
@@ -606,9 +606,9 @@ func TestWindowsApplyDeniesWriteToMissingProtectedMetadataDirs(t *testing.T) {
 func TestWindowsApplyKeepsDenyOnExistingProtectedMetadataDir(t *testing.T) {
 	home := t.TempDir()
 	workspace := t.TempDir()
-	existing := filepath.Join(workspace, ".qg")
+	existing := filepath.Join(workspace, ".sakura")
 	if err := os.Mkdir(existing, 0o700); err != nil {
-		t.Fatalf("mkdir .qg: %v", err)
+		t.Fatalf("mkdir .sakura: %v", err)
 	}
 	sentinel := filepath.Join(workspace, "sentinel.txt")
 	if err := os.WriteFile(sentinel, []byte("keep"), 0o600); err != nil {
@@ -622,7 +622,7 @@ func TestWindowsApplyKeepsDenyOnExistingProtectedMetadataDir(t *testing.T) {
 				Kind: FileSystemRestricted,
 				WriteRoots: []WritableRoot{{
 					Root:                   workspace,
-					ProtectedMetadataNames: []string{".qg"},
+					ProtectedMetadataNames: []string{".sakura"},
 				}},
 			},
 			Network: NetworkPolicy{Mode: NetworkDeny},
@@ -641,13 +641,13 @@ func TestWindowsApplyKeepsDenyOnExistingProtectedMetadataDir(t *testing.T) {
 	}
 	defer func() { _ = rollback() }()
 	if !dirDeniesWriteSID(t, existing, sid) {
-		t.Fatalf("existing .qg carries no deny-write ACE for the workspace capability SID")
+		t.Fatalf("existing .sakura carries no deny-write ACE for the workspace capability SID")
 	}
 	if err := rollback(); err != nil {
 		t.Fatalf("rollback: %v", err)
 	}
 	if _, err := os.Stat(existing); err != nil {
-		t.Errorf("rollback removed a pre-existing .qg directory: %v", err)
+		t.Errorf("rollback removed a pre-existing .sakura directory: %v", err)
 	}
 	if _, err := os.Stat(sentinel); err != nil {
 		t.Errorf("rollback disturbed the workspace: %v", err)

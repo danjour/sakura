@@ -19,8 +19,8 @@ import (
 
 	xdraw "golang.org/x/image/draw"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/localcontrol"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/localcontrol"
+	"sakura/internal/sakuraruntime"
 )
 
 const (
@@ -268,7 +268,7 @@ func validateDesktopExtraArgs(args map[string]any) ([]string, error) {
 		}
 		flag, _, _ := strings.Cut(arg, "=")
 		if desktopForbiddenFlags[flag] || (strings.HasPrefix(flag, "-v") && !strings.HasPrefix(flag, "--")) {
-			return nil, fmt.Errorf("flag %q is managed by QG and disallowed in args", flag)
+			return nil, fmt.Errorf("flag %q is managed by Sakura and disallowed in args", flag)
 		}
 	}
 	return values, nil
@@ -376,7 +376,7 @@ func desktopUserGuidance(goos string, code string) string {
 	case "darwin":
 		return "Orientação ao usuário (macOS): abra Ajustes do Sistema › Privacidade e Segurança › Acessibilidade e ative a permissão para o app do terminal em uso (Terminal, iTerm2, Warp, VS Code etc.). Para capturas de tela (screenshot), ative também Gravação de Tela."
 	case "linux":
-		return "Orientação ao usuário (Linux): verifique se a acessibilidade (AT-SPI / pacote at-spi2-core) está ligada na sessão gráfica do usuário e se o QG está rodando dentro dessa sessão."
+		return "Orientação ao usuário (Linux): verifique se a acessibilidade (AT-SPI / pacote at-spi2-core) está ligada na sessão gráfica do usuário e se o Sakura está rodando dentro dessa sessão."
 	case "windows":
 		if code == "PLATFORM_NOT_SUPPORTED" {
 			return "Orientação ao usuário (Windows): normalmente nenhuma permissão adicional é necessária na sessão interativa do usuário; sessões sem área de trabalho interativa (Session 0/serviços/tela bloqueada) não têm suporte."
@@ -412,7 +412,7 @@ func desktopCommandResult(ctx context.Context, desktop localcontrol.Desktop, pla
 	runArgs := plan.args
 	var shotPath string
 	if plan.managedScreenshot {
-		tmpDir, err := os.MkdirTemp("", "qg-desktop-screenshot-*")
+		tmpDir, err := os.MkdirTemp("", "sakura-desktop-screenshot-*")
 		if err != nil {
 			return errorResult("Error creating temporary screenshot directory: " + err.Error())
 		}
@@ -467,7 +467,7 @@ func desktopCommandResult(ctx context.Context, desktop localcontrol.Desktop, pla
 		if loadErr != nil {
 			return errorResult("Error loading desktop screenshot: " + loadErr.Error())
 		}
-		return Result{Status: StatusOK, Output: summary, Images: []qgruntime.ImageBlock{img}, Meta: meta, Display: Display{Summary: "screenshot completed", Kind: "desktop"}}
+		return Result{Status: StatusOK, Output: summary, Images: []sakuraruntime.ImageBlock{img}, Meta: meta, Display: Display{Summary: "screenshot completed", Kind: "desktop"}}
 	}
 
 	output := result.Output()
@@ -477,19 +477,19 @@ func desktopCommandResult(ctx context.Context, desktop localcontrol.Desktop, pla
 	return desktopBudgetedResult(StatusOK, plan.command, "completed", output, "narrow the desktop snapshot with skeleton=true, root, app, or window_id", meta)
 }
 
-func prepareDesktopScreenshot(path string) (qgruntime.ImageBlock, string, error) {
+func prepareDesktopScreenshot(path string) (sakuraruntime.ImageBlock, string, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return qgruntime.ImageBlock{}, "", err
+		return sakuraruntime.ImageBlock{}, "", err
 	}
 	src, err := png.Decode(bytes.NewReader(raw))
 	if err != nil {
-		return qgruntime.ImageBlock{}, "", fmt.Errorf("decode png: %w", err)
+		return sakuraruntime.ImageBlock{}, "", fmt.Errorf("decode png: %w", err)
 	}
 	bounds := src.Bounds()
 	origW, origH := bounds.Dx(), bounds.Dy()
 	if origW <= 0 || origH <= 0 {
-		return qgruntime.ImageBlock{}, "", fmt.Errorf("empty screenshot dimensions %dx%d", origW, origH)
+		return sakuraruntime.ImageBlock{}, "", fmt.Errorf("empty screenshot dimensions %dx%d", origW, origH)
 	}
 
 	target := src
@@ -509,7 +509,7 @@ func prepareDesktopScreenshot(path string) (qgruntime.ImageBlock, string, error)
 		xdraw.CatmullRom.Scale(scaled, scaled.Bounds(), src, bounds, xdraw.Over, nil)
 		var pngBuf bytes.Buffer
 		if err := png.Encode(&pngBuf, scaled); err != nil {
-			return qgruntime.ImageBlock{}, "", fmt.Errorf("encode resized png: %w", err)
+			return sakuraruntime.ImageBlock{}, "", fmt.Errorf("encode resized png: %w", err)
 		}
 		target = scaled
 		pngBytes = pngBuf.Bytes()
@@ -519,7 +519,7 @@ func prepareDesktopScreenshot(path string) (qgruntime.ImageBlock, string, error)
 	if len(pngBytes) > desktopScreenshotMaxPNGBytes {
 		var jpgBuf bytes.Buffer
 		if err := jpeg.Encode(&jpgBuf, target, &jpeg.Options{Quality: desktopScreenshotJPEGQuality}); err != nil {
-			return qgruntime.ImageBlock{}, "", fmt.Errorf("encode fallback jpeg: %w", err)
+			return sakuraruntime.ImageBlock{}, "", fmt.Errorf("encode fallback jpeg: %w", err)
 		}
 		mediaType, outBytes = "image/jpeg", jpgBuf.Bytes()
 	}
@@ -528,7 +528,7 @@ func prepareDesktopScreenshot(path string) (qgruntime.ImageBlock, string, error)
 	if newW != origW || newH != origH {
 		summary = fmt.Sprintf("Desktop screenshot attached (%dx%d -> %dx%d, scale %.3f).", origW, origH, newW, newH, scale)
 	}
-	return qgruntime.ImageBlock{MediaType: mediaType, Data: outBytes}, summary, nil
+	return sakuraruntime.ImageBlock{MediaType: mediaType, Data: outBytes}, summary, nil
 }
 
 func desktopBudgetedResult(status Status, command string, verb string, output string, hint string, meta map[string]string) Result {

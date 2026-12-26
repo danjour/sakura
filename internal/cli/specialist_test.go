@@ -9,14 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specialist"
+	"sakura/internal/config"
+	"sakura/internal/specialist"
 )
 
 func TestRunSpecialistListShowAndPath(t *testing.T) {
 	cwd := t.TempDir()
 	configRoot := setSpecialistConfigRoot(t)
-	userDir := filepath.Join(configRoot, "qg", "specialists")
+	userDir := filepath.Join(configRoot, "sakura", "specialists")
 	writeSpecialistManifest(t, filepath.Join(userDir, "triage.md"), `---
 name: triage
 description: Triage failing tests
@@ -31,12 +31,12 @@ Find the likely failure area.`)
 	if exitCode != exitSuccess {
 		t.Fatalf("exitCode = %d stderr=%s", exitCode, stderr.String())
 	}
-	for _, want := range []string{"Especialistas do QG:", "worker [builtin]", "triage [user]", "code-review"} {
+	for _, want := range []string{"Especialistas do Sakura:", "worker [builtin]", "triage [user]", "code-review"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Fatalf("list output missing %q: %s", want, stdout.String())
 		}
 	}
-	for _, banned := range []string{"QG Specialists:", "Especialistas QG:", "tools: ", "(none)", "(nenhum", "warning: ", "warnings: ", " (default)"} {
+	for _, banned := range []string{"Sakura Specialists:", "Especialistas Sakura:", "tools: ", "(none)", "(nenhum", "warning: ", "warnings: ", " (default)"} {
 		if strings.Contains(stdout.String(), banned) {
 			t.Fatalf("list output kept English %q: %s", banned, stdout.String())
 		}
@@ -48,7 +48,7 @@ Find the likely failure area.`)
 	if exitCode != exitSuccess {
 		t.Fatalf("exitCode = %d stderr=%s", exitCode, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "QG Specialist: triage") || !strings.Contains(stdout.String(), "Find the likely failure area.") {
+	if !strings.Contains(stdout.String(), "Sakura Specialist: triage") || !strings.Contains(stdout.String(), "Find the likely failure area.") {
 		t.Fatalf("unexpected show output: %s", stdout.String())
 	}
 
@@ -58,7 +58,7 @@ Find the likely failure area.`)
 	if exitCode != exitSuccess {
 		t.Fatalf("exitCode = %d stderr=%s", exitCode, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), userDir) || !strings.Contains(stdout.String(), filepath.Join(cwd, ".qg", "specialists")) {
+	if !strings.Contains(stdout.String(), userDir) || !strings.Contains(stdout.String(), filepath.Join(cwd, ".sakura", "specialists")) {
 		t.Fatalf("unexpected path output: %s", stdout.String())
 	}
 }
@@ -100,7 +100,7 @@ func TestRunSpecialistShowAndPathJSON(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &pathPayload); err != nil {
 		t.Fatalf("failed to decode path JSON: %v\n%s", err, stdout.String())
 	}
-	if pathPayload.UserDir == "" || pathPayload.ProjectDir != filepath.Join(cwd, ".qg", "specialists") {
+	if pathPayload.UserDir == "" || pathPayload.ProjectDir != filepath.Join(cwd, ".sakura", "specialists") {
 		t.Fatalf("unexpected path JSON: %#v", pathPayload)
 	}
 }
@@ -138,7 +138,7 @@ func TestRunSpecialistListJSON(t *testing.T) {
 func TestRunSpecialistCreateDeleteAndEdit(t *testing.T) {
 	cwd := t.TempDir()
 	configRoot := setSpecialistConfigRoot(t)
-	userDir := filepath.Join(configRoot, "qg", "specialists")
+	userDir := filepath.Join(configRoot, "sakura", "specialists")
 	deps := appDeps{getwd: func() (string, error) { return cwd, nil }}
 
 	var stdout bytes.Buffer
@@ -238,7 +238,7 @@ func TestRunSpecialistEditRejectsSymlink(t *testing.T) {
 	}
 	cwd := t.TempDir()
 	configRoot := setSpecialistConfigRoot(t)
-	userDir := filepath.Join(configRoot, "qg", "specialists")
+	userDir := filepath.Join(configRoot, "sakura", "specialists")
 	if err := os.MkdirAll(userDir, 0o700); err != nil {
 		t.Fatalf("create specialist dir: %v", err)
 	}
@@ -281,7 +281,7 @@ func TestRunSpecialistCreateProjectAndRejectDuplicate(t *testing.T) {
 	if exitCode != exitSuccess {
 		t.Fatalf("create project exitCode = %d stderr=%s", exitCode, stderr.String())
 	}
-	if _, err := os.Stat(filepath.Join(cwd, ".qg", "specialists", "project-helper.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(cwd, ".sakura", "specialists", "project-helper.md")); err != nil {
 		t.Fatalf("expected project specialist file: %v", err)
 	}
 
@@ -425,7 +425,7 @@ func TestRunSpecialistCreateNodescJSONShowsPT(t *testing.T) {
 	if exitCode != exitUsage {
 		t.Fatalf("exitCode = %d, want usage", exitCode)
 	}
-	if got, want := stderr.String(), "[qg] O especialista \"nodesc\" precisa de uma descrição (--description).\n"; got != want {
+	if got, want := stderr.String(), "[sakura] O especialista \"nodesc\" precisa de uma descrição (--description).\n"; got != want {
 		t.Fatalf("json stderr = %q, want %q", got, want)
 	}
 	if strings.Contains(stderr.String(), "requires a description") {

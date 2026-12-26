@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/cron"
+	"sakura/internal/cron"
 )
 
 func TestFireJobClaimPreventsDoubleFire(t *testing.T) {

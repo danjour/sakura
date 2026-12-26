@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 var bashWaitDelay = 2 * time.Second
@@ -24,3 +24,5 @@ func hardenProcessLifetime(command *exec.Cmd) {
 
 func applyWindowsShellCommandLine(command *exec.Cmd, commandText string, wrapped bool, cmdFallback bool) {
 }
+
+func detachConsole(*exec.Cmd) {}

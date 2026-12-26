@@ -18,15 +18,15 @@ import (
 )
 
 func TestWindowsRestrictedTokenRealSandboxSmoke(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
 	}
-	setupExe := realSmokeExecutable(t, "QG_WINDOWS_SANDBOX_SETUP_EXE", WindowsSandboxSetupName)
-	runnerExe := realSmokeExecutable(t, "QG_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
+	setupExe := realSmokeExecutable(t, "SAKURA_WINDOWS_SANDBOX_SETUP_EXE", WindowsSandboxSetupName)
+	runnerExe := realSmokeExecutable(t, "SAKURA_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
 
 	root := t.TempDir()
-	sandboxHome := filepath.Join(root, ".qg-sandbox")
-	writeRoots := []WritableRoot{{Root: root, ProtectedMetadataNames: []string{".git", ".qg", ".agents"}}}
+	sandboxHome := filepath.Join(root, ".sakura-sandbox")
+	writeRoots := []WritableRoot{{Root: root, ProtectedMetadataNames: []string{".git", ".sakura", ".agents"}}}
 	for _, tempRoot := range defaultTempWriteRoots() {
 		writeRoots = append(writeRoots, WritableRoot{Root: tempRoot})
 	}
@@ -131,10 +131,10 @@ func TestWindowsRestrictedTokenRealSandboxSmoke(t *testing.T) {
 }
 
 func TestWindowsUnelevatedRealSandboxSmoke(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
 	}
-	runnerExe := realSmokeExecutable(t, "QG_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
+	runnerExe := realSmokeExecutable(t, "SAKURA_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
 
 	root := t.TempDir()
 	outside := t.TempDir()
@@ -147,13 +147,13 @@ func TestWindowsUnelevatedRealSandboxSmoke(t *testing.T) {
 		t.Fatalf("WriteFile secret: %v", err)
 	}
 
-	sandboxHome := filepath.Join(root, ".qg-sandbox")
+	sandboxHome := filepath.Join(root, ".sakura-sandbox")
 	// See PR #640.
 	profile := PermissionProfile{
 		FileSystem: FileSystemPolicy{
 			Kind:                 FileSystemRestricted,
 			ReadRoots:            []string{root},
-			WriteRoots:           []WritableRoot{{Root: root, ProtectedMetadataNames: []string{".git", ".qg", ".agents"}}},
+			WriteRoots:           []WritableRoot{{Root: root, ProtectedMetadataNames: []string{".git", ".sakura", ".agents"}}},
 			IncludePlatformRoots: true,
 			AllowTemp:            true,
 		},
@@ -210,11 +210,11 @@ func TestWindowsUnelevatedRealSandboxSmoke(t *testing.T) {
 }
 
 func TestWindowsUnelevatedPowerShellRealSandboxSmoke(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
 	}
 	t.Log("diagnostic for the known PowerShell 8009001d failure under the restricted token; CI skips PowerShell smokes")
-	runnerExe := realSmokeExecutable(t, "QG_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
+	runnerExe := realSmokeExecutable(t, "SAKURA_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
 	hermeticHome := t.TempDir()
 	t.Setenv("HOME", hermeticHome)
 	t.Setenv("USERPROFILE", hermeticHome)
@@ -225,12 +225,12 @@ func TestWindowsUnelevatedPowerShellRealSandboxSmoke(t *testing.T) {
 	t.Setenv("AppData", t.TempDir())
 	t.Setenv("LocalAppData", t.TempDir())
 	root := t.TempDir()
-	sandboxHome := filepath.Join(root, ".qg-sandbox")
+	sandboxHome := filepath.Join(root, ".sakura-sandbox")
 	profile := PermissionProfile{
 		FileSystem: FileSystemPolicy{
 			Kind:                 FileSystemRestricted,
 			ReadRoots:            []string{root},
-			WriteRoots:           []WritableRoot{{Root: root, ProtectedMetadataNames: []string{".git", ".qg", ".agents"}}},
+			WriteRoots:           []WritableRoot{{Root: root, ProtectedMetadataNames: []string{".git", ".sakura", ".agents"}}},
 			IncludePlatformRoots: true,
 			AllowTemp:            true,
 		},
@@ -361,18 +361,18 @@ func windowsSmokeLooksLikeUTF16(data []byte) bool {
 }
 
 func TestWindowsRestrictedTokenNestedPipeCapture(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
 	}
-	runnerExe := realSmokeExecutable(t, "QG_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
+	runnerExe := realSmokeExecutable(t, "SAKURA_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
 
 	root := t.TempDir()
-	sandboxHome := filepath.Join(root, ".qg-sandbox")
+	sandboxHome := filepath.Join(root, ".sakura-sandbox")
 	profile := PermissionProfile{
 		FileSystem: FileSystemPolicy{
 			Kind:                 FileSystemRestricted,
 			ReadRoots:            []string{root},
-			WriteRoots:           []WritableRoot{{Root: root, ProtectedMetadataNames: []string{".git", ".qg", ".agents"}}},
+			WriteRoots:           []WritableRoot{{Root: root, ProtectedMetadataNames: []string{".git", ".sakura", ".agents"}}},
 			IncludePlatformRoots: true,
 			AllowTemp:            true,
 		},
@@ -406,15 +406,15 @@ func TestWindowsRestrictedTokenNestedPipeCapture(t *testing.T) {
 }
 
 func TestWindowsRestrictedTokenPowerShell(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
 	}
-	runnerExe := realSmokeExecutable(t, "QG_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
+	runnerExe := realSmokeExecutable(t, "SAKURA_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
 	powerShell := realSmokePowerShell(t)
 
 	root := t.TempDir()
 	outside := t.TempDir()
-	sandboxHome := filepath.Join(root, ".qg-sandbox")
+	sandboxHome := filepath.Join(root, ".sakura-sandbox")
 	profile := PermissionProfile{
 		FileSystem: FileSystemPolicy{
 			Kind:                 FileSystemRestricted,
@@ -561,20 +561,20 @@ func runWindowsRealSmokeCommandExpectError(t *testing.T, runnerExe string, base 
 }
 
 func TestWindowsRestrictedTokenDeniesWritesToEveryoneWritablePaths(t *testing.T) {
-	if os.Getenv("QG_SANDBOX_REAL_SMOKE") != "1" {
-		t.Skip("set QG_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
+	if os.Getenv("SAKURA_SANDBOX_REAL_SMOKE") != "1" {
+		t.Skip("set SAKURA_SANDBOX_REAL_SMOKE=1 to run real Windows sandbox smoke tests")
 	}
-	runnerExe := realSmokeExecutable(t, "QG_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
+	runnerExe := realSmokeExecutable(t, "SAKURA_WINDOWS_COMMAND_RUNNER_EXE", WindowsSandboxCommandRunnerName)
 
 	root := t.TempDir()
 	outside := t.TempDir()
 
-	sandboxHome := filepath.Join(root, ".qg-sandbox")
+	sandboxHome := filepath.Join(root, ".sakura-sandbox")
 	profile := PermissionProfile{
 		FileSystem: FileSystemPolicy{
 			Kind:                 FileSystemRestricted,
 			ReadRoots:            []string{root},
-			WriteRoots:           []WritableRoot{{Root: root, ProtectedMetadataNames: []string{".git", ".qg", ".agents"}}},
+			WriteRoots:           []WritableRoot{{Root: root, ProtectedMetadataNames: []string{".git", ".sakura", ".agents"}}},
 			IncludePlatformRoots: true,
 			AllowTemp:            true,
 		},
@@ -602,7 +602,7 @@ func TestWindowsRestrictedTokenDeniesWritesToEveryoneWritablePaths(t *testing.T)
 		t.Fatal("precondition: the sandbox allowed a write to an ordinary path outside every granted root, so this test cannot measure the Everyone case")
 	}
 
-	metadataDir := filepath.Join(root, ".qg")
+	metadataDir := filepath.Join(root, ".sakura")
 	snapshot, applied, err := applyWindowsACLPathGroup(windowsACLPathGroup{
 		Path: metadataDir,
 		Entries: []WindowsACLEntry{{
@@ -650,7 +650,7 @@ func allocateSharedDirectoryProbe(t testing.TB, dir, prefix string) *sharedDirec
 	}
 	var probePath string
 	for attempt := 0; attempt < 50; attempt++ {
-		candidate := filepath.Join(dir, fmt.Sprintf("qg-smoke-%s-%d-%d-%d.txt", prefix, os.Getpid(), time.Now().UnixNano(), attempt))
+		candidate := filepath.Join(dir, fmt.Sprintf("sakura-smoke-%s-%d-%d-%d.txt", prefix, os.Getpid(), time.Now().UnixNano(), attempt))
 		if _, err := os.Lstat(candidate); os.IsNotExist(err) {
 			probePath = candidate
 			break

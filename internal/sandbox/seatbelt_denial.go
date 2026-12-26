@@ -3,7 +3,7 @@ package sandbox
 import (
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 func NetworkDenialFromBlocks(blocks []string) *execution.Denial {

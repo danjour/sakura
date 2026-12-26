@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/background"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/daemon"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/daemon/remote"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
+	"sakura/internal/background"
+	"sakura/internal/daemon"
+	"sakura/internal/daemon/remote"
+	"sakura/internal/i18n"
 )
 
 func runDaemon(args []string, stdout io.Writer, stderr io.Writer, _ appDeps) int {

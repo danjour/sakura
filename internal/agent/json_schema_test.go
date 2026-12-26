@@ -5,14 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/trace"
+	"sakura/internal/sakuraruntime"
+	"sakura/internal/tools"
+	"sakura/internal/trace"
 )
 
 func TestOutputSchemaValidJSONPassesFirstTurn(t *testing.T) {
 	schema := `{"type":"object","properties":{"answer":{"type":"integer"}},"required":["answer"],"additionalProperties":false}`
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn(`{"answer": 42}`),
 	}}
 
@@ -40,7 +40,7 @@ func TestOutputSchemaValidJSONPassesFirstTurn(t *testing.T) {
 
 func TestOutputSchemaExtractsFencedJSON(t *testing.T) {
 	schema := `{"type":"object","properties":{"ok":{"type":"boolean"}},"required":["ok"]}`
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn("Sure, here is the JSON:\n```json\n{\"ok\": true}\n```"),
 	}}
 
@@ -65,7 +65,7 @@ func TestOutputSchemaExtractsFencedJSON(t *testing.T) {
 
 func TestOutputSchemaRetriesOnInvalidOutputAndSucceeds(t *testing.T) {
 	schema := `{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}`
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn(`{"name": 123}`),
 		textTurn(`{"name": "alice"}`),
 	}}
@@ -94,7 +94,7 @@ func TestOutputSchemaRetriesOnInvalidOutputAndSucceeds(t *testing.T) {
 
 func TestOutputSchemaExhaustedRetriesMarksIncomplete(t *testing.T) {
 	schema := `{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}`
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn(`not json`),
 		textTurn(`{"name": 1}`),
 		textTurn(`{"name": 2}`),
@@ -126,7 +126,7 @@ func TestOutputSchemaExhaustedRetriesMarksIncomplete(t *testing.T) {
 }
 
 func TestOutputSchemaInvalidSchemaFailsImmediately(t *testing.T) {
-	provider := &mockProvider{turns: [][]qgruntime.StreamEvent{
+	provider := &mockProvider{turns: [][]sakuraruntime.StreamEvent{
 		textTurn(`{}`),
 	}}
 	_, err := Run(context.Background(), "hi", provider, Options{
@@ -158,10 +158,10 @@ func TestOutputSchemaEmptyDoesNotAlterSystemPrompt(t *testing.T) {
 func TestOutputSchemaGuardStopsAreIncomplete(t *testing.T) {
 	schema := `{"type":"object"}`
 	registry := tools.NewRegistry()
-	failing := func(id string) []qgruntime.StreamEvent {
+	failing := func(id string) []sakuraruntime.StreamEvent {
 		return toolTurn(id, "missing_tool", `{}`)
 	}
-	cases := map[string][][]qgruntime.StreamEvent{
+	cases := map[string][][]sakuraruntime.StreamEvent{
 		"no output":    {textTurn(""), textTurn(""), textTurn(""), textTurn(""), textTurn("")},
 		"tool failure": {failing("1"), failing("2"), failing("3"), failing("4"), failing("5"), failing("6"), failing("7"), failing("8")},
 	}

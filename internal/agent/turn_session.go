@@ -3,13 +3,13 @@ package agent
 import (
 	"context"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgruntime"
+	"sakura/internal/sakuraruntime"
 )
 
 type sessionProvider struct {
-	session qgruntime.TurnSession
+	session sakuraruntime.TurnSession
 }
 
-func (s sessionProvider) StreamCompletion(ctx context.Context, request qgruntime.CompletionRequest) (<-chan qgruntime.StreamEvent, error) {
+func (s sessionProvider) StreamCompletion(ctx context.Context, request sakuraruntime.CompletionRequest) (<-chan sakuraruntime.StreamEvent, error) {
 	return s.session.Stream(ctx, request)
 }

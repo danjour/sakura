@@ -117,7 +117,7 @@ func TestReproBashStartupHintForMeasuredFailures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			meta := map[string]string{}
 			out := formatBashOutputWithShellHintForRuntime("stdout-stub", tc.output, tc.exitCode, true, detectShellRuntime("windows"), meta)
-			if !strings.Contains(out, "[qg] shell issue:") || !strings.Contains(out, "require_escalated") {
+			if !strings.Contains(out, "[sakura] shell issue:") || !strings.Contains(out, "require_escalated") {
 				t.Fatalf("missing startup hint for %s (exit %d): %q meta=%#v", tc.name, tc.exitCode, out, meta)
 			}
 		})
@@ -126,7 +126,7 @@ func TestReproBashStartupHintForMeasuredFailures(t *testing.T) {
 		pwshMarkers := encodeUTF16LE("System.DllNotFoundException: Unable to load DLL 'BCrypt.dll' (0x8007045A)")
 		meta := map[string]string{}
 		out := formatBashOutputWithShellHintForRuntime("stdout-stub", pwshMarkers, 3762504530, true, detectShellRuntime("windows"), meta)
-		if strings.Contains(out, "[qg] shell issue:") {
+		if strings.Contains(out, "[sakura] shell issue:") {
 			t.Fatalf("stale pwsh bcrypt hint: %q meta=%#v", out, meta)
 		}
 	})
@@ -150,7 +150,7 @@ func TestReproExecStartupHintForMeasuredFailures(t *testing.T) {
 				exitCode:    tc.exitCode,
 				wrapped:     true,
 			}, true, "windows")
-			if !strings.Contains(result.Output, "[qg] shell issue:") || !strings.Contains(result.Output, "require_escalated") {
+			if !strings.Contains(result.Output, "[sakura] shell issue:") || !strings.Contains(result.Output, "require_escalated") {
 				t.Fatalf("missing exec startup hint for %s (exit %d): %q", tc.name, tc.exitCode, result.Output)
 			}
 		})

@@ -1,11 +1,11 @@
 package selfverify
 
 import (
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/verify"
+	"sakura/internal/redaction"
+	"sakura/internal/verify"
 )
 
-const LoopContractVersion = "qg.selfverify.report.v1"
+const LoopContractVersion = "sakura.selfverify.report.v1"
 
 type EventType string
 

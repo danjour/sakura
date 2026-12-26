@@ -5,11 +5,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sessions"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/specmode"
+	"sakura/internal/envstr"
+	"sakura/internal/i18n"
+	"sakura/internal/redaction"
+	"sakura/internal/sessions"
+	"sakura/internal/specmode"
 )
 
 type specCommandOptions struct {
@@ -62,7 +62,7 @@ func runSpec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 func parseSpecArgs(args []string) (string, string, specCommandOptions, bool, error) {
 	options := specCommandOptions{}
 	if len(args) == 0 {
-		return "", "", options, false, execUsageError{"spec command required. Use `qg spec show <spec>`."}
+		return "", "", options, false, execUsageError{"spec command required. Use `sakura spec show <spec>`."}
 	}
 	command := ""
 	target := ""
@@ -124,13 +124,13 @@ func parseSpecArgs(args []string) (string, string, specCommandOptions, bool, err
 		return command, target, options, false, execUsageError{fmt.Sprintf("unknown spec command %q", command)}
 	}
 	if strings.TrimSpace(target) == "" {
-		return command, target, options, false, execUsageError{fmt.Sprintf("qg spec %s requires a spec id or draft session id", command)}
+		return command, target, options, false, execUsageError{fmt.Sprintf("sakura spec %s requires a spec id or draft session id", command)}
 	}
 	if options.commentProvided && command != "approve" {
-		return command, target, options, false, execUsageError{"--comment is only valid for qg spec approve"}
+		return command, target, options, false, execUsageError{"--comment is only valid for sakura spec approve"}
 	}
 	if options.reasonProvided && command != "reject" {
-		return command, target, options, false, execUsageError{"--reason is only valid for qg spec reject"}
+		return command, target, options, false, execUsageError{"--reason is only valid for sakura spec reject"}
 	}
 	return command, strings.TrimSpace(target), options, false, nil
 }
@@ -147,7 +147,7 @@ func resolveSpecReviewTarget(store *sessions.Store, target string) (sessions.Met
 		}
 		if session != nil {
 			if session.SpecID == "" || session.SpecFilePath == "" {
-				return sessions.Metadata{}, fmt.Errorf("qg session has no recorded spec: %s", redact(target))
+				return sessions.Metadata{}, fmt.Errorf("sakura session has no recorded spec: %s", redact(target))
 			}
 			return *session, nil
 		}
@@ -170,13 +170,13 @@ func resolveSpecReviewTarget(store *sessions.Store, target string) (sessions.Met
 		return draftMatches[0], nil
 	}
 	if len(draftMatches) > 1 {
-		return sessions.Metadata{}, fmt.Errorf("qg spec id is ambiguous: %s; use the draft session id", redact(target))
+		return sessions.Metadata{}, fmt.Errorf("sakura spec id is ambiguous: %s; use the draft session id", redact(target))
 	}
 	if len(matches) == 0 {
-		return sessions.Metadata{}, fmt.Errorf("qg spec not found: %s", redact(target))
+		return sessions.Metadata{}, fmt.Errorf("sakura spec not found: %s", redact(target))
 	}
 	if len(matches) > 1 {
-		return sessions.Metadata{}, fmt.Errorf("qg spec id is ambiguous: %s; use the draft session id", redact(target))
+		return sessions.Metadata{}, fmt.Errorf("sakura spec id is ambiguous: %s; use the draft session id", redact(target))
 	}
 	return matches[0], nil
 }
@@ -207,10 +207,10 @@ func runSpecShow(store *sessions.Store, draft sessions.Metadata, options specCom
 
 func runSpecApprove(store *sessions.Store, draft sessions.Metadata, options specCommandOptions, stdout io.Writer, stderr io.Writer) int {
 	if draft.SessionKind != sessions.SessionKindSpecDraft {
-		return writeExecUsageError(stderr, "qg spec approve requires a spec-draft session")
+		return writeExecUsageError(stderr, "sakura spec approve requires a spec-draft session")
 	}
 	if draft.SpecStatus == sessions.SpecStatusRejected {
-		return writeExecUsageError(stderr, "qg spec approve cannot approve a rejected spec")
+		return writeExecUsageError(stderr, "sakura spec approve cannot approve a rejected spec")
 	}
 	if draft.SpecStatus == sessions.SpecStatusApproved && draft.SpecImplSessionID != "" {
 		return writeSpecResult(stdout, options, specCommandResult{
@@ -220,7 +220,7 @@ func runSpecApprove(store *sessions.Store, draft sessions.Metadata, options spec
 			DraftSessionID:          draft.SessionID,
 			ImplementationSessionID: draft.SpecImplSessionID,
 			Message:                 "Spec already approved.",
-			Next:                    "qg exec --resume " + draft.SpecImplSessionID + ` "Start implementation"`,
+			Next:                    "sakura exec --resume " + draft.SpecImplSessionID + ` "Start implementation"`,
 		})
 	}
 	body, path, err := specmode.LoadSpecFile(draft.Cwd, draft.SpecFilePath)
@@ -265,16 +265,16 @@ func runSpecApprove(store *sessions.Store, draft sessions.Metadata, options spec
 		DraftSessionID:          updated.SessionID,
 		ImplementationSessionID: impl.SessionID,
 		Message:                 "Spec approved.",
-		Next:                    "qg exec --resume " + impl.SessionID + ` "Start implementation"`,
+		Next:                    "sakura exec --resume " + impl.SessionID + ` "Start implementation"`,
 	})
 }
 
 func runSpecReject(store *sessions.Store, draft sessions.Metadata, options specCommandOptions, stdout io.Writer, stderr io.Writer) int {
 	if draft.SessionKind != sessions.SessionKindSpecDraft {
-		return writeExecUsageError(stderr, "qg spec reject requires a spec-draft session")
+		return writeExecUsageError(stderr, "sakura spec reject requires a spec-draft session")
 	}
 	if draft.SpecStatus == sessions.SpecStatusApproved && draft.SpecImplSessionID != "" {
-		return writeExecUsageError(stderr, "qg spec reject cannot reject an approved spec with an implementation session")
+		return writeExecUsageError(stderr, "sakura spec reject cannot reject an approved spec with an implementation session")
 	}
 	updated, _, err := store.RecordSpec(draft.SessionID, sessions.RecordSpecInput{
 		SpecID:              draft.SpecID,
@@ -294,7 +294,7 @@ func runSpecReject(store *sessions.Store, draft sessions.Metadata, options specC
 		SpecFilePath:   updated.SpecFilePath,
 		DraftSessionID: updated.SessionID,
 		Message:        "Spec rejected.",
-		Next:           "Run qg exec --use-spec again with a revised task.",
+		Next:           "Run sakura exec --use-spec again with a revised task.",
 	})
 }
 

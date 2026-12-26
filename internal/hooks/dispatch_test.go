@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/execution"
+	"sakura/internal/execution"
 )
 
 type hookExecutionPreparer struct {
@@ -262,10 +262,10 @@ func TestDispatchBeforeToolFailsClosedWhenHookTimesOut(t *testing.T) {
 	}
 }
 
-func TestDispatchDoesNotPassQGKeyToHooks(t *testing.T) {
-	t.Setenv("QG_API_KEY", "qg-sk-primary")
-	t.Setenv("QUEBRAGALHO_API_KEY", "qg-sk-catalog")
-	t.Setenv("QG_HOOK_TEST_KEEP", "kept")
+func TestDispatchDoesNotPassSakuraKeyToHooks(t *testing.T) {
+	t.Setenv("SAKURA_API_KEY", "sakura-sk-primary")
+	t.Setenv("SAKURA_API_KEY", "sakura-sk-catalog")
+	t.Setenv("SAKURA_HOOK_TEST_KEEP", "kept")
 	var seen []string
 	runner := func(ctx context.Context, command string, args []string, stdin []byte, cwd string, env []string) commandResult {
 		seen = env
@@ -276,10 +276,10 @@ func TestDispatchDoesNotPassQGKeyToHooks(t *testing.T) {
 
 	kept := false
 	for _, kv := range seen {
-		if strings.HasPrefix(kv, "QG_API_KEY=") || strings.HasPrefix(kv, "QUEBRAGALHO_API_KEY=") {
-			t.Fatalf("hook env carries the QG key: %q", kv)
+		if strings.HasPrefix(kv, "SAKURA_API_KEY=") {
+			t.Fatalf("hook env carries the Sakura key: %q", kv)
 		}
-		if kv == "QG_HOOK_TEST_KEEP=kept" {
+		if kv == "SAKURA_HOOK_TEST_KEEP=kept" {
 			kept = true
 		}
 	}

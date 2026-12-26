@@ -20,7 +20,7 @@ func TestBuildWindowsACLPlanForWorkspaceWriteProfile(t *testing.T) {
 					{
 						Root:                   `C:\workspace`,
 						ReadOnlySubpaths:       []string{`C:\workspace\vendor`},
-						ProtectedMetadataNames: []string{".git", ".qg"},
+						ProtectedMetadataNames: []string{".git", ".sakura"},
 					},
 					{Root: `D:\cache`},
 				},
@@ -48,7 +48,7 @@ func TestBuildWindowsACLPlanForWorkspaceWriteProfile(t *testing.T) {
 	assertWindowsACLEntry(t, plan, WindowsACLAllowWrite, `D:\cache`, cacheSID, false)
 	assertWindowsACLEntry(t, plan, WindowsACLDenyWrite, `C:\workspace\vendor`, workspaceSID, false)
 	assertWindowsACLEntry(t, plan, WindowsACLDenyWrite, `C:\workspace\.git`, workspaceSID, false)
-	assertWindowsACLEntry(t, plan, WindowsACLDenyWrite, `C:\workspace\.qg`, workspaceSID, true)
+	assertWindowsACLEntry(t, plan, WindowsACLDenyWrite, `C:\workspace\.sakura`, workspaceSID, true)
 	assertWindowsACLEntry(t, plan, WindowsACLDenyWrite, `C:\workspace\secret-write`, workspaceSID, false)
 	assertWindowsACLEntry(t, plan, WindowsACLDenyWrite, `C:\workspace\secret-write`, cacheSID, false)
 	assertWindowsACLEntry(t, plan, WindowsACLDenyRead, `C:\workspace\secret-read`, workspaceSID, true)
@@ -226,7 +226,7 @@ func TestBuildWindowsACLPlanAnchorsDerivedCarveouts(t *testing.T) {
 	home := t.TempDir()
 	workspace := t.TempDir()
 	carveout := filepath.Join(workspace, ".git", "hooks")
-	metadata := filepath.Join(workspace, ".qg")
+	metadata := filepath.Join(workspace, ".sakura")
 	named := filepath.Join(t.TempDir(), "named-by-the-operator")
 	config := WindowsSandboxCommandConfig{
 		SandboxHome:    home,
@@ -237,7 +237,7 @@ func TestBuildWindowsACLPlanAnchorsDerivedCarveouts(t *testing.T) {
 				WriteRoots: []WritableRoot{{
 					Root:                   workspace,
 					ReadOnlySubpaths:       []string{carveout},
-					ProtectedMetadataNames: []string{".qg"},
+					ProtectedMetadataNames: []string{".sakura"},
 				}},
 				DenyWrite: []string{named},
 			},
@@ -318,7 +318,7 @@ func TestBuildWindowsACLPlanLeavesAnOutOfRootSubpathUnanchored(t *testing.T) {
 func TestBuildWindowsACLPlanMaterializesProtectedMetadataWriteDenies(t *testing.T) {
 	home := t.TempDir()
 	workspace := t.TempDir()
-	qgDir := filepath.Join(workspace, ".qg")
+	sakuraDir := filepath.Join(workspace, ".sakura")
 	agentsDir := filepath.Join(workspace, ".agents")
 	vendorDir := filepath.Join(workspace, "vendor")
 	plan, err := BuildWindowsACLPlan(WindowsSandboxCommandConfig{
@@ -330,7 +330,7 @@ func TestBuildWindowsACLPlanMaterializesProtectedMetadataWriteDenies(t *testing.
 				WriteRoots: []WritableRoot{{
 					Root:                   workspace,
 					ReadOnlySubpaths:       []string{vendorDir},
-					ProtectedMetadataNames: []string{".qg", ".agents"},
+					ProtectedMetadataNames: []string{".sakura", ".agents"},
 				}},
 			},
 			Network: NetworkPolicy{Mode: NetworkDeny},
@@ -347,7 +347,7 @@ func TestBuildWindowsACLPlanMaterializesProtectedMetadataWriteDenies(t *testing.
 		}
 		byPath[strings.ToLower(entry.Path)] = entry
 	}
-	for _, metadata := range []string{qgDir, agentsDir} {
+	for _, metadata := range []string{sakuraDir, agentsDir} {
 		entry, present := byPath[strings.ToLower(metadata)]
 		if !present {
 			t.Fatalf("SETUP INVALID: the plan has no deny-write entry for %s", metadata)
@@ -370,8 +370,8 @@ func TestBuildWindowsACLPlanMaterializesProtectedMetadataWriteDenies(t *testing.
 
 func TestDedupeWindowsACLEntriesMergesMaterializeOnDuplicateDenyPaths(t *testing.T) {
 	entries := []WindowsACLEntry{
-		{Action: WindowsACLDenyWrite, Path: `C:\workspace\.qg`, Capability: "S-1-5-21-1"},
-		{Action: WindowsACLDenyWrite, Path: `C:\workspace\.qg`, Capability: "S-1-5-21-1", Materialize: true},
+		{Action: WindowsACLDenyWrite, Path: `C:\workspace\.sakura`, Capability: "S-1-5-21-1"},
+		{Action: WindowsACLDenyWrite, Path: `C:\workspace\.sakura`, Capability: "S-1-5-21-1", Materialize: true},
 	}
 	out := dedupeWindowsACLEntries(entries)
 	if len(out) != 1 {
@@ -526,7 +526,7 @@ func TestBuildWindowsACLPlanMarksNoPropagateExistingOnHostTempRoots(t *testing.T
 			FileSystem: FileSystemPolicy{
 				Kind: FileSystemRestricted,
 				WriteRoots: []WritableRoot{
-					{Root: workspace, ProtectedMetadataNames: []string{".qg"}},
+					{Root: workspace, ProtectedMetadataNames: []string{".sakura"}},
 					{Root: hostTemp},
 				},
 			},

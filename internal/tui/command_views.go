@@ -8,11 +8,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/mcp"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/qgcommands"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/sandbox"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tools"
+	"sakura/internal/i18n"
+	"sakura/internal/mcp"
+	"sakura/internal/sakuracommands"
+	"sakura/internal/sandbox"
+	"sakura/internal/tools"
 )
 
 func (m model) toolsText() string {
@@ -215,7 +215,7 @@ func (m model) applyMCPCommandResult(args string, result MCPCommandResult) (mode
 	}
 	output := strings.TrimSpace(result.Output)
 	if output == "" {
-		output = "qg mcp " + args
+		output = "sakura mcp " + args
 	}
 	return m, strings.Join([]string{
 		i18n.T("tui.final.mcpView.actionDone"),
@@ -352,7 +352,7 @@ func (m model) permissionsTextWithStore(store grantLister) string {
 		}
 	}
 
-	snapshots := qgcommands.SandboxGrantSnapshots(grants)
+	snapshots := sakuracommands.SandboxGrantSnapshots(grants)
 	grantRows := []commandRow{}
 	if len(snapshots) == 0 && len(prefixes) == 0 {
 		grantRows = append(grantRows, commandRow{Text: i18n.T("tui.final.perm.none")})

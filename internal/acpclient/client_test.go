@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/acpclient"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/acpclient/acptest"
+	"sakura/internal/acpclient"
+	"sakura/internal/acpclient/acptest"
 )
 
 // TestFakeAgentProcess is the agent side: the other tests re-execute this test
@@ -37,7 +37,7 @@ func startAgent(t *testing.T, behavior string) *acpclient.Client {
 	return client
 }
 
-var testInfo = acpclient.ClientInfo{Name: "qg-test", Version: "0"}
+var testInfo = acpclient.ClientInfo{Name: "sakura-test", Version: "0"}
 
 func TestPromptStreamsUpdatesAndRejectsEveryPermissionRequest(t *testing.T) {
 	client := startAgent(t, acptest.Echo)
@@ -293,7 +293,7 @@ func TestProtocolGarbageIsRecordedInDiagnostics(t *testing.T) {
 }
 
 func TestStartFailsClearlyWhenTheCommandDoesNotExist(t *testing.T) {
-	if _, err := acpclient.Start(acpclient.Launch{Command: "qg-no-such-agent-binary"}); err == nil {
+	if _, err := acpclient.Start(acpclient.Launch{Command: "sakura-no-such-agent-binary"}); err == nil {
 		t.Fatal("Start succeeded for a missing binary")
 	}
 	if _, err := acpclient.Start(acpclient.Launch{}); err == nil {

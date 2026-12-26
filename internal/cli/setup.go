@@ -6,16 +6,16 @@ import (
 	"os"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/envstr"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/oauth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providercatalog"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerhealth"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/provideronboarding"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/providerurl"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/redaction"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/tui"
+	"sakura/internal/config"
+	"sakura/internal/envstr"
+	"sakura/internal/i18n"
+	"sakura/internal/oauth"
+	"sakura/internal/providercatalog"
+	"sakura/internal/providerhealth"
+	"sakura/internal/provideronboarding"
+	"sakura/internal/providerurl"
+	"sakura/internal/redaction"
+	"sakura/internal/tui"
 )
 
 type setupOptions struct {
@@ -58,18 +58,8 @@ func runSetup(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) i
 	apiKey := strings.TrimSpace(options.apiKey)
 	secretRedaction := redaction.Options{ExtraSecretValues: []string{apiKey}}
 
-	if strings.EqualFold(strings.TrimSpace(options.catalogID), providercatalog.QGID) {
-		if key := apiKey; key != "" {
-			if deps.validateLoginKey == nil {
-				return writeAppError(stderr, "login validator unavailable", exitCrash)
-			}
-			ctx, stop := signalContext()
-			defer stop()
-			if validateErr := deps.validateLoginKey(ctx, key); validateErr != nil {
-				msg := redaction.RedactString(validateErr.Error(), redaction.Options{ExtraSecretValues: []string{key}})
-				return writeAppError(stderr, "setup failed: "+msg, exitProvider)
-			}
-		}
+	if strings.EqualFold(strings.TrimSpace(options.catalogID), providercatalog.SakuraID) && strings.TrimSpace(options.baseURL) == "" {
+		return writeAppError(stderr, setupUnavailableMessage(), exitUsage)
 	}
 
 	result, err := saveSetupProvider(deps, tui.SetupSelection{
@@ -147,7 +137,7 @@ func verifySetupProvider(deps appDeps, profile config.ProviderProfile) (setupVer
 			name = "this provider"
 		}
 		return setupVerification{Ran: true, OK: false, Summary: "no api key"},
-			fmt.Errorf("no API key found for %s — set %s in your environment or run `qg login` (or use --api-key-stdin / --api-key-env QUEBRAGALHO_API_KEY), then re-run `qg setup qg`", name, providercatalog.KeyEnvHint)
+			fmt.Errorf("no API key found for %s — pass one with --api-key-stdin, or name the variable that holds it with --api-key-env", name)
 	}
 	ctx, stop := signalContext()
 	defer stop()
@@ -262,51 +252,8 @@ func warnKeyStoreFallback(stderr io.Writer, configPath string) {
 	_, _ = fmt.Fprintf(stderr, "warning: credential store unavailable — API key saved in plaintext in %s\n", configPath)
 }
 
-func setupProviderOptions() []tui.SetupProviderOption {
-	descriptors := providercatalog.All()
-	options := make([]tui.SetupProviderOption, 0, len(descriptors))
-	for _, descriptor := range descriptors {
-		if !providercatalog.RuntimeSupported(descriptor) || !descriptor.APIKey || descriptor.CustomBaseURL {
-			continue
-		}
-		options = append(options, tui.SetupProviderOption{
-			ID:           descriptor.ID,
-			Name:         descriptor.Name,
-			DefaultModel: descriptor.DefaultModel,
-			EnvVar:       setupProviderEnvVar(descriptor),
-			RequiresAuth: descriptor.RequiresAuth,
-			Local:        descriptor.Local,
-			Recommended:  descriptor.Recommended,
-		})
-	}
-	return options
-}
-
-func setupProviderEnvVar(descriptor providercatalog.Descriptor) string {
-	for _, envVar := range descriptor.AuthEnvVars {
-		if envVar = strings.TrimSpace(envVar); envVar != "" {
-			return envVar
-		}
-	}
-	return ""
-}
-
 func setupUnavailableMessage() string {
-	return "interactive setup is not available: configure the provider with `qg setup qg` (see `qg setup --help`)"
-}
-
-func qgCredentialProfile(resolved config.ResolvedConfig) (config.ProviderProfile, bool) {
-	for _, profile := range append([]config.ProviderProfile{resolved.Provider}, resolved.Providers...) {
-		if profile.IsQGProfile() && !setupRequired(config.ResolvedConfig{Provider: profile}) {
-			return profile, true
-		}
-	}
-	return config.ProviderProfile{}, false
-}
-
-func qgCredentialPresent(resolved config.ResolvedConfig) bool {
-	_, ok := qgCredentialProfile(resolved)
-	return ok
+	return "choose a provider: `sakura setup <provider>` (see `sakura providers catalog`), or open sakura and use /connect"
 }
 
 func setupRequired(resolved config.ResolvedConfig) bool {
@@ -382,7 +329,7 @@ func usableSavedProviders(providers []config.ProviderProfile) []config.ProviderP
 }
 
 func formatSetupComplete(result tui.SetupResult) string {
-	lines := []string{"QG setup complete"}
+	lines := []string{"Sakura setup complete"}
 	if result.Provider.Name != "" {
 		lines = append(lines, "provider: "+result.Provider.Name)
 	}
@@ -394,18 +341,18 @@ func formatSetupComplete(result tui.SetupResult) string {
 	}
 	if envVar, ok := setupMissingCredentialEnv(result.Provider); ok {
 		if envVar != "" {
-			lines = append(lines, "next: set "+providercatalog.DisplayKeyEnv(envVar)+" in your shell or run `qg login`")
+			lines = append(lines, "next: set "+envVar+" in your shell")
 		} else {
 			lines = append(lines, "next: set provider credentials in your shell")
 		}
 	}
-	lines = append(lines, "next: "+setupCheckCommand(result.Provider.Name), "next: qg")
+	lines = append(lines, "next: "+setupCheckCommand(result.Provider.Name), "next: sakura")
 	lines = append(lines, "try this: "+setupTryThisExample(result.Provider))
 	return strings.Join(lines, "\n")
 }
 
 func setupTryThisExample(profile config.ProviderProfile) string {
-	example := `qg exec "say hello in one short sentence"`
+	example := `sakura exec "say hello in one short sentence"`
 	if model := strings.TrimSpace(profile.Model); model != "" {
 		if quoted := provideronboarding.QuoteCommandArg(model); quoted != "" {
 			example += " --model " + quoted
@@ -421,13 +368,13 @@ func setupMissingCredentialEnv(profile config.ProviderProfile) (string, bool) {
 func setupCheckCommand(name string) string {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "qg providers check --connectivity"
+		return "sakura providers check --connectivity"
 	}
 	quoted := provideronboarding.QuoteCommandArg(name)
 	if quoted == "" {
-		return "qg providers check --connectivity"
+		return "sakura providers check --connectivity"
 	}
-	return "qg providers check " + quoted + " --connectivity"
+	return "sakura providers check " + quoted + " --connectivity"
 }
 
 func writeSetupHelp(w io.Writer) error {

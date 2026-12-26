@@ -5,9 +5,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/quebragalho-dev/quebragalho-cli/internal/config"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/i18n"
-	"github.com/quebragalho-dev/quebragalho-cli/internal/provideronboarding"
+	"sakura/internal/config"
+	"sakura/internal/i18n"
+	"sakura/internal/provideronboarding"
 )
 
 type providerDetectOptions struct {
