@@ -544,16 +544,10 @@ func buildPermissionEvent(call ToolCall, tool tools.Tool, args map[string]any, p
 	safety := tool.Safety()
 	var action PermissionAction
 	reason := safety.Reason
-	risk := sandbox.Classify(sandbox.Request{
-		WorkspaceRoot:     "",
-		ToolName:          call.Name,
-		SideEffect:        sandbox.SideEffect(safety.SideEffect),
-		Permission:        sandbox.Permission(safety.Permission),
-		PermissionGranted: permissionGranted,
-		PermissionMode:    sandbox.PermissionMode(permissionMode),
-		Args:              args,
-		Reason:            safety.Reason,
-	})
+	// Risk is only classified locally when there is no sandbox decision;
+	// a decision already carries its risk, and Classify (shell parse +
+	// regexes) is too expensive to run and discard per tool call.
+	var risk sandbox.Risk
 	var block *sandbox.Block
 	grantMatched := false
 	var grant *sandbox.Grant
@@ -580,6 +574,16 @@ func buildPermissionEvent(call ToolCall, tool tools.Tool, args map[string]any, p
 		default:
 			return PermissionEvent{}, false
 		}
+		risk = sandbox.Classify(sandbox.Request{
+			WorkspaceRoot:     "",
+			ToolName:          call.Name,
+			SideEffect:        sandbox.SideEffect(safety.SideEffect),
+			Permission:        sandbox.Permission(safety.Permission),
+			PermissionGranted: permissionGranted,
+			PermissionMode:    sandbox.PermissionMode(permissionMode),
+			Args:              args,
+			Reason:            safety.Reason,
+		})
 	}
 
 	if action == PermissionActionAllow && safety.Permission == tools.PermissionPrompt && !permissionGranted && !sandboxDecisionAuthorizesPermission(decision) {

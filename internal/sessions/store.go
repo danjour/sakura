@@ -1056,7 +1056,10 @@ func (store *Store) lastEventHead(sessionID string) (eventHead, error) {
 	if size == 0 {
 		return eventHead{}, nil
 	}
-	window := int64(64 * 1024)
+	// Start small: the last event line is usually well under 8KB, and this
+	// runs on every append. The loop below doubles the window when the
+	// last line does not fit.
+	window := int64(8 * 1024)
 	for {
 		if window > size {
 			window = size

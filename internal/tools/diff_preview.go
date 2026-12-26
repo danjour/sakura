@@ -61,6 +61,22 @@ func unsafeDiffText(text string) bool {
 }
 
 func diffTextRevealsObfuscatedSecret(text string) bool {
+	// Fast path: plain ASCII without vertical tab / form feed (the only
+	// ASCII runes isDiffCredentialIgnorable removes besides the kept
+	// \n, \r, \t and space) has no ignorable rune, so the canonical form
+	// equals the text and nothing can be revealed. This avoids a
+	// per-rune unicode-table scan of whole file contents on every
+	// edit/write diff preview.
+	ascii := true
+	for i := 0; i < len(text); i++ {
+		if text[i] >= utf8.RuneSelf || text[i] == '\v' || text[i] == '\f' {
+			ascii = false
+			break
+		}
+	}
+	if ascii {
+		return false
+	}
 	if !utf8.ValidString(text) {
 		return false
 	}
