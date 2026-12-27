@@ -41,6 +41,9 @@ type ParsedChecksum struct {
 
 type VerifyOptions struct {
 	ReleaseDir string
+	// AllowUnsigned accepts archives without a signature bundle. One that is
+	// present is still checked.
+	AllowUnsigned bool
 }
 
 type PackageOptions struct {
@@ -243,8 +246,12 @@ func Package(ctx context.Context, options PackageOptions) (PackageResult, error)
 	if err := copyPackageFiles(rootDir, stagingDir, artifactPath, stagedBinaryPath, goos, version, helperArtifacts); err != nil {
 		return PackageResult{}, err
 	}
-	if err := stageLocalControlHelpers(ctx, rootDir, filepath.Join(stagingDir, "helpers")); err != nil {
-		return PackageResult{}, err
+	// npm installs the helpers for the machine it runs on, so a cross package
+	// goes without them: sakura downloads agent-browser on first use.
+	if goos == runtime.GOOS && goarch == runtime.GOARCH {
+		if err := stageLocalControlHelpers(ctx, rootDir, filepath.Join(stagingDir, "helpers")); err != nil {
+			return PackageResult{}, err
+		}
 	}
 	if err := createArchive(stagingDir, archivePath, goos); err != nil {
 		return PackageResult{}, err
@@ -594,7 +601,7 @@ func VerifyReleaseChecksums(options VerifyOptions) ([]VerifiedChecksum, error) {
 			return nil, fmt.Errorf("missing checksum file: %s", checksumName)
 		}
 		bundleName := SignatureBundleName(archiveName)
-		if !bundleSet[bundleName] {
+		if !bundleSet[bundleName] && !options.AllowUnsigned {
 			return nil, fmt.Errorf("missing signature bundle: %s", bundleName)
 		}
 		result, err := VerifySHA256Checksum(filepath.Join(releaseDir, checksumName))
@@ -604,8 +611,10 @@ func VerifyReleaseChecksums(options VerifyOptions) ([]VerifiedChecksum, error) {
 		if result.ArchiveName != archiveName {
 			return nil, fmt.Errorf("checksum file %s references %s, expected %s", checksumName, result.ArchiveName, archiveName)
 		}
-		if err := VerifySignatureBundle(filepath.Join(releaseDir, bundleName)); err != nil {
-			return nil, err
+		if bundleSet[bundleName] {
+			if err := VerifySignatureBundle(filepath.Join(releaseDir, bundleName)); err != nil {
+				return nil, err
+			}
 		}
 		verified = append(verified, result)
 	}
@@ -779,21 +788,9 @@ func copyPackageFiles(rootDir string, stagingDir string, artifactPath string, st
 			return err
 		}
 	}
-	for _, path := range []string{"README.md", "package.json"} {
+	for _, path := range []string{"README.md", "LICENSE", "package.json"} {
 		if err := copyFile(filepath.Join(rootDir, path), filepath.Join(stagingDir, path), 0o644); err != nil {
 			return err
-		}
-	}
-	if err := copyFile(filepath.Join(rootDir, "bin", "sakura.js"), filepath.Join(stagingDir, "bin", "sakura.js"), 0o755); err != nil {
-		return err
-	}
-	if goos != "windows" {
-		aliasPath := filepath.Join(stagingDir, "sakura")
-		if err := os.Remove(aliasPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return err
-		}
-		if err := os.Symlink("sakura", aliasPath); err != nil {
-			return fmt.Errorf("stage sakura alias: %w", err)
 		}
 	}
 	for name, source := range helperArtifacts {
@@ -974,6 +971,9 @@ func createTarGzArchive(stagingDir string, archivePath string) error {
 			return err
 		}
 		header.Name = filepath.ToSlash(relativePath)
+		if runtime.GOOS == "windows" {
+			header.Mode = 0o755 // Windows keeps no executable bit
+		}
 		if err := tarWriter.WriteHeader(header); err != nil {
 			return err
 		}
