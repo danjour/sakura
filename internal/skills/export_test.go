@@ -23,7 +23,7 @@ func DiscoveryRoots(env map[string]string, pluginRoots []string) []string {
 }
 
 func Duplicates(dir string) ([]DuplicateName, error) {
-	_, dups, err := load(dir, true)
+	_, dups, err := load(dir, true, true)
 	return dups, err
 }
 

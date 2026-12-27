@@ -65,6 +65,18 @@ func (w *Workspace) Close() error {
 	return w.Cleanup()
 }
 
+// defaultMaxACPSessions bounds in-memory sessions per connection. Each
+// session retains its full history, workspace (tool registry/MCP) and
+// provider, so an unbounded map grows for the life of the process.
+// Sessions are persisted in sessions.Store and can be re-activated with
+// session/load or session/resume after eviction, so evicting the
+// least-recently-used idle sessions beyond a generous cap (matching the
+// daemon session cap) only costs a reload. Sessions in use are never
+// evicted. Note in-memory-only state (permission mode, thought level,
+// account choice, and any turn whose persistence failed) resets on
+// reload, which is why the cap is high rather than tight.
+const defaultMaxACPSessions = 256
+
 type Agent struct {
 	conn *Conn
 	deps Deps
@@ -73,6 +85,8 @@ type Agent struct {
 	clientCaps  ClientCapabilities
 	initialized bool
 	sessions    map[string]*acpSession
+	maxSessions int
+	sessionSeq  uint64
 
 	discoveryMu sync.Mutex
 	discoveries map[string]*effortDiscoveryCall
@@ -86,6 +100,12 @@ type turnRecord struct {
 type acpSession struct {
 	id  string
 	cwd string
+
+	// Guarded by Agent.mu: refs counts handlers currently using the
+	// session (eviction only takes refs == 0), lastUsedSeq is the
+	// Agent.sessionSeq value at last acquire/release for LRU order.
+	refs        int
+	lastUsedSeq uint64
 
 	turnMu   sync.Mutex
 	modelMu  sync.Mutex
@@ -160,7 +180,7 @@ func (catalog effortCatalog) levels(model string) []modelregistry.ReasoningEffor
 }
 
 func NewAgent(conn *Conn, deps Deps) *Agent {
-	a := &Agent{conn: conn, deps: deps, sessions: make(map[string]*acpSession)}
+	a := &Agent{conn: conn, deps: deps, sessions: make(map[string]*acpSession), maxSessions: defaultMaxACPSessions}
 	conn.Handle(MethodInitialize, a.handleInitialize)
 	conn.Handle(MethodSessionNew, a.handleSessionNew)
 	conn.Handle(MethodSessionLoad, a.handleSessionLoad)
@@ -234,6 +254,7 @@ func (a *Agent) handleSessionNew(ctx context.Context, params json.RawMessage) (a
 		return nil, RPCError(codeInternalError, "create session: "+err.Error())
 	}
 	sess, _ := a.registerSession(meta.SessionID, root, nil, model, models, restrictModels, efforts)
+	defer a.releaseSession(sess)
 	return NewSessionResult{
 		SessionID:     sess.id,
 		ConfigOptions: a.configOptions(sess),
@@ -309,6 +330,7 @@ func (a *Agent) activatePersistedSession(ctx context.Context, p LoadSessionParam
 		restrictModels = existing.restrictModels
 		efforts = existing.efforts
 		existing.mu.Unlock()
+		a.releaseSession(existing)
 	} else {
 		model, models, restrictModels, efforts, err = a.resolveModelChoices(ctx, root)
 		if err != nil {
@@ -322,6 +344,7 @@ func (a *Agent) activatePersistedSession(ctx context.Context, p LoadSessionParam
 		}
 	}
 	sess, existed := a.registerSession(meta.SessionID, root, history, model, models, restrictModels, efforts)
+	defer a.releaseSession(sess)
 	if existed {
 		_, messages, historyWarning, historyErr = a.refreshSessionHistory(sess, requireHistoryLog)
 		if operation == persistedSessionResume && historyErr != nil {
@@ -430,6 +453,7 @@ func (a *Agent) handleSessionPrompt(ctx context.Context, params json.RawMessage)
 	if sess == nil {
 		return nil, RPCError(codeInvalidParams, "unknown session: "+p.SessionID)
 	}
+	defer a.releaseSession(sess)
 
 	sess.turnMu.Lock()
 	defer sess.turnMu.Unlock()
@@ -959,6 +983,7 @@ func (a *Agent) handleSetMode(_ context.Context, params json.RawMessage) (any, e
 	if sess == nil {
 		return nil, RPCError(codeInvalidParams, "unknown session: "+p.SessionID)
 	}
+	defer a.releaseSession(sess)
 	sess.turnMu.Lock()
 	defer sess.turnMu.Unlock()
 	mode := agent.PermissionMode(p.ModeID)
@@ -983,6 +1008,7 @@ func (a *Agent) handleSetConfigOption(ctx context.Context, params json.RawMessag
 	if sess == nil {
 		return nil, RPCError(codeInvalidParams, "unknown session: "+p.SessionID)
 	}
+	defer a.releaseSession(sess)
 	switch p.ConfigID {
 	case configIDModel:
 		model := strings.TrimSpace(p.Value)
@@ -1026,6 +1052,7 @@ func (a *Agent) handleSakuraSetModel(ctx context.Context, params json.RawMessage
 	if sess == nil {
 		return nil, RPCError(codeInvalidParams, "unknown session: "+p.SessionID)
 	}
+	defer a.releaseSession(sess)
 	model := strings.TrimSpace(p.Model)
 	if err := a.updateModel(ctx, sess, model, false); err != nil {
 		return nil, err
@@ -1122,6 +1149,7 @@ func (a *Agent) handleCancel(_ context.Context, params json.RawMessage) {
 	}
 	if sess := a.session(p.SessionID); sess != nil {
 		sess.invokeCancel()
+		a.releaseSession(sess)
 	}
 }
 
@@ -1515,10 +1543,16 @@ func promptImages(blocks []ContentBlock) []sakuraruntime.ImageBlock {
 	return images
 }
 
+// registerSession returns the session with a reference held; the caller
+// must releaseSession it when done. Registering may evict
+// least-recently-used idle sessions beyond the cap.
 func (a *Agent) registerSession(id, cwd string, history []turnRecord, model string, models []SessionConfigOptionValue, restrictModels bool, efforts effortCatalog) (*acpSession, bool) {
 	a.mu.Lock()
-	defer a.mu.Unlock()
 	if existing := a.sessions[id]; existing != nil {
+		a.acquireLocked(existing)
+		evicted := a.evictIdleLocked()
+		a.mu.Unlock()
+		closeEvictedSessions(evicted)
 		return existing, true
 	}
 	accountCatalogID := efforts.profile.CatalogID
@@ -1532,8 +1566,96 @@ func (a *Agent) registerSession(id, cwd string, history []turnRecord, model stri
 		}
 	}
 	sess := &acpSession{id: id, cwd: cwd, mode: agent.PermissionModeAuto, model: model, models: models, restrictModels: restrictModels, account: account, accountCatalogID: accountCatalogID, efforts: efforts, history: history}
+	if a.sessions == nil {
+		a.sessions = make(map[string]*acpSession)
+	}
 	a.sessions[id] = sess
+	a.acquireLocked(sess)
+	evicted := a.evictIdleLocked()
+	a.mu.Unlock()
+	closeEvictedSessions(evicted)
 	return sess, false
+}
+
+func (a *Agent) acquireLocked(sess *acpSession) {
+	sess.refs++
+	a.sessionSeq++
+	sess.lastUsedSeq = a.sessionSeq
+}
+
+// releaseSession drops a reference taken by session or registerSession
+// and evicts idle sessions if the cap is now exceeded (possible when
+// registrations happened while many sessions were in use).
+func (a *Agent) releaseSession(sess *acpSession) {
+	if sess == nil {
+		return
+	}
+	a.mu.Lock()
+	if sess.refs > 0 {
+		sess.refs--
+	}
+	a.sessionSeq++
+	sess.lastUsedSeq = a.sessionSeq
+	evicted := a.evictIdleLocked()
+	a.mu.Unlock()
+	closeEvictedSessions(evicted)
+}
+
+// evictIdleLocked removes least-recently-used idle (refs == 0) sessions
+// until at most maxSessions remain. If every session is in use the cap
+// is exceeded until releases make some idle. Caller holds a.mu; the
+// returned sessions must be closed after unlocking.
+func (a *Agent) evictIdleLocked() []*acpSession {
+	limit := a.maxSessions
+	if limit <= 0 {
+		limit = defaultMaxACPSessions
+	}
+	var evicted []*acpSession
+	for len(a.sessions) > limit {
+		var victim *acpSession
+		for _, sess := range a.sessions {
+			if sess.refs > 0 {
+				continue
+			}
+			if victim == nil || sess.lastUsedSeq < victim.lastUsedSeq {
+				victim = sess
+			}
+		}
+		if victim == nil {
+			break
+		}
+		delete(a.sessions, victim.id)
+		evicted = append(evicted, victim)
+	}
+	return evicted
+}
+
+// closeEvictedSessions releases workspace/provider resources of evicted
+// sessions. Their persisted state is untouched, so session/load or
+// session/resume can re-activate them.
+func closeEvictedSessions(evicted []*acpSession) {
+	for _, sess := range evicted {
+		sess.turnMu.Lock()
+		sess.closeResourcesLocked()
+		sess.turnMu.Unlock()
+	}
+}
+
+// closeResourcesLocked closes and clears workspace/provider. Caller
+// holds sess.turnMu, as in providerForTurn/workspaceForTurn.
+func (s *acpSession) closeResourcesLocked() {
+	if s.workspace != nil {
+		_ = s.workspace.Close()
+		s.workspace = nil
+		s.workspaceKey = ""
+	}
+	if s.provider != nil {
+		if closer, ok := s.provider.(interface{ Close() error }); ok {
+			_ = closer.Close()
+		}
+		s.provider = nil
+		s.providerKey = ""
+	}
 }
 
 func (a *Agent) refreshSessionHistory(sess *acpSession, requireHistoryLog bool) ([]turnRecord, []persistedMessage, error, error) {
@@ -1607,26 +1729,21 @@ func (a *Agent) Close() {
 	a.mu.Unlock()
 	for _, sess := range sessions {
 		sess.turnMu.Lock()
-		if sess.workspace != nil {
-			_ = sess.workspace.Close()
-			sess.workspace = nil
-			sess.workspaceKey = ""
-		}
-		if sess.provider != nil {
-			if closer, ok := sess.provider.(interface{ Close() error }); ok {
-				_ = closer.Close()
-			}
-			sess.provider = nil
-			sess.providerKey = ""
-		}
+		sess.closeResourcesLocked()
 		sess.turnMu.Unlock()
 	}
 }
 
+// session returns the session with a reference held (nil if unknown or
+// evicted); the caller must releaseSession it when done.
 func (a *Agent) session(id string) *acpSession {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.sessions[id]
+	sess := a.sessions[id]
+	if sess != nil {
+		a.acquireLocked(sess)
+	}
+	return sess
 }
 
 func (s *acpSession) setCancel(cancel context.CancelFunc) {

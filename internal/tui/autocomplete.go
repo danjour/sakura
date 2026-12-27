@@ -28,9 +28,11 @@ const (
 
 const fileIndexTTL = 30 * time.Second
 
+// fileSuggestionIndex holds candidates with their scoring fields
+// precomputed at index-build time (amortized over the cache TTL), so
+// per-keystroke ranking does no per-candidate string normalization.
 type fileSuggestionIndex struct {
-	files []string
-	dirs  []string
+	candidates []fileSuggestionCandidate
 }
 
 type cachedFileSuggestionIndex struct {
@@ -39,8 +41,22 @@ type cachedFileSuggestionIndex struct {
 }
 
 type fileSuggestionCandidate struct {
-	path  string
-	isDir bool
+	path      string
+	isDir     bool
+	lowerBase string
+	lowerFull string
+	depth     int
+}
+
+func newFileSuggestionCandidate(candidatePath string, isDir bool) fileSuggestionCandidate {
+	cleanPath := strings.TrimSuffix(filepath.ToSlash(candidatePath), "/")
+	return fileSuggestionCandidate{
+		path:      candidatePath,
+		isDir:     isDir,
+		lowerBase: strings.ToLower(path.Base(cleanPath)),
+		lowerFull: strings.ToLower(cleanPath),
+		depth:     strings.Count(cleanPath, "/"),
+	}
 }
 
 var fileSuggestionIndexCache = struct {
@@ -559,7 +575,7 @@ func cachedFileSuggestionsIndex(cwd string, maxVisited int) fileSuggestionIndex 
 }
 
 func buildFileSuggestionsIndex(cwd string, maxVisited int) fileSuggestionIndex {
-	index := fileSuggestionIndex{}
+	var files, dirs []string
 	visited := 0
 	_ = filepath.WalkDir(cwd, func(currentPath string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -577,7 +593,7 @@ func buildFileSuggestionsIndex(cwd string, maxVisited int) fileSuggestionIndex {
 				rel, relErr := filepath.Rel(cwd, currentPath)
 				if relErr == nil {
 					rel = filepath.ToSlash(rel)
-					index.dirs = append(index.dirs, rel)
+					dirs = append(dirs, rel)
 				}
 			}
 			return nil
@@ -590,49 +606,68 @@ func buildFileSuggestionsIndex(cwd string, maxVisited int) fileSuggestionIndex {
 		if workspaceindex.ShouldSkipFile(rel) {
 			return nil
 		}
-		index.files = append(index.files, rel)
+		files = append(files, rel)
 		return nil
 	})
-	sort.Strings(index.files)
-	sort.Strings(index.dirs)
+	sort.Strings(files)
+	sort.Strings(dirs)
+	index := fileSuggestionIndex{candidates: make([]fileSuggestionCandidate, 0, len(files)+len(dirs))}
+	for _, file := range files {
+		index.candidates = append(index.candidates, newFileSuggestionCandidate(file, false))
+	}
+	for _, dir := range dirs {
+		index.candidates = append(index.candidates, newFileSuggestionCandidate(dir, true))
+	}
 	return index
 }
 
 func rankedFileSuggestions(index fileSuggestionIndex, partial string, limit int) []commandSuggestion {
 	query := strings.ToLower(strings.TrimSpace(partial))
-	candidates := make([]fileSuggestionCandidate, 0, len(index.files)+len(index.dirs))
-	for _, file := range index.files {
-		candidates = append(candidates, fileSuggestionCandidate{path: file})
-	}
-	for _, dir := range index.dirs {
-		candidates = append(candidates, fileSuggestionCandidate{path: dir, isDir: true})
-	}
+	queryRunes := []rune(query)
 	type scoredCandidate struct {
 		candidate fileSuggestionCandidate
 		score     int
 	}
-	scored := make([]scoredCandidate, 0, len(candidates))
-	for _, candidate := range candidates {
-		score, ok := scoreFileSuggestion(candidate, query)
-		if ok {
-			scored = append(scored, scoredCandidate{candidate: candidate, score: score})
-		}
-	}
-	sort.SliceStable(scored, func(i, j int) bool {
-		left, right := scored[i], scored[j]
+	less := func(left, right scoredCandidate) bool {
 		if left.score != right.score {
 			return left.score < right.score
 		}
-		leftDepth := strings.Count(left.candidate.path, "/")
-		rightDepth := strings.Count(right.candidate.path, "/")
-		if leftDepth != rightDepth {
-			return leftDepth < rightDepth
+		if left.candidate.depth != right.candidate.depth {
+			return left.candidate.depth < right.candidate.depth
 		}
 		if left.candidate.isDir != right.candidate.isDir {
 			return !left.candidate.isDir
 		}
 		return left.candidate.path < right.candidate.path
-	})
+	}
+	// Only the top `limit` (16) suggestions are shown, so keep a small
+	// insertion-sorted best list instead of sorting every match per
+	// keystroke. Insertion after equal elements preserves the previous
+	// stable-sort order.
+	if limit < 0 {
+		limit = 0
+	}
+	scored := make([]scoredCandidate, 0, limit)
+	for _, candidate := range index.candidates {
+		score, ok := scoreFileSuggestion(candidate, query, queryRunes)
+		if !ok || limit == 0 {
+			continue
+		}
+		item := scoredCandidate{candidate: candidate, score: score}
+		if len(scored) == limit && !less(item, scored[len(scored)-1]) {
+			continue
+		}
+		pos := len(scored)
+		for pos > 0 && less(item, scored[pos-1]) {
+			pos--
+		}
+		scored = append(scored, scoredCandidate{})
+		copy(scored[pos+1:], scored[pos:])
+		scored[pos] = item
+		if len(scored) > limit {
+			scored = scored[:limit]
+		}
+	}
 
 	out := make([]commandSuggestion, 0, minInt(limit, len(scored)))
 	for _, item := range scored {
@@ -650,11 +685,10 @@ func rankedFileSuggestions(index fileSuggestionIndex, partial string, limit int)
 	return out
 }
 
-func scoreFileSuggestion(candidate fileSuggestionCandidate, query string) (int, bool) {
-	cleanPath := strings.TrimSuffix(filepath.ToSlash(candidate.path), "/")
-	base := strings.ToLower(path.Base(cleanPath))
-	full := strings.ToLower(cleanPath)
-	depth := strings.Count(cleanPath, "/")
+func scoreFileSuggestion(candidate fileSuggestionCandidate, query string, queryRunes []rune) (int, bool) {
+	base := candidate.lowerBase
+	full := candidate.lowerFull
+	depth := candidate.depth
 	dirPenalty := 0
 	if candidate.isDir {
 		dirPenalty = 5
@@ -674,40 +708,38 @@ func scoreFileSuggestion(candidate fileSuggestionCandidate, query string) (int, 
 	case strings.Contains(full, query):
 		return 80 + depth + dirPenalty, true
 	default:
-		if gap, ok := fuzzySubsequenceGap(full, query); ok {
+		if gap, ok := fuzzySubsequenceGap(full, queryRunes); ok {
 			return 120 + gap + depth + dirPenalty, true
 		}
 		return 0, false
 	}
 }
 
-func fuzzySubsequenceGap(value, query string) (int, bool) {
-	if query == "" {
+// fuzzySubsequenceGap matches queryRunes as a subsequence of value and
+// returns the total number of skipped runes between matches. It runs per
+// candidate per keystroke, so it must not materialize []rune(value).
+func fuzzySubsequenceGap(value string, queryRunes []rune) (int, bool) {
+	if len(queryRunes) == 0 {
 		return 0, true
 	}
-	valueRunes := []rune(value)
 	gap := 0
 	last := -1
-	pos := 0
-	for _, q := range query {
-		found := -1
-		for pos < len(valueRunes) {
-			if valueRunes[pos] == q {
-				found = pos
-				pos++
-				break
+	matched := 0
+	runeIndex := 0
+	for _, r := range value {
+		if r == queryRunes[matched] {
+			if last >= 0 {
+				gap += runeIndex - last - 1
 			}
-			pos++
+			last = runeIndex
+			matched++
+			if matched == len(queryRunes) {
+				return gap, true
+			}
 		}
-		if found < 0 {
-			return 0, false
-		}
-		if last >= 0 {
-			gap += found - last - 1
-		}
-		last = found
+		runeIndex++
 	}
-	return gap, true
+	return 0, false
 }
 
 func (m model) dismissSuggestions() model {

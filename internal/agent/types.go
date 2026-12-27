@@ -336,6 +336,9 @@ type Options struct {
 	OnRetryWait func(RetryWaitInfo)
 
 	runPermissions *permissionRunState
+	// preparedPrompt optionally carries system prompt parts built ahead
+	// of Run (see CheckContinuationFitsContext); Run consumes them once.
+	preparedPrompt *preparedSystemPrompt
 }
 
 type Result struct {

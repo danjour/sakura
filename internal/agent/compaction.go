@@ -115,18 +115,31 @@ func AutoCompactThreshold(contextWindow int, limit int) int {
 }
 
 func ContinuationFitsContext(prompt string, options Options) bool {
+	_, fits := CheckContinuationFitsContext(prompt, options)
+	return fits
+}
+
+// CheckContinuationFitsContext is ContinuationFitsContext plus the
+// Options to pass to the following Run. Sizing the continuation builds
+// the system prompt (workspace scan, guidelines, memory); the returned
+// Options carries those parts so Run reuses them instead of rebuilding,
+// whether or not the continuation fits. The parts are consumed by the
+// first Run and discarded if any prompt-affecting option changed in
+// between, so callers should hand the returned Options to Run promptly
+// and may otherwise ignore it.
+func CheckContinuationFitsContext(prompt string, options Options) (Options, bool) {
 	if len(options.Continuation) == 0 {
-		return false
+		return options, false
 	}
 	if options.ContextWindow <= 0 {
-		return true
+		return options, true
 	}
 	budget := AutoCompactThreshold(options.ContextWindow, options.AutoCompactLimit)
 	if options.AutoCompactLimit < 0 {
 		budget = options.ContextWindow - options.ContextWindow/20
 	}
 	if budget <= 0 {
-		return true
+		return options, true
 	}
 	registry := options.Registry
 	if registry == nil {
@@ -142,11 +155,12 @@ func ContinuationFitsContext(prompt string, options Options) bool {
 			loaded[trimmed] = true
 		}
 	}
+	fingerprint := systemPromptFingerprint(options)
 	promptParts := buildSystemPromptParts(options)
 	messages := seedRunMessages(promptParts, prompt, options)
 	exposed, _ := partitionToolsCached(registry, permissionMode, options, loaded, map[string]sakuraruntime.ToolDefinition{})
 	size := estimateTokens(messages) + estimateToolDefTokens(exposed)
-	return size <= budget
+	return options.withPreparedSystemPrompt(promptParts, fingerprint), size <= budget
 }
 
 func Compact(messages []sakuraruntime.Message, opts CompactionOptions) ([]sakuraruntime.Message, error) {

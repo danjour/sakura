@@ -175,7 +175,31 @@ type ManagerOptions struct {
 	Env         map[string]string
 	Now         func() time.Time
 	KillProcess func(pid int) error
+	// MaxTerminalTasks bounds how many finished (completed/error/killed)
+	// tasks are retained in memory and on disk; older finished tasks are
+	// pruned first. Zero selects defaultMaxTerminalTasks. Running tasks
+	// are never pruned, so the total may exceed this while many run.
+	MaxTerminalTasks int
+	// TerminalRetention bounds how long a finished task (metadata and
+	// output file) is kept after it completes, regardless of count.
+	// Zero selects defaultTerminalRetention.
+	TerminalRetention time.Duration
 }
+
+// Retention limits for finished tasks. Finished tasks are only consulted
+// after the fact (status/output polling, accounting, listing a parent
+// session's children), normally within the conversation that spawned them,
+// so keeping the newest few hundred for a month is far beyond legitimate
+// lookups while still bounding memory and disk. The count matches the
+// daemon session cap (internal/daemon defaultMaxSessions).
+const (
+	defaultMaxTerminalTasks  = 256
+	defaultTerminalRetention = 30 * 24 * time.Hour
+	// Age-based pruning scans every task, so it runs at most this often
+	// outside of load; count-based pruning is checked whenever the task
+	// count exceeds the cap and is O(1) otherwise.
+	agePruneInterval = time.Hour
+)
 
 type Manager struct {
 	mu          sync.Mutex
@@ -185,6 +209,10 @@ type Manager struct {
 	rootDir     string
 	now         func() time.Time
 	killProcess func(pid int) error
+
+	maxTerminalTasks  int
+	terminalRetention time.Duration
+	lastAgePrune      time.Time
 }
 
 var taskIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
@@ -211,16 +239,31 @@ func NewManagerWithOptions(options ManagerOptions) (*Manager, error) {
 	if killProcess == nil {
 		killProcess = terminateProcess
 	}
+	maxTerminalTasks := options.MaxTerminalTasks
+	if maxTerminalTasks <= 0 {
+		maxTerminalTasks = defaultMaxTerminalTasks
+	}
+	terminalRetention := options.TerminalRetention
+	if terminalRetention <= 0 {
+		terminalRetention = defaultTerminalRetention
+	}
 	manager := &Manager{
-		tasks:       map[string]Task{},
-		killing:     map[string]*killClaim{},
-		rootDir:     rootDir,
-		now:         now,
-		killProcess: killProcess,
+		tasks:             map[string]Task{},
+		killing:           map[string]*killClaim{},
+		rootDir:           rootDir,
+		now:               now,
+		killProcess:       killProcess,
+		maxTerminalTasks:  maxTerminalTasks,
+		terminalRetention: terminalRetention,
 	}
 	if err := manager.loadTasks(); err != nil {
 		return nil, err
 	}
+	// Bound what a long-lived root directory accumulated across restarts:
+	// without this, every task ever finished is reloaded and retained.
+	manager.mu.Lock()
+	manager.maybePruneLocked("", true)
+	manager.mu.Unlock()
 	return manager, nil
 }
 
@@ -294,6 +337,7 @@ func (manager *Manager) Register(input RegisterInput) (string, error) {
 		_ = os.Remove(outputFile)
 		return "", err
 	}
+	manager.maybePruneLocked(taskID, false)
 	return outputFile, nil
 }
 
@@ -427,7 +471,119 @@ func (manager *Manager) transitionLocked(taskID string, event taskEvent, to Stat
 		return false, err
 	}
 	manager.tasks[taskID] = task
+	if task.Status != StatusRunning {
+		// The just-finished task is excluded so a completion callback
+		// polling Get/output right after this transition always finds it,
+		// even if timestamps tie with older tasks.
+		manager.maybePruneLocked(taskID, false)
+	}
 	return true, nil
+}
+
+// maybePruneLocked evicts finished tasks beyond the retention limits,
+// oldest first, removing their metadata and output files. Running tasks,
+// tasks with a kill in flight, and excludeID are never evicted; a pruned
+// task behaves exactly like an unknown one (Get reports not found).
+// Callers must hold manager.mu. File removal happens under the lock, as
+// with Register/persist; the victim count per call is normally one.
+func (manager *Manager) maybePruneLocked(excludeID string, forceAge bool) {
+	now := manager.now()
+	ageDue := forceAge || manager.lastAgePrune.IsZero() ||
+		!now.Before(manager.lastAgePrune.Add(agePruneInterval))
+	if len(manager.tasks) <= manager.maxTerminalTasks && !ageDue {
+		return
+	}
+	if ageDue {
+		manager.lastAgePrune = now
+	}
+	terminal := make([]Task, 0, len(manager.tasks))
+	for _, task := range manager.tasks {
+		if task.Status == StatusRunning || task.ID == excludeID {
+			continue
+		}
+		if manager.killing[task.ID] != nil {
+			continue
+		}
+		terminal = append(terminal, task)
+	}
+	// The excluded task still occupies a retention slot.
+	retained := len(terminal)
+	if excluded, ok := manager.tasks[excludeID]; ok && excluded.Status != StatusRunning {
+		retained++
+	}
+	victims := retained - manager.maxTerminalTasks
+	if victims < 0 {
+		victims = 0
+	}
+	if victims == 0 && !ageDue {
+		return
+	}
+	older := func(left int, right int) bool {
+		leftAt, rightAt := taskFinishedAt(terminal[left]), taskFinishedAt(terminal[right])
+		if leftAt.Equal(rightAt) {
+			return terminal[left].ID < terminal[right].ID
+		}
+		return leftAt.Before(rightAt)
+	}
+	if ageDue {
+		// Full sort: the aged prefix can be large. Runs at most hourly
+		// outside load.
+		sort.Slice(terminal, older)
+		cutoff := now.Add(-manager.terminalRetention)
+		for victims < len(terminal) && taskFinishedAt(terminal[victims]).Before(cutoff) {
+			victims++
+		}
+	} else {
+		// Steady state evicts one task per completion; select the
+		// oldest victims with a linear scan instead of sorting all
+		// retained tasks on every completion.
+		for i := 0; i < victims && i < len(terminal); i++ {
+			oldest := i
+			for j := i + 1; j < len(terminal); j++ {
+				if older(j, oldest) {
+					oldest = j
+				}
+			}
+			terminal[i], terminal[oldest] = terminal[oldest], terminal[i]
+		}
+	}
+	if victims == 0 {
+		return
+	}
+	if victims > len(terminal) {
+		victims = len(terminal)
+	}
+	evicted := terminal[:victims]
+	// Never delete an output file a retained task still points at
+	// (possible only with hand-edited or legacy metadata).
+	retainedOutputs := map[string]bool{}
+	evictedIDs := make(map[string]bool, len(evicted))
+	for _, task := range evicted {
+		evictedIDs[task.ID] = true
+	}
+	for _, task := range manager.tasks {
+		if !evictedIDs[task.ID] && task.OutputFile != "" {
+			retainedOutputs[task.OutputFile] = true
+		}
+	}
+	for _, task := range evicted {
+		delete(manager.tasks, task.ID)
+		if err := os.Remove(manager.metadataFile(task.ID)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			manager.warnf("failed to prune background task metadata %s: %s", task.ID, err)
+		}
+		if task.OutputFile != "" && !retainedOutputs[task.OutputFile] {
+			if err := os.Remove(task.OutputFile); err != nil && !errors.Is(err, os.ErrNotExist) {
+				manager.warnf("failed to prune background task output %s: %s", task.OutputFile, err)
+			}
+		}
+	}
+}
+
+func taskFinishedAt(task Task) time.Time {
+	if !task.CompletedAt.IsZero() {
+		return task.CompletedAt
+	}
+	return task.StartedAt
 }
 
 func (manager *Manager) UpdateStatus(taskID string, status Status, exitCode int) error {

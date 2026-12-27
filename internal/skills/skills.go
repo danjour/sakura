@@ -1,8 +1,11 @@
 package skills
 
 import (
+	"bufio"
+	"bytes"
 	"errors"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -96,11 +99,16 @@ func ConfinedRoot(path string) Root {
 }
 
 func LoadUser(dir string) ([]Skill, error) {
-	skills, _, err := load(dir, true)
+	skills, _, err := load(dir, true, true)
 	return skills, err
 }
 
+// LoadFromRoots loads skills including their body Content.
 func LoadFromRoots(dirs []Root) ([]Skill, []DuplicateName, error) {
+	return loadFromRoots(dirs, true)
+}
+
+func loadFromRoots(dirs []Root, keepContent bool) ([]Skill, []DuplicateName, error) {
 	merged := make([]Skill, 0)
 	duplicates := []DuplicateName{}
 	byName := map[string]int{}
@@ -111,7 +119,7 @@ func LoadFromRoots(dirs []Root) ([]Skill, []DuplicateName, error) {
 		if strings.TrimSpace(dir) == "" {
 			continue
 		}
-		loaded, rootDups, err := load(dir, root.UserOwned)
+		loaded, rootDups, err := load(dir, root.UserOwned, keepContent)
 		if err != nil {
 			if primary {
 				return nil, nil, err
@@ -140,17 +148,10 @@ func LoadFromRoots(dirs []Root) ([]Skill, []DuplicateName, error) {
 	return merged, duplicates, nil
 }
 
+// ListFromRoots lists skills without body Content. Manifests are read only
+// up to the end of their frontmatter; bodies are never read or parsed.
 func ListFromRoots(dirs []Root) ([]Skill, []DuplicateName, error) {
-	loaded, dups, err := LoadFromRoots(dirs)
-	if err != nil {
-		return nil, dups, err
-	}
-	listed := make([]Skill, 0, len(loaded))
-	for _, skill := range loaded {
-		skill.Content = ""
-		listed = append(listed, skill)
-	}
-	return listed, dups, nil
+	return loadFromRoots(dirs, false)
 }
 
 func manifestPathInRoot(rootReal string, manifestPath string) (string, bool) {
@@ -168,7 +169,7 @@ func manifestPathInRoot(rootReal string, manifestPath string) (string, bool) {
 	return rel, true
 }
 
-func load(dir string, userOwned bool) ([]Skill, []DuplicateName, error) {
+func load(dir string, userOwned bool, keepContent bool) ([]Skill, []DuplicateName, error) {
 	dir = strings.TrimSpace(dir)
 	if dir == "" {
 		return []Skill{}, nil, nil
@@ -213,21 +214,40 @@ func load(dir string, userOwned bool) ([]Skill, []DuplicateName, error) {
 			continue
 		}
 		manifestPath := filepath.Join(dir, entry.Name(), skillFileName)
-		var data []byte
-		var err error
-		if userOwned {
-			data, err = readUserManifest(manifestPath)
-		} else {
-			data, err = readConfinedManifest(confined, rootReal, manifestPath)
-		}
-		if err != nil {
-			continue
-		}
 		absPath := manifestPath
 		if resolved, absErr := filepath.Abs(manifestPath); absErr == nil {
 			absPath = resolved
 		}
-		skill := parseSkill(entry.Name(), absPath, string(data))
+		var skill Skill
+		if keepContent {
+			var data []byte
+			var err error
+			if userOwned {
+				data, err = readUserManifest(manifestPath)
+			} else {
+				data, err = readConfinedManifest(confined, rootReal, manifestPath)
+			}
+			if err != nil {
+				continue
+			}
+			skill = parseSkill(entry.Name(), absPath, string(data))
+		} else {
+			var file *os.File
+			var err error
+			if userOwned {
+				file, err = openUserManifest(manifestPath)
+			} else {
+				file, err = openConfinedManifest(confined, rootReal, manifestPath)
+			}
+			if err != nil {
+				continue
+			}
+			skill, err = parseListedManifest(file, entry.Name(), absPath)
+			file.Close()
+			if err != nil {
+				continue
+			}
+		}
 		if winnerIdx, clash := byName[skill.Name]; clash {
 			duplicates = append(duplicates, DuplicateName{
 				Name:   skill.Name,
@@ -246,8 +266,12 @@ func load(dir string, userOwned bool) ([]Skill, []DuplicateName, error) {
 	return skills, duplicates, nil
 }
 
+func openUserManifest(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_RDONLY|manifestOpenFlags, 0)
+}
+
 func readUserManifest(path string) ([]byte, error) {
-	file, err := os.OpenFile(path, os.O_RDONLY|manifestOpenFlags, 0)
+	file, err := openUserManifest(path)
 	if err != nil {
 		return nil, err
 	}
@@ -255,12 +279,21 @@ func readUserManifest(path string) ([]byte, error) {
 	return readRegularManifest(file)
 }
 
-func readConfinedManifest(root *os.Root, rootReal string, manifestPath string) ([]byte, error) {
+func openConfinedManifest(root *os.Root, rootReal string, manifestPath string) (*os.File, error) {
 	path, ok := manifestPathInRoot(rootReal, manifestPath)
 	if !ok {
 		return nil, errNotRegular
 	}
-	return readConfinedRegularFile(root, path)
+	return root.OpenFile(path, os.O_RDONLY|manifestOpenFlags, 0)
+}
+
+func readConfinedManifest(root *os.Root, rootReal string, manifestPath string) ([]byte, error) {
+	file, err := openConfinedManifest(root, rootReal, manifestPath)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return readRegularManifest(file)
 }
 
 func readConfinedRegularFile(root *os.Root, path string) ([]byte, error) {
@@ -272,15 +305,99 @@ func readConfinedRegularFile(root *os.Root, path string) ([]byte, error) {
 	return readRegularManifest(file)
 }
 
-func readRegularManifest(file *os.File) ([]byte, error) {
+func checkRegularManifest(file *os.File) error {
 	info, err := file.Stat()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, errNotRegular
+		return errNotRegular
+	}
+	return nil
+}
+
+func readRegularManifest(file *os.File) ([]byte, error) {
+	if err := checkRegularManifest(file); err != nil {
+		return nil, err
 	}
 	return io.ReadAll(file)
+}
+
+func parseListedManifest(file *os.File, dirName string, path string) (Skill, error) {
+	if err := checkRegularManifest(file); err != nil {
+		return Skill{}, err
+	}
+	return parseListedSkill(dirName, path, file)
+}
+
+// parseListedSkill extracts only the metadata listing needs (name,
+// description, environments) and never reads the skill body. It mirrors
+// parseSkill's frontmatter rules exactly: the opener must be a lone "---"
+// line, the first later lone "---" line closes the frontmatter, and without
+// a closing delimiter there is no frontmatter at all. Because a closing
+// delimiter can appear arbitrarily late, an unterminated or giant
+// frontmatter is scanned to its end (or EOF) line by line, retaining only
+// the first name/description/environment values; a manifest without the
+// opener is rejected from its first bytes alone.
+func parseListedSkill(dirName string, path string, reader io.Reader) (Skill, error) {
+	skill := Skill{Name: dirName, Path: path}
+	buffered := bufio.NewReaderSize(reader, 4096)
+	prefix, err := buffered.Peek(5)
+	opener := 0
+	switch {
+	case len(prefix) >= 4 && string(prefix[:4]) == "---\n":
+		opener = 4
+	case len(prefix) >= 5 && string(prefix[:5]) == "---\r\n":
+		opener = 5
+	}
+	if opener == 0 {
+		if err != nil && !errors.Is(err, io.EOF) {
+			return Skill{}, err
+		}
+		return skill, nil
+	}
+	if _, err := buffered.Discard(opener); err != nil {
+		return Skill{}, err
+	}
+
+	var name, description, environment string
+	var nameFound, descriptionFound, environmentFound bool
+	scanner := bufio.NewScanner(buffered)
+	// Frontmatter lines may be arbitrarily long; grow as needed instead of
+	// failing on a fixed cap the full parse does not have.
+	scanner.Buffer(make([]byte, 0, 4096), math.MaxInt)
+	for scanner.Scan() {
+		line := scanner.Bytes()
+		trimmed := bytes.TrimSpace(line)
+		if string(trimmed) == "---" {
+			if nameFound && name != "" {
+				skill.Name = name
+			}
+			skill.Description = description
+			if environmentFound {
+				skill.Environments = parseEnvironmentList(environment)
+			}
+			return skill, nil
+		}
+		// The byte pre-filter keeps scanning a giant or unterminated
+		// frontmatter allocation-free per line; possible matches still go
+		// through the exact string helpers the full parse uses.
+		if !nameFound && couldMatchFrontmatterKey(trimmed, "name") {
+			name, nameFound = frontmatterLineValue(string(line), "name")
+		}
+		if !descriptionFound && couldMatchFrontmatterKey(trimmed, "description") {
+			description, descriptionFound = frontmatterLineValue(string(line), "description")
+		}
+		if !environmentFound && len(line) > 0 && line[0] != ' ' && line[0] != '\t' &&
+			couldMatchFrontmatterKey(trimmed, "environment") {
+			environment, environmentFound = frontmatterTopLevelLineValue(string(line), "environment")
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return Skill{}, err
+	}
+	// No closing delimiter: not frontmatter, discard anything extracted.
+	return skill, nil
 }
 
 func parseSkill(dirName string, path string, raw string) Skill {
@@ -341,31 +458,67 @@ func parseEnvironmentList(value string) []string {
 }
 
 func frontmatterTopLevelValue(frontmatter string, key string) string {
-	prefix := strings.ToLower(key) + ":"
 	for line := range strings.SplitSeq(frontmatter, "\n") {
-		if line == "" {
-			continue
-		}
-		if line[0] == ' ' || line[0] == '\t' {
-			continue
-		}
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(strings.ToLower(trimmed), prefix) {
-			value := strings.TrimSpace(trimmed[len(prefix):])
-			return strings.Trim(value, `"'`)
+		if value, ok := frontmatterTopLevelLineValue(line, key); ok {
+			return value
 		}
 	}
 	return ""
 }
 
+func frontmatterTopLevelLineValue(line string, key string) (string, bool) {
+	if line == "" || line[0] == ' ' || line[0] == '\t' {
+		return "", false
+	}
+	return frontmatterLineValue(line, key)
+}
+
 func frontmatterValue(frontmatter string, key string) string {
-	prefix := strings.ToLower(key) + ":"
 	for line := range strings.SplitSeq(frontmatter, "\n") {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(strings.ToLower(trimmed), prefix) {
-			value := strings.TrimSpace(trimmed[len(prefix):])
-			return strings.Trim(value, `"'`)
+		if value, ok := frontmatterLineValue(line, key); ok {
+			return value
 		}
 	}
 	return ""
+}
+
+// couldMatchFrontmatterKey reports whether a trimmed line could match key
+// under frontmatterLineValue's case-insensitive prefix rule. It only rules
+// out lines that provably cannot match: an ASCII first byte that is not the
+// key's initial (lowercasing ASCII cannot change it into the initial), or
+// an all-ASCII line too short to hold "key:". Anything non-ASCII is left
+// for the exact string helper to decide.
+func couldMatchFrontmatterKey(trimmed []byte, key string) bool {
+	if len(trimmed) == 0 {
+		return false
+	}
+	first := trimmed[0]
+	if first >= 0x80 {
+		return true
+	}
+	if 'A' <= first && first <= 'Z' {
+		first += 'a' - 'A'
+	}
+	if first != key[0] {
+		return false
+	}
+	if len(trimmed) < len(key)+1 {
+		for _, c := range trimmed {
+			if c >= 0x80 {
+				return true
+			}
+		}
+		return false
+	}
+	return true
+}
+
+func frontmatterLineValue(line string, key string) (string, bool) {
+	prefix := strings.ToLower(key) + ":"
+	trimmed := strings.TrimSpace(line)
+	if strings.HasPrefix(strings.ToLower(trimmed), prefix) {
+		value := strings.TrimSpace(trimmed[len(prefix):])
+		return strings.Trim(value, `"'`), true
+	}
+	return "", false
 }

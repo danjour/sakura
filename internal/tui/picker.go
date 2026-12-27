@@ -211,7 +211,7 @@ func scorePickerItem(item pickerItem, query string) (int, bool) {
 	case strings.Contains(hay, query):
 		return 80, true
 	default:
-		if gap, ok := fuzzySubsequenceGap(hay, query); ok {
+		if gap, ok := fuzzySubsequenceGap(hay, []rune(query)); ok {
 			return 120 + gap, true
 		}
 		return 0, false

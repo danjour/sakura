@@ -206,19 +206,34 @@ func All() []Descriptor {
 	return copied
 }
 
-func Get(id string) (Descriptor, bool) {
-	normalized := NormalizeID(id)
+// descriptorIndex maps every descriptor ID and normalized alias to its
+// descriptor, built once at init. Get is on the TUI render path (status bar
+// labels resolve the active provider several times per frame), so it must
+// not linear-scan the catalog re-normalizing every alias per lookup.
+// Insertion preserves the previous scan order: the first descriptor whose
+// ID or alias matches wins.
+var descriptorIndex = func() map[string]Descriptor {
+	index := make(map[string]Descriptor, len(descriptors)*2)
 	for _, descriptor := range descriptors {
-		if descriptor.ID == normalized {
-			return cloneDescriptor(descriptor), true
+		if _, exists := index[descriptor.ID]; !exists {
+			index[descriptor.ID] = descriptor
 		}
 		for _, alias := range descriptor.Aliases {
-			if NormalizeID(alias) == normalized {
-				return cloneDescriptor(descriptor), true
+			normalized := NormalizeID(alias)
+			if _, exists := index[normalized]; !exists {
+				index[normalized] = descriptor
 			}
 		}
 	}
-	return Descriptor{}, false
+	return index
+}()
+
+func Get(id string) (Descriptor, bool) {
+	descriptor, ok := descriptorIndex[NormalizeID(id)]
+	if !ok {
+		return Descriptor{}, false
+	}
+	return cloneDescriptor(descriptor), true
 }
 
 func Require(id string) (Descriptor, error) {
@@ -231,6 +246,11 @@ func Require(id string) (Descriptor, error) {
 }
 
 func NormalizeID(id string) string {
+	// Fast path: already-normalized ASCII IDs (the common case on the
+	// render path) need no builder or case folding.
+	if isNormalizedASCIIID(id) {
+		return id
+	}
 	var builder strings.Builder
 	lastDash := false
 	for _, r := range strings.ToLower(strings.TrimSpace(id)) {
@@ -247,6 +267,26 @@ func NormalizeID(id string) string {
 	}
 	return strings.Trim(builder.String(), "-")
 }
+
+func isNormalizedASCIIID(id string) bool {
+	if id == "" || id[0] == '-' || id[len(id)-1] == '-' {
+		return id == ""
+	}
+	lastDash := false
+	for i := 0; i < len(id); i++ {
+		c := id[i]
+		switch {
+		case c >= 'a' && c <= 'z' || c >= '0' && c <= '9':
+			lastDash = false
+		case c == '-' && !lastDash:
+			lastDash = true
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 func recommended(descriptor Descriptor) Descriptor {
 	descriptor.Recommended = true
 	return descriptor

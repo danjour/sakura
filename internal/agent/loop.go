@@ -32,6 +32,7 @@ const droppedToolCallNotice = "Your previous tool call was malformed (it was mis
 const escalationFailedNoticePrefix = "Note: could not switch to the requested model"
 
 func Run(ctx context.Context, prompt string, provider Provider, options Options) (result Result, err error) {
+	claimedPromptParts, hasClaimedPromptParts := options.claimPreparedSystemPrompt()
 	if provider == nil {
 		return Result{}, errors.New("agent provider is required")
 	}
@@ -86,7 +87,10 @@ func Run(ctx context.Context, prompt string, provider Provider, options Options)
 	options.runPermissions = runPermissions
 	defer lifecycle.cleanupPermissions()
 
-	promptParts := buildSystemPromptParts(options)
+	promptParts := claimedPromptParts
+	if !hasClaimedPromptParts {
+		promptParts = buildSystemPromptParts(options)
+	}
 	var providerPermissionRequest func(context.Context, sakuraruntime.PermissionRequest) (sakuraruntime.PermissionDecision, error)
 	if options.OnPermissionRequest != nil {
 		permissionRequest := options.OnPermissionRequest

@@ -17,7 +17,11 @@ func (a *Agent) prepareContinuation(sess *acpSession, userText string, opts *age
 	}
 	prepared := sessions.PreparedExec{Mode: sessions.ModeResume, Session: *meta, Store: store}
 	opts.Continuation, opts.LoadedDeferredTools, _ = sessions.LoadResumeContinuation(prepared, opts.Model, opts.ProviderName, "")
-	if agent.ContinuationFitsContext(userText, *opts) {
+	// Keep the checked options either way: they carry the system prompt
+	// built for sizing, so Run does not rebuild it.
+	checked, fits := agent.CheckContinuationFitsContext(userText, *opts)
+	*opts = checked
+	if fits {
 		return userText, meta.EventCount, true
 	}
 	opts.Continuation = nil

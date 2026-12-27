@@ -734,10 +734,16 @@ func runExec(args []string, stdout io.Writer, stderr io.Writer, deps appDeps) in
 			candidate := agentOptions
 			candidate.Continuation = resumeMessages
 			candidate.LoadedDeferredTools = resumeLoadedTools
-			if agent.ContinuationFitsContext(prompt, candidate) {
+			// Keep the checked options either way: they carry the system
+			// prompt built for sizing, so Run does not rebuild it.
+			checked, fits := agent.CheckContinuationFitsContext(prompt, candidate)
+			agentOptions = checked
+			if fits {
 				agentOptions.Continuation = resumeMessages
 				agentOptions.LoadedDeferredTools = resumeLoadedTools
 			} else {
+				agentOptions.Continuation = nil
+				agentOptions.LoadedDeferredTools = nil
 				agentPrompt = sessions.FormatExecPrompt(prompt, preparedSession)
 				persistContinuation = false
 			}

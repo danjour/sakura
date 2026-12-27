@@ -118,7 +118,12 @@ func TestManagerPersistsAndLoadsTasks(t *testing.T) {
 		t.Fatalf("UpdateStatus returned error: %v", err)
 	}
 
-	reloaded, err := NewManager(root)
+	// Reload with a clock near the fixture dates; the real clock is
+	// past the terminal-task retention window for them.
+	reloaded, err := NewManagerWithOptions(ManagerOptions{
+		RootDir: root,
+		Now:     func() time.Time { return time.Date(2026, 6, 7, 10, 1, 0, 0, time.UTC) },
+	})
 	if err != nil {
 		t.Fatalf("NewManager reload returned error: %v", err)
 	}
@@ -215,7 +220,10 @@ func TestManagerMigratesLegacyOutputPathWhenCanonicalOutputExists(t *testing.T) 
 		t.Fatalf("write legacy metadata: %v", err)
 	}
 
-	manager, err := NewManager(root)
+	manager, err := NewManagerWithOptions(ManagerOptions{
+		RootDir: root,
+		Now:     func() time.Time { return time.Date(2026, 8, 1, 11, 0, 0, 0, time.UTC) },
+	})
 	if err != nil {
 		t.Fatalf("NewManager returned error: %v", err)
 	}
