@@ -25,9 +25,10 @@ import (
 //
 // Sources, in order of preference: explicit /tiktok arguments (local
 // files/folders, or TikTok URLs downloaded once with yt-dlp into a
-// cache), otherwise the playlist folder <config>/sakura/tiktok/.
-// There is deliberately no TikTok scraping and no login/cookies: the
-// "feed" is whatever the user feeds it. No audio in this version.
+// cache); with no arguments, the dedicated TikTok browser profile
+// (see tiktok_browser.go) when it exists and looks signed in,
+// otherwise the playlist folder <config>/sakura/tiktok/. No audio
+// in this version, in either source.
 
 var (
 	tiktokLookPath    = exec.LookPath
@@ -55,6 +56,24 @@ type tiktokState struct {
 	downloadStop []context.CancelFunc
 	ticking      bool
 	tickSeq      int
+
+	// Browser source (see tiktok_browser.go). sourceBrowser picks it
+	// over the playlist; browser is nil while starting or after a
+	// failure that fell back to the playlist.
+	sourceBrowser  bool
+	browser        tiktokBrowserSession
+	browserStart   context.CancelFunc
+	browserStatus  tiktokBrowserStatus
+	statusNotified tiktokBrowserStatus
+	browserPlaying bool // last play state sent to the page
+	browserPlaySet bool
+	loginCmd       *exec.Cmd
+	loginDone      chan struct{}
+}
+
+type tiktokBrowserStartedMsg struct {
+	session tiktokBrowserSession
+	err     error
 }
 
 type tiktokTickMsg struct{ seq int }
@@ -99,7 +118,8 @@ func (m model) tiktokVisible() bool {
 
 func (m model) tiktokPlaying() bool {
 	st := m.tiktokState
-	return m.tiktokVisible() && !st.manualPaused && len(st.playlist) > 0
+	return m.tiktokVisible() && !st.manualPaused &&
+		(st.sourceBrowser || len(st.playlist) > 0)
 }
 
 // tiktokPanelDims returns panel size in terminal cells. Portrait
@@ -137,17 +157,33 @@ func (m model) handleTikTokCommand(args string) (tea.Model, tea.Cmd) {
 	if len(fields) == 1 && (fields[0] == "off" || fields[0] == "stop") {
 		return m.disableTikTok(), nil
 	}
+	if len(fields) == 1 && fields[0] == "login" {
+		return m.handleTikTokLogin(), nil
+	}
 	if len(fields) == 0 && st.enabled {
 		return m.disableTikTok(), nil
 	}
 
-	ffmpegPath, err := tiktokLookPath("ffmpeg")
-	if err != nil {
+	dir, dirErr := tiktokDefaultDir()
+
+	// Browser source: explicit `/tiktok browser`, or plain `/tiktok`
+	// when the dedicated profile exists and looks signed in. The
+	// playlist folder stays as fallback (and `/tiktok local` forces
+	// it), explicit file/URL arguments always mean playlist.
+	forceBrowser := len(fields) == 1 && (fields[0] == "browser" || fields[0] == "feed")
+	forceLocal := len(fields) == 1 && (fields[0] == "local" || fields[0] == "pasta" || fields[0] == "folder")
+	if forceBrowser || (len(fields) == 0 && dirErr == nil &&
+		tiktokBrowserHasSession(tiktokBrowserProfileDir(dir)) && tiktokFindChrome() != "") {
+		return m.enableTikTokBrowser(dir, dirErr, forceBrowser)
+	}
+	if forceLocal {
+		fields = nil
+	}
+
+	if _, err := tiktokLookPath("ffmpeg"); err != nil {
 		return m.appendSystemNotice(i18n.T("tui.tiktok.noFFmpeg")), nil
 	}
-	_ = ffmpegPath
 
-	dir, dirErr := tiktokDefaultDir()
 	var files, urls, bad []string
 	if len(fields) == 0 {
 		if dirErr == nil {
@@ -198,6 +234,9 @@ func (m model) handleTikTokCommand(args string) (tea.Model, tea.Cmd) {
 		return m, batchCommands(cmds...)
 	}
 
+	// Switching to the playlist closes any browser session.
+	m.closeTikTokBrowser()
+	st.sourceBrowser = false
 	if len(files) > 0 {
 		st.playlist = files
 		st.index = 0
@@ -211,11 +250,183 @@ func (m model) handleTikTokCommand(args string) (tea.Model, tea.Cmd) {
 	return m, batchCommands(cmds...)
 }
 
+// handleTikTokLogin opens the dedicated profile in a visible window
+// for a one-time sign-in. Sakura never sees the password; the
+// session persists in the profile for headless playback later.
+func (m model) handleTikTokLogin() model {
+	st := m.tiktok()
+	chromePath := tiktokFindChrome()
+	if chromePath == "" {
+		return m.appendSystemNotice(i18n.T("tui.tiktok.noChrome"))
+	}
+	dir, err := tiktokDefaultDir()
+	if err != nil {
+		return m.appendSystemNotice(i18n.T("tui.tiktok.badPath", err.Error()))
+	}
+	if m.tiktokLoginRunning() {
+		return m.appendSystemNotice(i18n.T("tui.tiktok.loginAlreadyOpen"))
+	}
+	// The profile can only be open in one Chrome at a time.
+	m.closeTikTokBrowser()
+	if st.enabled && st.sourceBrowser {
+		st.enabled = false
+		st.sourceBrowser = false
+	}
+	cmd, err := tiktokStartLogin(chromePath, tiktokBrowserProfileDir(dir))
+	if err != nil {
+		return m.appendSystemNotice(i18n.T("tui.tiktok.browserFailed", err.Error()))
+	}
+	st.loginCmd = cmd
+	st.loginDone = make(chan struct{})
+	done := st.loginDone
+	go func() {
+		_ = cmd.Wait()
+		close(done)
+	}()
+	return m.appendSystemNotice(i18n.T("tui.tiktok.loginOpened"))
+}
+
+func (m model) tiktokLoginRunning() bool {
+	st := m.tiktokState
+	if st == nil || st.loginDone == nil {
+		return false
+	}
+	select {
+	case <-st.loginDone:
+		return false
+	default:
+		return true
+	}
+}
+
+// enableTikTokBrowser turns the mode on with the browser source and
+// kicks off the async Chrome startup. With force=false it is only
+// called when a signed-in profile and Chrome are known to exist.
+func (m model) enableTikTokBrowser(dir string, dirErr error, force bool) (tea.Model, tea.Cmd) {
+	st := m.tiktok()
+	if dirErr != nil {
+		return m.appendSystemNotice(i18n.T("tui.tiktok.badPath", dirErr.Error())), nil
+	}
+	chromePath := tiktokFindChrome()
+	if chromePath == "" {
+		m = m.appendSystemNotice(i18n.T("tui.tiktok.noChrome"))
+		if !force {
+			return m, nil
+		}
+		// Forced but impossible: fall back to the playlist folder.
+		return m.handleTikTokCommand("local")
+	}
+	if m.tiktokLoginRunning() {
+		return m.appendSystemNotice(i18n.T("tui.tiktok.loginCloseFirst")), nil
+	}
+	m.stopTikTokPlayer(false)
+	st.sourceBrowser = true
+	st.enabled = true
+	st.manualPaused = false
+	st.lastFrame = nil
+	st.browserStatus = tiktokBrowserLoading
+	st.statusNotified = tiktokBrowserLoading
+	// Keep the playlist scanned as a fallback if the browser dies.
+	st.playlist = scanTikTokPlaylist(dir)
+	st.index = 0
+	st.offset = 0
+	m = m.appendSystemNotice(i18n.T("tui.tiktok.browserOn"))
+	if st.browser != nil || st.browserStart != nil {
+		return m, nil
+	}
+	return m, m.startTikTokBrowser(chromePath, tiktokBrowserProfileDir(dir))
+}
+
+func (m model) startTikTokBrowser(chromePath, profileDir string) tea.Cmd {
+	st := m.tiktok()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	st.browserStart = cancel
+	return func() tea.Msg {
+		defer cancel()
+		session, err := tiktokStartBrowserSession(ctx, chromePath, profileDir)
+		return tiktokBrowserStartedMsg{session: session, err: err}
+	}
+}
+
+func (m model) handleTikTokBrowserStarted(msg tiktokBrowserStartedMsg) (model, tea.Cmd) {
+	st := m.tiktok()
+	st.browserStart = nil
+	if !st.enabled || !st.sourceBrowser {
+		// Mode was turned off (or source switched) while Chrome was
+		// starting: do not leak the session.
+		if msg.session != nil {
+			msg.session.close()
+		}
+		return m, nil
+	}
+	if msg.err != nil || msg.session == nil {
+		reason := ""
+		if msg.err != nil {
+			reason = msg.err.Error()
+		}
+		return m.tiktokBrowserFailed(reason)
+	}
+	st.browser = msg.session
+	st.browserPlaySet = false
+	m.setTikTokBrowserPlaying(m.tiktokPlaying())
+	return m, nil
+}
+
+// tiktokBrowserFailed falls back to the playlist folder when it has
+// videos, otherwise turns the mode off. Either way it says why.
+func (m model) tiktokBrowserFailed(reason string) (model, tea.Cmd) {
+	st := m.tiktok()
+	m.closeTikTokBrowser()
+	m = m.appendSystemNotice(i18n.T("tui.tiktok.browserFailed", reason))
+	if len(st.playlist) > 0 {
+		st.sourceBrowser = false
+		st.lastFrame = nil
+		return m.appendSystemNotice(i18n.T("tui.tiktok.browserFallback", len(st.playlist))), nil
+	}
+	st.enabled = false
+	st.sourceBrowser = false
+	return m, nil
+}
+
+// setTikTokBrowserPlaying sends play/pause to the page only when
+// the desired state actually changes; syncTikTok runs after every
+// update and must not spam Runtime.evaluate.
+func (m model) setTikTokBrowserPlaying(playing bool) {
+	st := m.tiktokState
+	if st == nil || st.browser == nil {
+		return
+	}
+	if st.browserPlaySet && st.browserPlaying == playing {
+		return
+	}
+	st.browserPlaySet = true
+	st.browserPlaying = playing
+	st.browser.setPlaying(playing)
+}
+
+func (m model) closeTikTokBrowser() {
+	st := m.tiktokState
+	if st == nil {
+		return
+	}
+	if st.browserStart != nil {
+		st.browserStart()
+		st.browserStart = nil
+	}
+	if st.browser != nil {
+		st.browser.close()
+		st.browser = nil
+	}
+	st.browserPlaySet = false
+}
+
 func (m model) disableTikTok() model {
 	st := m.tiktok()
 	st.enabled = false
 	st.manualPaused = false
+	st.sourceBrowser = false
 	m.stopTikTokPlayer(false)
+	m.closeTikTokBrowser()
 	return m.appendSystemNotice(i18n.T("tui.tiktok.off"))
 }
 
@@ -236,8 +447,8 @@ func (m model) stopTikTokPlayer(saveOffset bool) {
 	st.player = nil
 }
 
-// shutdownTikTok is the quit path: no ffmpeg or yt-dlp child outlives
-// the TUI.
+// shutdownTikTok is the quit path: no ffmpeg, yt-dlp or Chrome
+// child outlives the TUI.
 func (m model) shutdownTikTok() {
 	st := m.tiktokState
 	if st == nil {
@@ -245,10 +456,14 @@ func (m model) shutdownTikTok() {
 	}
 	st.enabled = false
 	m.stopTikTokPlayer(false)
+	m.closeTikTokBrowser()
 	for _, cancel := range st.downloadStop {
 		cancel()
 	}
 	st.downloadStop = nil
+	if m.tiktokLoginRunning() && st.loginCmd != nil && st.loginCmd.Process != nil {
+		_ = st.loginCmd.Process.Kill()
+	}
 }
 
 // syncTikTok reconciles playback with the agent state after every
@@ -257,6 +472,16 @@ func (m model) shutdownTikTok() {
 func (m model) syncTikTok() (model, tea.Cmd) {
 	st := m.tiktokState
 	if st == nil || !st.enabled {
+		return m, nil
+	}
+	if st.sourceBrowser {
+		// The browser session stays alive while the mode is on (so
+		// resuming is instant), but the video itself pauses in the
+		// page whenever the panel hides or the user pauses manually.
+		m.setTikTokBrowserPlaying(m.tiktokPlaying())
+		if m.tiktokVisible() {
+			return m, m.tiktokTickCmd()
+		}
 		return m, nil
 	}
 	if !m.tiktokPlaying() {
@@ -282,13 +507,18 @@ func (m model) syncTikTok() (model, tea.Cmd) {
 		}
 		st.player = player
 	}
-	if st.ticking {
-		return m, nil
+	return m, m.tiktokTickCmd()
+}
+
+func (m model) tiktokTickCmd() tea.Cmd {
+	st := m.tiktokState
+	if st == nil || st.ticking {
+		return nil
 	}
 	st.ticking = true
 	st.tickSeq++
 	seq := st.tickSeq
-	return m, tea.Tick(time.Second/tiktokFPS, func(time.Time) tea.Msg {
+	return tea.Tick(time.Second/tiktokFPS, func(time.Time) tea.Msg {
 		return tiktokTickMsg{seq: seq}
 	})
 }
@@ -299,6 +529,9 @@ func (m model) handleTikTokTick(msg tiktokTickMsg) (model, tea.Cmd) {
 		return m, nil
 	}
 	st.ticking = false
+	if st.sourceBrowser {
+		return m.handleTikTokBrowserTick()
+	}
 	if st.player == nil {
 		return m, nil
 	}
@@ -323,6 +556,39 @@ func (m model) handleTikTokTick(msg tiktokTickMsg) (model, tea.Cmd) {
 		return m, nil
 	}
 	return m.tiktokAdvanceAfterFailure()
+}
+
+// handleTikTokBrowserTick pulls the latest screencast frame into
+// the panel and surfaces login-wall/captcha/no-video status once
+// per change, instead of spamming a notice every tick.
+func (m model) handleTikTokBrowserTick() (model, tea.Cmd) {
+	st := m.tiktokState
+	if st.browser == nil {
+		return m, nil // still starting; the started msg will sync
+	}
+	cols, rows := m.tiktokPanelDims()
+	frame, status, err := st.browser.snapshot(cols, rows*2)
+	if err != nil {
+		return m.tiktokBrowserFailed(err.Error())
+	}
+	st.browserStatus = status
+	if frame != nil {
+		st.lastFrame = frame
+		st.frameWidth = cols
+		st.frameHeight = rows * 2
+	}
+	if status != st.statusNotified {
+		st.statusNotified = status
+		switch status {
+		case tiktokBrowserLoginWall:
+			return m.appendSystemNotice(i18n.T("tui.tiktok.loginWall")), nil
+		case tiktokBrowserCaptcha:
+			return m.appendSystemNotice(i18n.T("tui.tiktok.captcha")), nil
+		case tiktokBrowserNoVideo:
+			return m.appendSystemNotice(i18n.T("tui.tiktok.noVideo")), nil
+		}
+	}
+	return m, nil
 }
 
 func (m model) tiktokAdvanceAfterFailure() (model, tea.Cmd) {
@@ -485,6 +751,9 @@ func (m model) handleTikTokKey(msg tea.KeyPressMsg) (model, tea.Cmd, bool) {
 	switch {
 	case keyIs(msg, tea.KeySpace):
 		st.manualPaused = !st.manualPaused
+		if st.sourceBrowser {
+			m.setTikTokBrowserPlaying(m.tiktokPlaying())
+		}
 		return m, nil, true
 	case keyText(msg) == "n":
 		m.tiktokSkip(1)
@@ -498,6 +767,16 @@ func (m model) handleTikTokKey(msg tea.KeyPressMsg) (model, tea.Cmd, bool) {
 
 func (m model) tiktokSkip(delta int) {
 	st := m.tiktok()
+	if st.sourceBrowser {
+		if st.browser != nil {
+			if delta >= 0 {
+				st.browser.next()
+			} else {
+				st.browser.prev()
+			}
+		}
+		return
+	}
 	if len(st.playlist) == 0 {
 		return
 	}
@@ -517,14 +796,16 @@ func (m model) tiktokPanelView(width int) string {
 	cols, rows := m.tiktokPanelDims()
 
 	name := ""
-	if len(st.playlist) > 0 {
+	if st.sourceBrowser {
+		name = i18n.T("tui.tiktok.forYou")
+	} else if len(st.playlist) > 0 {
 		name = filepath.Base(st.playlist[st.index])
 	}
 	title := i18n.T("tui.tiktok.title")
 	if name != "" {
 		title += " · " + name
 	}
-	if len(st.playlist) > 1 {
+	if !st.sourceBrowser && len(st.playlist) > 1 {
 		title += " (" + strconv.Itoa(st.index+1) + "/" + strconv.Itoa(len(st.playlist)) + ")"
 	}
 	if st.manualPaused {

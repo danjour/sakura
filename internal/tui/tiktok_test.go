@@ -14,6 +14,7 @@ import (
 func stubTikTokEnv(t *testing.T, dir string, tools map[string]bool) {
 	t.Helper()
 	oldLookPath, oldDir, oldStart := tiktokLookPath, tiktokDefaultDir, tiktokStartPlayer
+	oldFindChrome := tiktokFindChrome
 	tiktokLookPath = func(name string) (string, error) {
 		if tools[name] {
 			return "/fake/" + name, nil
@@ -21,8 +22,12 @@ func stubTikTokEnv(t *testing.T, dir string, tools map[string]bool) {
 		return "", exec.ErrNotFound
 	}
 	tiktokDefaultDir = func() (string, error) { return dir, nil }
+	// No browser by default: playlist tests must not depend on a
+	// real Chrome being installed on the test machine.
+	tiktokFindChrome = func() string { return "" }
 	t.Cleanup(func() {
 		tiktokLookPath, tiktokDefaultDir, tiktokStartPlayer = oldLookPath, oldDir, oldStart
+		tiktokFindChrome = oldFindChrome
 	})
 }
 

@@ -17,6 +17,17 @@ func init() {
 		"tui.tiktok.paused":               "pausado",
 		"tui.tiktok.loading":              "carregando…",
 		"tui.tiktok.hint":                 "espaço pausa · n/p troca · esc sai",
+		"tui.tiktok.browserOn":            "📱 modo tiktok ligado (navegador, For You) — o painel aparece enquanto eu trabalho e some (pausando o vídeo) quando eu pedir algo ou terminar. espaço pausa · n/p troca · esc sai. Sem áudio.",
+		"tui.tiktok.loginOpened":          "📱 abri uma janela do Chrome só pro TikTok: faça login lá, feche a janela e rode /tiktok. Sua senha fica só no navegador, eu nunca vejo.",
+		"tui.tiktok.loginAlreadyOpen":     "📱 a janela de login do TikTok já está aberta. Faça login lá, feche a janela e rode /tiktok.",
+		"tui.tiktok.loginCloseFirst":      "📱 feche a janela de login do TikTok primeiro (o perfil só abre em um Chrome por vez) e rode /tiktok de novo.",
+		"tui.tiktok.noChrome":             "📱 não achei Chrome/Chromium/Edge/Brave pra abrir o navegador do TikTok. Instale um deles ou use a pasta de vídeos: /tiktok <pasta>.",
+		"tui.tiktok.loginWall":            "📱 o TikTok pediu login no navegador embutido. Rode /tiktok login, entre na sua conta, feche a janela e ligue de novo.",
+		"tui.tiktok.captcha":              "📱 o TikTok mostrou um captcha/verificação e eu não vou tentar burlar. Rode /tiktok login, resolva na janela visível, feche e ligue de novo.",
+		"tui.tiktok.noVideo":              "📱 o feed abriu mas nenhum vídeo carregou. Pode ser login ou verificação: tente /tiktok login. Se persistir, /tiktok local usa a pasta de vídeos.",
+		"tui.tiktok.browserFailed":        "📱 o navegador do TikTok não subiu (%s).",
+		"tui.tiktok.browserFallback":      "📱 caí pra playlist local (%d vídeo(s)) pra não te deixar sem meme.",
+		"tui.tiktok.forYou":               "for you",
 	} {
 		catalogs[PTBR][key] = text
 	}
@@ -36,6 +47,17 @@ func init() {
 		"tui.tiktok.paused":               "paused",
 		"tui.tiktok.loading":              "loading…",
 		"tui.tiktok.hint":                 "space pauses · n/p skips · esc exits",
+		"tui.tiktok.browserOn":            "📱 tiktok mode on (browser, For You) — the panel shows while I work and hides (pausing the video) when I ask you something or finish. space pauses · n/p skips · esc exits. No audio.",
+		"tui.tiktok.loginOpened":          "📱 opened a Chrome window just for TikTok: sign in there, close the window, then run /tiktok. Your password stays in the browser; I never see it.",
+		"tui.tiktok.loginAlreadyOpen":     "📱 the TikTok login window is already open. Sign in there, close it, then run /tiktok.",
+		"tui.tiktok.loginCloseFirst":      "📱 close the TikTok login window first (the profile only opens in one Chrome at a time), then run /tiktok again.",
+		"tui.tiktok.noChrome":             "📱 no Chrome/Chromium/Edge/Brave found for the TikTok browser. Install one or use the video folder: /tiktok <folder>.",
+		"tui.tiktok.loginWall":            "📱 TikTok asked for a login in the embedded browser. Run /tiktok login, sign in, close the window, and turn it on again.",
+		"tui.tiktok.captcha":              "📱 TikTok showed a captcha/verification and I won't try to bypass it. Run /tiktok login, solve it in the visible window, close it, and turn it on again.",
+		"tui.tiktok.noVideo":              "📱 the feed opened but no video loaded. It may be login or verification: try /tiktok login. If it persists, /tiktok local uses the video folder.",
+		"tui.tiktok.browserFailed":        "📱 the TikTok browser failed to start (%s).",
+		"tui.tiktok.browserFallback":      "📱 fell back to the local playlist (%d video(s)) so you don't go memeless.",
+		"tui.tiktok.forYou":               "for you",
 	} {
 		catalogs[EN][key] = text
 	}

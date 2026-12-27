@@ -1534,6 +1534,8 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleTikTokTick(msg)
 	case tiktokDownloadMsg:
 		return m.handleTikTokDownload(msg)
+	case tiktokBrowserStartedMsg:
+		return m.handleTikTokBrowserStarted(msg)
 	case tea.PasteMsg:
 		m = m.disarmClearConfirmation()
 		if m.terminalAttach != nil {

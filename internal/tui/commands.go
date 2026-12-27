@@ -483,7 +483,7 @@ var commandDefinitions = []commandDefinition{
 	},
 	{
 		name:           "/tiktok",
-		usage:          "/tiktok [url|pasta]",
+		usage:          "/tiktok [login]",
 		group:          commandGroupMeta,
 		descriptionKey: i18n.Key("tui.commands.tiktok.description"),
 		kind:           commandTikTok,
