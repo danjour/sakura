@@ -1,9 +1,13 @@
 package tools
 
 import (
+	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+
+	udiff "github.com/aymanbagabas/go-udiff"
 )
 
 func TestBoundedFileDiffRefusesPartialOrBinaryContent(t *testing.T) {
@@ -182,5 +186,252 @@ func TestWriteFileMarksSuppressedObfuscatedSecretAsRedacted(t *testing.T) {
 	})
 	if result.Status != StatusOK || len(result.ChangedFiles) != 1 || len(result.FileDiffs) != 0 || !result.Redacted {
 		t.Fatalf("obfuscated-secret result = status=%s changed=%#v diffs=%#v redacted=%t", result.Status, result.ChangedFiles, result.FileDiffs, result.Redacted)
+	}
+}
+
+func diffPreviewLines(n int) []string {
+	lines := make([]string, n)
+	for i := range lines {
+		lines[i] = fmt.Sprintf("line %05d of ordinary source code with some words", i)
+	}
+	return lines
+}
+
+func joinDiffLines(lines []string, sep string, trailing bool) string {
+	joined := strings.Join(lines, sep)
+	if trailing && len(lines) > 0 {
+		joined += sep
+	}
+	return joined
+}
+
+func editedDiffLines(n int, edits map[int]string) []string {
+	lines := diffPreviewLines(n)
+	for i, text := range edits {
+		lines[i] = text
+	}
+	return lines
+}
+
+// The windowed diff must be byte-identical to the full-file udiff for
+// unambiguous changes in a large file.
+func TestWindowedUnifiedDiffMatchesFullDiff(t *testing.T) {
+	const n = 3000
+	base := diffPreviewLines(n)
+	inserted := append(append(append([]string{}, base[:1500]...),
+		"inserted one", "inserted two", "inserted three"), base[1500:]...)
+	deleted := append(append([]string{}, base[:1500]...), base[1503:]...)
+	replaceAll := diffPreviewLines(n)
+	for i := 0; i < n; i += 500 {
+		replaceAll[i] = fmt.Sprintf("replaced occurrence at %05d", i)
+	}
+	longLines := make([]string, 100)
+	for i := range longLines {
+		longLines[i] = fmt.Sprintf("long %03d %s", i, strings.Repeat("x", 4000))
+	}
+	longEdited := append([]string{}, longLines...)
+	longEdited[50] = "long 050 " + strings.Repeat("y", 4000)
+
+	cases := map[string][2]string{
+		"single edit":       {joinDiffLines(base, "\n", true), joinDiffLines(editedDiffLines(n, map[int]string{1500: "edited line"}), "\n", true)},
+		"multi edit spread": {joinDiffLines(base, "\n", true), joinDiffLines(editedDiffLines(n, map[int]string{10: "edit a", 1500: "edit b", 2990: "edit c"}), "\n", true)},
+		"replace all":       {joinDiffLines(base, "\n", true), joinDiffLines(replaceAll, "\n", true)},
+		"edit first line":   {joinDiffLines(base, "\n", true), joinDiffLines(editedDiffLines(n, map[int]string{0: "edited first"}), "\n", true)},
+		"edit last line":    {joinDiffLines(base, "\n", true), joinDiffLines(editedDiffLines(n, map[int]string{n - 1: "edited last"}), "\n", true)},
+		"insert lines":      {joinDiffLines(base, "\n", true), joinDiffLines(inserted, "\n", true)},
+		"delete lines":      {joinDiffLines(base, "\n", true), joinDiffLines(deleted, "\n", true)},
+		"insert at start":   {joinDiffLines(base, "\n", true), "brand new first line\n" + joinDiffLines(base, "\n", true)},
+		"append at end":     {joinDiffLines(base, "\n", true), joinDiffLines(base, "\n", true) + "brand new last line\n"},
+		"no trailing nl edit": {joinDiffLines(base, "\n", false),
+			joinDiffLines(editedDiffLines(n, map[int]string{1500: "edited line"}), "\n", false)},
+		"no trailing nl last": {joinDiffLines(base, "\n", false),
+			joinDiffLines(editedDiffLines(n, map[int]string{n - 1: "edited last"}), "\n", false)},
+		"add trailing nl":    {joinDiffLines(base, "\n", false), joinDiffLines(base, "\n", true)},
+		"remove trailing nl": {joinDiffLines(base, "\n", true), joinDiffLines(base, "\n", false)},
+		"crlf edit": {joinDiffLines(base, "\r\n", true),
+			joinDiffLines(editedDiffLines(n, map[int]string{1500: "edited line"}), "\r\n", true)},
+		"crlf insert":  {joinDiffLines(base, "\r\n", true), joinDiffLines(inserted, "\r\n", true)},
+		"long lines":   {joinDiffLines(longLines, "\n", true), joinDiffLines(longEdited, "\n", true)},
+		"unicode edit": {joinDiffLines(base, "\n", true), joinDiffLines(editedDiffLines(n, map[int]string{1500: "coração editado ✓"}), "\n", true)},
+		"append no nl": {joinDiffLines(base, "\n", false), joinDiffLines(base, "\n", false) + "\nappended without newline"},
+		"delete last no nl": {joinDiffLines(base, "\n", false),
+			joinDiffLines(base[:n-1], "\n", false)},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			got, ok := windowedUnifiedDiff("file.txt", tc[0], tc[1])
+			if !ok {
+				t.Fatalf("windowed diff fell back for %s", name)
+			}
+			want := udiff.Unified("file.txt", "file.txt", tc[0], tc[1])
+			if got != want {
+				t.Fatalf("windowed diff differs from full diff\nwindowed:\n%s\nfull:\n%s", got, want)
+			}
+			if bounded := boundedUnifiedDiff("file.txt", tc[0], tc[1]); bounded != want && len(want) <= maxToolPreviewBytes {
+				t.Fatalf("bounded diff differs from full diff\nbounded:\n%s\nfull:\n%s", bounded, want)
+			}
+		})
+	}
+}
+
+// For ambiguous alignments (repeated lines, moved blocks) the preview
+// may legitimately choose a different alignment than the full diff,
+// but it must still be a valid diff that transforms old into new.
+func TestBoundedUnifiedDiffAmbiguousAlignmentsStayValid(t *testing.T) {
+	const n = 3000
+	base := diffPreviewLines(n)
+
+	repeated := diffPreviewLines(n)
+	for i := 1400; i < 1450; i++ {
+		repeated[i] = "repeated line"
+	}
+	repeatedDeleted := append(append([]string{}, repeated[:1425]...), repeated[1426:]...)
+
+	blanky := diffPreviewLines(n)
+	for i := 0; i < n; i += 5 {
+		blanky[i] = ""
+	}
+	blankInserted := append(append(append([]string{}, blanky[:1500]...), ""), blanky[1500:]...)
+
+	moved := append(append(append([]string{}, base[:100]...), base[110:2000]...), base[100:110]...)
+	moved = append(moved, base[2000:]...)
+
+	cases := map[string][2]string{
+		"delete repeated line":   {joinDiffLines(repeated, "\n", true), joinDiffLines(repeatedDeleted, "\n", true)},
+		"insert blank line":      {joinDiffLines(blanky, "\n", true), joinDiffLines(blankInserted, "\n", true)},
+		"duplicate neighbor":     {joinDiffLines(base, "\n", true), joinDiffLines(editedDiffLines(n, map[int]string{1500: base[1499]}), "\n", true)},
+		"moved block":            {joinDiffLines(base, "\n", true), joinDiffLines(moved, "\n", true)},
+		"edit repeated run edge": {joinDiffLines(repeated, "\n", true), joinDiffLines(editedDiffLines(n, map[int]string{1400: "repeated line"}), "\n", true)},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			preview := boundedUnifiedDiff("file.txt", tc[0], tc[1])
+			if preview == "" {
+				t.Fatal("expected a preview diff")
+			}
+			if got := applyUnifiedDiffForTest(t, tc[0], preview); got != tc[1] {
+				t.Fatalf("preview does not transform old into new\npreview:\n%s", preview)
+			}
+		})
+	}
+}
+
+// applyUnifiedDiffForTest reconstructs the new content from old plus a
+// unified diff, verifying context and deleted lines against old.
+func applyUnifiedDiffForTest(t *testing.T, old, diff string) string {
+	t.Helper()
+	var oldLines []string
+	if old != "" {
+		oldLines = strings.SplitAfter(old, "\n")
+		if oldLines[len(oldLines)-1] == "" {
+			oldLines = oldLines[:len(oldLines)-1]
+		}
+	}
+	var out []string
+	oldIdx := 0
+	lastOp := byte(0)
+	for _, line := range strings.SplitAfter(diff, "\n") {
+		if line == "" {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(line, "--- "), strings.HasPrefix(line, "+++ "):
+		case strings.HasPrefix(line, "@@ -"):
+			fields := strings.Fields(line)
+			startText, _, _ := strings.Cut(strings.TrimPrefix(fields[1], "-"), ",")
+			start, err := strconv.Atoi(startText)
+			if err != nil {
+				t.Fatalf("bad hunk header %q", line)
+			}
+			if start > 0 {
+				out = append(out, oldLines[oldIdx:start-1]...)
+				oldIdx = start - 1
+			}
+			lastOp = '@'
+		case strings.HasPrefix(line, "\\"):
+			if lastOp == '+' || lastOp == ' ' {
+				out[len(out)-1] = strings.TrimSuffix(out[len(out)-1], "\n")
+			}
+		case line[0] == ' ' || line[0] == '-':
+			content := line[1:]
+			if oldIdx >= len(oldLines) || (content != oldLines[oldIdx] && content != oldLines[oldIdx]+"\n") {
+				t.Fatalf("diff line %q does not match old line %d", line, oldIdx+1)
+			}
+			if line[0] == ' ' {
+				out = append(out, content)
+			}
+			oldIdx++
+			lastOp = line[0]
+		case line[0] == '+':
+			out = append(out, line[1:])
+			lastOp = '+'
+		default:
+			t.Fatalf("unexpected diff line %q", line)
+		}
+	}
+	out = append(out, oldLines[oldIdx:]...)
+	return strings.Join(out, "")
+}
+
+func TestBoundedUnifiedDiffLargeFileSecretScan(t *testing.T) {
+	const n = 3000
+	base := diffPreviewLines(n)
+	secret := "sk-ant-api03-AAAABBBBCCCCDDDDEEEEFFFFGGGG"
+	obfuscated := secret[:20] + "\u200b" + secret[20:]
+
+	// An obfuscated secret in the changed line suppresses the preview,
+	// exactly as the full-diff path does.
+	edited := editedDiffLines(n, map[int]string{1500: "key = " + obfuscated})
+	if got := boundedUnifiedDiff("file.txt", joinDiffLines(base, "\n", true), joinDiffLines(edited, "\n", true)); got != "" {
+		t.Fatalf("obfuscated secret in edited line produced preview: %q", got)
+	}
+	// A control character in the changed line does the same.
+	edited = editedDiffLines(n, map[int]string{1500: "bad\x00line"})
+	if got := boundedUnifiedDiff("file.txt", joinDiffLines(base, "\n", true), joinDiffLines(edited, "\n", true)); got != "" {
+		t.Fatalf("control character in edited line produced preview: %q", got)
+	}
+	// Unsafe text far from the edit is not in the hunk and must not
+	// suppress (or leak into) the preview.
+	far := editedDiffLines(n, map[int]string{10: "key = " + obfuscated, 1500: "edited line"})
+	preview := boundedUnifiedDiff("file.txt", joinDiffLines(editedDiffLines(n, map[int]string{10: "key = " + obfuscated}), "\n", true),
+		joinDiffLines(far, "\n", true))
+	if preview == "" || strings.Contains(preview, obfuscated) || !strings.Contains(preview, "edited line") {
+		t.Fatalf("preview near unrelated unsafe text = %q", preview)
+	}
+}
+
+func TestWindowedUnifiedDiffFallbacks(t *testing.T) {
+	const n = 3000
+	base := joinDiffLines(diffPreviewLines(n), "\n", true)
+	rewrittenLines := make([]string, n)
+	for i := range rewrittenLines {
+		rewrittenLines[i] = fmt.Sprintf("completely different content %05d", i)
+	}
+	rewritten := joinDiffLines(rewrittenLines, "\n", true)
+	if _, ok := windowedUnifiedDiff("file.txt", base, rewritten); ok {
+		t.Fatal("wholesale rewrite should fall back to the full diff")
+	}
+	if got := boundedUnifiedDiff("file.txt", base, rewritten); got != "" {
+		t.Fatalf("wholesale rewrite preview should exceed the bound, got %d bytes", len(got))
+	}
+
+	// A changed line longer than the preview bound suppresses the
+	// preview; a minified single-line file does the same.
+	longOld := joinDiffLines(editedDiffLines(n, map[int]string{1500: strings.Repeat("x", 60*1024)}), "\n", true)
+	longNew := joinDiffLines(editedDiffLines(n, map[int]string{1500: strings.Repeat("y", 60*1024)}), "\n", true)
+	if got := boundedUnifiedDiff("file.txt", longOld, longNew); got != "" {
+		t.Fatalf("oversized changed line produced %d-byte preview", len(got))
+	}
+	minifiedOld := strings.Repeat("a", 200*1024) + "\n"
+	minifiedNew := strings.Repeat("a", 100*1024) + "b" + strings.Repeat("a", 100*1024-1) + "\n"
+	if got := boundedUnifiedDiff("file.txt", minifiedOld, minifiedNew); got != "" {
+		t.Fatalf("minified file produced %d-byte preview", len(got))
+	}
+	// Create/delete of a large file exceeds the bound as before.
+	if got := boundedUnifiedDiff("file.txt", "", base); got != "" {
+		t.Fatalf("large create produced %d-byte preview", len(got))
+	}
+	if got := boundedUnifiedDiff("file.txt", base, ""); got != "" {
+		t.Fatalf("large delete produced %d-byte preview", len(got))
 	}
 }

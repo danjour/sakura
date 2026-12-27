@@ -1,8 +1,11 @@
 package tools
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+
+	udiff "github.com/aymanbagabas/go-udiff"
 )
 
 // Large plain-ASCII file contents are the common case for edit/write diff
@@ -33,6 +36,68 @@ func TestDiffTextRevealsObfuscatedSecretFastPath(t *testing.T) {
 	for text, want := range cases {
 		if got := diffTextRevealsObfuscatedSecret(text); got != want {
 			t.Errorf("diffTextRevealsObfuscatedSecret(%q) = %v, want %v", text, got, want)
+		}
+	}
+}
+
+// largeDiffPreviewFixture builds a ~900KB file of unique lines with the
+// given line indexes replaced, mirroring a small edit in a large file.
+func largeDiffPreviewFixture(replaced ...int) (oldContent, newContent string) {
+	const lines = 16000
+	var old, updated strings.Builder
+	old.Grow(lines * 56)
+	updated.Grow(lines * 56)
+	replace := make(map[int]bool, len(replaced))
+	for _, i := range replaced {
+		replace[i] = true
+	}
+	for i := 0; i < lines; i++ {
+		fmt.Fprintf(&old, "line %05d of ordinary source code with some words 0123456789\n", i)
+		if replace[i] {
+			fmt.Fprintf(&updated, "line %05d EDITED source code with different words abcdefghij\n", i)
+		} else {
+			fmt.Fprintf(&updated, "line %05d of ordinary source code with some words 0123456789\n", i)
+		}
+	}
+	return old.String(), updated.String()
+}
+
+// Editing one line of a large file must not diff (and allocate for) the
+// whole file just to render a small preview hunk.
+func BenchmarkBoundedUnifiedDiffLargeFileSingleEdit(b *testing.B) {
+	oldContent, newContent := largeDiffPreviewFixture(8000)
+	b.ReportAllocs()
+	b.SetBytes(int64(len(oldContent)))
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if boundedUnifiedDiff("large.go", oldContent, newContent) == "" {
+			b.Fatal("expected a preview diff")
+		}
+	}
+}
+
+func BenchmarkBoundedUnifiedDiffLargeFileMultiEdit(b *testing.B) {
+	oldContent, newContent := largeDiffPreviewFixture(100, 8000, 15900)
+	b.ReportAllocs()
+	b.SetBytes(int64(len(oldContent)))
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if boundedUnifiedDiff("large.go", oldContent, newContent) == "" {
+			b.Fatal("expected a preview diff")
+		}
+	}
+}
+
+// Reference: the previous implementation, a full-file udiff, on the
+// single-edit fixture above.
+func BenchmarkFullUnifiedDiffLargeFileSingleEdit(b *testing.B) {
+	oldContent, newContent := largeDiffPreviewFixture(8000)
+	b.ReportAllocs()
+	b.SetBytes(int64(len(oldContent)))
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if udiff.Unified("large.go", "large.go", oldContent, newContent) == "" {
+			b.Fatal("expected a preview diff")
 		}
 	}
 }
