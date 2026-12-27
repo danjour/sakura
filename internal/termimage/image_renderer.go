@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	xdraw "golang.org/x/image/draw"
 
@@ -334,7 +335,17 @@ func cachePNGFrame(cacheDir string, pngBytes []byte) (string, error) {
 	}
 	digest := sha256.Sum256(pngBytes)
 	path := filepath.Join(cacheDir, fmt.Sprintf("%x.png", digest))
-	if _, err := os.Stat(path); err != nil {
+	now := time.Now()
+	if _, err := os.Stat(path); err == nil {
+		if info, err := os.Lstat(path); err == nil && info.Mode().IsRegular() {
+			// Refresh mtime so pruning sees last use, not first
+			// write, and the grace period protects the file this
+			// call is about to hand to the terminal. Best-effort:
+			// a failed touch only makes the file look older to a
+			// future prune.
+			_ = os.Chtimes(path, now, now)
+		}
+	} else {
 		if !os.IsNotExist(err) {
 			return "", fmt.Errorf("inspect cached terminal image frame: %w", err)
 		}
@@ -342,6 +353,9 @@ func cachePNGFrame(cacheDir string, pngBytes []byte) (string, error) {
 			return "", fmt.Errorf("cache terminal image frame: %w", err)
 		}
 	}
+	// Bound the cache's growth. Throttled, best-effort and in the
+	// background; never removes the file this call returns.
+	maybePruneFrameCache(cacheDir, path, now)
 	absolute, err := filepath.Abs(path)
 	if err != nil {
 		return "", fmt.Errorf("resolve cached terminal image frame: %w", err)
