@@ -38,12 +38,39 @@ Encontre o motivo do teste que falhou e corrija o problema.
 
 ## Instalação
 
+### Pacote pronto
+
+Os pacotes para Linux, macOS e Windows ficam nas
+[Releases](https://github.com/danjour/sakura/releases/latest). Como o repositório é privado,
+baixe com o [GitHub CLI](https://cli.github.com) conectado a uma conta com acesso
+(`gh auth login`). Num servidor Linux:
+
+```bash
+gh release download -R danjour/sakura -p '*linux-x64.tar.gz' -O /tmp/sakura.tar.gz --clobber
+sudo mkdir -p /opt/sakura
+sudo tar -xzf /tmp/sakura.tar.gz -C /opt/sakura
+sudo ln -sf /opt/sakura/sakura /usr/local/bin/sakura
+sudo apt install -y git bubblewrap   # o bubblewrap isola os comandos do agente
+sakura doctor
+```
+
+Em servidor ARM, troque `linux-x64` por `linux-arm64`. Para atualizar, rode os quatro primeiros
+comandos de novo. Mantenha os arquivos do pacote juntos: o `sakura-linux-sandbox`, ao lado
+do `sakura`, faz parte do isolamento. O pacote precisa de um Linux com glibc, como Ubuntu,
+Debian ou Fedora; no Alpine ele não roda.
+
+No Windows, baixe com `-p '*windows-x64.zip'`, extraia numa pasta e coloque essa pasta no `PATH`.
+
+### Pelo código
+
 Com o Go instalado (a versão certa é baixada sozinha), na raiz do repositório:
 
 ```bash
 make build                    # gera ./sakura (ou sakura.exe)
 go install ./cmd/sakura       # ou instala direto na pasta de binários do Go
 ```
+
+No Linux, instale também o ajudante do isolamento: `go install ./cmd/sakura-linux-sandbox`.
 
 ## Primeiros passos
 

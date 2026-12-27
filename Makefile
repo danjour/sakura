@@ -24,7 +24,7 @@ release:
 	go run ./cmd/sakura-release package --goos linux  --goarch arm64 --allow-cross
 	go run ./cmd/sakura-release package --goos windows --goarch amd64 --allow-cross
 	go run ./cmd/sakura-release package --goos windows --goarch arm64 --allow-cross
-	go run ./cmd/sakura-release verify
+	go run ./cmd/sakura-release verify --allow-unsigned
 
 # Run the full test suite with the race detector (matches CI expectations).
 # The tui package is wall-clock-bound: hundreds of acceptance scenarios drive

@@ -306,6 +306,8 @@ func parseVerifyArgs(args []string) (release.VerifyOptions, bool, error) {
 				return options, false, fmt.Errorf("%s does not accept a value", flag)
 			}
 			return options, true, nil
+		case "--allow-unsigned":
+			options.AllowUnsigned = true
 		case "--dir":
 			value, next, err := readOptionValue(args, inlineValue, index, flag)
 			if err != nil {
@@ -422,12 +424,13 @@ Flags:
 
 func writeVerifyHelp(w io.Writer) error {
 	_, err := fmt.Fprint(w, `Usage:
-  sakura-release verify [--dir <path>]
+  sakura-release verify [--dir <path>] [--allow-unsigned]
 
 Verifies that every release archive has a matching .sha256 file and digest.
 
 Flags:
-      --dir <path>  Release directory to verify (default: dist/release)
+      --dir <path>      Release directory to verify (default: dist/release)
+      --allow-unsigned  Accept archives without a signature bundle
   -h, --help        Show this help
 `)
 	return err

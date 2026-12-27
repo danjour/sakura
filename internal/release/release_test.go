@@ -151,6 +151,9 @@ func TestVerifyReleaseChecksumsRequiresSignatureBundle(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "missing signature bundle") {
 		t.Fatalf("VerifyReleaseChecksums error = %v, want missing signature bundle", err)
 	}
+	if _, err := VerifyReleaseChecksums(VerifyOptions{ReleaseDir: dir, AllowUnsigned: true}); err != nil {
+		t.Fatalf("AllowUnsigned: %v", err)
+	}
 
 	bundlePath := filepath.Join(dir, SignatureBundleName("sakura-v0.1.0-linux-x64.tar.gz"))
 	if err := os.WriteFile(bundlePath, []byte(`{"mediaType":"application/vnd.dev.sigstore.bundle+json"}`), 0o644); err != nil {
@@ -397,7 +400,7 @@ func TestCreateArchivesWithRootPackageFiles(t *testing.T) {
 			t.Fatalf("createArchive returned error: %v", err)
 		}
 		names := tarArchiveNames(t, archivePath)
-		for _, want := range []string{"sakura", "README.md", "bin/sakura.js", "VERSION"} {
+		for _, want := range []string{"sakura", "README.md", "LICENSE", "VERSION"} {
 			if !names[want] {
 				t.Fatalf("tar archive missing %s: %#v", want, names)
 			}
@@ -411,7 +414,7 @@ func TestCreateArchivesWithRootPackageFiles(t *testing.T) {
 			t.Fatalf("createArchive returned error: %v", err)
 		}
 		names := zipArchiveNames(t, archivePath)
-		for _, want := range []string{"sakura.exe", "README.md", "bin/sakura.js", "VERSION"} {
+		for _, want := range []string{"sakura.exe", "README.md", "LICENSE", "VERSION"} {
 			if !names[want] {
 				t.Fatalf("zip archive missing %s: %#v", want, names)
 			}
@@ -452,12 +455,12 @@ func TestCopyPackageFilesStagesLinuxSandboxHelper(t *testing.T) {
 	helper := filepath.Join(root, "sakura-linux-sandbox")
 	seccomp := filepath.Join(root, "sakura-seccomp")
 	for path, content := range map[string]string{
-		artifact:                                "sakura",
-		helper:                                  "helper",
-		seccomp:                                 "seccomp",
-		filepath.Join(root, "README.md"):        "readme",
-		filepath.Join(root, "package.json"):     `{"version":"0.1.0"}`,
-		filepath.Join(root, "bin", "sakura.js"): "wrapper",
+		artifact:                            "sakura",
+		helper:                              "helper",
+		seccomp:                             "seccomp",
+		filepath.Join(root, "README.md"):    "readme",
+		filepath.Join(root, "package.json"): `{"version":"0.1.0"}`,
+		filepath.Join(root, "LICENSE"):      "license",
 	} {
 		mustWriteFile(t, path, content)
 	}
@@ -482,12 +485,12 @@ func TestCopyPackageFilesStagesWindowsSandboxHelpers(t *testing.T) {
 	runner := filepath.Join(root, "sakura-windows-command-runner.exe")
 	setup := filepath.Join(root, "sakura-windows-sandbox-setup.exe")
 	for path, content := range map[string]string{
-		artifact:                                "sakura",
-		runner:                                  "runner",
-		setup:                                   "setup",
-		filepath.Join(root, "README.md"):        "readme",
-		filepath.Join(root, "package.json"):     `{"version":"0.1.0"}`,
-		filepath.Join(root, "bin", "sakura.js"): "wrapper",
+		artifact:                            "sakura",
+		runner:                              "runner",
+		setup:                               "setup",
+		filepath.Join(root, "README.md"):    "readme",
+		filepath.Join(root, "package.json"): `{"version":"0.1.0"}`,
+		filepath.Join(root, "LICENSE"):      "license",
 	} {
 		mustWriteFile(t, path, content)
 	}
@@ -598,10 +601,10 @@ func packageStagingFixture(t *testing.T, binaryName string) string {
 	t.Helper()
 	dir := t.TempDir()
 	files := map[string]string{
-		binaryName:      "binary",
-		"README.md":     "readme",
-		"bin/sakura.js": "wrapper",
-		"VERSION":       "0.1.0\n",
+		binaryName:  "binary",
+		"README.md": "readme",
+		"LICENSE":   "license",
+		"VERSION":   "0.1.0\n",
 	}
 	for name, content := range files {
 		path := filepath.Join(dir, name)
@@ -786,25 +789,47 @@ func TestCleanPackageOutputsKeepsSiblingArchives(t *testing.T) {
 	}
 }
 
-func TestCopyPackageFilesAddsRealAliasSymlink(t *testing.T) {
+func TestCopyPackageFilesKeepsTheBinary(t *testing.T) {
 	root := t.TempDir()
 	staging := t.TempDir()
 	mustWriteFile(t, filepath.Join(root, "README.md"), "readme")
 	mustWriteFile(t, filepath.Join(root, "package.json"), `{"version":"0.1.0"}`)
-	mustWriteFile(t, filepath.Join(root, "bin", "sakura.js"), "// wrapper")
+	mustWriteFile(t, filepath.Join(root, "LICENSE"), "license")
 	artifact := filepath.Join(root, "sakura")
 	mustWriteFile(t, artifact, "binary")
 
 	if err := copyPackageFiles(root, staging, artifact, filepath.Join(staging, "sakura"), "darwin", "0.1.0", nil); err != nil {
 		t.Fatalf("copyPackageFiles error = %v", err)
 	}
-	aliasPath := filepath.Join(staging, "sakura")
-	target, err := os.Readlink(aliasPath)
-	if err != nil {
-		t.Fatalf("alias symlink missing: %v", err)
+	got, err := os.ReadFile(filepath.Join(staging, "sakura"))
+	if err != nil || string(got) != "binary" {
+		t.Fatalf("staged sakura = %q, %v; want the built binary", got, err)
 	}
-	if target != "sakura" {
-		t.Fatalf("alias target = %q, want relative %q", target, "sakura")
+
+	archivePath := filepath.Join(t.TempDir(), "sakura.tar.gz")
+	if err := createArchive(staging, archivePath, "darwin"); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(archivePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = file.Close() }()
+	gzipReader, err := gzip.NewReader(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for reader := tar.NewReader(gzipReader); ; {
+		header, err := reader.Next()
+		if err != nil {
+			t.Fatalf("sakura not in the archive: %v", err)
+		}
+		if header.Name == "sakura" {
+			if header.Mode&0o111 == 0 {
+				t.Fatalf("sakura is not executable in the archive: %o", header.Mode)
+			}
+			return
+		}
 	}
 }
 
