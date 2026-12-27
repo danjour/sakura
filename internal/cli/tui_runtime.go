@@ -419,6 +419,7 @@ func (b *tuiRuntimeBundle) run() int {
 		PromptHistoryPath:          promptHistoryPath,
 		PromptHistoryErr:           promptHistoryErr,
 		Version:                    version,
+		Commit:                     buildCommit(),
 		Theme:                      b.theme,
 		SavedTheme:                 b.resolved.Preferences.Theme,
 		Language:                   b.resolved.Preferences.Language,

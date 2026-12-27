@@ -48,7 +48,7 @@ func (m model) handlePlanCommand(args string) (model, string) {
 
 func planModeCommandUnavailable(command parsedCommand) bool {
 	switch command.kind {
-	case commandRewind, commandExport, commandSandboxSetup, commandSpec, commandInit:
+	case commandRewind, commandExport, commandSandboxSetup, commandSpec, commandInit, commandUpdate:
 		return true
 	case commandMCP:
 		return strings.TrimSpace(command.text) != ""

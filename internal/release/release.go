@@ -303,8 +303,31 @@ func DefaultBuildOutput(rootDir string, goos string) string {
 	return filepath.Join(rootDir, SakuraArtifactName(goos))
 }
 
-func BuildLdflags(version string) string {
-	return "-s -w -X sakura/internal/cli.version=" + version
+// BuildLdflags stamps the version and, when known, the build commit
+// the update check compares against the remote branch tip.
+func BuildLdflags(version string, commit ...string) string {
+	ldflags := "-s -w -X sakura/internal/cli.version=" + version
+	if len(commit) > 0 && strings.TrimSpace(commit[0]) != "" {
+		ldflags += " -X sakura/internal/cli.commit=" + strings.TrimSpace(commit[0])
+	}
+	return ldflags
+}
+
+// gitHeadCommit returns HEAD when rootDir is a clean git checkout.
+// A dirty tree is not any published commit, so it stamps nothing and
+// the resulting binary stays silent in update checks.
+func gitHeadCommit(ctx context.Context, rootDir string) string {
+	status := exec.CommandContext(ctx, "git", "-C", rootDir, "status", "--porcelain")
+	out, err := status.Output()
+	if err != nil || strings.TrimSpace(string(out)) != "" {
+		return ""
+	}
+	head := exec.CommandContext(ctx, "git", "-C", rootDir, "rev-parse", "HEAD")
+	out, err = head.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }
 
 func ReleasePlatform(goos string) (string, error) {
@@ -663,7 +686,7 @@ func PackageVersion(rootDir string) (string, error) {
 }
 
 func buildSakura(ctx context.Context, rootDir string, output string, version string, goos string, goarch string) error {
-	return buildGoPackage(ctx, rootDir, output, version, goos, goarch, "./cmd/sakura")
+	return buildGoPackage(ctx, rootDir, output, BuildLdflags(version, gitHeadCommit(ctx, rootDir)), goos, goarch, "./cmd/sakura")
 }
 
 func buildLinuxSandboxHelper(ctx context.Context, rootDir string, output string, goos string, goarch string) error {
@@ -709,10 +732,10 @@ func buildReleaseHelper(ctx context.Context, rootDir string, output string, goos
 	}
 }
 
-func buildGoPackage(ctx context.Context, rootDir string, output string, version string, goos string, goarch string, pkg string) error {
-	args := []string{"build", "-trimpath"}
-	if version != "" {
-		args = append(args, "-ldflags", BuildLdflags(version))
+func buildGoPackage(ctx context.Context, rootDir string, output string, ldflags string, goos string, goarch string, pkg string) error {
+	args := []string{"build", "-trimpath", "-buildvcs=false"}
+	if ldflags != "" {
+		args = append(args, "-ldflags", ldflags)
 	}
 	args = append(args, "-o", output, pkg)
 	command := exec.CommandContext(ctx, "go", args...)
@@ -740,7 +763,8 @@ func smokeVersion(ctx context.Context, binaryPath string, version string) error 
 		return fmt.Errorf("smoke release binary: %s", output)
 	}
 	expected := "sakura " + version
-	if output != expected {
+	// --version may append the short build commit: "sakura 0.0.33 (abc1234)".
+	if output != expected && !strings.HasPrefix(output, expected+" (") {
 		return fmt.Errorf("expected %s --version to print %s, got %s", filepath.Base(binaryPath), expected, output)
 	}
 	return nil

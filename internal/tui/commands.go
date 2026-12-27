@@ -69,6 +69,7 @@ const (
 	commandAutoCompact
 	commandGitHub
 	commandTikTok
+	commandUpdate
 )
 
 type commandGroup string
@@ -487,6 +488,13 @@ var commandDefinitions = []commandDefinition{
 		group:          commandGroupMeta,
 		descriptionKey: i18n.Key("tui.commands.tiktok.description"),
 		kind:           commandTikTok,
+	},
+	{
+		name:           "/update",
+		usage:          "/update",
+		group:          commandGroupMeta,
+		descriptionKey: i18n.Key("tui.commands.update.description"),
+		kind:           commandUpdate,
 	},
 	{
 		name:           "/exit",

@@ -8,6 +8,7 @@ This directory contains documentation for using and extending Sakura.
 - [TUI themes](THEMES.md)
 - [TUI telemetry and statusline](TUI_TELEMETRY.md)
 - [TikTok mode](TIKTOK.md)
+- [Update notice](UPDATES.md)
 
 ## Automation And Integrations
 

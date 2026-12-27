@@ -31,6 +31,9 @@ func (m model) detailedTranscriptView() string {
 }
 
 func (m model) detailedTranscriptFooter(width int) string {
+	if banner := m.updateBannerLine(width); banner != "" {
+		return banner
+	}
 	if copyStatus := strings.TrimSpace(m.copyStatus); copyStatus != "" {
 		return rightAlignedLine(sakuraTheme.ink.Render(copyStatus), width)
 	}
