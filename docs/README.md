@@ -7,6 +7,7 @@ This directory contains documentation for using and extending Sakura.
 - [Environment variables](ENVIRONMENT.md)
 - [TUI themes](THEMES.md)
 - [TUI telemetry and statusline](TUI_TELEMETRY.md)
+- [TikTok mode](TIKTOK.md)
 
 ## Automation And Integrations
 

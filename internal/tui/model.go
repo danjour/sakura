@@ -454,6 +454,8 @@ type model struct {
 
 	pendingDocuments []pendingDocument
 
+	tiktokState *tiktokState
+
 	captureRunOptions func(agent.Options)
 	captureRunImages  func([]sakuraruntime.ImageBlock)
 }
@@ -1289,6 +1291,7 @@ func (m model) noBlockingModal() bool {
 }
 
 func (m model) quit() (tea.Model, tea.Cmd) {
+	m.shutdownTikTok()
 	m.stopPRWatcher()
 	m.stopAllBackgroundTerminalSessions()
 	m.shutdownLSPManager()
@@ -1401,7 +1404,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	nm, noticeCmd := nm.ensureTransientNoticeTimer()
 	nm, statuslineCmd := nm.pollStatuslineCommand(msg)
 	nm, statuslineSetupCmd := nm.maybeFinalizeStatuslineSetup(msg)
-	return nm, batchCommands(cmd, mouseCmd, flushCmd, recapActivityCmd, composerCmd, noticeCmd, statuslineCmd, statuslineSetupCmd, nm.attachmentImageFlushCmd(previews))
+	nm, tiktokCmd := nm.syncTikTok()
+	return nm, batchCommands(cmd, mouseCmd, flushCmd, recapActivityCmd, composerCmd, noticeCmd, statuslineCmd, statuslineSetupCmd, tiktokCmd, nm.attachmentImageFlushCmd(previews))
 }
 
 func batchCommands(cmds ...tea.Cmd) tea.Cmd {
@@ -1526,6 +1530,10 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleAttachmentThumbnail(msg)
 	case videoFramesMsg:
 		return m.handleVideoFrames(msg)
+	case tiktokTickMsg:
+		return m.handleTikTokTick(msg)
+	case tiktokDownloadMsg:
+		return m.handleTikTokDownload(msg)
 	case tea.PasteMsg:
 		m = m.disarmClearConfirmation()
 		if m.terminalAttach != nil {
@@ -1697,6 +1705,9 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return next, cmd
 			}
 			m = next
+		}
+		if next, cmd, handled := m.handleTikTokKey(msg); handled {
+			return next, cmd
 		}
 		switch {
 		case m.runDetailsOpen:
@@ -2557,6 +2568,10 @@ func (m model) footerView(width int) string {
 		footer.WriteString(fitStyledLine("  "+sakuraTheme.faint.Render("※ "+recap), width))
 	} else if left, right := m.composerIdleHint(), m.jumpToBottomHint(); left != "" || right != "" {
 		footer.WriteString(fitStyledLine(joinHeaderLine("  "+left, right, width), width))
+	}
+	if panel := m.tiktokPanelView(width); panel != "" {
+		footer.WriteString("\n")
+		footer.WriteString(panel)
 	}
 	footer.WriteString("\n")
 	footer.WriteString(m.composerBox(width))
@@ -4505,6 +4520,8 @@ func (m model) dispatchCommand(command parsedCommand) (tea.Model, tea.Cmd) {
 		return m.dispatchVideoCommand(command)
 	case commandAddDir:
 		return m.dispatchAddDirCommand(command)
+	case commandTikTok:
+		return m.dispatchTikTokCommand(command)
 	case commandUnknown:
 		return m.dispatchUnknownCommand(command)
 	case commandBash:
