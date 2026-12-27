@@ -19,6 +19,7 @@ import (
 	"sakura/internal/sessions"
 	"sakura/internal/skills"
 	"sakura/internal/tools"
+	"sakura/internal/updatecheck"
 	"sakura/internal/usage"
 )
 
@@ -31,6 +32,9 @@ type Options struct {
 	PromptHistoryPath           string
 	PromptHistoryErr            error
 	Version                     string
+	Commit                      string
+	UpdateCheck                 func(context.Context, bool) (updatecheck.Result, bool)
+	UpdateGitRunner             updatecheck.Runner
 	UserConfigPath              string
 	DoctorUserConfigPath        string
 	ProjectConfigPath           string

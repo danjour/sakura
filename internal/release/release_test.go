@@ -271,6 +271,13 @@ func TestBuildHelpersMatchScriptContracts(t *testing.T) {
 	if got := BuildLdflags(version); !strings.Contains(got, "-X sakura/internal/cli.version=0.1.0") {
 		t.Fatalf("BuildLdflags = %q", got)
 	}
+	commit := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if got := BuildLdflags(version, commit); !strings.Contains(got, "-X sakura/internal/cli.commit="+commit) {
+		t.Fatalf("BuildLdflags with commit = %q", got)
+	}
+	if got := BuildLdflags(version, ""); strings.Contains(got, "cli.commit") {
+		t.Fatalf("BuildLdflags with empty commit = %q", got)
+	}
 }
 
 func TestSmokeRejectsMissingDefaultArtifact(t *testing.T) {

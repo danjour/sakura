@@ -451,12 +451,12 @@ func runWithDeps(args []string, stdout io.Writer, stderr io.Writer, deps appDeps
 			}
 		}
 		if !stdoutIsTerminal(stdout) {
-			if _, err := fmt.Fprintf(stdout, "sakura %s\n", version); err != nil {
+			if _, err := fmt.Fprintf(stdout, "sakura %s\n", versionLabel()); err != nil {
 				return 1
 			}
 			return 0
 		}
-		if _, err := fmt.Fprintf(stdout, "%s %s\n", tui.Wordmark(), version); err != nil {
+		if _, err := fmt.Fprintf(stdout, "%s %s\n", tui.Wordmark(), versionLabel()); err != nil {
 			return 1
 		}
 		return 0

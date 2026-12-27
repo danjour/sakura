@@ -41,6 +41,7 @@ import (
 	"sakura/internal/streamjson"
 	"sakura/internal/termimage"
 	"sakura/internal/tools"
+	"sakura/internal/updatecheck"
 	"sakura/internal/usage"
 	"sakura/internal/usercommands"
 	"sakura/internal/yieldnow"
@@ -72,6 +73,11 @@ type model struct {
 	ctx                             context.Context
 	cwd                             string
 	appVersion                      string
+	appCommit                       string
+	updateNotice                    *updatecheck.Result
+	updateCheck                     func(context.Context, bool) (updatecheck.Result, bool)
+	updateRunner                    updatecheck.Runner
+	updateInFlight                  bool
 	userCommands                    []usercommands.Command
 	loadSkills                      func() []skills.Skill
 	userConfigPath                  string
@@ -1000,6 +1006,9 @@ func newModel(ctx context.Context, options Options) model {
 		ctx:                         ctx,
 		cwd:                         cwd,
 		appVersion:                  strings.TrimSpace(options.Version),
+		appCommit:                   strings.TrimSpace(options.Commit),
+		updateCheck:                 options.UpdateCheck,
+		updateRunner:                options.UpdateGitRunner,
 		swarmDoneAt:                 map[string]time.Time{},
 		userCommands:                loadedUserCommands,
 		loadSkills:                  options.LoadSkills,
@@ -1242,6 +1251,9 @@ func (m model) Init() tea.Cmd {
 	cmds = append(cmds, tea.RequestBackgroundColor)
 	if strings.TrimSpace(m.cwd) != "" {
 		cmds = append(cmds, gitSweepCmd(m.ctx, m.cwd, true))
+	}
+	if cmd := m.updateCheckCmd(); cmd != nil {
+		cmds = append(cmds, cmd)
 	}
 	if _, ok := m.activeProviderDescriptor(); ok {
 		if cmd := m.modelPickerProfileDiscoveryCmd(m.providerProfile, m.activeProfileKey()); cmd != nil {
@@ -2343,6 +2355,10 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handlePRState(msg)
 	case gitSweepMsg:
 		return m.handleGitSweepMsg(msg), nil
+	case updateCheckMsg:
+		return m.handleUpdateCheckMsg(msg), nil
+	case updateCommandMsg:
+		return m.handleUpdateCommandMsg(msg), nil
 	case prWatcherStartedMsg:
 		return m.handlePRWatcherStarted(msg)
 	case bashResultMsg:
@@ -2526,27 +2542,46 @@ func (m model) pinnedTitleBar(width int) string {
 func (m model) footerView(width int) string {
 	var footer strings.Builder
 	if m.terminalAttach != nil {
+		if banner := m.updateBannerLine(width); banner != "" {
+			return banner + "\n" + m.statusLine(width)
+		}
 		return m.statusLine(width)
 	}
 	if m.renamePrompt != nil {
 		footer.WriteString(m.sessionRenamePromptView(width))
 		footer.WriteString("\n")
+		if banner := m.updateBannerLine(width); banner != "" {
+			footer.WriteString(banner)
+			footer.WriteString("\n")
+		}
 		footer.WriteString(m.statusLine(width))
 		return footer.String()
 	}
 	if m.accountNamePrompt != nil {
 		footer.WriteString(m.accountNamePromptView(width))
 		footer.WriteString("\n")
+		if banner := m.updateBannerLine(width); banner != "" {
+			footer.WriteString(banner)
+			footer.WriteString("\n")
+		}
 		footer.WriteString(m.statusLine(width))
 		return footer.String()
 	}
 	if m.pendingAskUser != nil {
 		footer.WriteString(renderAskUserQuestionnaire(*m.pendingAskUser, m.input.Value(), width))
 		footer.WriteString("\n")
+		if banner := m.updateBannerLine(width); banner != "" {
+			footer.WriteString(banner)
+			footer.WriteString("\n")
+		}
 		footer.WriteString(m.statusLine(width))
 		return footer.String()
 	}
 	if m.pendingPermission != nil {
+		if banner := m.updateBannerLine(width); banner != "" {
+			footer.WriteString(banner)
+			footer.WriteString("\n")
+		}
 		footer.WriteString(m.statusLine(width))
 		return footer.String()
 	}
@@ -2570,6 +2605,12 @@ func (m model) footerView(width int) string {
 		footer.WriteString(fitStyledLine("  "+sakuraTheme.faint.Render("※ "+recap), width))
 	} else if left, right := m.composerIdleHint(), m.jumpToBottomHint(); left != "" || right != "" {
 		footer.WriteString(fitStyledLine(joinHeaderLine("  "+left, right, width), width))
+	}
+	if banner := m.updateBannerLine(width); banner != "" {
+		if footer.Len() > 0 {
+			footer.WriteString("\n")
+		}
+		footer.WriteString(banner)
 	}
 	if panel := m.tiktokPanelView(width); panel != "" {
 		footer.WriteString("\n")
@@ -4524,6 +4565,8 @@ func (m model) dispatchCommand(command parsedCommand) (tea.Model, tea.Cmd) {
 		return m.dispatchAddDirCommand(command)
 	case commandTikTok:
 		return m.dispatchTikTokCommand(command)
+	case commandUpdate:
+		return m.dispatchUpdateCommand(command)
 	case commandUnknown:
 		return m.dispatchUnknownCommand(command)
 	case commandBash:
