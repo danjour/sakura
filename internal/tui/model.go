@@ -240,6 +240,7 @@ type model struct {
 	composerBlinkIdleTicks          int
 	composerBlinkTicking            bool
 	petalFrame                      int
+	petalSeq                        int
 	composerPastePreviews           []composerPastePreview
 	composerSelection               composerSelectionState
 	dictation                       dictationController
@@ -1243,7 +1244,7 @@ func (m model) Init() tea.Cmd {
 	cmds := []tea.Cmd{textinput.Blink, composerBlinkCmd(m.composerBlinkSeq)}
 	cmds = append(cmds, tea.RequestWindowSize)
 	if !m.reducedMotion && m.transcriptEmpty() {
-		cmds = append(cmds, petalCmd())
+		cmds = append(cmds, petalCmd(m.petalSeq))
 	}
 	if m.statuslineCommandActive() {
 		cmds = append(cmds, statuslineInitCmd(m.statuslineTickGen))
@@ -1462,7 +1463,7 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case peerRuntimeErrorMsg:
 		return m.handlePeerRuntimeError(msg)
 	case petalMsg:
-		return m.handlePetals()
+		return m.handlePetals(msg)
 	case composerBlinkMsg:
 		return m.handleComposerBlink(msg)
 	case tea.BackgroundColorMsg:
@@ -2249,7 +2250,7 @@ func (m model) updateModel(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.notifier != nil {
 			m.notifier.SetFocused(true)
 		}
-		return m, nil
+		return m.startPetals()
 	case tea.BlurMsg:
 		m.terminalFocused = false
 		m.composerCursorVisible = false
