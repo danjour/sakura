@@ -303,31 +303,7 @@ func prepareWindowsEdgeBrowserEnv(resolvedEnv []string) []string {
 }
 
 func windowsHasAgentBrowserChrome(resolvedEnv []string) bool {
-	if userProfile := strings.TrimSpace(effectiveEnvValue(resolvedEnv, "USERPROFILE")); userProfile != "" {
-		browsersDir := joinWindowsPath(userProfile, ".agent-browser", "browsers")
-		if entries, err := browserReadDirNames(browsersDir); err == nil {
-			for _, entry := range entries {
-				if entry != "" && browserFileExists(joinWindowsPath(browsersDir, entry, "chrome-win64", "chrome.exe")) {
-					return true
-				}
-			}
-		}
-	}
-	envDirs, fallbackDirs := windowsProgramFilesRoots(resolvedEnv, false)
-	var candidates []string
-	for _, dir := range envDirs {
-		candidates = append(candidates, joinWindowsPath(dir, "Google", "Chrome", "Application", "chrome.exe"))
-	}
-	if localAppData := strings.TrimSpace(effectiveEnvValue(resolvedEnv, "LOCALAPPDATA")); localAppData != "" {
-		candidates = append(candidates,
-			joinWindowsPath(localAppData, "Google", "Chrome", "Application", "chrome.exe"),
-			joinWindowsPath(localAppData, "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
-		)
-	}
-	for _, dir := range fallbackDirs {
-		candidates = append(candidates, joinWindowsPath(dir, "Google", "Chrome", "Application", "chrome.exe"))
-	}
-	for _, p := range candidates {
+	for _, p := range windowsChromeCandidates(resolvedEnv) {
 		if browserFileExists(p) {
 			return true
 		}
