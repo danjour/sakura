@@ -78,6 +78,9 @@ type ImageDraw struct {
 	Columns      int
 	Rows         int
 	HeightPixels int
+	// Opaque images fill their whole area, so a new frame in the same place
+	// is painted over the old one instead of erasing first, which flickers.
+	Opaque bool
 }
 
 type imageDrawKey struct {
@@ -92,6 +95,16 @@ type imageDrawKey struct {
 	columns   int
 	rows      int
 	height    int
+	opaque    bool
+}
+
+// replaces reports whether drawing next hides every pixel of k.
+func (k imageDrawKey) replaces(next *imageDrawKey) bool {
+	if next == nil || !k.opaque {
+		return false
+	}
+	k.animation, k.frame = next.animation, next.frame
+	return k == *next
 }
 
 type ImageRenderer struct {
@@ -159,15 +172,16 @@ func (r *ImageRenderer) RenderFrame(eraseWriter, writer io.Writer) error {
 	if r.desired != nil && r.desired.Animation != nil {
 		var frameKey frameCacheKey
 		var err error
-		pngBytes, frameKey, err = r.desired.Animation.framePNG(r.desired.State, r.desired.Phase)
-		if err != nil {
+		if r.support.Protocol == ImageProtocolSixel {
+			_, frameKey = r.desired.Animation.frame(r.desired.State, r.desired.Phase)
+		} else if pngBytes, frameKey, err = r.desired.Animation.framePNG(r.desired.State, r.desired.Phase); err != nil {
 			return err
 		}
 		desiredKey = &imageDrawKey{
 			protocol: r.support.Protocol, id: r.desired.ID, animation: r.desired.Animation, frame: frameKey,
 			x: r.desired.X, y: r.desired.Y, offsetX: r.desired.OffsetX, offsetY: r.desired.OffsetY,
 			columns: r.desired.Columns, rows: r.desired.Rows,
-			height: r.desired.HeightPixels,
+			height: r.desired.HeightPixels, opaque: r.desired.Opaque,
 		}
 	}
 	if imageKeysEqual(r.last, desiredKey) {
@@ -181,7 +195,7 @@ func (r *ImageRenderer) RenderFrame(eraseWriter, writer io.Writer) error {
 		r.last = &copyKey
 		return nil
 	}
-	if r.last != nil {
+	if r.last != nil && !r.last.replaces(desiredKey) {
 		clearWriter := writer
 		if r.last.protocol == ImageProtocolSixel {
 			clearWriter = eraseWriter
@@ -401,6 +415,9 @@ func renderSixel(frame image.Image, heightPixels int) ([]byte, error) {
 		heightPixels = 75
 	}
 	bounds := frame.Bounds()
+	if bounds.Dy() == heightPixels {
+		return encodeSixel(frame)
+	}
 	widthPixels := max(1, bounds.Dx()*heightPixels/bounds.Dy())
 	scaled := image.NewNRGBA(image.Rect(0, 0, widthPixels, heightPixels))
 	xdraw.CatmullRom.Scale(scaled, scaled.Bounds(), frame, bounds, xdraw.Over, nil)

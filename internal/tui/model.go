@@ -198,6 +198,8 @@ type model struct {
 	detectedLanguage                i18n.Lang
 	attachmentRenderers             []*termimage.ImageRenderer
 	mediaRenderers                  []*termimage.ImageRenderer
+	tiktokRenderer                  *termimage.ImageRenderer
+	tiktokSideRenderer              *termimage.ImageRenderer
 	keyBindings                     keyBindings
 	themeMode                       themeMode
 	hasDarkBg                       bool
@@ -2411,6 +2413,9 @@ func (m model) View() tea.View {
 	for index, renderer := range m.attachmentRenderers {
 		renderer.Set(m.attachmentImageDraw(index))
 	}
+	tiktokDraw, tiktokSideDraw := m.tiktokImageDraws()
+	m.tiktokRenderer.Set(tiktokDraw)
+	m.tiktokSideRenderer.Set(tiktokSideDraw)
 
 	view := tea.NewView(content)
 	view.AltScreen = m.altScreen

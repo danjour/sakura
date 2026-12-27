@@ -5,8 +5,8 @@ func init() {
 		"tui.commands.tiktok.description": "Vídeos enquanto trabalho.",
 		"tui.tiktok.on":                   "📱 modo tiktok ligado (%d vídeo(s)) — o painel aparece enquanto eu trabalho e some quando eu pedir algo ou terminar. espaço pausa · n/p troca · esc sai. Sem áudio, é só pra olhar mesmo.",
 		"tui.tiktok.off":                  "📱 modo tiktok desligado. De volta ao trabalho sério (mentira, nunca foi sério).",
-		"tui.tiktok.empty":                "📱 modo tiktok sem vídeos é só um terminal triste. Jogue arquivos de vídeo em %s ou rode /tiktok <url-do-tiktok> (precisa do yt-dlp no PATH pra baixar).",
-		"tui.tiktok.noFFmpeg":             "📱 sem ffmpeg no PATH eu não consigo decodificar vídeo nenhum. Instale o ffmpeg e tente de novo.",
+		"tui.tiktok.empty":                "📱 modo tiktok sem vídeos é só um terminal triste. Conecte sua conta com /tiktok login, jogue arquivos de vídeo em %s ou rode /tiktok <url-do-tiktok> (precisa do yt-dlp no PATH pra baixar).",
+		"tui.tiktok.noFFmpeg":             "📱 sem ffmpeg eu não consigo decodificar vídeo nenhum. %s. Depois rode /tiktok de novo.",
 		"tui.tiktok.noYtDlp":              "📱 pra baixar de URL eu uso o yt-dlp, que não está no PATH. Instale o yt-dlp ou passe arquivos/pasta locais: /tiktok <pasta>.",
 		"tui.tiktok.downloading":          "📱 baixando %s com yt-dlp…",
 		"tui.tiktok.downloaded":           "📱 baixado e na playlist: %s",
@@ -28,6 +28,10 @@ func init() {
 		"tui.tiktok.browserFailed":        "📱 o navegador do TikTok não subiu (%s).",
 		"tui.tiktok.browserFallback":      "📱 caí pra playlist local (%d vídeo(s)) pra não te deixar sem meme.",
 		"tui.tiktok.forYou":               "for you",
+		"tui.tiktok.subwayOn":             "🏄 subway surfers ao lado do vídeo. /tiktok subway esconde.",
+		"tui.tiktok.subwayOff":            "🏄 subway surfers escondido. /tiktok subway traz de volta.",
+		"tui.tiktok.subwayDownloading":    "🏄 baixando o gameplay do subway surfers (só na primeira vez)…",
+		"tui.tiktok.subwayNoYtDlp":        "🏄 pra baixar o gameplay eu uso o yt-dlp, que não está no PATH. Instale o yt-dlp ou coloque um vídeo em %s.",
 	} {
 		catalogs[PTBR][key] = text
 	}
@@ -35,8 +39,8 @@ func init() {
 		"tui.commands.tiktok.description": "Videos while I work.",
 		"tui.tiktok.on":                   "📱 tiktok mode on (%d video(s)) — the panel shows while I work and hides when I ask you something or finish. space pauses · n/p skips · esc exits. No audio, eyes only.",
 		"tui.tiktok.off":                  "📱 tiktok mode off. Back to serious work (lie, it never was).",
-		"tui.tiktok.empty":                "📱 tiktok mode with no videos is just a sad terminal. Drop video files in %s or run /tiktok <tiktok-url> (needs yt-dlp on PATH to download).",
-		"tui.tiktok.noFFmpeg":             "📱 without ffmpeg on PATH I can't decode any video. Install ffmpeg and try again.",
+		"tui.tiktok.empty":                "📱 tiktok mode with no videos is just a sad terminal. Connect your account with /tiktok login, drop video files in %s or run /tiktok <tiktok-url> (needs yt-dlp on PATH to download).",
+		"tui.tiktok.noFFmpeg":             "📱 without ffmpeg I can't decode any video. %s. Then run /tiktok again.",
 		"tui.tiktok.noYtDlp":              "📱 URL downloads use yt-dlp, which is not on PATH. Install yt-dlp or pass local files/a folder: /tiktok <folder>.",
 		"tui.tiktok.downloading":          "📱 downloading %s with yt-dlp…",
 		"tui.tiktok.downloaded":           "📱 downloaded and queued: %s",
@@ -58,6 +62,10 @@ func init() {
 		"tui.tiktok.browserFailed":        "📱 the TikTok browser failed to start (%s).",
 		"tui.tiktok.browserFallback":      "📱 fell back to the local playlist (%d video(s)) so you don't go memeless.",
 		"tui.tiktok.forYou":               "for you",
+		"tui.tiktok.subwayOn":             "🏄 subway surfers next to the video. /tiktok subway hides it.",
+		"tui.tiktok.subwayOff":            "🏄 subway surfers hidden. /tiktok subway brings it back.",
+		"tui.tiktok.subwayDownloading":    "🏄 downloading the subway surfers gameplay (first time only)…",
+		"tui.tiktok.subwayNoYtDlp":        "🏄 downloading the gameplay uses yt-dlp, which is not on PATH. Install yt-dlp or put a video in %s.",
 	} {
 		catalogs[EN][key] = text
 	}

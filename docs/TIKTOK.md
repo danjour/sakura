@@ -11,12 +11,17 @@ where it stopped.
 
 ```
 /tiktok                              toggle on/off (browser feed if
-                                     signed in, else playlist folder)
+                                     signed in, else playlist folder;
+                                     opens the sign-in window when
+                                     there is neither)
 /tiktok login                        one-time sign-in window
 /tiktok browser                      force the browser For You feed
 /tiktok local                        force the playlist folder
 /tiktok <url> [<url>...]             download with yt-dlp, then play
 /tiktok <file|folder> [...]          play local videos
+/tiktok subway                       show/hide Subway Surfers gameplay
+                                     beside the video
+/tiktok subway <url|file|folder>     use another side video
 /tiktok off                          turn off
 ```
 
@@ -76,20 +81,31 @@ Honest limitations:
    it in the folder instead.
 3. **Local paths** — files or folders (scanned recursively).
 
+## Side video: Subway Surfers
+
+`/tiktok subway` plays gameplay next to the main video, muted and in a
+loop. The first time, it downloads a "No Copyright" clip from the official
+Subway Surfers channel, with yt-dlp, into
+`<config>/sakura/tiktok/subway/`. Any video in that folder works, and
+while there is one it shows up whenever `/tiktok` is on. It needs ffmpeg,
+even beside the browser feed, and hides when the terminal is too narrow
+for two videos.
+
 ## Requirements and limitations
 
 - **Chrome, Chromium, Brave or Edge** for browser mode (found on
   `PATH` or in the usual install locations; `AGENT_BROWSER_EXECUTABLE_PATH`
   overrides discovery).
-- **ffmpeg** on `PATH` for playlist mode decoding. Browser mode does
-  not need it.
+- **ffmpeg** for playlist mode decoding: on `PATH`, or installed with
+  `sakura ffmpeg download`. Browser mode does not need it.
 - **yt-dlp** on `PATH` is only needed for URL downloads.
 - **No audio** in either mode. Eyes only.
-- Rendering is half-block truecolor ANSI (`▀` with fg/bg colors) at
-  12 fps, center-cropped to portrait 9:16. That works in Windows
-  Terminal, kitty, WezTerm, iTerm2 and plain xterm — no kitty/sixel
-  graphics protocol needed. With `NO_COLOR`, frames render as
-  luminance shades.
+- Windows Terminal, kitty, WezTerm and Ghostty show the video in real
+  pixels (Sixel or Kitty graphics). Everywhere else, and in tmux or
+  Zellij, it is drawn with half-block truecolor characters (`▀`), which
+  is much coarser. With `NO_COLOR`, frames render as luminance shades.
+- Video runs at 12 fps, center-cropped to portrait 9:16. Browser mode
+  shows only the video, cut out of the TikTok page.
 - Pausing playlist mode kills the ffmpeg child and resumes with
   `-ss <offset>`. Exiting the mode or quitting Sakura kills every
   child (ffmpeg, yt-dlp, Chrome, login window) — nothing leaks.

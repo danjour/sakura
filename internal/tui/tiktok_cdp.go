@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	xdraw "golang.org/x/image/draw"
 )
 
 // This file is the Chrome DevTools Protocol (CDP) client behind the
@@ -295,10 +296,10 @@ func (c *cdpClient) startScreencast(ctx context.Context, maxWidth, maxHeight int
 	}
 	if _, err := c.call(ctx, "Page.startScreencast", map[string]any{
 		"format":        "jpeg",
-		"quality":       60,
+		"quality":       80,
 		"maxWidth":      maxWidth,
 		"maxHeight":     maxHeight,
-		"everyNthFrame": 1,
+		"everyNthFrame": 2,
 	}); err != nil {
 		clearHandler()
 		return err
@@ -428,9 +429,9 @@ const maxTikTokFramePixels = 1 << 24
 // tiktokFrameToRGB converts img to a width x height RGB24 frame
 // (row-major, 3 bytes per pixel — the format renderTikTokFrame
 // consumes), scaling to fill and center-cropping the overflow the way
-// the ffmpeg path's scale+crop filter does. Nearest-neighbor sampling
-// is plenty at panel size. Returns nil for a nil/empty image or
-// invalid dimensions.
+// the ffmpeg path's scale+crop filter does. Every source pixel counts
+// when shrinking: picking single pixels turns video into confetti.
+// Returns nil for a nil/empty image or invalid dimensions.
 func tiktokFrameToRGB(img image.Image, width, height int) []byte {
 	if img == nil || width <= 0 || height <= 0 ||
 		int64(width)*int64(height) > maxTikTokFramePixels {
@@ -445,32 +446,58 @@ func tiktokFrameToRGB(img image.Image, width, height int) []byte {
 	// Largest centered source rectangle with the target aspect ratio.
 	cropW, cropH := srcW, srcH
 	if int64(srcW)*int64(height) > int64(srcH)*int64(width) {
-		cropW = srcH * width / height // source too wide: crop columns
+		cropW = max(1, srcH*width/height) // source too wide: crop columns
 	} else {
-		cropH = srcW * height / width // source too tall: crop rows
+		cropH = max(1, srcW*height/width) // source too tall: crop rows
 	}
-	if cropW < 1 {
-		cropW = 1
-	}
-	if cropH < 1 {
-		cropH = 1
-	}
-	x0 := bounds.Min.X + (srcW-cropW)/2
-	y0 := bounds.Min.Y + (srcH-cropH)/2
+	origin := bounds.Min.Add(image.Pt((srcW-cropW)/2, (srcH-cropH)/2))
+	crop := image.Rectangle{Min: origin, Max: origin.Add(image.Pt(cropW, cropH))}
 
-	frame := make([]byte, width*height*3)
-	for y := 0; y < height; y++ {
-		// Center-sample each destination pixel in the crop rect.
-		sy := y0 + (2*y+1)*cropH/(2*height)
-		row := frame[y*width*3:]
-		for x := 0; x < width; x++ {
-			sx := x0 + (2*x+1)*cropW/(2*width)
-			r, g, b, _ := img.At(sx, sy).RGBA()
-			i := x * 3
-			row[i] = byte(r >> 8)
-			row[i+1] = byte(g >> 8)
-			row[i+2] = byte(b >> 8)
-		}
+	scaled := image.NewRGBA(image.Rect(0, 0, width, height))
+	xdraw.BiLinear.Scale(scaled, scaled.Bounds(), img, crop, xdraw.Src, nil)
+	frame := make([]byte, 0, width*height*3)
+	for i := 0; i < len(scaled.Pix); i += 4 {
+		frame = append(frame, scaled.Pix[i], scaled.Pix[i+1], scaled.Pix[i+2])
 	}
 	return frame
+}
+
+// tiktokRect is an area of the page as fractions of the viewport, so it
+// maps onto a screencast frame of any size.
+type tiktokRect struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	W float64 `json:"w"`
+	H float64 `json:"h"`
+}
+
+// onScreen clips the rect to the viewport. It is not ok while less than
+// 60% is visible: the feed is mid-scroll between two videos.
+func (r tiktokRect) onScreen() (tiktokRect, bool) {
+	x0, y0 := max(r.X, 0), max(r.Y, 0)
+	x1, y1 := min(r.X+r.W, 1), min(r.Y+r.H, 1)
+	if x1 <= x0 || y1 <= y0 || (x1-x0)*(y1-y0) < 0.6*r.W*r.H {
+		return tiktokRect{}, false
+	}
+	return tiktokRect{X: x0, Y: y0, W: x1 - x0, H: y1 - y0}, true
+}
+
+// cropTikTokPage cuts the video out of a page frame, leaving TikTok's
+// sidebar behind. An empty rect keeps the whole page.
+func cropTikTokPage(img image.Image, rect tiktokRect) image.Image {
+	source, ok := img.(interface {
+		SubImage(image.Rectangle) image.Image
+	})
+	if !ok || rect.W <= 0 || rect.H <= 0 {
+		return img
+	}
+	b := img.Bounds()
+	w, h := float64(b.Dx()), float64(b.Dy())
+	cropped := source.SubImage(image.Rect(
+		b.Min.X+int(rect.X*w), b.Min.Y+int(rect.Y*h),
+		b.Min.X+int((rect.X+rect.W)*w), b.Min.Y+int((rect.Y+rect.H)*h)))
+	if cropped.Bounds().Empty() {
+		return img
+	}
+	return cropped
 }

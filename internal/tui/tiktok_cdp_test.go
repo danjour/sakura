@@ -330,8 +330,8 @@ func TestCDPStartScreencastAck(t *testing.T) {
 	if err := json.Unmarshal(<-startParams, &params); err != nil {
 		t.Fatalf("decode startScreencast params: %v", err)
 	}
-	if params.Format != "jpeg" || params.Quality != 60 ||
-		params.MaxWidth != 360 || params.MaxHeight != 640 || params.EveryNthFrame != 1 {
+	if params.Format != "jpeg" || params.Quality != 80 ||
+		params.MaxWidth != 360 || params.MaxHeight != 640 || params.EveryNthFrame != 2 {
 		t.Fatalf("unexpected startScreencast params: %+v", params)
 	}
 

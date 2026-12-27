@@ -63,9 +63,10 @@ const (
 // tiktokBrowserSession is the seam the TUI state talks to; tests
 // substitute a fake, production uses the CDP session below.
 type tiktokBrowserSession interface {
-	// snapshot converts the latest screencast frame to RGB24 at the
-	// panel size. frame is nil until the first frame arrives.
-	snapshot(cols, rows int) (frame []byte, status tiktokBrowserStatus, err error)
+	// snapshot converts the latest screencast frame to RGB24 at that
+	// pixel size. frame is nil until the first frame arrives, and the
+	// same slice while the picture has not changed.
+	snapshot(width, height int) (frame []byte, status tiktokBrowserStatus, err error)
 	setPlaying(playing bool)
 	next()
 	prev()
@@ -99,7 +100,7 @@ func tiktokChromeBaseArgs(profileDir string) []string {
 		"--no-default-browser-check",
 		"--disable-dev-shm-usage",
 		"--hide-scrollbars",
-		"--window-size=450,800",
+		"--window-size=500,800",
 	}
 }
 
@@ -136,6 +137,12 @@ func startTikTokLogin(chromePath, profileDir string) (*exec.Cmd, error) {
 	return cmd, nil
 }
 
+type tiktokScaledKey struct {
+	img           image.Image
+	rect          tiktokRect
+	width, height int
+}
+
 type tiktokCDPSession struct {
 	cmd    *exec.Cmd
 	cancel context.CancelFunc
@@ -147,6 +154,9 @@ type tiktokCDPSession struct {
 
 	mu          sync.Mutex
 	latestImage image.Image
+	videoRect   tiktokRect
+	scaled      []byte // last snapshot, reused until its key changes
+	scaledKey   tiktokScaledKey
 	status      tiktokBrowserStatus
 	deadErr     error
 	noVideoAt   time.Time
@@ -197,9 +207,9 @@ func startTikTokBrowserSession(ctx context.Context, chromePath, profileDir strin
 	// Portrait viewport so the feed fills the panel instead of
 	// showing the desktop sidebar layout.
 	_, _ = cdp.call(ctx, "Emulation.setDeviceMetricsOverride", map[string]any{
-		"width": 450, "height": 800, "deviceScaleFactor": 1, "mobile": false,
+		"width": 500, "height": 800, "deviceScaleFactor": 1, "mobile": false,
 	})
-	if err := cdp.startScreencast(ctx, 360, 640, s.onScreencastFrame); err != nil {
+	if err := cdp.startScreencast(ctx, 500, 800, s.onScreencastFrame); err != nil {
 		s.close()
 		return nil, err
 	}
@@ -286,9 +296,10 @@ func (s *tiktokCDPSession) onScreencastFrame(jpeg []byte) {
 	s.mu.Unlock()
 }
 
-func (s *tiktokCDPSession) snapshot(cols, rows int) ([]byte, tiktokBrowserStatus, error) {
+func (s *tiktokCDPSession) snapshot(width, height int) ([]byte, tiktokBrowserStatus, error) {
 	s.mu.Lock()
-	img, status, deadErr := s.latestImage, s.status, s.deadErr
+	key := tiktokScaledKey{img: s.latestImage, rect: s.videoRect, width: width, height: height}
+	status, deadErr := s.status, s.deadErr
 	s.mu.Unlock()
 	select {
 	case <-s.done:
@@ -298,10 +309,14 @@ func (s *tiktokCDPSession) snapshot(cols, rows int) ([]byte, tiktokBrowserStatus
 		return nil, tiktokBrowserDead, deadErr
 	default:
 	}
-	if img == nil {
+	if key.img == nil {
 		return nil, status, nil
 	}
-	return tiktokFrameToRGB(img, cols, rows), status, nil
+	if key != s.scaledKey { // only the UI goroutine takes snapshots
+		s.scaled = tiktokFrameToRGB(cropTikTokPage(key.img, key.rect), width, height)
+		s.scaledKey = key
+	}
+	return s.scaled, status, nil
 }
 
 func (s *tiktokCDPSession) setPlaying(playing bool) {
@@ -355,6 +370,8 @@ type tiktokPageState struct {
 	Duration  float64 `json:"duration"`
 	LoginWall bool    `json:"loginWall"`
 	Captcha   bool    `json:"captcha"`
+
+	Rect tiktokRect `json:"rect"`
 }
 
 // watchdog polls the page a few times a second: auto-advance when a
@@ -397,6 +414,12 @@ func (s *tiktokCDPSession) applyPageState(state tiktokPageState, now time.Time) 
 	desired := s.desiredPlaying.Load()
 
 	s.mu.Lock()
+	switch rect, ok := state.Rect.onScreen(); {
+	case state.Captcha || state.LoginWall:
+		s.videoRect = tiktokRect{} // show the page: the wall is what matters
+	case ok:
+		s.videoRect = rect
+	}
 	switch {
 	case state.Captcha:
 		s.status = tiktokBrowserCaptcha
@@ -441,18 +464,21 @@ func (s *tiktokCDPSession) applyPageState(state tiktokPageState, now time.Time) 
 	}
 }
 
-// Page scripts. The "main" video is the largest <video> on screen;
-// TikTok keeps neighbours mounted, so size is the reliable pick.
+// Page scripts. The "main" video is the one covering most of the
+// viewport: TikTok keeps equally large neighbours mounted off screen.
 const tiktokMainVideoJS = `
 const vids=[...document.querySelectorAll('video')].filter(v=>v.getBoundingClientRect().width>0);
-vids.sort((a,b)=>{const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();return rb.width*rb.height-ra.width*ra.height;});
+const seen=e=>{const r=e.getBoundingClientRect();return Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0));};
+vids.sort((a,b)=>seen(b)-seen(a));
 const v=vids[0];`
 
 const tiktokStateJS = `(()=>{` + tiktokMainVideoJS + `
 const text=(document.body?document.body.innerText:'').slice(0,4000);
 const captcha=!!document.querySelector('iframe[src*="captcha"]')||/verify to continue|drag the slider/i.test(text);
 const loginWall=location.pathname.startsWith('/login')||!!document.querySelector('[data-e2e="login-modal"]');
+const box=v?v.getBoundingClientRect():{left:0,top:0,width:0,height:0};
 return JSON.stringify({
+  rect:{x:box.left/innerWidth,y:box.top/innerHeight,w:box.width/innerWidth,h:box.height/innerHeight},
   hasVideo:!!v,
   paused:v?v.paused:true,
   ended:v?v.ended:false,

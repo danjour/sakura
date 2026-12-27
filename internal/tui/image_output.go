@@ -213,6 +213,7 @@ func (o *imageOutput) clearImage() error {
 			return nil
 		}
 		ids := append(attachmentPreviewImageIDs(), mediaPreviewImageIDs()...)
+		ids = append(ids, tiktokImageID, tiktokSideImageID)
 		return o.renderers[0].DeleteImages(writer, ids...)
 	})
 }

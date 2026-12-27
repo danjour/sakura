@@ -323,6 +323,35 @@ func TestTikTokBrowserNoChromeAndLogin(t *testing.T) {
 	}
 }
 
+func TestTikTokPlainCommandOpensLoginWhenNothingToPlay(t *testing.T) {
+	dir := t.TempDir()
+	stubTikTokEnv(t, dir, nil) // no ffmpeg either: the browser does not need it
+	stubTikTokBrowserEnv(t, dir, "/fake/chrome", &fakeTikTokBrowser{}, nil)
+	launches := 0
+	tiktokStartLogin = func(string, string) (*exec.Cmd, error) {
+		launches++
+		return nil, errors.New("fake launch")
+	}
+
+	m := model{cwd: dir, width: 100, height: 40}
+	next, _ := m.handleTikTokCommand("local")
+	m = next.(model)
+	if launches != 0 {
+		t.Fatal("/tiktok local must never open the login window")
+	}
+	next, _ = m.handleTikTokCommand("")
+	m = next.(model)
+	if launches != 1 {
+		t.Fatalf("login launches = %d, want 1: %q", launches, lastTranscriptText(m))
+	}
+
+	writeTikTokFiles(t, dir, "one.mp4")
+	_, _ = m.handleTikTokCommand("")
+	if launches != 1 {
+		t.Fatal("a playlist with videos must play instead of asking for login")
+	}
+}
+
 func TestTikTokBrowserStartedAfterDisableClosesSession(t *testing.T) {
 	dir := t.TempDir()
 	stubTikTokEnv(t, dir, map[string]bool{"ffmpeg": true})
