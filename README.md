@@ -1,4 +1,24 @@
+<div align="center">
+
 # ✿ Sakura
+
+**Agente de programação que vive no seu terminal.**
+
+![Go 1.27](https://img.shields.io/badge/Go-1.27-e8a0b8?style=flat-square&logo=go&logoColor=white)
+![Windows, macOS e Linux](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-c46b8a?style=flat-square)
+![5 idiomas](https://img.shields.io/badge/idiomas-pt%20%C2%B7%20en%20%C2%B7%20ja%20%C2%B7%20ko%20%C2%B7%20zh-8a6450?style=flat-square)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-7fae92?style=flat-square)](LICENSE)
+
+<img src="docs/assets/inicio.gif" alt="Tela inicial do Sakura: uma cerejeira em pixel art soltando pétalas ao vento, com o campo de mensagem embaixo" width="720">
+
+[Instalação](#instalação) ·
+[Primeiros passos](#primeiros-passos) ·
+[Comandos](#no-dia-a-dia) ·
+[Modo TikTok](#modo-tiktok) ·
+[Segurança](#segurança) ·
+[Documentação](docs/README.md)
+
+</div>
 
 O Sakura é uma ajuda para programar direto no terminal. Você pede o que precisa,
 ele lê o projeto, propõe mudanças, edita arquivos e roda comandos. Você escolhe
@@ -37,12 +57,15 @@ simplificado. Para escolher outro, use "Idioma" no `/config` ou defina `SAKURA_L
 
 Se algo não funcionar, `sakura doctor` ajuda a conferir a configuração e a conexão.
 
-### Conectar provedores
+## Conectar provedores
 
 O sakura não tem conta nem servidor próprio: você conecta os provedores que já usa, vários ao mesmo tempo.
 Todos aparecem juntos no `/model`, e você troca de modelo e de provedor quando quiser.
 No TUI, use `/connect`; no terminal, `sakura providers connect <catálogo>` (os ids estão em
 `sakura providers catalog`). O provedor conectado passa a ficar ativo.
+
+<details>
+<summary><b>Com chave de API ou OAuth próprio</b></summary>
 
 - Chave de API: `sakura providers connect openai` (ou `anthropic`, `google`, `openrouter`,
   `xai`, `groq`, `deepseek`, `mistral`) pede a chave sem mostrá-la; em scripts use
@@ -62,6 +85,11 @@ No TUI, use `/connect`; no terminal, `sakura providers connect <catálogo>` (os 
   recusa usá-lo e pede novo login. Renova sozinho quando vence, sem variáveis de ambiente.
   `sakura auth logout <perfil>` remove o login, `sakura providers remove <perfil>` também, e
   `sakura providers rename <antigo> <novo>` leva o login para o nome novo.
+</details>
+
+<details>
+<summary><b>Com a sua conta: Claude, Codex, Grok, Antigravity e Devin</b></summary>
+
 - Entrar com a conta (assinatura): o sakura não faz o login por você nem se apresenta como o
   app de outra empresa. Ele conversa com o **cliente oficial que você instalou**, que
   faz o login e as chamadas por conta própria, pelo protocolo ACP (Agent Client
@@ -93,6 +121,11 @@ No TUI, use `/connect`; no terminal, `sakura providers connect <catálogo>` (os 
   aceito sem perguntar, e o subagente segue o mesmo modo de permissão (no modo plano,
   ele só lê). Cada empresa define as regras de uso da própria assinatura; confira as do
   seu plano.
+</details>
+
+<details>
+<summary><b>Várias contas e gerenciamento</b></summary>
+
 - Várias contas por cliente oficial (`claude-agent`, `codex-agent` e `antigravity-agent`):
   `sakura providers accounts add claude-agent Trabalho` cria uma conta nomeada e entra nela com
   o cliente oficial apontado para a pasta dela (`--no-login` só cria a pasta);
@@ -117,6 +150,8 @@ No TUI, use `/connect`; no terminal, `sakura providers connect <catálogo>` (os 
   e não mexe no login do cliente). No TUI, `/providers` mostra o
   mesmo painel.
 
+</details>
+
 ## No dia a dia
 
 | Comando | Para quê |
@@ -136,6 +171,8 @@ No TUI, use `/connect`; no terminal, `sakura providers connect <catálogo>` (os 
 | `/voice` | Ditar por voz, com o reconhecimento feito no seu computador. |
 | `/imagem` e `/video` | Gerar imagens e vídeos. Antes de gastar, o sakura mostra o preço e pede sua aprovação. |
 | `/permissions` | Conferir as permissões da sessão. |
+| `/tiktok` | Ver vídeos enquanto o agente trabalha. [Como usar](#modo-tiktok). |
+| `/update` | Conferir se há versão nova do sakura e atualizar. [Detalhes](docs/UPDATES.md). |
 | `/config` | Ajustar idioma, permissões, voz e outras preferências. |
 | `/help` | Ver os outros comandos. |
 
@@ -189,12 +226,61 @@ Para scripts, `sakura exec` aceita limites de tempo e de gasto (`--timeout`,
 `sakura models` lista os modelos disponíveis. `sakura --help` mostra os comandos do
 terminal, incluindo as opções para usar o Sakura em scripts.
 
+## Modo TikTok
+
+Enquanto o agente trabalha, os vídeos tocam em cima do campo de mensagem. Quando ele
+pergunta algo ou termina, tudo pausa e some; quando volta a trabalhar, o vídeo continua
+de onde parou.
+
+<div align="center">
+<img src="docs/assets/tiktok.gif" alt="Modo TikTok do Sakura: um vídeo vertical e, ao lado, um gameplay de Subway Surfers, enquanto o agente trabalha" width="620">
+</div>
+
+### Como usar
+
+1. Rode `/tiktok login` e entre na sua conta na janela que abrir. É um perfil de navegador
+   separado, só para isso, e o login fica salvo nele. O sakura não vê nem guarda a sua senha.
+2. Feche a janela e rode `/tiktok`. O seu feed "Para você" começa a tocar quando o agente
+   estiver trabalhando.
+3. Rode `/tiktok subway` para ter Subway Surfers ao lado. Na primeira vez, ele baixa o
+   gameplay; depois, aparece sozinho junto com o `/tiktok`.
+
+Prefere não entrar na conta? Coloque seus vídeos na pasta que o `/tiktok local` mostra, ou
+passe um arquivo ou link.
+
+| Comando | O que faz |
+| --- | --- |
+| `/tiktok` | Liga ou desliga. |
+| `/tiktok login` | Abre a janela para entrar na conta. |
+| `/tiktok local` | Toca os vídeos da sua pasta. |
+| `/tiktok <arquivo, pasta ou link>` | Toca esse vídeo. |
+| `/tiktok subway` | Mostra ou esconde o Subway Surfers. |
+| `/tiktok subway <arquivo, pasta ou link>` | Troca o vídeo do lado. |
+
+Com o campo de mensagem vazio: `espaço` pausa, `n` e `p` trocam de vídeo e `esc` sai.
+
+### Do que precisa
+
+| Para | Precisa de | Como instalar |
+| --- | --- | --- |
+| Feed da sua conta | Chrome, Chromium, Edge ou Brave | Site do navegador |
+| Subway Surfers e vídeos da pasta | ffmpeg | `sakura ffmpeg baixar` |
+| Baixar por link, incluindo o primeiro Subway | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | `uv tool install yt-dlp` |
+
+Os vídeos tocam sem som. A imagem fica nítida no Windows Terminal, kitty, WezTerm e
+Ghostty; nos outros terminais, ela é desenhada com blocos coloridos. Se a janela for
+estreita demais para dois vídeos, fica só o principal. Mais detalhes no
+[guia do modo TikTok](docs/TIKTOK.md).
+
 ## Subagentes em outros provedores
 
 O modelo principal pode delegar uma tarefa a um subagente rodando em outro
 provedor ou modelo configurado no sakura. É só pedir, por exemplo: "use um
 subagente da conta Codex para revisar isto" ou "use subagentes do sakura no
 modelo `glm-5.2`".
+
+<details>
+<summary><b>Como funciona e como isolar os subagentes</b></summary>
 
 Por baixo, a ferramenta `Task` aceita o parâmetro opcional `model` no formato
 `<provedor>/<modelo>` (ex.: `codex-agent/gpt-6.3-astra`, `sakura/glm-5.2`,
@@ -223,6 +309,8 @@ O recibo de cada chamada mostra o modelo, a velocidade em `tok/s`, quando há me
 real, e o custo. Clientes oficiais não mostram custo por chamada. Os totais de tokens
 ficam no `/usage`. Os detalhes estão no
 [guia de telemetria da interface](docs/TUI_TELEMETRY.md).
+
+</details>
 
 ## Segurança
 

@@ -2,6 +2,8 @@ package tui
 
 import (
 	"context"
+	"errors"
+	"image"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,9 +13,12 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"sakura/internal/config"
 	"sakura/internal/i18n"
+	"sakura/internal/media"
+	"sakura/internal/termimage"
 )
 
 // TikTok mode (the meme): while the agent is busy, a small portrait
@@ -31,9 +36,12 @@ import (
 // in this version, in either source.
 
 var (
-	tiktokLookPath    = exec.LookPath
+	tiktokLookPath    = lookTikTokTool
 	tiktokDefaultDir  = defaultTikTokDir
 	tiktokStartPlayer = startTikTokPlayer
+	tiktokRunYtDlp    = func(ctx context.Context, path string, args []string) ([]byte, error) {
+		return exec.CommandContext(ctx, path, args...).Output()
+	}
 )
 
 var tiktokVideoExts = map[string]bool{
@@ -42,15 +50,15 @@ var tiktokVideoExts = map[string]bool{
 }
 
 type tiktokState struct {
+	tiktokPicture
+	side tiktokSide // see tiktok_side.go
+
 	enabled      bool
 	manualPaused bool
 	playlist     []string
 	index        int
 	offset       float64 // resume position within playlist[index]
 	player       *tiktokPlayer
-	lastFrame    []byte
-	frameWidth   int
-	frameHeight  int
 	failures     int // consecutive videos ffmpeg could not decode
 	downloading  int
 	downloadStop []context.CancelFunc
@@ -82,6 +90,19 @@ type tiktokDownloadMsg struct {
 	url  string
 	path string
 	err  error
+	side bool
+}
+
+// lookTikTokTool also finds the ffmpeg installed by `sakura ffmpeg
+// download`, which is not on PATH.
+func lookTikTokTool(name string) (string, error) {
+	if name == "ffmpeg" {
+		if path, _, ok := media.ResolveFFmpeg(); ok {
+			return path, nil
+		}
+		return "", exec.ErrNotFound
+	}
+	return exec.LookPath(name)
 }
 
 func defaultTikTokDir() (string, error) {
@@ -128,14 +149,9 @@ func (m model) tiktokPlaying() bool {
 func (m model) tiktokPanelDims() (cols, rows int) {
 	rows = 16
 	if m.height > 0 {
-		rows = m.height * 2 / 5
+		rows = m.height / 2
 	}
-	if rows < 8 {
-		rows = 8
-	}
-	if rows > 24 {
-		rows = 24
-	}
+	rows = min(max(rows, 8), 30)
 	cols = rows * 9 / 8
 	if m.width > 0 && cols > m.width-4 {
 		cols = m.width - 4
@@ -144,6 +160,93 @@ func (m model) tiktokPanelDims() (cols, rows int) {
 		cols = 10
 	}
 	return cols, rows
+}
+
+// Pixels per cell for real images. Windows Terminal lays sixels out on
+// this grid whatever the font; Kitty scales to the cells anyway.
+const (
+	tiktokCellWidth   = 10
+	tiktokCellHeight  = 20
+	tiktokImageID     = uint32(0xC0D0)
+	tiktokSideImageID = tiktokImageID + 1
+)
+
+// tiktokImageMode reports whether the panel can show real pixels instead
+// of half-block characters.
+func (m model) tiktokImageMode() bool {
+	return m.altScreen && !m.noColor && m.tiktokRenderer.Support().Supported()
+}
+
+// tiktokFrameDims is the pixel size of the frames the panel needs.
+func (m model) tiktokFrameDims() (width, height int) {
+	cols, rows := m.tiktokPanelDims()
+	if m.tiktokImageMode() {
+		return cols * tiktokCellWidth, rows * tiktokCellHeight
+	}
+	return cols, rows * 2
+}
+
+// newTikTokRenderer returns nil, meaning half-blocks, where a video would
+// not work: other sixel terminals need their real cell size, and iTerm2
+// would write every frame to disk.
+func newTikTokRenderer(support termimage.ImageSupport, getenv func(string) string) *termimage.ImageRenderer {
+	if support.Protocol == termimage.ImageProtocolKitty ||
+		support.Protocol == termimage.ImageProtocolSixel && getenv("WT_SESSION") != "" {
+		return termimage.NewImageRenderer(support)
+	}
+	return nil
+}
+
+// tiktokPicture is the newest frame of one video, kept as an image too
+// when the panel shows real pixels.
+type tiktokPicture struct {
+	lastFrame   []byte
+	frameWidth  int
+	frameHeight int
+	drawn       *termimage.Animation // drawnFrame as an image
+	drawnFrame  []byte
+}
+
+func (p *tiktokPicture) fits(width, height int) bool {
+	return len(p.lastFrame) > 0 && p.frameWidth == width && p.frameHeight == height
+}
+
+// animation converts the frame once, however often the view is drawn.
+func (p *tiktokPicture) animation() *termimage.Animation {
+	if p.drawn == nil || !sameTikTokFrame(p.drawnFrame, p.lastFrame) {
+		picture := image.NewNRGBA(image.Rect(0, 0, p.frameWidth, p.frameHeight))
+		for i := 0; i < p.frameWidth*p.frameHeight; i++ {
+			copy(picture.Pix[i*4:], p.lastFrame[i*3:i*3+3])
+			picture.Pix[i*4+3] = 255
+		}
+		p.drawn, _ = termimage.ThumbnailAnimation(picture)
+		p.drawnFrame = p.lastFrame
+	}
+	return p.drawn
+}
+
+// cells draws the picture as rows of exactly cols cells: blank where a real
+// image goes on top, a placeholder until the first frame.
+func (p *tiktokPicture) cells(m model, cols, rows int) []string {
+	width, height := m.tiktokFrameDims()
+	ready := p.fits(width, height)
+	if ready && !m.tiktokImageMode() {
+		return strings.Split(renderTikTokFrame(p.lastFrame, cols, rows*2, m.noColor), "\n")
+	}
+	lines := make([]string, rows)
+	for i := range lines {
+		text := ""
+		if !ready && i == rows/2 {
+			text = i18n.T("tui.tiktok.loading")
+		}
+		lines[i] = fitStyledLine(sakuraTheme.faint.Render(text), cols)
+		lines[i] += strings.Repeat(" ", max(0, cols-lipgloss.Width(lines[i])))
+	}
+	return lines
+}
+
+func sameTikTokFrame(a, b []byte) bool {
+	return len(a) == len(b) && (len(a) == 0 || &a[0] == &b[0])
 }
 
 func (m model) dispatchTikTokCommand(command parsedCommand) (tea.Model, tea.Cmd) {
@@ -164,6 +267,10 @@ func (m model) handleTikTokCommand(args string) (tea.Model, tea.Cmd) {
 		return m.disableTikTok(), nil
 	}
 
+	if len(fields) > 0 && fields[0] == "subway" {
+		return m.handleTikTokSide(fields[1:])
+	}
+
 	dir, dirErr := tiktokDefaultDir()
 
 	// Browser source: explicit `/tiktok browser`, or plain `/tiktok`
@@ -176,12 +283,16 @@ func (m model) handleTikTokCommand(args string) (tea.Model, tea.Cmd) {
 		tiktokBrowserHasSession(tiktokBrowserProfileDir(dir)) && tiktokFindChrome() != "") {
 		return m.enableTikTokBrowser(dir, dirErr, forceBrowser)
 	}
+	// Nothing to play yet: connecting the account is the way in.
+	if len(fields) == 0 && dirErr == nil && tiktokFindChrome() != "" && len(scanTikTokPlaylist(dir)) == 0 {
+		return m.handleTikTokLogin(), nil
+	}
 	if forceLocal {
 		fields = nil
 	}
 
 	if _, err := tiktokLookPath("ffmpeg"); err != nil {
-		return m.appendSystemNotice(i18n.T("tui.tiktok.noFFmpeg")), nil
+		return m.appendSystemNotice(i18n.T("tui.tiktok.noFFmpeg", media.FFmpegMissingHint(tuiFFmpegGOOS, tuiFFmpegGOARCH))), nil
 	}
 
 	var files, urls, bad []string
@@ -218,7 +329,7 @@ func (m model) handleTikTokCommand(args string) (tea.Model, tea.Cmd) {
 		} else {
 			for _, url := range urls {
 				m = m.appendSystemNotice(i18n.T("tui.tiktok.downloading", url))
-				cmds = append(cmds, m.startTikTokDownload(ytDlpPath, url, filepath.Join(dir, "cache")))
+				cmds = append(cmds, m.startTikTokDownload(ytDlpPath, url, tiktokDownloadArgs(url, filepath.Join(dir, "cache")), false))
 			}
 		}
 	}
@@ -243,6 +354,9 @@ func (m model) handleTikTokCommand(args string) (tea.Model, tea.Cmd) {
 		st.offset = 0
 		st.lastFrame = nil
 		st.failures = 0
+	}
+	if !st.enabled && dirErr == nil {
+		st.side.load(scanTikTokPlaylist(tiktokSideDir(dir)))
 	}
 	st.enabled = true
 	st.manualPaused = false
@@ -328,6 +442,7 @@ func (m model) enableTikTokBrowser(dir string, dirErr error, force bool) (tea.Mo
 	st.statusNotified = tiktokBrowserLoading
 	// Keep the playlist scanned as a fallback if the browser dies.
 	st.playlist = scanTikTokPlaylist(dir)
+	st.side.load(scanTikTokPlaylist(tiktokSideDir(dir)))
 	st.index = 0
 	st.offset = 0
 	m = m.appendSystemNotice(i18n.T("tui.tiktok.browserOn"))
@@ -455,6 +570,7 @@ func (m model) shutdownTikTok() {
 		return
 	}
 	st.enabled = false
+	st.side.stop(false)
 	m.stopTikTokPlayer(false)
 	m.closeTikTokBrowser()
 	for _, cancel := range st.downloadStop {
@@ -466,10 +582,10 @@ func (m model) shutdownTikTok() {
 	}
 }
 
-// syncTikTok reconciles playback with the agent state after every
+// syncTikTokMain reconciles playback with the agent state after every
 // update: busy + nobody waiting on the user = playing; prompt, modal
 // or idle = paused and hidden. It also owns the frame tick chain.
-func (m model) syncTikTok() (model, tea.Cmd) {
+func (m model) syncTikTokMain() (model, tea.Cmd) {
 	st := m.tiktokState
 	if st == nil || !st.enabled {
 		return m, nil
@@ -491,17 +607,17 @@ func (m model) syncTikTok() (model, tea.Cmd) {
 		return m, nil
 	}
 
-	cols, rows := m.tiktokPanelDims()
-	if st.player != nil && (st.player.width != cols || st.player.height != rows*2) {
+	width, height := m.tiktokFrameDims()
+	if st.player != nil && (st.player.width != width || st.player.height != height) {
 		m.stopTikTokPlayer(true) // terminal resized: restart at new size
 	}
 	if st.player == nil {
 		ffmpegPath, err := tiktokLookPath("ffmpeg")
 		if err != nil {
 			st.enabled = false
-			return m.appendSystemNotice(i18n.T("tui.tiktok.noFFmpeg")), nil
+			return m.appendSystemNotice(i18n.T("tui.tiktok.noFFmpeg", media.FFmpegMissingHint(tuiFFmpegGOOS, tuiFFmpegGOARCH))), nil
 		}
-		player, err := tiktokStartPlayer(ffmpegPath, st.playlist[st.index], st.offset, cols, rows*2)
+		player, err := tiktokStartPlayer(ffmpegPath, st.playlist[st.index], st.offset, width, height)
 		if err != nil {
 			return m.tiktokAdvanceAfterFailure()
 		}
@@ -528,6 +644,19 @@ func (m model) handleTikTokTick(msg tiktokTickMsg) (model, tea.Cmd) {
 	if st == nil || msg.seq != st.tickSeq {
 		return m, nil
 	}
+	before, beforeSide := st.lastFrame, st.side.lastFrame
+	m, cmd := m.advanceTikTok()
+	st.side.advance()
+	if m.tiktokImageMode() && (!sameTikTokFrame(before, st.lastFrame) || !sameTikTokFrame(beforeSide, st.side.lastFrame)) {
+		// The text did not change, so ask for a write to carry the image.
+		cmd = batchCommands(cmd, tea.Raw(imageFlushFrame))
+	}
+	return m, cmd
+}
+
+// advanceTikTok takes the newest frame and moves on when a video ends.
+func (m model) advanceTikTok() (model, tea.Cmd) {
+	st := m.tiktokState
 	st.ticking = false
 	if st.sourceBrowser {
 		return m.handleTikTokBrowserTick()
@@ -543,7 +672,7 @@ func (m model) handleTikTokTick(msg tiktokTickMsg) (model, tea.Cmd) {
 		st.failures = 0
 	}
 	if !finished {
-		return m, nil // syncTikTok schedules the next tick
+		return m, nil // syncTikTokMain schedules the next tick
 	}
 	// Video ended (or never decoded). A resume offset past the end
 	// also lands here with zero frames: that is an ending, not a
@@ -566,16 +695,16 @@ func (m model) handleTikTokBrowserTick() (model, tea.Cmd) {
 	if st.browser == nil {
 		return m, nil // still starting; the started msg will sync
 	}
-	cols, rows := m.tiktokPanelDims()
-	frame, status, err := st.browser.snapshot(cols, rows*2)
+	width, height := m.tiktokFrameDims()
+	frame, status, err := st.browser.snapshot(width, height)
 	if err != nil {
 		return m.tiktokBrowserFailed(err.Error())
 	}
 	st.browserStatus = status
 	if frame != nil {
 		st.lastFrame = frame
-		st.frameWidth = cols
-		st.frameHeight = rows * 2
+		st.frameWidth = width
+		st.frameHeight = height
 	}
 	if status != st.statusNotified {
 		st.statusNotified = status
@@ -610,12 +739,19 @@ func (m model) handleTikTokDownload(msg tiktokDownloadMsg) (model, tea.Cmd) {
 	if st.downloading > 0 {
 		st.downloading--
 	}
+	if msg.side {
+		st.side.downloading = false
+	}
 	if msg.err != nil || msg.path == "" {
 		reason := ""
 		if msg.err != nil {
 			reason = msg.err.Error()
 		}
 		return m.appendSystemNotice(i18n.T("tui.tiktok.downloadFailed", msg.url, reason)), nil
+	}
+	if msg.side {
+		st.side.load([]string{msg.path})
+		return m.appendSystemNotice(i18n.T("tui.tiktok.subwayOn")), nil
 	}
 	for _, existing := range st.playlist {
 		if existing == msg.path {
@@ -626,28 +762,53 @@ func (m model) handleTikTokDownload(msg tiktokDownloadMsg) (model, tea.Cmd) {
 	return m.appendSystemNotice(i18n.T("tui.tiktok.downloaded", filepath.Base(msg.path))), nil
 }
 
-func (m model) startTikTokDownload(ytDlpPath, url, cacheDir string) tea.Cmd {
+func (m model) startTikTokDownload(ytDlpPath, url string, args []string, side bool) tea.Cmd {
 	st := m.tiktok()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	st.downloadStop = append(st.downloadStop, cancel)
 	st.downloading++
 	return func() tea.Msg {
 		defer cancel()
-		cmd := exec.CommandContext(ctx, ytDlpPath, tiktokDownloadArgs(url, cacheDir)...)
-		out, err := cmd.Output()
+		out, err := tiktokDownload(ctx, ytDlpPath, args)
 		if err != nil {
-			return tiktokDownloadMsg{url: url, err: err}
+			return tiktokDownloadMsg{url: url, side: side, err: err}
 		}
 		lines := strings.Fields(strings.TrimSpace(string(out)))
 		if len(lines) == 0 {
-			return tiktokDownloadMsg{url: url, err: errTikTokDownloadNoPath}
+			return tiktokDownloadMsg{url: url, side: side, err: errTikTokDownloadNoPath}
 		}
 		path := lines[len(lines)-1]
 		if _, err := os.Stat(path); err != nil {
-			return tiktokDownloadMsg{url: url, err: err}
+			return tiktokDownloadMsg{url: url, side: side, err: err}
 		}
-		return tiktokDownloadMsg{url: url, path: path}
+		return tiktokDownloadMsg{url: url, side: side, path: path}
 	}
+}
+
+// tiktokDownload runs yt-dlp. YouTube answers 403 at random to links it has
+// just handed out, and a new run gets a new link.
+func tiktokDownload(ctx context.Context, ytDlpPath string, args []string) ([]byte, error) {
+	for attempt := 1; ; attempt++ {
+		out, err := tiktokRunYtDlp(ctx, ytDlpPath, args)
+		if err == nil {
+			return out, nil
+		}
+		err = tiktokDownloadError(err)
+		if attempt == 3 || ctx.Err() != nil || !strings.Contains(err.Error(), "403") {
+			return nil, err
+		}
+	}
+}
+
+// tiktokDownloadError prefers what yt-dlp said over "exit status 1".
+func tiktokDownloadError(err error) error {
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		if text := strings.TrimSpace(string(exit.Stderr)); text != "" {
+			return errors.New(strings.TrimSpace(text[strings.LastIndexByte(text, '\n')+1:]))
+		}
+	}
+	return err
 }
 
 var errTikTokDownloadNoPath = &tiktokError{"yt-dlp printed no file path"}
@@ -815,19 +976,16 @@ func (m model) tiktokPanelView(width int) string {
 
 	var lines []string
 	lines = append(lines, fitStyledLine("  "+sakuraTheme.faint.Render(title), width))
-	if st.lastFrame != nil && st.frameWidth == cols && st.frameHeight == rows*2 {
-		for _, line := range strings.Split(renderTikTokFrame(st.lastFrame, cols, rows*2, m.noColor), "\n") {
-			lines = append(lines, "  "+line)
+	side := []string(nil)
+	if m.tiktokSideShown() {
+		side = st.side.cells(m, cols, rows)
+	}
+	for i, line := range st.cells(m, cols, rows) {
+		line = "  " + line
+		if side != nil {
+			line += strings.Repeat(" ", tiktokSideGap) + side[i]
 		}
-	} else {
-		placeholder := i18n.T("tui.tiktok.loading")
-		for i := 0; i < rows; i++ {
-			if i == rows/2 {
-				lines = append(lines, "  "+sakuraTheme.faint.Render(placeholder))
-			} else {
-				lines = append(lines, "")
-			}
-		}
+		lines = append(lines, line)
 	}
 	return strings.Join(lines, "\n")
 }

@@ -53,6 +53,9 @@ func Run(ctx context.Context, options Options) int {
 		mediaRenderers[index] = termimage.NewImageRendererWithCache(imageSupport, imageCache)
 		outputRenderers = append(outputRenderers, mediaRenderers[index])
 	}
+	tiktokRenderer := newTikTokRenderer(imageSupport, os.Getenv)
+	tiktokSideRenderer := newTikTokRenderer(imageSupport, os.Getenv)
+	outputRenderers = append(outputRenderers, tiktokRenderer, tiktokSideRenderer)
 	imageOutput := newImageOutput(os.Stdout, outputRenderers...)
 
 	programOpts := []tea.ProgramOption{
@@ -82,6 +85,8 @@ func Run(ctx context.Context, options Options) int {
 	applyTheme(initialModel.themeMode, initialModel.hasDarkBg)
 	initialModel.attachmentRenderers = attachmentRenderers
 	initialModel.mediaRenderers = mediaRenderers
+	initialModel.tiktokRenderer = tiktokRenderer
+	initialModel.tiktokSideRenderer = tiktokSideRenderer
 	if initialModel.wantsMouseCapture() {
 		initialModel.mouseCapture = true
 	}

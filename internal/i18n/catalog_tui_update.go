@@ -2,7 +2,7 @@ package i18n
 
 func init() {
 	for key, text := range map[Key]string{
-		"tui.commands.update.description": "Verificar e aplicar atualização do sakura.",
+		"tui.commands.update.description": "Verificar e atualizar o sakura.",
 		"tui.update.banner":               "⬆ atualização disponível %s → %s · /update",
 		"tui.update.checking":             "⬆ verificando atualização…",
 		"tui.update.current":              "versão atual: %s (%s)",

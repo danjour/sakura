@@ -4,11 +4,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+
+	"sakura/internal/media"
 )
 
 func stubTikTokEnv(t *testing.T, dir string, tools map[string]bool) {
@@ -109,6 +112,58 @@ func TestTikTokToggleOnOffAndEmpty(t *testing.T) {
 	m = next.(model)
 	if m.tiktokState.enabled {
 		t.Fatal("second /tiktok should toggle off")
+	}
+}
+
+func TestTikTokUsesManagedFFmpegWhenNotOnPath(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	configHome := t.TempDir()
+	for _, key := range []string{"HOME", "XDG_CONFIG_HOME", "APPDATA"} {
+		t.Setenv(key, configHome)
+	}
+	dir := t.TempDir()
+	lookPath := tiktokLookPath
+	stubTikTokEnv(t, dir, nil)
+	tiktokLookPath = lookPath // the real lookup is what is under test
+	writeTikTokFiles(t, dir, "one.mp4")
+
+	next, _ := model{cwd: dir}.handleTikTokCommand("")
+	m := next.(model)
+	if m.tiktokState.enabled {
+		t.Fatal("enabled without any ffmpeg")
+	}
+	if notice, hint := lastTranscriptText(m), media.FFmpegMissingHint(runtime.GOOS, runtime.GOARCH); !strings.Contains(notice, hint) {
+		t.Fatalf("notice = %q, want install hint %q", notice, hint)
+	}
+
+	root, err := media.DefaultFFmpegRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(root, configHome) {
+		t.Fatalf("ffmpeg root %q escapes the test config home", root)
+	}
+	ffmpegPath, ffprobePath := media.FFmpegManagedPaths(root, runtime.GOOS, runtime.GOARCH)
+	if err := os.MkdirAll(filepath.Dir(ffmpegPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for path, body := range map[string]string{
+		ffmpegPath:  "fake",
+		ffprobePath: "fake",
+		filepath.Join(filepath.Dir(ffmpegPath), ".sakura-installed"): media.FFmpegVersion,
+	} {
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	next, _ = m.handleTikTokCommand("")
+	m = next.(model)
+	if !m.tiktokState.enabled {
+		t.Fatalf("managed ffmpeg ignored: %q", lastTranscriptText(m))
+	}
+	if got, err := tiktokLookPath("ffmpeg"); err != nil || got != ffmpegPath {
+		t.Fatalf("player ffmpeg = %q, %v; want %q", got, err, ffmpegPath)
 	}
 }
 
