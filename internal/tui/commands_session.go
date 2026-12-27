@@ -14,7 +14,7 @@ func (m model) dispatchClearCommand(command parsedCommand) (tea.Model, tea.Cmd) 
 		m.transcript = reduceTranscript(m.transcript, transcriptAction{kind: actionAppendSystem, text: i18n.T("tui.notice.cmd.runInProgressThen", command.name)})
 		return m, nil
 	}
-	return m.startNewSession(), nil
+	return m.startNewSession().startPetals()
 }
 
 func (m model) dispatchBTWCommand(command parsedCommand) (tea.Model, tea.Cmd) {
